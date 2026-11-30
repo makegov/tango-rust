@@ -78,8 +78,9 @@ struct RawPage<T> {
     previous: Option<String>,
     #[serde(default)]
     meta: Option<serde_json::Value>,
+    // Kept as a raw value so a malformed list drops the warnings instead of failing the whole page.
     #[serde(default)]
-    upstream_warnings: Option<Vec<String>>,
+    upstream_warnings: Option<serde_json::Value>,
     #[serde(default)]
     page_metadata: Option<serde_json::Value>,
     #[serde(default = "Vec::new")]
@@ -105,7 +106,16 @@ impl<T> Page<T> {
             previous: raw.previous.filter(|s| !s.is_empty()),
             count_type: None,
             meta: raw.meta.filter(|m| !m.is_null()),
-            upstream_warnings: raw.upstream_warnings.filter(|w| !w.is_empty()),
+            upstream_warnings: raw
+                .upstream_warnings
+                .as_ref()
+                .and_then(serde_json::Value::as_array)
+                .map(|list| {
+                    list.iter()
+                        .filter_map(|w| w.as_str().map(str::to_owned))
+                        .collect::<Vec<_>>()
+                })
+                .filter(|w| !w.is_empty()),
             page_metadata: raw.page_metadata,
             cursor,
             results: raw.results,
@@ -389,11 +399,13 @@ mod tests {
     }
 
     #[test]
-    fn absent_null_or_empty_upstream_warnings_are_none() {
+    fn absent_empty_or_malformed_upstream_warnings_are_none() {
         for body in [
             br#"{"results": []}"#.as_slice(),
             br#"{"results": [], "upstream_warnings": null}"#.as_slice(),
             br#"{"results": [], "upstream_warnings": []}"#.as_slice(),
+            br#"{"results": [], "upstream_warnings": "ebuy: unavailable"}"#.as_slice(),
+            br#"{"results": [], "upstream_warnings": [42]}"#.as_slice(),
         ] {
             let page: Page<serde_json::Value> = Page::decode(body).expect("decode");
             assert!(page.upstream_warnings.is_none());
