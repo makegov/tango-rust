@@ -834,3 +834,167 @@ async fn contract_obligations_by_fiscal_year_decode_from_a_list_row() {
     assert_eq!(years[1].fiscal_year, Some(2026));
     assert_eq!(years[1].obligated, Some(-50.25));
 }
+
+fn ebuy_row(request_id: &str) -> serde_json::Value {
+    json!({
+        "domain": "ebuy",
+        "request_id": request_id,
+        "request_type": "RFQ",
+        "title": "Cloud migration support",
+        "description": "Migrate three workloads.",
+        "set_aside_type": "Small Business",
+        "contract_type": "Firm Fixed Price",
+        "award_method": "Best Value",
+        "reference_number": "47QTCA-26-Q-0001",
+        "buyer_name": "Jane Buyer",
+        "buyer_department": "General Services Administration",
+        "buyer_agency": "Federal Acquisition Service",
+        "posted_at": "2026-11-02T14:30:00Z",
+        "closes_at": "2026-11-20T21:00:00Z",
+        "new_field": "kept"
+    })
+}
+
+#[tokio::test]
+async fn ebuy_opportunity_rows_decode_typed() {
+    let server = MockServer::start_async().await;
+    let m = server
+        .mock_async(|when, then| {
+            when.method(GET).path("/api/opportunities/");
+            then.status(200)
+                .json_body(page(json!([ebuy_row("RFQ1835158")])));
+        })
+        .await;
+    let p = make_client(&server)
+        .list_opportunities(tango::ListOpportunitiesOptions::builder().build())
+        .await
+        .expect("list");
+    m.assert_async().await;
+    assert!(p.upstream_warnings.is_none());
+    let op = tango::models::EbuyOpportunity::from_record(&p.results[0])
+        .expect("decode")
+        .expect("ebuy row");
+    assert_eq!(op.domain, "ebuy");
+    assert_eq!(op.request_id.as_deref(), Some("RFQ1835158"));
+    assert_eq!(op.request_type.as_deref(), Some("RFQ"));
+    assert_eq!(op.title.as_deref(), Some("Cloud migration support"));
+    assert_eq!(op.description.as_deref(), Some("Migrate three workloads."));
+    assert_eq!(op.set_aside_type.as_deref(), Some("Small Business"));
+    assert_eq!(op.contract_type.as_deref(), Some("Firm Fixed Price"));
+    assert_eq!(op.award_method.as_deref(), Some("Best Value"));
+    assert_eq!(op.reference_number.as_deref(), Some("47QTCA-26-Q-0001"));
+    assert_eq!(op.buyer_name.as_deref(), Some("Jane Buyer"));
+    assert_eq!(
+        op.buyer_department.as_deref(),
+        Some("General Services Administration")
+    );
+    assert_eq!(
+        op.buyer_agency.as_deref(),
+        Some("Federal Acquisition Service")
+    );
+    assert_eq!(op.posted_at.as_deref(), Some("2026-11-02T14:30:00Z"));
+    assert_eq!(op.closes_at.as_deref(), Some("2026-11-20T21:00:00Z"));
+    assert_eq!(op.extra.get("new_field"), Some(&json!("kept")));
+}
+
+#[tokio::test]
+async fn combined_opportunity_listing_keeps_sam_rows_raw_and_order() {
+    let server = MockServer::start_async().await;
+    let m = server
+        .mock_async(|when, then| {
+            when.method(GET)
+                .path("/api/opportunities/")
+                .query_param("shape", "opportunity_id,title");
+            then.status(200).json_body(json!({
+                "count": null,
+                "next": null,
+                "previous": null,
+                "upstream_warnings": ["ebuy: unavailable"],
+                "results": [
+                    {
+                        "domain": "sam",
+                        "opportunity_id": "o-1",
+                        "title": "Janitorial services",
+                        "office": {"office_code": "W912DY"},
+                        "response_deadline": "2026-12-01T17:00:00Z",
+                        "sam_url": "https://sam.gov/opp/o-1/view"
+                    },
+                    {"domain": "sam", "notice_id": "n-2", "title": "Sources sought"},
+                    ebuy_row("RFQ2")
+                ]
+            }));
+        })
+        .await;
+    let p = make_client(&server)
+        .list_opportunities(
+            tango::ListOpportunitiesOptions::builder()
+                .shape("opportunity_id,title")
+                .build(),
+        )
+        .await
+        .expect("list");
+    m.assert_async().await;
+    assert_eq!(
+        p.upstream_warnings,
+        Some(vec!["ebuy: unavailable".to_string()])
+    );
+    assert_eq!(p.results.len(), 3);
+    assert_eq!(p.results[0]["domain"], json!("sam"));
+    assert_eq!(
+        p.results[0]["sam_url"],
+        json!("https://sam.gov/opp/o-1/view")
+    );
+    assert_eq!(p.results[1]["domain"], json!("sam"));
+    assert_eq!(p.results[1]["notice_id"], json!("n-2"));
+    for sam in &p.results[..2] {
+        assert!(tango::models::EbuyOpportunity::from_record(sam)
+            .expect("not an error")
+            .is_none());
+    }
+    let op = tango::models::EbuyOpportunity::from_record(&p.results[2])
+        .expect("decode")
+        .expect("ebuy row");
+    assert_eq!(op.request_id.as_deref(), Some("RFQ2"));
+}
+
+#[tokio::test]
+async fn plain_opportunity_listing_is_unchanged() {
+    let server = MockServer::start_async().await;
+    let m = server
+        .mock_async(|when, then| {
+            when.method(GET)
+                .path("/api/opportunities/")
+                .query_param("shape", "opportunity_id,title");
+            then.status(200).json_body(json!({
+                "count": 2,
+                "next": null,
+                "previous": null,
+                "results": [
+                    {"opportunity_id": "o-1", "title": "Janitorial services"},
+                    {"opportunity_id": "o-2", "title": "Grounds maintenance"}
+                ]
+            }));
+        })
+        .await;
+    let p = make_client(&server)
+        .list_opportunities(
+            tango::ListOpportunitiesOptions::builder()
+                .shape("opportunity_id,title")
+                .build(),
+        )
+        .await
+        .expect("list");
+    m.assert_async().await;
+    assert_eq!(p.count, 2);
+    assert!(p.upstream_warnings.is_none());
+    assert_eq!(
+        p.results[0],
+        json!({"opportunity_id": "o-1", "title": "Janitorial services"})
+            .as_object()
+            .cloned()
+            .expect("object")
+    );
+    assert!(tango::models::EbuyOpportunity::from_record(&p.results[1])
+        .expect("not an error")
+        .is_none());
+}

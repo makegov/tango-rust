@@ -54,6 +54,10 @@ pub struct Page<T> {
     /// Each entry of `meta["resolved_filters"][<filter name>]` that resolved says how its token matched in `matched_by` (Tango API 5.9.0+): `key` (an organization UUID), `code` (a 3-digit CGAC or 4-digit FPDS code), `name` (the organization's name, including a department's everyday name, a spelling variant or a rename), `alias` (an abbreviation or the organization's own alias) or `fuzzy` (a looser text match, worth checking against the resolved name).
     /// An entry that did not resolve has no `matched_by`.
     pub meta: Option<serde_json::Value>,
+    /// The parts of a combined listing the API couldn't include in this page, such as `"ebuy: unavailable"`, from the response's top-level `upstream_warnings`; `None` when the response has none.
+    ///
+    /// The opportunities list sends it on a listing that combines SAM and eBuy rows (a `domain` of `sam,ebuy`).
+    pub upstream_warnings: Option<Vec<String>>,
     /// Opaque page metadata for keyset endpoints.
     pub page_metadata: Option<serde_json::Value>,
     /// Cursor extracted from `next` on cursor-paginated endpoints. Pass it
@@ -74,6 +78,8 @@ struct RawPage<T> {
     previous: Option<String>,
     #[serde(default)]
     meta: Option<serde_json::Value>,
+    #[serde(default)]
+    upstream_warnings: Option<Vec<String>>,
     #[serde(default)]
     page_metadata: Option<serde_json::Value>,
     #[serde(default = "Vec::new")]
@@ -99,6 +105,7 @@ impl<T> Page<T> {
             previous: raw.previous.filter(|s| !s.is_empty()),
             count_type: None,
             meta: raw.meta.filter(|m| !m.is_null()),
+            upstream_warnings: raw.upstream_warnings.filter(|w| !w.is_empty()),
             page_metadata: raw.page_metadata,
             cursor,
             results: raw.results,
@@ -365,6 +372,32 @@ mod tests {
             serde_json::json!("alias")
         );
         assert!(page.count_type.is_none());
+    }
+
+    #[test]
+    fn decode_reads_upstream_warnings() {
+        let body = br#"{
+            "count": null,
+            "results": [{"domain": "sam", "notice_id": "n-1"}],
+            "upstream_warnings": ["ebuy: unavailable"]
+        }"#;
+        let page: Page<serde_json::Value> = Page::decode(body).expect("decode");
+        assert_eq!(
+            page.upstream_warnings,
+            Some(vec!["ebuy: unavailable".to_string()])
+        );
+    }
+
+    #[test]
+    fn absent_null_or_empty_upstream_warnings_are_none() {
+        for body in [
+            br#"{"results": []}"#.as_slice(),
+            br#"{"results": [], "upstream_warnings": null}"#.as_slice(),
+            br#"{"results": [], "upstream_warnings": []}"#.as_slice(),
+        ] {
+            let page: Page<serde_json::Value> = Page::decode(body).expect("decode");
+            assert!(page.upstream_warnings.is_none());
+        }
     }
 
     #[test]

@@ -12,6 +12,8 @@ This project follows [Semantic Versioning](https://semver.org/).
 #### Added
 
 - **Opportunities `domain` filter.** `ListOpportunitiesOptions` gains `domain`, which picks which listing to search. The API defaults to `"sam"` and returns a 400 for a value it doesn't accept. `None` by default, so existing calls send the same request.
+- **`models::EbuyOpportunity` for eBuy rows on the opportunities list.** `list_opportunities` and `iterate_opportunities` still return every row as a `Record`. Rows from the eBuy listing (a `domain` of `ebuy` or `sam,ebuy`) carry `domain: "ebuy"` and a fixed set of fields whatever `shape` asks for, and `EbuyOpportunity::from_record` decodes one: `request_id`, `request_type`, `title`, `description`, `set_aside_type`, `contract_type`, `award_method`, `reference_number`, `buyer_name`, `buyer_department`, `buyer_agency`, `posted_at`, and `closes_at` (ISO 8601 strings), each optional, with unrecognized keys in `extra`. It returns `Ok(None)` for a row whose `domain` isn't `"ebuy"` and an error only for an eBuy row with a wrongly typed field. When the combined listing returns SAM rows, the API doesn't apply `shape` to them, so they come back as the plain record the API sent, with `domain: "sam"` and `notice_id` in place of `opportunity_id` on a notice with no parent opportunity.
+- **`Page::upstream_warnings`**: the parts of a combined listing the API couldn't include in that page, such as `ebuy: unavailable`, read from the response's top-level `upstream_warnings`. `None` when the response has none.
 
 #### Deprecated
 
