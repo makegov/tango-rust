@@ -9,6 +9,10 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ### `makegov-tango`
 
+#### Added
+
+- **Opportunities `domain` filter.** `ListOpportunitiesOptions` gains `domain`, which picks which listing to search. The API defaults to `"sam"` and returns a 400 for a value it doesn't accept. `None` by default, so existing calls send the same request.
+
 #### Deprecated
 
 - **`ListNoticesOptions::notice_id`, `department`, and `office` are no longer sent.** `/api/notices/` never had these filters, so the API ignored them and returned unfiltered results; it now returns 400 for any query param it doesn't read. The fields still compile, carry `#[deprecated]`, and go in the next major version. Use `agency` to filter by organization and `get_notice` to fetch one notice.

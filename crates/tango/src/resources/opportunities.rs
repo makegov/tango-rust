@@ -52,6 +52,9 @@ pub struct ListOpportunitiesOptions {
     /// The awardee's UEI, case-insensitive; OR several with `|` (Tango API 5.5.0). Searches every opportunity rather than only active ones.
     #[builder(into)]
     pub awardee_uei: Option<String>,
+    /// Which listing to search; the API defaults to `"sam"` and returns a 400 for a value it doesn't accept.
+    #[builder(into)]
+    pub domain: Option<String>,
     /// Awarding agency CGAC code.
     #[builder(into)]
     pub agency: Option<String>,
@@ -122,6 +125,7 @@ impl ListOpportunitiesOptions {
         push_opt_bool(&mut q, "active", self.active);
         push_opt_bool(&mut q, "awarded", self.awarded);
         push_opt(&mut q, "awardee_uei", self.awardee_uei.as_deref());
+        push_opt(&mut q, "domain", self.domain.as_deref());
         push_opt(&mut q, "agency", self.agency.as_deref());
         push_opt(
             &mut q,
@@ -828,6 +832,17 @@ mod tests {
         );
         let q = ListOpportunitiesOptions::default().to_query();
         assert!(!q.iter().any(|(k, _)| k == "awarded" || k == "awardee_uei"));
+    }
+
+    #[test]
+    fn opportunities_domain_emits() {
+        let q = ListOpportunitiesOptions::builder()
+            .domain("sam")
+            .build()
+            .to_query();
+        assert_eq!(get_q(&q, "domain").as_deref(), Some("sam"));
+        let q = ListOpportunitiesOptions::default().to_query();
+        assert!(!q.iter().any(|(k, _)| k == "domain"));
     }
 
     #[test]
