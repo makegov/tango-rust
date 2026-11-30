@@ -158,6 +158,8 @@ let next_page = client.list_idvs(
 
 `page.meta` is the response's `meta` object as the API sends it. On a list filtered by agency it carries the filter diagnostics: each entry of `meta["resolved_filters"][<filter name>]` that resolved says how its token matched in `matched_by` (Tango API 5.9.0+): `key`, `code`, `name`, `alias` or `fuzzy`. A `fuzzy` match is worth checking against the resolved name.
 
+`page.upstream_warnings` lists the parts of a combined listing the API couldn't include in that page, such as `ebuy: unavailable`, and is `None` when the response has none. The opportunities list sends it when a request combines SAM and eBuy rows.
+
 ```rust,no_run
 # use tango::{Client, ListContractsOptions};
 # async fn run() -> tango::Result<()> {
@@ -299,6 +301,24 @@ The SDK exposes a method on `Client` for every public endpoint the sibling SDKs 
 | Webhooks (CRUD) | `list_webhook_endpoints` / `list_webhook_alerts` | `get_` / `create_` / `update_` / `delete_` / `test_` | — |
 
 Sub-resources and lookups: `list_contract_subawards` / `_transactions`, `list_entity_contracts` / `_idvs` / `_otas` / `_otidvs` / `_subawards` / `_lcats` / `get_entity_metrics` / `get_entity_budget_flows`, `get_budget_account_quarters` / `_recipients`, `list_sled_opportunity_revisions` / `get_sled_coverage`, `get_ebuy_attachment_url` / `get_ebuy_access`, `list_idv_awards` / `_child_idvs` / `_transactions` / `_lcats`, `list_agency_awarding_contracts` / `_funding_contracts`, `list_vehicle_awardees` / `_orders`, `list_otidv_awards`, `list_gsa_elibrary_contracts`, `list_business_types`, `list_offices`, `list_departments`, `list_mas_sins`, `list_assistance_listings`, `list_lcats` (dispatcher). Meta: `resolve`, `validate`, `get_version`, `list_api_keys`. `list_opportunities` with `search` also matches attachment text. Metrics dispatcher: `list_metrics`.
+
+**eBuy rows on the opportunities list.** `list_opportunities` and `iterate_opportunities` return every row as a `Record`. Rows from the eBuy listing (a `domain` of `ebuy` or `sam,ebuy`) carry `domain: "ebuy"` and a fixed set of fields whatever `shape` asks for; `tango::models::EbuyOpportunity::from_record` decodes one into the typed `EbuyOpportunity`, and returns `Ok(None)` for a row that isn't an eBuy row. When the combined listing returns SAM rows, the API doesn't apply `shape` to them, so they come back as the plain record the API sent, with `domain: "sam"`.
+
+```rust,no_run
+# use tango::{Client, ListOpportunitiesOptions};
+# use tango::models::EbuyOpportunity;
+# async fn run() -> Result<(), Box<dyn std::error::Error>> {
+# let client = Client::builder().api_key("x").build()?;
+# let opts = ListOpportunitiesOptions::builder().build();
+let page = client.list_opportunities(opts).await?;
+for row in &page.results {
+    match EbuyOpportunity::from_record(row)? {
+        Some(ebuy) => println!("eBuy {:?} closes {:?}", ebuy.request_id, ebuy.closes_at),
+        None => println!("SAM {:?}", row.get("title")),
+    }
+}
+# Ok(()) }
+```
 
 See [`docs/API_REFERENCE.md`](docs/API_REFERENCE.md) for full signatures, filter fields, and quirks.
 
