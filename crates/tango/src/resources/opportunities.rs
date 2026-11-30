@@ -588,12 +588,20 @@ impl Client {
     /// `GET /api/opportunities/` — one page of opportunity records.
     ///
     /// The shape leaves documented on [`get_opportunity`](Self::get_opportunity) (award fields, attachment counts, `attachments(extraction_status)`) are accepted on the list too.
+    ///
+    /// **eBuy rows.** The request's `domain` picks the listing: `sam` (the default), `ebuy`, or `sam,ebuy`.
+    /// Rows of the default SAM listing carry no `domain` key and follow `shape` as usual.
+    /// The eBuy listing ignores `shape`: its rows carry `domain: "ebuy"` and a fixed set of fields, which [`EbuyOpportunity::from_record`](crate::models::EbuyOpportunity::from_record) decodes.
+    /// In the combined `sam,ebuy` listing the SAM rows come first, also unshaped: each carries `domain: "sam"` and the API's plain opportunity fields, with `notice_id` in place of `opportunity_id` on a notice that has no parent opportunity.
+    /// Every row comes back as a [`Record`] exactly as the API sent it, and [`Page::upstream_warnings`] lists the parts of a combined listing the API couldn't include in the page, such as `ebuy: unavailable`.
     pub async fn list_opportunities(&self, opts: ListOpportunitiesOptions) -> Result<Page<Record>> {
         let q = opts.to_query();
         self.get_page("/api/opportunities/", &q).await
     }
 
     /// Stream every opportunity matching `opts`.
+    ///
+    /// Rows come back as [`list_opportunities`](Self::list_opportunities) returns them, so an eBuy row decodes with [`EbuyOpportunity::from_record`](crate::models::EbuyOpportunity::from_record).
     pub fn iterate_opportunities(&self, opts: ListOpportunitiesOptions) -> PageStream<Record> {
         let opts = Arc::new(opts);
         let fetch: FetchFn<Record> = Box::new(move |client, page, cursor| {
