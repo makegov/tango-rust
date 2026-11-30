@@ -7,6 +7,12 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### `makegov-tango`
+
+#### Added
+
+- **Opportunities `domain` filter.** `ListOpportunitiesOptions` gains `domain`, which picks which listing to search. The API defaults to `"sam"` and returns a 400 for a value it doesn't accept. `None` by default, so existing calls send the same request.
+
 ## [0.4.0] — 2026-10-29
 
 ### `makegov-tango`
