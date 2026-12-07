@@ -99,7 +99,7 @@ Options: `ListVehiclesOptions`, `GetVehicleOptions`, `ListVehicleAwardeesOptions
 | `list_grants(opts)` / `iterate_*` | `GET /api/grants/` | `Page<Record>` / `PageStream<Record>` |
 | `get_grant(grant_id, opts)` | `GET /api/grants/{grant_id}/` | `Record` |
 
-Options: `ListOpportunitiesOptions`, `ListNoticesOptions`, `ListForecastsOptions`, `ListGrantsOptions`. The singleton `get_*` methods take `Option<ListOptions>`. `ListGrantsOptions` exposes a typed `grant_id` filter; `ListNoticesOptions` adds `notice_id`, `department` and `office`; `ListOpportunitiesOptions` adds `opportunity_id`; `ListForecastsOptions` adds `id`.
+Options: `ListOpportunitiesOptions`, `ListNoticesOptions`, `ListForecastsOptions`, `ListGrantsOptions`. The singleton `get_*` methods take `Option<ListOptions>`. `ListGrantsOptions` exposes a typed `grant_id` filter; `ListNoticesOptions` still has `notice_id`, `department`, and `office`, but they are deprecated and never sent, because `/api/notices/` has no such filters and the API returns 400 for a query param it doesn't read (filter by organization with `agency`; fetch one notice with `get_notice`); `ListOpportunitiesOptions` adds `opportunity_id`; `ListForecastsOptions` adds `id`.
 
 `ListOpportunitiesOptions` also takes `awarded` (`Option<bool>`) and `awardee_uei` (case-insensitive, `|` for several), Tango API 5.5.0. Both search every opportunity rather than only active ones, so set `active` too to narrow to open opportunities.
 
@@ -353,6 +353,8 @@ Some filters are tier-gated by the server: `search`, `agency_name`, `agency` and
 Paths: `/api/organizations/`, `/api/naics/`, `/api/psc/`, `/api/mas_sins/`, `/api/assistance_listings/`, `/api/business_types/`, `/api/offices/`, `/api/departments/`. (The underscore/hyphen split is the server's; the SDK matches it.)
 
 Options: `ListOrganizationsOptions`, `ListNaicsOptions`, `ListPscOptions` (`has_awards = Some(true)` keeps only codes with contract award history), `ListMasSinsOptions`, `ListAssistanceListingsOptions`, `ListBusinessTypesOptions`, `ListOfficesOptions`, `ListDepartmentsOptions`.
+
+`search` works on organizations, NAICS, MAS SINs, and offices. On `ListPscOptions`, `ListAssistanceListingsOptions`, `ListBusinessTypesOptions`, and `ListDepartmentsOptions` it is deprecated and never sent: those endpoints have no search, and the API returns 400 for a query param it doesn't read. For departments, use `list_organizations` with `search` and `level = "1"`.
 
 A department's `code` is an integer (`97` for DoD), returned as a JSON number; `get_department` takes it as a string (`"97"`). An agency's own `code` is a string (`"9700"`), and its nested `department.code` is the department's integer.
 

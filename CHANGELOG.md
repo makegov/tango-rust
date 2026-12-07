@@ -7,6 +7,13 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### `makegov-tango`
+
+#### Deprecated
+
+- **`ListNoticesOptions::notice_id`, `department`, and `office` are no longer sent.** `/api/notices/` never had these filters, so the API ignored them and returned unfiltered results; it now returns 400 for any query param it doesn't read. The fields still compile, carry `#[deprecated]`, and go in the next major version. Use `agency` to filter by organization and `get_notice` to fetch one notice.
+- **`search` on `ListPscOptions`, `ListAssistanceListingsOptions`, `ListBusinessTypesOptions`, and `ListDepartmentsOptions` is no longer sent.** Those endpoints have no search, so the API ignored it and returned the unfiltered list; it now returns 400 instead. The fields still compile and carry `#[deprecated]`. For departments, use `list_organizations` with `search` and `level = "1"`.
+
 ## [0.4.0] — 2026-10-29
 
 ### `makegov-tango`
