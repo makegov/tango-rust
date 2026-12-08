@@ -3,7 +3,9 @@
 
 use crate::client::Client;
 use crate::error::{Error, Result};
-use crate::internal::{apply_pagination, push_opt, push_opt_bool, ListOptions};
+use crate::internal::{
+    apply_pagination, deprecated_ignored_setters, push_opt, push_opt_bool, ListOptions,
+};
 use crate::pagination::{FetchFn, Page, PageStream};
 use crate::resources::agencies::urlencoding;
 use crate::Record;
@@ -244,22 +246,35 @@ pub struct ListNoticesOptions {
     #[builder(into)]
     pub solicitation_number: Option<String>,
 
-    /// Notice ID filter.
-    #[builder(into)]
+    /// Not sent: `/api/notices/` has no `notice_id` filter, and the API returns 400 for a query param it doesn't read. Fetch one notice with [`Client::get_notice`].
+    #[deprecated(
+        note = "ignored and never sent; use `Client::get_notice`. Removed in the next major version."
+    )]
+    #[builder(into, setters(vis = "", name = notice_id_internal))]
     pub notice_id: Option<String>,
 
-    /// Department filter: a name, abbreviation or code, with `|` for multiple values.
-    #[builder(into)]
+    /// Not sent: `/api/notices/` has no `department` filter, and the API returns 400 for a query param it doesn't read. Use [`agency`](Self::agency), which resolves a department's name, code, or abbreviation.
+    #[deprecated(
+        note = "ignored and never sent; use `agency`. Removed in the next major version."
+    )]
+    #[builder(into, setters(vis = "", name = department_internal))]
     pub department: Option<String>,
 
-    /// Contracting office filter: a name, abbreviation or code, with `|` for multiple values.
-    #[builder(into)]
+    /// Not sent: `/api/notices/` has no `office` filter, and the API returns 400 for a query param it doesn't read. Use [`agency`](Self::agency) with the office's organization UUID.
+    #[deprecated(
+        note = "ignored and never sent; use `agency` with the office's organization UUID. Removed in the next major version."
+    )]
+    #[builder(into, setters(vis = "", name = office_internal))]
     pub office: Option<String>,
 
     /// Escape hatch for filter keys not yet first-classed on this struct.
     #[builder(default)]
     pub extra: BTreeMap<String, String>,
 }
+
+deprecated_ignored_setters!(ListNoticesOptionsBuilder, list_notices_options_builder::SetNoticeId, NoticeId, notice_id / maybe_notice_id => notice_id_internal / maybe_notice_id_internal, "ignored and never sent: /api/notices/ has no notice_id filter; use `Client::get_notice`. Removed in the next major version.");
+deprecated_ignored_setters!(ListNoticesOptionsBuilder, list_notices_options_builder::SetDepartment, Department, department / maybe_department => department_internal / maybe_department_internal, "ignored and never sent: /api/notices/ has no department filter; use `agency`. Removed in the next major version.");
+deprecated_ignored_setters!(ListNoticesOptionsBuilder, list_notices_options_builder::SetOffice, Office, office / maybe_office => office_internal / maybe_office_internal, "ignored and never sent: /api/notices/ has no office filter; use `agency` with the office's organization UUID. Removed in the next major version.");
 
 impl ListNoticesOptions {
     fn to_query(&self) -> Vec<(String, String)> {
@@ -299,9 +314,6 @@ impl ListNoticesOptions {
             self.response_deadline_before.as_deref(),
         );
         push_opt(&mut q, "search", self.search.as_deref());
-        push_opt(&mut q, "office", self.office.as_deref());
-        push_opt(&mut q, "department", self.department.as_deref());
-        push_opt(&mut q, "notice_id", self.notice_id.as_deref());
         push_opt(&mut q, "set_aside", self.set_aside.as_deref());
         push_opt(
             &mut q,
@@ -934,16 +946,20 @@ mod tests {
     }
 
     #[test]
-    fn identifier_and_org_filters_emit() {
+    #[allow(deprecated)]
+    fn notices_never_send_deprecated_identifier_and_org_filters() {
         let q = ListNoticesOptions::builder()
+            .agency("DOD")
             .notice_id("n1")
             .department("DOD")
             .office("W912")
             .build()
             .to_query();
-        assert_eq!(get_q(&q, "notice_id").as_deref(), Some("n1"));
-        assert_eq!(get_q(&q, "department").as_deref(), Some("DOD"));
-        assert_eq!(get_q(&q, "office").as_deref(), Some("W912"));
+        assert_eq!(q, vec![("agency".to_string(), "DOD".to_string())]);
+    }
+
+    #[test]
+    fn identifier_filters_emit() {
         let q = ListOpportunitiesOptions::builder()
             .opportunity_id("o1")
             .build()

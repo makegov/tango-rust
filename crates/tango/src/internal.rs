@@ -117,6 +117,34 @@ pub(crate) fn first_non_empty<'a>(values: &[Option<&'a str>]) -> Option<&'a str>
     values.iter().copied().flatten().find(|s| !s.is_empty())
 }
 
+/// Public, `#[deprecated]` setters for an `Option<String>` builder member that is never sent.
+///
+/// `bon` does not carry a field's `#[deprecated]` onto the setters it generates, so the member hides its own (`#[builder(into, setters(vis = "", name = <field>_internal))]`) and this macro re-exposes `<field>` and `maybe_<field>` with the warning.
+macro_rules! deprecated_ignored_setters {
+    ($builder:ident, $state:ident :: $set:ident, $member:ident, $name:ident / $maybe:ident => $internal:ident / $maybe_internal:ident, $note:literal) => {
+        impl<S: $state::State> $builder<S> {
+            #[doc = concat!("Deprecated: ", $note)]
+            #[deprecated(note = $note)]
+            pub fn $name(self, value: impl Into<String>) -> $builder<$state::$set<S>>
+            where
+                S::$member: $state::IsUnset,
+            {
+                self.$internal(value)
+            }
+
+            #[doc = concat!("Deprecated: ", $note)]
+            #[deprecated(note = $note)]
+            pub fn $maybe(self, value: Option<impl Into<String>>) -> $builder<$state::$set<S>>
+            where
+                S::$member: $state::IsUnset,
+            {
+                self.$maybe_internal(value)
+            }
+        }
+    };
+}
+pub(crate) use deprecated_ignored_setters;
+
 #[cfg(test)]
 mod tests {
     use super::*;

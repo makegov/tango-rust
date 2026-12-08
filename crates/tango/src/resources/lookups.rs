@@ -6,7 +6,7 @@
 
 use crate::client::Client;
 use crate::error::{Error, Result};
-use crate::internal::{apply_pagination, push_opt, push_opt_bool};
+use crate::internal::{apply_pagination, deprecated_ignored_setters, push_opt, push_opt_bool};
 use crate::pagination::{FetchFn, Page, PageStream};
 use crate::resources::agencies::urlencoding;
 use crate::Record;
@@ -217,8 +217,11 @@ pub struct ListPscOptions {
     #[builder(default)]
     pub flat_lists: bool,
 
-    /// Free-text search filter.
-    #[builder(into)]
+    /// Not sent: `/api/psc/` has no search, and the API returns 400 for a query param it doesn't read. Page through the list and match client-side.
+    #[deprecated(
+        note = "ignored and never sent; the endpoint has no search. Removed in the next major version."
+    )]
+    #[builder(into, setters(vis = "", name = search_internal))]
     pub search: Option<String>,
     /// `Some(true)` returns only codes with contract award history. `Some(false)` is the same as unset: the server applies no filter.
     pub has_awards: Option<bool>,
@@ -227,6 +230,8 @@ pub struct ListPscOptions {
     #[builder(default)]
     pub extra: BTreeMap<String, String>,
 }
+
+deprecated_ignored_setters!(ListPscOptionsBuilder, list_psc_options_builder::SetSearch, Search, search / maybe_search => search_internal / maybe_search_internal, "ignored and never sent: /api/psc/ has no search. Removed in the next major version.");
 
 impl ListPscOptions {
     fn to_query(&self) -> Vec<(String, String)> {
@@ -240,7 +245,6 @@ impl ListPscOptions {
             self.flat,
             self.flat_lists,
         );
-        push_opt(&mut q, "search", self.search.as_deref());
         push_opt_bool(&mut q, "has_awards", self.has_awards);
         for (k, v) in &self.extra {
             if !v.is_empty() {
@@ -336,14 +340,19 @@ pub struct ListAssistanceListingsOptions {
     #[builder(default)]
     pub flat_lists: bool,
 
-    /// Free-text search filter.
-    #[builder(into)]
+    /// Not sent: `/api/assistance_listings/` has no search, and the API returns 400 for a query param it doesn't read. Page through the list and match client-side.
+    #[deprecated(
+        note = "ignored and never sent; the endpoint has no search. Removed in the next major version."
+    )]
+    #[builder(into, setters(vis = "", name = search_internal))]
     pub search: Option<String>,
 
     /// Escape hatch for filter keys not first-classed here.
     #[builder(default)]
     pub extra: BTreeMap<String, String>,
 }
+
+deprecated_ignored_setters!(ListAssistanceListingsOptionsBuilder, list_assistance_listings_options_builder::SetSearch, Search, search / maybe_search => search_internal / maybe_search_internal, "ignored and never sent: /api/assistance_listings/ has no search. Removed in the next major version.");
 
 impl ListAssistanceListingsOptions {
     fn to_query(&self) -> Vec<(String, String)> {
@@ -357,7 +366,6 @@ impl ListAssistanceListingsOptions {
             self.flat,
             self.flat_lists,
         );
-        push_opt(&mut q, "search", self.search.as_deref());
         for (k, v) in &self.extra {
             if !v.is_empty() {
                 q.push((k.clone(), v.clone()));
@@ -394,14 +402,19 @@ pub struct ListBusinessTypesOptions {
     #[builder(default)]
     pub flat_lists: bool,
 
-    /// Free-text search filter.
-    #[builder(into)]
+    /// Not sent: `/api/business_types/` has no search, and the API returns 400 for a query param it doesn't read. Page through the list and match client-side.
+    #[deprecated(
+        note = "ignored and never sent; the endpoint has no search. Removed in the next major version."
+    )]
+    #[builder(into, setters(vis = "", name = search_internal))]
     pub search: Option<String>,
 
     /// Escape hatch for filter keys not first-classed here.
     #[builder(default)]
     pub extra: BTreeMap<String, String>,
 }
+
+deprecated_ignored_setters!(ListBusinessTypesOptionsBuilder, list_business_types_options_builder::SetSearch, Search, search / maybe_search => search_internal / maybe_search_internal, "ignored and never sent: /api/business_types/ has no search. Removed in the next major version.");
 
 impl ListBusinessTypesOptions {
     fn to_query(&self) -> Vec<(String, String)> {
@@ -415,7 +428,6 @@ impl ListBusinessTypesOptions {
             self.flat,
             self.flat_lists,
         );
-        push_opt(&mut q, "search", self.search.as_deref());
         for (k, v) in &self.extra {
             if !v.is_empty() {
                 q.push((k.clone(), v.clone()));
@@ -514,14 +526,19 @@ pub struct ListDepartmentsOptions {
     #[builder(default)]
     pub flat_lists: bool,
 
-    /// Free-text search filter.
-    #[builder(into)]
+    /// Not sent: `/api/departments/` has no search, and the API returns 400 for a query param it doesn't read. Use [`ListOrganizationsOptions`] with `search` and `level = "1"`.
+    #[deprecated(
+        note = "ignored and never sent; use `list_organizations` with `search` and `level = \"1\"`. Removed in the next major version."
+    )]
+    #[builder(into, setters(vis = "", name = search_internal))]
     pub search: Option<String>,
 
     /// Escape hatch for filter keys not first-classed here.
     #[builder(default)]
     pub extra: BTreeMap<String, String>,
 }
+
+deprecated_ignored_setters!(ListDepartmentsOptionsBuilder, list_departments_options_builder::SetSearch, Search, search / maybe_search => search_internal / maybe_search_internal, "ignored and never sent: /api/departments/ has no search; use `list_organizations` with `search` and `level = \"1\"`. Removed in the next major version.");
 
 impl ListDepartmentsOptions {
     fn to_query(&self) -> Vec<(String, String)> {
@@ -535,7 +552,6 @@ impl ListDepartmentsOptions {
             self.flat,
             self.flat_lists,
         );
-        push_opt(&mut q, "search", self.search.as_deref());
         for (k, v) in &self.extra {
             if !v.is_empty() {
                 q.push((k.clone(), v.clone()));
@@ -898,10 +914,33 @@ mod tests {
     // ----- PSC -----
 
     #[test]
-    fn psc_emits_search() {
-        let opts = ListPscOptions::builder().search("services").build();
-        let q = opts.to_query();
-        assert_eq!(get_q(&q, "search").as_deref(), Some("services"));
+    #[allow(deprecated)]
+    fn lookups_without_search_never_send_it() {
+        let only_limit = vec![("limit".to_string(), "5".to_string())];
+        let q = ListPscOptions::builder()
+            .limit(5u32)
+            .search("services")
+            .build()
+            .to_query();
+        assert_eq!(q, only_limit);
+        let q = ListAssistanceListingsOptions::builder()
+            .limit(5u32)
+            .search("10.001")
+            .build()
+            .to_query();
+        assert_eq!(q, only_limit);
+        let q = ListBusinessTypesOptions::builder()
+            .limit(5u32)
+            .search("8(a)")
+            .build()
+            .to_query();
+        assert_eq!(q, only_limit);
+        let q = ListDepartmentsOptions::builder()
+            .limit(5u32)
+            .search("Defense")
+            .build()
+            .to_query();
+        assert_eq!(q, only_limit);
     }
 
     #[tokio::test]
