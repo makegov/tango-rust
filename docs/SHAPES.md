@@ -76,7 +76,7 @@ let page = client.list_contracts(
 
 ## Shape preset constants
 
-All 38 constants live in `shapes.rs` and are re-exported at the crate root. They mirror the `ShapeConfig.*` enums in `tango-node` and `tango-python` exactly — same names, same field selectors, same intent.
+All 40 constants live in `shapes.rs` and are re-exported at the crate root. They mirror the `ShapeConfig.*` enums in `tango-node` and `tango-python` exactly — same names, same field selectors, same intent.
 
 | Constant | Intended use | Notes |
 | -------- | ------------ | ----- |
