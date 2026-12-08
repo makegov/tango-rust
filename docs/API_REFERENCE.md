@@ -103,6 +103,8 @@ Options: `ListOpportunitiesOptions`, `ListNoticesOptions`, `ListForecastsOptions
 
 `ListOpportunitiesOptions` also takes `awarded` (`Option<bool>`) and `awardee_uei` (case-insensitive, `|` for several), Tango API 5.5.0. Both search every opportunity rather than only active ones, so set `active` too to narrow to open opportunities.
 
+`domain` picks which listing to search; the API defaults to `"sam"` and returns a 400 for a value it doesn't accept.
+
 **Award fields** (Tango API 5.5.0) are not in the default shape, so name them: `awarded`, `award_date`, `award_amount`, `awardee`, `awardee_uei`, `award_count`, `solicitation_opportunity_id` and `awards(opportunity_id,notice_id,award_number,award_date,award_amount,awardee,awardee_uei)`. `award_date`, `award_amount`, `awardee` and `awardee_uei` are filled only where SAM.gov posted an award notice, and `award_amount` is the text SAM.gov published, not a number. When an award posted as its own opportunity references its solicitation, its `solicitation_opportunity_id` points back, and the solicitation's `awards(...)` lists up to ten of the most recent linked awards (`award_count` is the full count). Notices accept `award_date`, `award_amount`, `awardee` and `awardee_uei`.
 
 **Attachment counts** (Tango API 5.9.0): an attachment's `type` is `file` (a document attached to the notice; only files have extracted text) or `link` (a URL the notice lists). Opportunities carry `meta(attachments_count,files_count,links_count)` and notices `attachment_count`, `file_count` and `link_count`. The total still counts every attachment, so files plus links need not equal it, and the file and link counts are null until the record has been counted: **treat null as unknown, not zero**. No default shape names them.
