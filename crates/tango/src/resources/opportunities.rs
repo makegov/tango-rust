@@ -606,6 +606,7 @@ impl Client {
     /// The shape leaves documented on [`get_opportunity`](Self::get_opportunity) (award fields, attachment counts, `attachments(extraction_status)`) are accepted on the list too.
     ///
     /// **eBuy rows.** The request's `domain` picks the listing: `sam` (the default), `ebuy`, or `sam,ebuy`.
+    /// `domain=ebuy` needs eBuy access (a linked GSA Schedule contract): without it the API returns 403, and where eBuy isn't enabled it returns 400.
     /// Rows of the default SAM listing carry no `domain` key and follow `shape` as usual.
     /// The eBuy listing ignores `shape`: its rows carry `domain: "ebuy"` and a fixed set of fields, which [`EbuyOpportunity::from_record`](crate::models::EbuyOpportunity::from_record) decodes.
     /// In the combined `sam,ebuy` listing the SAM rows come first, also unshaped: each carries `domain: "sam"` and the API's plain opportunity fields, with `notice_id` in place of `opportunity_id` on a notice that has no parent opportunity.
