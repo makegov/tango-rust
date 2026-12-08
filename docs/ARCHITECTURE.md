@@ -95,6 +95,8 @@ A small hand-picked set of methods return typed structs where the sibling SDKs a
 
 Every typed struct carries `#[serde(flatten)] pub extra: HashMap<String, Value>` so forward-compatible fields the server adds are preserved without dropping back to `Record`. See `models/` for the pattern.
 
+A few typed models decode from a `Record` the caller already holds rather than being returned directly: `EbuyOpportunity::from_record` (an eBuy row of `list_opportunities`, `Ok(None)` for any other row), `FiscalYearObligation::from_record`, and `BudgetSourceAnomaly::from_record`.
+
 ## Major components
 
 ### `Client` and `ClientBuilder`
@@ -160,6 +162,7 @@ pub struct Page<T> {
     pub previous: Option<String>,
     pub count_type: Option<String>,  // from this response's X-Results-CountType header
     pub meta: Option<Value>,         // the response's `meta`, passed through
+    pub upstream_warnings: Option<Vec<String>>,  // parts of a combined listing left out of this page
     pub page_metadata: Option<Value>,
     pub cursor: Option<String>,  // extracted from `next` for keyset endpoints
     pub results: Vec<T>,

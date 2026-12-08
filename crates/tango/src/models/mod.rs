@@ -29,7 +29,7 @@ pub use budget::{
     BudgetSourceAnomalySource,
 };
 pub use contract_appeal::ContractAppealRecord;
-pub use ebuy::EbuyAccess;
+pub use ebuy::{EbuyAccess, EbuyOpportunity};
 pub use protest::ProtestRecord;
 pub use resolve::{ResolveCandidate, ResolveInput, ResolveResult, ResolveTargetType};
 pub use validate::{ValidateInput, ValidateInputType, ValidateResult};
