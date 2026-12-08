@@ -35,6 +35,7 @@ tango-rust/                           (workspace root)
 │   │       └── resources/            # One module per resource family
 │   │           ├── agencies.rs
 │   │           ├── assistance.rs     # grants / loans / direct payments / other
+│   │           ├── award_announcements.rs # award announcements (official + generated)
 │   │           ├── contracts.rs
 │   │           ├── idvs.rs
 │   │           ├── idv_subresources.rs

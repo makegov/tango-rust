@@ -3,6 +3,7 @@
 
 pub(crate) mod agencies;
 pub(crate) mod assistance;
+pub(crate) mod award_announcements;
 pub(crate) mod budget;
 pub(crate) mod contract_appeals;
 pub(crate) mod contracts;
@@ -38,6 +39,7 @@ pub use agencies::{
 pub use assistance::{
     AssistanceSubresourceOptions, GetAssistanceAwardOptions, ListAssistanceAwardsOptions,
 };
+pub use award_announcements::{GetAwardAnnouncementOptions, ListAwardAnnouncementsOptions};
 pub use budget::{
     BudgetAccountQuartersOptions, BudgetAccountRecipientsOptions, ListBudgetAccountsOptions,
 };

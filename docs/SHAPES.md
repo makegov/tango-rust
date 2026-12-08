@@ -76,7 +76,7 @@ let page = client.list_contracts(
 
 ## Shape preset constants
 
-All 38 constants live in `shapes.rs` and are re-exported at the crate root. They mirror the `ShapeConfig.*` enums in `tango-node` and `tango-python` exactly — same names, same field selectors, same intent.
+All 40 constants live in `shapes.rs` and are re-exported at the crate root. They mirror the `ShapeConfig.*` enums in `tango-node` and `tango-python` exactly — same names, same field selectors, same intent.
 
 | Constant | Intended use | Notes |
 | -------- | ------------ | ----- |
@@ -110,6 +110,8 @@ All 38 constants live in `shapes.rs` and are re-exported at the crate root. They
 | `SHAPE_BUDGET_ACCOUNTS_MINIMAL` | `list_budget_accounts` | the API's default: identity (including `data_through_period` and `account_category`) + lifecycle dollars + attribution status + capped ratios + `source_anomalies` |
 | `SHAPE_FEDERAL_REGISTER_MINIMAL` | `list_federal_register_documents` | the API's default: uuid, document number, publication date, type, title, abstract, action, agencies, CFR references, citation, significance, comment and effective dates, links |
 | `SHAPE_FEDERAL_REGISTER_COMPREHENSIVE` | `get_federal_register_document` | the API's detail default: the above + dates, pages, dockets, RINs, topics, corrections, presidential document numbers, comment and text URLs (never `full_text`, which can run to several MB and must be named) |
+| `SHAPE_AWARD_ANNOUNCEMENTS_MINIMAL` | `list_award_announcements` | the API's default: uuid, source, publication and award dates, title, amount, value kind, action and announcement types, awardee count, PIIDs, modification, multiple-award and withdrawn flags, `awardees(*)` (never `text`, which can run past 16,000 characters and must be named) |
+| `SHAPE_AWARD_ANNOUNCEMENTS_COMPREHENSIVE` | `get_award_announcement` | the API's detail default: the above + `text`, source record id, obligated at award, award kind, award UUIDs, civilian flag, component, contracting activity, corrections, `awardees(*)`, `organization(*)` |
 | `SHAPE_EBUY_REQUESTS_MINIMAL` | `list_ebuy_requests` | the API's default: request identity, schedule/SIN, frozen status, buyer, dates, attachment and link counts, last_seen (never the attachment text: name `attachments(extracted_text)`, which `attachments(*)` does not carry and which is absent on an attachment with no text) |
 | `SHAPE_ASSISTANCE_AWARDS_MINIMAL` | `list_assistance_*` / `get_assistance_*` | the API's default for list and detail: key, FAIN/URI, award date, fiscal year, assistance type, record type, CFDA number + listing, title, obligation and loan amounts, awarding/funding office, recipient, place and period of performance; exactly the fields `AssistanceAwardRecord` types |
 | `SHAPE_DIBBS_RFQS_MINIMAL` | `list_dibbs_rfqs` | uuid, solicitation, NSN, part number, nomenclature, quantity, dates, is_open |
