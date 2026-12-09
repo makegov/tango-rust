@@ -7,7 +7,7 @@ use crate::internal::{
 };
 use crate::pagination::{FetchFn, Page, PageStream};
 use crate::resources::agencies::urlencoding;
-use crate::resources::entity_subresources::EntitySubresourceOptions;
+use crate::resources::subawards::ListSubawardsOptions;
 use crate::Record;
 use bon::Builder;
 use std::collections::BTreeMap;
@@ -315,11 +315,11 @@ impl Client {
     }
 
     /// `GET /api/contracts/{key}/subawards/` — subawards reported against a
-    /// single prime contract.
+    /// single prime contract. Takes the [`ListSubawardsOptions`] filters; the route has no `search`.
     pub async fn list_contract_subawards(
         &self,
         key: &str,
-        opts: Option<EntitySubresourceOptions>,
+        opts: Option<ListSubawardsOptions>,
     ) -> Result<Page<Record>> {
         if key.is_empty() {
             return Err(Error::Validation {

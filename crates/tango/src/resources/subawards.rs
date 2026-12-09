@@ -10,7 +10,7 @@ use bon::Builder;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-/// Options for [`Client::list_subawards`] and [`Client::iterate_subawards`].
+/// Options for [`Client::list_subawards`] and [`Client::iterate_subawards`], and for the per-award and per-entity lists, [`Client::list_contract_subawards`] and [`Client::list_entity_subawards`].
 ///
 /// Mirrors `ListSubawardsOptions` in the Go SDK. `ordering` must be
 /// `"last_modified_date"` or `"-last_modified_date"`; the server rejects
@@ -36,6 +36,9 @@ pub struct ListSubawardsOptions {
     /// When [`flat`](Self::flat) is also true, flatten list-valued fields.
     #[builder(default)]
     pub flat_lists: bool,
+    /// Separator between flattened keys, sent only with [`flat`](Self::flat); the API defaults to `.`.
+    #[builder(into)]
+    pub joiner: Option<String>,
 
     /// Award key filter (typically the prime PIID).
     #[builder(into)]
@@ -75,7 +78,7 @@ pub struct ListSubawardsOptions {
 }
 
 impl ListSubawardsOptions {
-    fn to_query(&self) -> Vec<(String, String)> {
+    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
         let mut q = Vec::new();
         apply_pagination(
             &mut q,
@@ -86,6 +89,9 @@ impl ListSubawardsOptions {
             self.flat,
             self.flat_lists,
         );
+        if self.flat {
+            push_opt(&mut q, "joiner", self.joiner.as_deref());
+        }
         push_opt(&mut q, "award_key", self.award_key.as_deref());
         push_opt(&mut q, "prime_uei", self.prime_uei.as_deref());
         push_opt(&mut q, "sub_uei", self.sub_uei.as_deref());

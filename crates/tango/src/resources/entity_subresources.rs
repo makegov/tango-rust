@@ -1,19 +1,14 @@
 //! Entity sub-resources: contracts, IDVs, OTAs, OTIDVs, subawards, LCATs,
 //! metrics.
 //!
-//! Endpoints under `/api/entities/{uei}/…/` that share a common parameter
-//! shape. The Go SDK splits these into `EntitySubresourceOptions`,
-//! `EntitySubawardsOptions`, and `EntityLcatsOptions`; the Rust port
-//! consolidates these behind a single [`EntitySubresourceOptions`] since the
-//! surface SDK params for these endpoints are identical (pagination + shape +
-//! ordering + search + joiner). Subaward callers should pass `ordering`
-//! through verbatim — the server enforces its own allowlist.
+//! Endpoints under `/api/entities/{uei}/…/`. Subawards take [`ListSubawardsOptions`]; contracts, IDVs, OTAs, OTIDVs, and LCATs share [`EntitySubresourceOptions`].
 
 use crate::client::Client;
 use crate::error::{Error, Result};
 use crate::internal::{apply_extra, apply_pagination, push_opt};
 use crate::pagination::{FetchFn, Page, PageStream};
 use crate::resources::agencies::urlencoding;
+use crate::resources::subawards::ListSubawardsOptions;
 use crate::Record;
 use bon::Builder;
 use std::collections::BTreeMap;
@@ -44,9 +39,9 @@ impl EntityBudgetFlowsOptions {
     }
 }
 
-/// Options shared by every entity sub-resource list endpoint
+/// Options shared by the entity sub-resource lists
 /// (`/api/entities/{uei}/contracts/`, `/idvs/`, `/otas/`, `/otidvs/`,
-/// `/subawards/`, `/lcats/`).
+/// `/lcats/`).
 #[derive(Debug, Clone, Default, Builder, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct EntitySubresourceOptions {
@@ -184,22 +179,39 @@ impl Client {
     }
 
     /// `GET /api/entities/{uei}/subawards/` — subawards reported against
-    /// contracts held by this entity.
+    /// contracts held by this entity. Takes the [`ListSubawardsOptions`] filters; the route has no `search`.
     pub async fn list_entity_subawards(
         &self,
         uei: &str,
-        opts: EntitySubresourceOptions,
+        opts: ListSubawardsOptions,
     ) -> Result<Page<Record>> {
-        list_entity_subresource(self, uei, "subawards", opts).await
+        if uei.is_empty() {
+            return Err(Error::Validation {
+                message: "list_entity_subawards: uei is required".into(),
+                response: None,
+            });
+        }
+        let q = opts.to_query();
+        let path = format!("/api/entities/{}/subawards/", urlencoding(uei));
+        self.get_page(&path, &q).await
     }
 
     /// Stream every subaward reported under `uei`.
     pub fn iterate_entity_subawards(
         &self,
         uei: &str,
-        opts: EntitySubresourceOptions,
+        opts: ListSubawardsOptions,
     ) -> PageStream<Record> {
-        iterate_entity_subresource(self, uei.to_string(), "subawards", opts)
+        let opts = Arc::new(opts);
+        let uei = Arc::new(uei.to_string());
+        let fetch: FetchFn<Record> = Box::new(move |client, page, cursor| {
+            let mut next = (*opts).clone();
+            next.page = page;
+            next.cursor = cursor;
+            let uei = uei.clone();
+            Box::pin(async move { client.list_entity_subawards(&uei, next).await })
+        });
+        PageStream::new(self.clone(), fetch)
     }
 
     /// `GET /api/entities/{uei}/lcats/` — Labor Categories advertised by this
@@ -381,7 +393,7 @@ mod tests {
     async fn list_entity_subawards_empty_uei_returns_validation() {
         let client = Client::builder().api_key("x").build().expect("build");
         let err = client
-            .list_entity_subawards("", EntitySubresourceOptions::default())
+            .list_entity_subawards("", ListSubawardsOptions::default())
             .await
             .expect_err("must error");
         match err {

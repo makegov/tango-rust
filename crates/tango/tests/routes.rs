@@ -1557,3 +1557,67 @@ async fn transaction_lists_send_only_page_and_limit() {
     contract.assert_async().await;
     idv.assert_async().await;
 }
+
+#[tokio::test]
+async fn subaward_sub_routes_send_subaward_filters_and_no_search() {
+    let server = MockServer::start_async().await;
+    let contract = server
+        .mock_async(|when, then| {
+            when.method(GET)
+                .path("/api/contracts/K1/subawards/")
+                .matches(|req| {
+                    query_is(
+                        req,
+                        &[
+                            ("sub_uei", "SUB123456789"),
+                            ("fiscal_year_gte", "2023"),
+                            ("ordering", "-last_modified_date"),
+                        ],
+                    )
+                });
+            then.status(200).json_body(page(json!([])));
+        })
+        .await;
+    let entity = server
+        .mock_async(|when, then| {
+            when.method(GET)
+                .path("/api/entities/UEI123456789/subawards/")
+                .matches(|req| {
+                    query_is(
+                        req,
+                        &[
+                            ("prime_uei", "UEI123456789"),
+                            ("flat", "true"),
+                            ("joiner", "__"),
+                        ],
+                    )
+                });
+            then.status(200).json_body(page(json!([])));
+        })
+        .await;
+    let c = make_client(&server);
+    c.list_contract_subawards(
+        "K1",
+        Some(
+            tango::ListSubawardsOptions::builder()
+                .sub_uei("SUB123456789")
+                .fiscal_year_gte("2023")
+                .ordering("-last_modified_date")
+                .build(),
+        ),
+    )
+    .await
+    .expect("contract subawards");
+    c.list_entity_subawards(
+        "UEI123456789",
+        tango::ListSubawardsOptions::builder()
+            .prime_uei("UEI123456789")
+            .flat(true)
+            .joiner("__")
+            .build(),
+    )
+    .await
+    .expect("entity subawards");
+    contract.assert_async().await;
+    entity.assert_async().await;
+}
