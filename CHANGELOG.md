@@ -19,6 +19,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 - **`list_idv_awards` and `list_idv_child_idvs` take `ListIdvAwardsOptions` and `ListIdvChildIdvsOptions`**, carrying the contract and IDV filters each route accepts.
 - **The webhook lists take `ListWebhookEndpointsOptions` and `ListWebhookAlertsOptions`.** `list_webhook_alerts` now sends `page_size`, the page-size param the route reads; the `limit` it sent was ignored.
 - **`ListOrganizationsOptions::type` is a list**, each value sent as its own `type=` key: `.r#type(["AGENCY", "OFFICE"])`. A pipe-joined string matched nothing.
+- **`get_naics_metrics`, `get_psc_metrics`, and `get_entity_metrics` take an `Option<MetricsOptions>`** carrying `fiscal_year`, `group_by`, and `rolling`, the params `list_metrics` sends; pass `None` to send none, as before.
 - **`ValidateResult::errors` is `Vec<String>`**, as the API sends it; decoding failed on any PIID with errors. `result` reads `not_valid`, not `invalid`.
 - **Shaped list, iterate, and get methods return typed records instead of `Record`.** `list_contracts` returns `Page<ContractRecord>`, `get_entity` returns `EntityRecord`, and so on for every shaped resource; read `contract.piid` where you indexed `record["piid"]`.
 - **`AgencyRecord::department` is a `DepartmentRecord`** instead of a raw `Value`.

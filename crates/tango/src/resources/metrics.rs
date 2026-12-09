@@ -15,6 +15,7 @@ use crate::error::{Error, Result};
 use crate::internal::push_opt_bool;
 use crate::resources::agencies::urlencoding;
 use crate::Record;
+use bon::Builder;
 
 /// Owner-type discriminant for [`ListMetricsOptions::owner_type`].
 pub const METRICS_OWNER_NAICS: &str = "naics";
@@ -48,6 +49,37 @@ pub struct ListMetricsOptions {
     pub group_by: Vec<String>,
     /// `Some(true)` adds rolling averages. The API skips them, with a warning, when `group_by` is set.
     pub rolling: Option<bool>,
+}
+
+/// Options for [`Client::get_naics_metrics`], [`Client::get_psc_metrics`], and [`Client::get_entity_metrics`]; the default sends nothing.
+#[derive(Debug, Clone, Default, Builder, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct MetricsOptions {
+    /// `Some(true)` buckets by federal fiscal year rather than calendar year. Unset sends nothing.
+    pub fiscal_year: Option<bool>,
+    /// Fields to break the metrics down by, sent comma-joined as `group_by`; the API rejects a field it doesn't group by with a 400.
+    #[builder(default, with = |fields: impl IntoIterator<Item = impl Into<String>>| fields.into_iter().map(Into::into).collect())]
+    pub group_by: Vec<String>,
+    /// `Some(true)` adds rolling averages. The API skips them, with a warning, when `group_by` is set.
+    pub rolling: Option<bool>,
+}
+
+impl MetricsOptions {
+    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
+        let mut q = Vec::new();
+        push_opt_bool(&mut q, "fiscal_year", self.fiscal_year);
+        let group_by: Vec<&str> = self
+            .group_by
+            .iter()
+            .map(String::as_str)
+            .filter(|f| !f.is_empty())
+            .collect();
+        if !group_by.is_empty() {
+            q.push(("group_by".into(), group_by.join(",")));
+        }
+        push_opt_bool(&mut q, "rolling", self.rolling);
+        q
+    }
 }
 
 impl ListMetricsOptions {
@@ -92,31 +124,25 @@ impl ListMetricsOptions {
     }
 
     fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
-        push_opt_bool(&mut q, "fiscal_year", self.fiscal_year);
-        let group_by: Vec<&str> = self
-            .group_by
-            .iter()
-            .map(String::as_str)
-            .filter(|f| !f.is_empty())
-            .collect();
-        if !group_by.is_empty() {
-            q.push(("group_by".into(), group_by.join(",")));
+        MetricsOptions {
+            fiscal_year: self.fiscal_year,
+            group_by: self.group_by.clone(),
+            rolling: self.rolling,
         }
-        push_opt_bool(&mut q, "rolling", self.rolling);
-        q
+        .to_query()
     }
 }
 
 impl Client {
     /// `GET /api/naics/{code}/metrics/{months}/{period_grouping}/`
     ///
-    /// Rolling-window metrics keyed by NAICS code. To send `fiscal_year`, `group_by`, or `rolling`, use [`list_metrics`](Self::list_metrics).
+    /// Rolling-window metrics keyed by NAICS code; `opts` carries `fiscal_year`, `group_by`, and `rolling`.
     pub async fn get_naics_metrics(
         &self,
         code: &str,
         months: u32,
         period_grouping: &str,
+        opts: Option<MetricsOptions>,
     ) -> Result<Record> {
         if code.is_empty() {
             return Err(Error::Validation {
@@ -142,17 +168,19 @@ impl Client {
             months,
             urlencoding(period_grouping),
         );
-        self.get_json::<Record>(&path, &[]).await
+        let q = opts.unwrap_or_default().to_query();
+        self.get_json::<Record>(&path, &q).await
     }
 
     /// `GET /api/psc/{code}/metrics/{months}/{period_grouping}/`
     ///
-    /// Rolling-window metrics keyed by PSC code. To send `fiscal_year`, `group_by`, or `rolling`, use [`list_metrics`](Self::list_metrics).
+    /// Rolling-window metrics keyed by PSC code; `opts` carries `fiscal_year`, `group_by`, and `rolling`.
     pub async fn get_psc_metrics(
         &self,
         code: &str,
         months: u32,
         period_grouping: &str,
+        opts: Option<MetricsOptions>,
     ) -> Result<Record> {
         if code.is_empty() {
             return Err(Error::Validation {
@@ -178,13 +206,12 @@ impl Client {
             months,
             urlencoding(period_grouping),
         );
-        self.get_json::<Record>(&path, &[]).await
+        let q = opts.unwrap_or_default().to_query();
+        self.get_json::<Record>(&path, &q).await
     }
 
     /// Convenience dispatcher: route to NAICS / PSC / entity metrics based
     /// on [`ListMetricsOptions::owner_type`], sending its `fiscal_year`, `group_by`, and `rolling`.
-    ///
-    /// This is the call that takes those three params; the `get_*_metrics` methods send none.
     ///
     /// Returns [`Error::Validation`] when:
     /// - `owner_id` is empty,
@@ -239,7 +266,7 @@ mod tests {
     async fn naics_metrics_empty_code_is_validation() {
         let c = Client::builder().api_key("k").build().expect("client");
         let err = c
-            .get_naics_metrics("", 12, "month")
+            .get_naics_metrics("", 12, "month", None)
             .await
             .expect_err("must error");
         assert!(matches!(err, Error::Validation { .. }));
@@ -249,7 +276,7 @@ mod tests {
     async fn naics_metrics_zero_months_is_validation() {
         let c = Client::builder().api_key("k").build().expect("client");
         let err = c
-            .get_naics_metrics("541512", 0, "month")
+            .get_naics_metrics("541512", 0, "month", None)
             .await
             .expect_err("must error");
         assert!(matches!(err, Error::Validation { .. }));
@@ -259,7 +286,7 @@ mod tests {
     async fn naics_metrics_empty_grouping_is_validation() {
         let c = Client::builder().api_key("k").build().expect("client");
         let err = c
-            .get_naics_metrics("541512", 12, "")
+            .get_naics_metrics("541512", 12, "", None)
             .await
             .expect_err("must error");
         assert!(matches!(err, Error::Validation { .. }));
@@ -269,7 +296,7 @@ mod tests {
     async fn psc_metrics_empty_code_is_validation() {
         let c = Client::builder().api_key("k").build().expect("client");
         let err = c
-            .get_psc_metrics("", 12, "month")
+            .get_psc_metrics("", 12, "month", None)
             .await
             .expect_err("must error");
         assert!(matches!(err, Error::Validation { .. }));
@@ -279,7 +306,7 @@ mod tests {
     async fn psc_metrics_zero_months_is_validation() {
         let c = Client::builder().api_key("k").build().expect("client");
         let err = c
-            .get_psc_metrics("D302", 0, "month")
+            .get_psc_metrics("D302", 0, "month", None)
             .await
             .expect_err("must error");
         assert!(matches!(err, Error::Validation { .. }));

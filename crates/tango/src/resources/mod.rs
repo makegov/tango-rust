@@ -69,7 +69,8 @@ pub use lookups::{
     ListOrganizationsOptions, ListPscOptions,
 };
 pub use metrics::{
-    ListMetricsOptions, METRICS_OWNER_ENTITY, METRICS_OWNER_NAICS, METRICS_OWNER_PSC,
+    ListMetricsOptions, MetricsOptions, METRICS_OWNER_ENTITY, METRICS_OWNER_NAICS,
+    METRICS_OWNER_PSC,
 };
 pub use opportunities::{
     GetForecastOptions, GetGrantOptions, GetNoticeOptions, GetOpportunityOptions,

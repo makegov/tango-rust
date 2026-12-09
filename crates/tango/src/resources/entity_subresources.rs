@@ -13,6 +13,7 @@ use crate::models::{
 };
 use crate::pagination::{FetchFn, Page, PageStream};
 use crate::resources::agencies::urlencoding;
+use crate::resources::metrics::MetricsOptions;
 use crate::resources::subawards::ListSubawardsOptions;
 use crate::Record;
 use bon::Builder;
@@ -357,12 +358,13 @@ impl Client {
     /// SDKs (Node / Python / Go).
     ///
     /// `months` is the rolling-window length (must be > 0). `period_grouping`
-    /// is typically `"month"` or `"quarter"`. To send `fiscal_year`, `group_by`, or `rolling`, use [`list_metrics`](Self::list_metrics).
+    /// is typically `"month"` or `"quarter"`. `opts` carries `fiscal_year`, `group_by`, and `rolling`.
     pub async fn get_entity_metrics(
         &self,
         uei: &str,
         months: u32,
         period_grouping: &str,
+        opts: Option<MetricsOptions>,
     ) -> Result<Record> {
         if uei.is_empty() {
             return Err(Error::Validation {
@@ -388,7 +390,8 @@ impl Client {
             months,
             urlencoding(period_grouping),
         );
-        self.get_json::<Record>(&path, &[]).await
+        let q = opts.unwrap_or_default().to_query();
+        self.get_json::<Record>(&path, &q).await
     }
 }
 
@@ -555,7 +558,7 @@ mod tests {
     async fn get_entity_metrics_empty_uei_returns_validation() {
         let client = Client::builder().api_key("x").build().expect("build");
         let err = client
-            .get_entity_metrics("", 12, "month")
+            .get_entity_metrics("", 12, "month", None)
             .await
             .expect_err("must error");
         match err {
@@ -568,7 +571,7 @@ mod tests {
     async fn get_entity_metrics_zero_months_returns_validation() {
         let client = Client::builder().api_key("x").build().expect("build");
         let err = client
-            .get_entity_metrics("ABC123DEF456", 0, "month")
+            .get_entity_metrics("ABC123DEF456", 0, "month", None)
             .await
             .expect_err("must error");
         assert!(matches!(err, Error::Validation { .. }));
@@ -578,7 +581,7 @@ mod tests {
     async fn get_entity_metrics_empty_period_grouping_returns_validation() {
         let client = Client::builder().api_key("x").build().expect("build");
         let err = client
-            .get_entity_metrics("ABC123DEF456", 12, "")
+            .get_entity_metrics("ABC123DEF456", 12, "", None)
             .await
             .expect_err("must error");
         assert!(matches!(err, Error::Validation { .. }));

@@ -2066,6 +2066,69 @@ async fn list_metrics_sends_fiscal_year_group_by_and_rolling() {
 }
 
 #[tokio::test]
+async fn metrics_getters_send_fiscal_year_group_by_and_rolling() {
+    let server = MockServer::start_async().await;
+    let mut mocks = Vec::new();
+    for path in [
+        "/api/naics/541512/metrics/12/month/",
+        "/api/psc/D302/metrics/12/month/",
+        "/api/entities/UEI123456789/metrics/12/month/",
+    ] {
+        mocks.push(
+            server
+                .mock_async(|when, then| {
+                    when.method(GET).path(path).matches(|req| {
+                        query_is(
+                            req,
+                            &[
+                                ("fiscal_year", "true"),
+                                ("group_by", "agency,department"),
+                                ("rolling", "true"),
+                            ],
+                        )
+                    });
+                    then.status(200).json_body(json!({"results": []}));
+                })
+                .await,
+        );
+    }
+    let bare = server
+        .mock_async(|when, then| {
+            when.method(GET)
+                .path("/api/psc/R425/metrics/6/quarter/")
+                .matches(|req| query_is(req, &[]));
+            then.status(200).json_body(json!({"results": []}));
+        })
+        .await;
+    let c = make_client(&server);
+    let opts = || {
+        Some(
+            tango::MetricsOptions::builder()
+                .fiscal_year(true)
+                .group_by(["agency", "department"])
+                .rolling(true)
+                .build(),
+        )
+    };
+    c.get_naics_metrics("541512", 12, "month", opts())
+        .await
+        .expect("naics metrics");
+    c.get_psc_metrics("D302", 12, "month", opts())
+        .await
+        .expect("psc metrics");
+    c.get_entity_metrics("UEI123456789", 12, "month", opts())
+        .await
+        .expect("entity metrics");
+    c.get_psc_metrics("R425", 6, "quarter", None)
+        .await
+        .expect("bare psc metrics");
+    for m in &mocks {
+        m.assert_async().await;
+    }
+    bare.assert_async().await;
+}
+
+#[tokio::test]
 async fn get_vehicle_sends_search_for_the_awardees_expand() {
     let server = MockServer::start_async().await;
     let m = server

@@ -73,7 +73,7 @@ Options: `ListIDVsOptions` (adds `exact`), `GetIDVOptions`, `ListIdvAwardsOption
 | `list_entity_subawards(uei, opts)` / `iterate_*` | `GET /api/entities/{uei}/subawards/` | `Page<SubawardRecord>` / `PageStream<SubawardRecord>` |
 | `list_entity_lcats(uei, opts)` / `iterate_*` | `GET /api/entities/{uei}/lcats/` | `Page<LcatRecord>` / `PageStream<LcatRecord>` |
 | `get_entity_budget_flows(uei, opts)` / `iterate_entity_budget_flows(uei, opts)` | `GET /api/entities/{uei}/budget-flows/` | `Page<Record>` / `PageStream<Record>` |
-| `get_entity_metrics(uei, months, period_grouping)` | `GET /api/entities/{uei}/metrics/{months}/{period_grouping}/` | `Record` |
+| `get_entity_metrics(uei, months, period_grouping, opts)` | `GET /api/entities/{uei}/metrics/{months}/{period_grouping}/` | `Record` |
 
 Options: `ListEntitiesOptions`, `GetEntityOptions`, `EntitySubresourceOptions` (contracts, IDVs, OTAs, OT IDVs, and LCATs: the first four page with `cursor`, LCATs with `page`), `ListSubawardsOptions` (`/subawards/`; the route has no `search`), `EntityBudgetFlowsOptions` (`get_entity_budget_flows`: pagination plus `fiscal_year`). `ListEntitiesOptions` exposes `cage` as an alias for `cage_code`; the server rejects a request that sets both. Budget flows are contract flows only: grant and assistance flows are not in that index.
 
@@ -446,13 +446,13 @@ A department's `code` is an integer (`97` for DoD), returned as a JSON number; `
 
 | Method | Endpoint | Returns |
 | ------ | -------- | ------- |
-| `get_naics_metrics(code, months, period_grouping)` | `GET /api/naics/{code}/metrics/{months}/{period_grouping}/` | `Record` |
-| `get_psc_metrics(code, months, period_grouping)` | `GET /api/psc/{code}/metrics/{months}/{period_grouping}/` | `Record` |
+| `get_naics_metrics(code, months, period_grouping, opts)` | `GET /api/naics/{code}/metrics/{months}/{period_grouping}/` | `Record` |
+| `get_psc_metrics(code, months, period_grouping, opts)` | `GET /api/psc/{code}/metrics/{months}/{period_grouping}/` | `Record` |
 | `list_metrics(opts)` | dispatched | `Record` |
 
 Constants: `METRICS_OWNER_NAICS`, `METRICS_OWNER_PSC`, `METRICS_OWNER_ENTITY` for `ListMetricsOptions.owner_type`.
 
-`list_metrics` calls the NAICS, PSC, or entity windowed-metrics path (`/api/{naics|psc|entities}/{id}/metrics/{months}/{period_grouping}/`) based on `owner_type`, and is the call that sends the routes' three params: `fiscal_year(true)` buckets by federal fiscal year, `group_by([...])` breaks the metrics down by fields (sent comma-joined), and `rolling(true)` adds rolling averages (the API skips them when `group_by` is set). The `get_*_metrics` methods send none of them.
+The three getters take an `Option<MetricsOptions>`, and `list_metrics` calls the NAICS, PSC, or entity windowed-metrics path (`/api/{naics|psc|entities}/{id}/metrics/{months}/{period_grouping}/`) based on `owner_type`. Both send the routes' three params: `fiscal_year(true)` buckets by federal fiscal year, `group_by([...])` breaks the metrics down by fields (sent comma-joined), and `rolling(true)` adds rolling averages (the API skips them when `group_by` is set). `None` sends none of them.
 
 ### Resolve / Validate (`resolve_validate.rs`)
 
