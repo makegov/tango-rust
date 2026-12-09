@@ -495,7 +495,7 @@ def main():
     import fixtures
 
     written = write_models(root)
-    written += fixtures.write(root, MODELS, DEFAULT_SHAPES)
+    written += fixtures.write(root, sys.modules[__name__])
     for path in written:
         print(os.path.relpath(path, root))
 

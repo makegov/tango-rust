@@ -334,6 +334,20 @@ for m, f in (("EntityRecord", "naics_small_codes"), ("EntityRecord", "psc_codes"
 TYPES[("AwardAnnouncementRecord", "corrections")] = "rust:Vec<AwardAnnouncementCorrection>"
 TYPES[("SledOpportunityRecord", "category_codes")] = "rust:Vec<SledCategoryCode>"
 
+# The kind of value the API sends for a nested leaf that no Django field, type override, or data dictionary row describes, where it isn't text (`expand:<resource>.<path>` for a leaf that sends that expand's payload); the decode fixtures read it, the records don't.
+WIRE_KINDS = {
+    **{(m, f): "date" for m, f in (
+        ("EntitySbaBusinessType", "entry_date"), ("EntitySbaBusinessType", "exit_date"), ("NoticeArchive", "date"),
+        ("OpportunityAward", "award_date"), ("PeriodOfPerformance", "current_end_date"), ("PeriodOfPerformance", "start_date"),
+        ("PeriodOfPerformance", "ultimate_completion_date"), ("VehicleSummary", "solicitation_date"))},
+    ("OrganizationBudgetAppropriation", "n_accounts"): "int",
+    ("OrganizationBudgetSpending", "n_orgs_in_rollup"): "int",
+    ("SubawardDetails", "fiscal_year"): "int",
+    ("SubgrantDetails", "fiscal_year"): "int",
+    # The bare leaf renders the award's stored transaction snapshot, the payload of the `transactions` expand.
+    ("ContractRecord", "transactions"): "expand:contracts.transactions",
+}
+
 # Objects tango builds with a fixed set of keys, under a leaf rather than an expand: the generator emits a record for each, with the field kinds of the tango code that builds it.
 # `Value` is left only for JSON whose structure is the upstream source's (`raw_data`, `source_data`, the Federal Register, eBuy, Grants.gov, and SAM exclusion payloads, IT Dashboard sub-tables) or whose values take any type (a SLED revision's `changes`).
 _MONEY = "float"

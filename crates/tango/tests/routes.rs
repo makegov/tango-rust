@@ -2710,7 +2710,7 @@ fn shape_mode_client(server: &MockServer, mode: Option<tango::DefaultShapeMode>)
 fn contract_api_default_row() -> serde_json::Value {
     let fixtures: serde_json::Value =
         serde_json::from_str(include_str!("fixtures/records.json")).expect("fixtures parse");
-    fixtures["ContractRecord"]["default"].clone()
+    fixtures["ContractRecord"]["default"]["sent"].clone()
 }
 
 const BOTH_SHAPE_MODES: [tango::DefaultShapeMode; 2] = [
@@ -2756,7 +2756,7 @@ async fn list_contracts_sends_the_preset_or_no_shape_per_default_shape_mode() {
         .expect("api default");
     preset.assert_hits_async(2).await;
     api_default.assert_hits_async(1).await;
-    assert_eq!(page.results[0].key.as_deref(), Some("key-1"));
+    assert_eq!(page.results[0].key.as_deref(), Some("Sample key"));
     assert!(page.results[0].extra.is_empty());
 }
 
@@ -2826,7 +2826,7 @@ async fn get_contract_sends_the_preset_or_no_shape_per_default_shape_mode() {
         .expect("api default");
     preset.assert_hits_async(2).await;
     api_default.assert_hits_async(1).await;
-    assert_eq!(rec.key.as_deref(), Some("key-1"));
+    assert_eq!(rec.key.as_deref(), Some("Sample key"));
     assert!(rec.extra.is_empty());
 }
 

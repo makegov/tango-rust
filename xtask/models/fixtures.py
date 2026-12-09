@@ -1,32 +1,349 @@
-"""Build `crates/tango/tests/fixtures/records.json` and `crates/tango/tests/records.rs` from the generator's model graph and the API's default shapes."""
+"""Build `crates/tango/tests/fixtures/records.json` and `crates/tango/tests/records.rs`, the decode tests for every generated record.
 
+A record's `sent` row is what the API sends: it walks the contract's shape tree for the resource, and each leaf gets a value of the kind the API sends for it, from the first source that names one: the spec's type override, the Django field type behind the leaf (on this path, or on the record's own resource when it is nested), the data dictionary, `spec.WIRE_KINDS`, else text.
+It never reads the generated records' field types, so a record whose type disagrees with what those sources say the API sends fails its test.
+The `decoded` row is what the record re-encodes to: `sent` with the lenient decoders' normalizations applied (a number in a text field comes back as text, a bare leaf as its object, an integer in an amount as a float, a null as an absent key).
+"""
+
+import copy
 import json
+import math
 import os
 import re
 
 import spec
 
-REUSED = {
-    "FiscalYearObligation": {"fiscal_year": 2026, "obligated": 1250.5},
-    "AssistanceTransaction": {"key": "T1", "transaction_date": "2026-03-31", "action_type": "A1", "obligated": 1250.5, "action_date_fiscal_year": 2026},
-    "AssistanceAwardListing": {"cfda_number": "20.823", "is_primary": True, "obligated": 1250.5, "transactions_count": 2},
-    "AssistanceRecipientOwner": {"uei": "OWNER1UEI000", "legal_business_name": "Owner Holdings"},
-    "BudgetSourceAnomaly": {"code": "contract_exceeds_obligations", "field": "contract_obligated", "action": "capped", "reported_value": 10.5, "served_value": 5.25},
+UUID = "4c3a9f1e-6b2d-4f0a-9c1e-2d7b8a5e3f10"
+
+# Override types that name a record with no shape subtree in the contract: a payload of that record as the API sends it.
+WIRE_OBJECTS = {
+    "CodeDescription": {"code": "A", "description": "Sample description"},
+    "OrganizationOfficePayload": {
+        "organization_id": UUID,
+        "office_code": "36C255",
+        "office_name": "NETWORK CONTRACT OFFICE 15",
+        "agency_code": "3600",
+        "agency_name": "VETERANS AFFAIRS, DEPARTMENT OF",
+        "department_code": "036",
+        "department_name": "VETERANS AFFAIRS, DEPARTMENT OF",
+    },
+    "AssistanceRecipientOwner": {"uei": "OWNER1UEI000", "legal_business_name": "OWNER HOLDINGS", "legal_business_name_raw": "Owner Holdings"},
+    "BudgetSourceAnomaly": {
+        "code": "contract_exceeds_obligations",
+        "field": "contract_obligated",
+        "bound_field": "obligated_total",
+        "action": "capped",
+        "reported_value": 73470455401.8,
+        "served_value": 4748670061.77,
+        "likely_cause": "unit error",
+        "affected_fields": ["contract_obligated", "contract_share_of_obligated_capped"],
+        "message": "reported contracts exceed obligations",
+        "source": {
+            "dataset": "file_c",
+            "fiscal_year": 2025,
+            "rows": [{"fiscal_period": 6, "piid": "P1", "tas": "020-2025/2025-4159", "reporting_agency_id": "020", "transaction_obligated_amount": 68721785340.03, "file_c_source": "award_financial"}],
+        },
+    },
 }
-SCALAR = {
-    "str": lambda f: f"{f}-1",
-    "date": lambda f: "2026-03-31",
-    "datetime": lambda f: "2026-03-31T12:00:00Z",
-    "int": lambda f: 3,
-    "float": lambda f: 1250.5,
-    "bool": lambda f: True,
-    "json": lambda f: {"note": "kept as JSON"},
-    "list_str": lambda f: ["A", "B"],
-    "list_json": lambda f: [{"note": "kept as JSON"}],
-    "list_int": lambda f: [1, 2],
-    "list_float": lambda f: [1.5, 2.5],
+
+SHAPE_TYPE_KINDS = {
+    "str": "str", "date": "date", "datetime": "datetime", "int": "int", "float": "float", "bool": "bool",
+    "json": "json", "fk:str": "str", "fk:int": "int", "list<str>": "list_str", "list<int>": "list_int", "list<date>": "list_str",
 }
-SCALAR_LEAF = {"CodeDescription": "A", "OrganizationOfficePayload": "4c3a9f1e-0000-4000-8000-000000000001"}
+DD_KINDS = {
+    "string": "str", "string or null": "str", "uuid": "str", "url": "str", "text": "str", "date": "date", "datetime": "datetime",
+    "integer": "int", "number": "float", "decimal": "float", "float": "float", "boolean": "bool", "boolean or null": "bool",
+    "object": "json", "array of strings": "list_str", "array of string": "list_str", "list[integer]": "list_int",
+}
+
+
+def text_value(name):
+    if name == "uei" or name.endswith("_uei"):
+        return "ZQGGHJH74DW7"
+    if name in ("uuid", "organization_id") or name.endswith("_uuid"):
+        return UUID
+    if name == "code" or name.endswith("_code"):
+        return "097"
+    if name in ("url", "link") or name.endswith(("_url", "_link")):
+        return f"https://www.example.gov/{name}"
+    if name.endswith("_date") or name == "date":
+        return "2024-03-31"
+    if name == "email" or name.endswith("_email"):
+        return "contracting.officer@agency.gov"
+    if name == "phone" or name.endswith("_phone"):
+        return "202-555-0143"
+    return "Sample " + name.replace("_", " ")
+
+
+def scalar_value(kind, name):
+    if kind == "str":
+        return text_value(name)
+    if kind == "date":
+        return "2024-03-31"
+    if kind == "datetime":
+        return "2024-03-31T14:05:09+00:00"
+    if kind == "int":
+        return 2024 if "year" in name else 12
+    if kind == "float":
+        return 1250.75
+    if kind == "bool":
+        return True
+    if kind == "json":
+        return {"source_key": "source value"}
+    if kind == "list_str":
+        return ["541511", "541512"] if "code" in name or "naics" in name else ["First", "Second"]
+    if kind == "list_int":
+        return [541511, 541512]
+    if kind == "list_json":
+        return [{"source_key": "source value"}]
+    raise ValueError(f"{name}: no sample for kind {kind}")
+
+
+class Builder:
+    def __init__(self, gen):
+        self.gen = gen
+        self.models = gen.MODELS
+        self.examples = {}
+        self.mismatches = []
+        self.top_resources = {top: resource for top, resource, _ in spec.TOPS}
+
+    def wire_kind(self, top, mname, path, items):
+        """The kind of value the API sends for a leaf, from the sources the module docstring lists in order."""
+        name = path[-1]
+        for key in ((mname, name), (top, ".".join(path))):
+            if key in spec.TYPES:
+                return spec.TYPES[key]
+        it = items.get(tuple(path))
+        if not (it and it.get("type") in SHAPE_TYPE_KINDS) and mname in self.top_resources:
+            it = self.gen.shape_items(self.top_resources[mname]).get((name,))
+        row = self.gen.dd_lookup(mname, name)
+        dd_kind = row[2].strip().lower() if row else ""
+        if it and it.get("type") in SHAPE_TYPE_KINDS:
+            kind = SHAPE_TYPE_KINDS[it["type"]]
+            return "list_json" if kind == "json" and dd_kind.startswith("array") else kind
+        for djm in spec.HINT_MODELS.get(mname, []):
+            t = self.gen.DJANGO_FIELDS.get(djm, {}).get(spec.HINT_ALIASES.get((mname, name), name))
+            if t in SHAPE_TYPE_KINDS:
+                return SHAPE_TYPE_KINDS[t]
+        if dd_kind in DD_KINDS:
+            return DD_KINDS[dd_kind]
+        return spec.WIRE_KINDS.get((mname, name), "str")
+
+    def typed_value(self, kind, name):
+        if kind.startswith("expand:"):
+            return self.expand_payload(kind[len("expand:"):])
+        if not kind.startswith("rust:"):
+            return scalar_value(kind, name)
+        target = kind[5:]
+        m = re.fullmatch(r"Vec<(\w+)>", target)
+        if m:
+            return [self.record_value(m.group(1))]
+        return self.record_value(target)
+
+    def expand_payload(self, where):
+        """The payload of the expand at `<resource>.<path>`, for a leaf that sends it whole."""
+        resource, dotted = where.split(".", 1)
+        path = dotted.split(".")
+        top = next(t for t, r, _ in spec.TOPS if r == resource)
+        tree, mname = self.gen.CONTRACT[resource]["runtime"]["shape"], top
+        for i, e in enumerate(path):
+            sub = tree["expands"][e]
+            child_fields = [x for x in sub["fields"] if x != "*"] + list(sub["expands"])
+            mname, tree = self.gen.nested_name(top, mname, path[: i + 1], child_fields), sub
+        items = self.gen.shape_items(resource)
+        child = self.sent(top, tree, mname, path, items)
+        kind = spec.KINDS.get((top, dotted)) or spec.KINDS.get(("*", path[-1]))
+        return [child] if kind == "list" or items.get(tuple(path), {}).get("many") is True else child
+
+    def record_value(self, name):
+        if name in WIRE_OBJECTS:
+            return copy.deepcopy(WIRE_OBJECTS[name])
+        record = spec.LEAF_RECORDS[name]
+        return {f: scalar_value(kind, f) for f, kind in record["fields"].items()}
+
+    def sent(self, top, tree, mname, path, items):
+        row = {}
+        for f in tree["fields"]:
+            if f == "*" or f in tree["expands"]:
+                continue
+            row[f] = self.typed_value(self.wire_kind(top, mname, path + [f], items), f)
+        for e, sub in tree["expands"].items():
+            epath = path + [e]
+            child_fields = [x for x in sub["fields"] if x != "*"] + list(sub["expands"])
+            it = items.get(tuple(epath), {})
+            kind = spec.KINDS.get((top, ".".join(epath))) or spec.KINDS.get((mname, e)) or spec.KINDS.get(("*", e))
+            if kind is None:
+                kind = "list" if it.get("many") is True else "object"
+            if child_fields:
+                child = self.sent(top, sub, self.gen.nested_name(top, mname, epath, child_fields), epath, items)
+            else:
+                child = {"source_key": "source value"}
+            row[e] = [child] if kind == "list" else child
+        return row
+
+    def bare_leaf(self, mname, name, expanded, path):
+        """The scalar the API sends for an expand named without parentheses, or None when it sends the object."""
+        field = self.models[mname].fields[name]
+        target = spec.SCALAR_FIELD.get(field.model)
+        if target is None or not isinstance(expanded, dict):
+            return None
+        leaf_type = next((i["type"] for i in self.gen.SHAPE_TYPES[self.resource] if i["kind"] == "leaf" and tuple(i["path"]) == tuple(path)), None)
+        if leaf_type in ("str", "int", "fk:str", "fk:int") or (mname, name) in spec.LEAF_SCALAR:
+            value = expanded.get(target, text_value(target))
+            return int(value) if leaf_type in ("int", "fk:int") and str(value).isdigit() else value
+        return None
+
+    def project(self, mname, shape, sent, path):
+        row = {}
+        for item in split_top(shape):
+            m = re.fullmatch(r"(\w+)(?:::\w+)?\((.*)\)", item)
+            name = m.group(1) if m else item
+            if name not in sent:
+                raise SystemExit(f"default shape names {mname}.{name}, which the contract's shape tree lacks")
+            value = sent[name]
+            field = self.models.get(mname).fields.get(name) if mname in self.models else None
+            if m and m.group(2).strip() != "*" and field is not None and field.kind in ("object", "list"):
+                if isinstance(value, list):
+                    value = [self.project(field.model, m.group(2), v, path + [name]) for v in value]
+                else:
+                    value = self.project(field.model, m.group(2), value, path + [name])
+            elif not m and field is not None and field.kind == "object":
+                bare = self.bare_leaf(mname, name, value, path + [name])
+                if bare is not None:
+                    value = bare
+            row[name] = value
+        return row
+
+    def normalize(self, mname, sent):
+        if mname in spec.HAND_WRITTEN or mname not in self.models:
+            return copy.deepcopy(sent)
+        out = {}
+        for key, value in sent.items():
+            field = self.models[mname].fields.get(key)
+            try:
+                decoded = copy.deepcopy(value) if field is None else self.normalize_field(field, value)
+            except ValueError as e:
+                self.mismatches.append(f"{mname}.{key}: {e}")
+                continue
+            if decoded is not None:
+                out[key] = decoded
+        self.examples.setdefault(mname, (sent, out))
+        return out
+
+    def normalize_field(self, f, value):
+        """The field's re-encoded value, or `ValueError` where its decoder rejects `value` and the record would keep it in `extra`."""
+        if value is None:
+            return None
+        if f.kind == "scalar" and not f.scalar.startswith("rust:"):
+            return normalize_scalar(f.scalar, value)
+        if f.kind == "scalar":
+            target = f.scalar[5:]
+            m = re.fullmatch(r"Vec<(\w+)>", target)
+            if m:
+                return [self.normalize(m.group(1), expect_object(v)) for v in expect_list(value)]
+            if target in spec.SCALAR_FIELD and is_scalar(value):
+                return {spec.SCALAR_FIELD[target]: text(value)}
+            return self.normalize(target, expect_object(value))
+        if f.model == "Value":
+            return copy.deepcopy(value)
+        scalar_target = spec.SCALAR_FIELD.get(f.model, "code")
+        if f.kind == "object":
+            if f.leaf_scalar and is_scalar(value):
+                return {scalar_target: text(value)}
+            return self.normalize(f.model, expect_object(value))
+        if f.code_list and isinstance(value, dict):
+            return [{scalar_target: code} for code, set_flag in value.items() if flag_is_set(set_flag)]
+        out = []
+        for v in expect_list(value):
+            if v is None and f.code_list:
+                continue
+            out.append({scalar_target: text(v)} if f.code_list and is_scalar(v) else self.normalize(f.model, expect_object(v)))
+        return out
+
+
+def is_scalar(value):
+    return isinstance(value, (str, int, float, bool))
+
+
+def expect_object(value):
+    if not isinstance(value, dict):
+        raise ValueError(f"expected an object, got {value!r}")
+    return value
+
+
+def expect_list(value):
+    if not isinstance(value, list):
+        raise ValueError(f"expected a list, got {value!r}")
+    return value
+
+
+def text(value):
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, float):
+        return repr(value)
+    return str(value)
+
+
+def whole(value):
+    if isinstance(value, bool):
+        raise ValueError(f"not a whole number: {value!r}")
+    if isinstance(value, int):
+        return value
+    if isinstance(value, float) and value.is_integer():
+        return int(value)
+    if isinstance(value, str):
+        t = value.strip()
+        if not t:
+            return None
+        try:
+            return int(t)
+        except ValueError:
+            return whole(float(t))
+    raise ValueError(f"not a whole number: {value!r}")
+
+
+def number(value):
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        return float(value)
+    if isinstance(value, str) and value.strip():
+        f = float(value.strip())
+        if math.isfinite(f):
+            return f
+    raise ValueError(f"not a number: {value!r}")
+
+
+FLAG_STRINGS = {"true": True, "t": True, "y": True, "yes": True, "1": True, "false": False, "f": False, "n": False, "no": False, "0": False}
+
+
+def flag(value):
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, int) and value in (0, 1):
+        return bool(value)
+    if isinstance(value, str) and value.strip().lower() in FLAG_STRINGS:
+        return FLAG_STRINGS[value.strip().lower()]
+    raise ValueError(f"not a flag: {value!r}")
+
+
+def flag_is_set(value):
+    return value is not None and flag(value)
+
+
+def normalize_scalar(kind, value):
+    if kind in ("str", "date", "datetime"):
+        return text(value)
+    if kind == "int":
+        return whole(value)
+    if kind == "float":
+        return number(value)
+    if kind == "bool":
+        return flag(value)
+    if kind == "list_str":
+        return [text(v) for v in value if v is not None]
+    if kind == "list_int":
+        return [whole(v) for v in value if v is not None]
+    return copy.deepcopy(value)
 
 
 def split_top(shape):
@@ -50,57 +367,10 @@ def snake(name):
     return s.lower()
 
 
-class Builder:
-    def __init__(self, models):
-        self.models = models
-
-    def sample(self, model, depth=0):
-        if model in REUSED:
-            return dict(REUSED[model])
-        if depth > 8:
-            raise SystemExit(f"cycle at {model}")
-        return {name: self.field_sample(name, f, depth) for name, f in self.models[model].fields.items()}
-
-    def rust_type_sample(self, t, depth):
-        m = re.fullmatch(r"Vec<(\w+)>", t)
-        if m:
-            return [self.sample(m.group(1), depth + 1)]
-        return self.sample(t, depth + 1)
-
-    def field_sample(self, name, f, depth):
-        if f.kind == "scalar":
-            if f.scalar.startswith("rust:"):
-                return self.rust_type_sample(f.scalar[5:], depth)
-            return SCALAR[f.scalar](name)
-        child = {"note": "kept as JSON"} if f.model == "Value" else self.sample(f.model, depth + 1)
-        return [child] if f.kind == "list" else child
-
-    def project(self, model, shape, full):
-        row = {}
-        for item in split_top(shape):
-            m = re.fullmatch(r"(\w+)(?:::\w+)?\((.*)\)", item)
-            name = m.group(1) if m else item
-            if model in REUSED:
-                row[name] = full.get(name)
-                continue
-            if name not in self.models[model].fields:
-                raise SystemExit(f"default shape names {model}.{name}, which the model lacks")
-            f = self.models[model].fields[name]
-            value = full[name]
-            if m and f.kind in ("object", "list") and f.model != "Value" and m.group(2).strip() != "*":
-                if f.kind == "object":
-                    value = self.project(f.model, m.group(2), value)
-                else:
-                    value = [self.project(f.model, m.group(2), v) for v in value]
-            elif not m and f.kind == "object" and f.leaf_scalar and f.model in SCALAR_LEAF:
-                value = SCALAR_LEAF[f.model]
-            row[name] = value
-        return row
-
-
-TEST_HEADER = '''//! Decode tests for every typed record, against rows built from the API's shape contract for that resource (`fixtures/records.json`).
+TEST_HEADER = '''//! Decode tests for every generated record, against rows built from the API's shape contract for its resource (`fixtures/records.json`).
 //!
-//! A `full` row carries every field the shape vocabulary allows, nested expands included; a `default` row is the resource's server default shape.
+//! Each row comes in two forms: `sent`, what the API sends, with each leaf's value of the kind the API sends for it; and `decoded`, what the record re-encodes to once the lenient decoders have normalized it (a number in a text field comes back as text, a bare leaf as its object, an integer in an amount as a float, a null as an absent key).
+//! A top-level record has a `full` row (every field and expand of the contract's shape tree) and a `default` row (the resource's server default shape); a nested record's row is the first payload of it in a `full` row.
 //!
 //! Generated by `cargo xtask models` from `xtask/models/`; edit the generator, not this file.
 
@@ -117,9 +387,9 @@ fn fixtures() -> &'static Value {
     })
 }
 
-fn row(model: &str, which: &str) -> Value {
-    let row = fixtures()[model][which].clone();
-    assert!(row.is_object(), "no {which} row for {model}");
+fn row(model: &str, which: &str, form: &str) -> Value {
+    let row = fixtures()[model][which][form].clone();
+    assert!(row.is_object(), "no {which} {form} row for {model}");
     row
 }
 
@@ -131,28 +401,25 @@ fn decode<T: DeserializeOwned>(model: &str, row: Value) -> T {
     serde_json::from_value(row).unwrap_or_else(|e| panic!("{model}: {e}"))
 }
 
-fn full_row_decodes_every_field_typed<T: DeserializeOwned + Serialize + Extra>(model: &str) {
-    let full = row(model, "full");
-    let rec: T = decode(model, full.clone());
+fn sent_row_decodes_typed_and_reencodes_normalized<T: DeserializeOwned + Serialize + Extra>(
+    model: &str,
+    which: &str,
+) {
+    let rec: T = decode(model, row(model, which, "sent"));
     assert!(
         rec.extra().is_empty(),
-        "{model} left keys untyped: {:?}",
+        "{model} left {which} keys untyped: {:?}",
         rec.extra().keys().collect::<Vec<_>>()
     );
-    assert_eq!(serde_json::to_value(&rec).expect("encode"), full, "{model}");
-}
-
-fn default_shape_row_decodes<T: DeserializeOwned + Extra>(model: &str) {
-    let rec: T = decode(model, row(model, "default"));
-    assert!(
-        rec.extra().is_empty(),
-        "{model} left default-shape keys untyped: {:?}",
-        rec.extra().keys().collect::<Vec<_>>()
+    assert_eq!(
+        serde_json::to_value(&rec).expect("encode"),
+        row(model, which, "decoded"),
+        "{model} {which}"
     );
 }
 
 fn unknown_key_lands_in_extra<T: DeserializeOwned + Serialize + Extra>(model: &str) {
-    let mut row = row(model, "default");
+    let mut row = row(model, "default", "sent");
     let unknown = json!({"nested": [1, 2], "flag": true});
     row["zz_not_in_the_contract"] = unknown.clone();
     let rec: T = decode(model, row);
@@ -165,7 +432,7 @@ fn unknown_key_lands_in_extra<T: DeserializeOwned + Serialize + Extra>(model: &s
 }
 
 fn mistyped_values_land_in_extra<T: DeserializeOwned + Serialize + Extra>(model: &str) {
-    let full = row(model, "full");
+    let full = row(model, "full", "sent");
     let wrong = json!([[1]]);
     for key in full.as_object().expect("object").keys() {
         let mut row = full.clone();
@@ -194,8 +461,8 @@ macro_rules! records {
 
         mod $module {
             #[test]
-            fn full_row_decodes_every_field_typed() {
-                super::full_row_decodes_every_field_typed::<tango::models::$ty>(stringify!($ty));
+            fn full_row_decodes_typed_and_reencodes_normalized() {
+                super::sent_row_decodes_typed_and_reencodes_normalized::<tango::models::$ty>(stringify!($ty), "full");
             }
 
             #[test]
@@ -216,18 +483,18 @@ macro_rules! top_records {
 
         mod $module {
             #[test]
-            fn full_row_decodes_every_field_typed() {
-                super::full_row_decodes_every_field_typed::<tango::models::$ty>(stringify!($ty));
+            fn full_row_decodes_typed_and_reencodes_normalized() {
+                super::sent_row_decodes_typed_and_reencodes_normalized::<tango::models::$ty>(stringify!($ty), "full");
+            }
+
+            #[test]
+            fn default_row_decodes_typed_and_reencodes_normalized() {
+                super::sent_row_decodes_typed_and_reencodes_normalized::<tango::models::$ty>(stringify!($ty), "default");
             }
 
             #[test]
             fn mistyped_values_land_in_extra() {
                 super::mistyped_values_land_in_extra::<tango::models::$ty>(stringify!($ty));
-            }
-
-            #[test]
-            fn default_shape_row_decodes() {
-                super::default_shape_row_decodes::<tango::models::$ty>(stringify!($ty));
             }
 
             #[test]
@@ -248,31 +515,44 @@ fn every_record_has_a_fixture() {
 }
 '''
 
+AWARDEE_DEFAULT_SHAPE = "uuid,key,piid,award_date,title,order_count,idv_obligations,idv_contracts_value,recipient(display_name,uei)"
 
-def write(root, models, default_shapes):
-    builder = Builder(models)
-    default_of = {top: default_shapes[res] for top, res, _ in spec.TOPS}
-    default_of["VehicleAwardeeRecord"] = "uuid,key,piid,award_date,title,order_count,idv_obligations,idv_contracts_value,recipient(display_name,uei)"
+
+def write(root, gen):
+    builder = Builder(gen)
+    tops = [(top, resource, gen.CONTRACT[resource]["runtime"]["shape"], gen.DEFAULT_SHAPES[resource]) for top, resource, _ in spec.TOPS]
+    tops.append(("VehicleAwardeeRecord", "idvs", gen.awardee_tree(), AWARDEE_DEFAULT_SHAPE))
 
     fixtures = {}
-    for name in models:
-        full = builder.sample(name)
-        entry = {"full": full}
-        if name in default_of:
-            entry["default"] = builder.project(name, default_of[name], full)
-        fixtures[name] = entry
+    for top, resource, tree, default_shape in tops:
+        builder.resource = resource
+        items = gen.shape_items(resource)
+        sent = builder.sent(top, tree, top, [], items)
+        default = builder.project(top, default_shape, sent, [])
+        fixtures[top] = {
+            "full": {"sent": sent, "decoded": builder.normalize(top, sent)},
+            "default": {"sent": default, "decoded": builder.normalize(top, default)},
+        }
+    if builder.mismatches:
+        raise SystemExit("records whose field type rejects what the API sends:\n" + "\n".join(sorted(set(builder.mismatches))))
+    nested = [name for name in gen.MODELS if name not in fixtures]
+    missing = [name for name in nested if name not in builder.examples]
+    if missing:
+        raise SystemExit(f"no payload of {missing} in any full row")
+    for name in nested:
+        sent, decoded = builder.examples[name]
+        fixtures[name] = {"full": {"sent": sent, "decoded": decoded}}
 
     tests_dir = os.path.join(root, "crates", "tango", "tests")
     fixtures_path = os.path.join(tests_dir, "fixtures", "records.json")
     os.makedirs(os.path.dirname(fixtures_path), exist_ok=True)
     with open(fixtures_path, "w", encoding="utf-8", newline="\n") as f:
-        json.dump(fixtures, f, indent=1, sort_keys=True)
+        json.dump(fixtures, f, indent=1, sort_keys=True, ensure_ascii=False)
         f.write("\n")
 
-    tops = [m for m in models if m in default_of]
-    nested = [m for m in models if m not in default_of]
+    top_names = [top for top, *_ in tops]
     lines = [TEST_HEADER, "top_records! {"]
-    lines += [f"    {snake(m)}: {m}," for m in tops]
+    lines += [f"    {snake(m)}: {m}," for m in top_names]
     lines += ["}", "", "records! {"]
     lines += [f"    {snake(m)}: {m}," for m in nested]
     lines += ["}", "", TEST_FOOTER]
