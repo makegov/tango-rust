@@ -2035,3 +2035,42 @@ async fn idv_awards_and_child_idvs_send_their_filters() {
     awards.assert_async().await;
     child.assert_async().await;
 }
+
+#[tokio::test]
+async fn list_metrics_sends_fiscal_year_group_by_and_rolling() {
+    let server = MockServer::start_async().await;
+    let entity = server
+        .mock_async(|when, then| {
+            when.method(GET)
+                .path("/api/entities/UEI123456789/metrics/24/month/")
+                .matches(|req| {
+                    query_is(req, &[("fiscal_year", "true"), ("group_by", "naics,psc")])
+                });
+            then.status(200).json_body(json!({"results": []}));
+        })
+        .await;
+    let naics = server
+        .mock_async(|when, then| {
+            when.method(GET)
+                .path("/api/naics/541512/metrics/12/quarter/")
+                .matches(|req| query_is(req, &[("rolling", "true")]));
+            then.status(200).json_body(json!({"results": []}));
+        })
+        .await;
+    let c = make_client(&server);
+    c.list_metrics(
+        tango::ListMetricsOptions::new(tango::METRICS_OWNER_ENTITY, "UEI123456789", 24, "month")
+            .fiscal_year(true)
+            .group_by(["naics", "psc"]),
+    )
+    .await
+    .expect("entity metrics");
+    c.list_metrics(
+        tango::ListMetricsOptions::new(tango::METRICS_OWNER_NAICS, "541512", 12, "quarter")
+            .rolling(true),
+    )
+    .await
+    .expect("naics metrics");
+    entity.assert_async().await;
+    naics.assert_async().await;
+}

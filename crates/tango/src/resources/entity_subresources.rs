@@ -257,7 +257,7 @@ impl Client {
     /// SDKs (Node / Python / Go).
     ///
     /// `months` is the rolling-window length (must be > 0). `period_grouping`
-    /// is typically `"month"` or `"quarter"`.
+    /// is typically `"month"` or `"quarter"`. To send `fiscal_year`, `group_by`, or `rolling`, use [`list_metrics`](Self::list_metrics).
     pub async fn get_entity_metrics(
         &self,
         uei: &str,
