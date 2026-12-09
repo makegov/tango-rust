@@ -4,7 +4,7 @@ use crate::client::Client;
 use crate::error::{Error, Result};
 use crate::internal::{
     apply_extra, deprecated_ignored_setters, push_opt, push_page, push_shaping, shape_options,
-    Paging, DEFAULT_LIMIT,
+    Paging, Query, DEFAULT_LIMIT,
 };
 use crate::models::SubawardRecord;
 use crate::pagination::{FetchFn, Page, PageStream};
@@ -88,8 +88,8 @@ pub struct ListSubawardsOptions {
 deprecated_ignored_setters!(ListSubawardsOptionsBuilder, list_subawards_options_builder::SetCursor, Cursor, cursor / maybe_cursor => cursor_internal / maybe_cursor_internal, "ignored and never sent: the route is page-numbered. Removed in the next major version.");
 
 impl ListSubawardsOptions {
-    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
+    pub(crate) fn to_query(&self) -> Query {
+        let mut q = Query::default();
         push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         push_shaping(
             &mut q,

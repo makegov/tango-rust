@@ -9,7 +9,7 @@ use crate::client::Client;
 use crate::error::{Error, Result};
 use crate::internal::{
     apply_extra, deprecated_ignored_setters, push_opt, push_opt_bool, push_page, push_shaping,
-    shape_options, Paging, DEFAULT_LIMIT,
+    shape_options, Paging, Query, DEFAULT_LIMIT,
 };
 use crate::models::FederalRegisterDocumentRecord;
 use crate::pagination::{FetchFn, Page, PageStream};
@@ -113,8 +113,8 @@ pub struct ListFederalRegisterDocumentsOptions {
 deprecated_ignored_setters!(ListFederalRegisterDocumentsOptionsBuilder, list_federal_register_documents_options_builder::SetCursor, Cursor, cursor / maybe_cursor => cursor_internal / maybe_cursor_internal, "ignored and never sent: the route is page-numbered. Removed in the next major version.");
 
 impl ListFederalRegisterDocumentsOptions {
-    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
+    pub(crate) fn to_query(&self) -> Query {
+        let mut q = Query::default();
         push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         push_shaping(
             &mut q,
@@ -264,23 +264,19 @@ mod tests {
         ] {
             assert_eq!(get_q(&q, k).as_deref(), Some(v), "{k}");
         }
-        assert_eq!(q.len(), 20);
+        assert_eq!(q.len(), 19);
     }
 
     #[test]
     fn list_federal_register_documents_unset_options_send_only_the_defaults() {
+        let q = ListFederalRegisterDocumentsOptions::builder()
+            .build()
+            .to_query();
         assert_eq!(
-            ListFederalRegisterDocumentsOptions::builder()
-                .build()
-                .to_query(),
-            vec![
-                ("limit".to_string(), "25".to_string()),
-                (
-                    crate::internal::SDK_DEFAULT_SHAPE_KEY.to_string(),
-                    crate::SHAPE_FEDERAL_REGISTER_MINIMAL.to_string()
-                )
-            ]
+            q.default_shape(),
+            Some(crate::SHAPE_FEDERAL_REGISTER_MINIMAL)
         );
+        assert_eq!(q, vec![("limit".to_string(), "25".to_string())]);
     }
 
     #[test]

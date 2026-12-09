@@ -6,7 +6,7 @@ use crate::client::Client;
 use crate::error::{Error, Result};
 use crate::internal::{
     apply_extra, deprecated_ignored_setters, push_opt, push_opt_bool, push_page, push_shaping,
-    shape_options, Paging, DEFAULT_LIMIT,
+    shape_options, Paging, Query, DEFAULT_LIMIT,
 };
 use crate::models::{SbirSolicitationRecord, SbirTopicRecord};
 use crate::pagination::{FetchFn, Page, PageStream};
@@ -100,8 +100,8 @@ pub struct ListSbirTopicsOptions {
 deprecated_ignored_setters!(ListSbirTopicsOptionsBuilder, list_sbir_topics_options_builder::SetCursor, Cursor, cursor / maybe_cursor => cursor_internal / maybe_cursor_internal, "ignored and never sent: the route is page-numbered. Removed in the next major version.");
 
 impl ListSbirTopicsOptions {
-    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
+    pub(crate) fn to_query(&self) -> Query {
+        let mut q = Query::default();
         push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         push_shaping(
             &mut q,
@@ -225,8 +225,8 @@ pub struct ListSbirSolicitationsOptions {
 deprecated_ignored_setters!(ListSbirSolicitationsOptionsBuilder, list_sbir_solicitations_options_builder::SetCursor, Cursor, cursor / maybe_cursor => cursor_internal / maybe_cursor_internal, "ignored and never sent: the route is page-numbered. Removed in the next major version.");
 
 impl ListSbirSolicitationsOptions {
-    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
+    pub(crate) fn to_query(&self) -> Query {
+        let mut q = Query::default();
         push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         push_shaping(
             &mut q,
@@ -420,21 +420,14 @@ mod tests {
         );
         assert_eq!(get_q(&q, "search").as_deref(), Some("v-search"));
         assert_eq!(get_q(&q, "ordering").as_deref(), Some("v-ordering"));
-        assert_eq!(q.len(), 16);
+        assert_eq!(q.len(), 15);
     }
 
     #[test]
     fn list_sbir_topics_unset_options_send_only_the_defaults() {
-        assert_eq!(
-            ListSbirTopicsOptions::builder().build().to_query(),
-            vec![
-                ("limit".to_string(), "25".to_string()),
-                (
-                    crate::internal::SDK_DEFAULT_SHAPE_KEY.to_string(),
-                    crate::SHAPE_SBIR_TOPICS_MINIMAL.to_string()
-                )
-            ]
-        );
+        let q = ListSbirTopicsOptions::builder().build().to_query();
+        assert_eq!(q.default_shape(), Some(crate::SHAPE_SBIR_TOPICS_MINIMAL));
+        assert_eq!(q, vec![("limit".to_string(), "25".to_string())]);
     }
 
     #[test]
@@ -526,7 +519,7 @@ mod tests {
         );
         assert_eq!(get_q(&q, "search").as_deref(), Some("v-search"));
         assert_eq!(get_q(&q, "ordering").as_deref(), Some("v-ordering"));
-        assert_eq!(q.len(), 15);
+        assert_eq!(q.len(), 14);
     }
 
     #[test]
@@ -542,16 +535,12 @@ mod tests {
 
     #[test]
     fn list_sbir_solicitations_unset_options_send_only_the_defaults() {
+        let q = ListSbirSolicitationsOptions::builder().build().to_query();
         assert_eq!(
-            ListSbirSolicitationsOptions::builder().build().to_query(),
-            vec![
-                ("limit".to_string(), "25".to_string()),
-                (
-                    crate::internal::SDK_DEFAULT_SHAPE_KEY.to_string(),
-                    crate::SHAPE_SBIR_SOLICITATIONS_MINIMAL.to_string()
-                )
-            ]
+            q.default_shape(),
+            Some(crate::SHAPE_SBIR_SOLICITATIONS_MINIMAL)
         );
+        assert_eq!(q, vec![("limit".to_string(), "25".to_string())]);
     }
 
     #[test]

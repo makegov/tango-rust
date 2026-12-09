@@ -6,7 +6,7 @@
 
 use crate::client::Client;
 use crate::error::{Error, Result};
-use crate::internal::{push_opt_u32, push_page, Paging, DEFAULT_LIMIT};
+use crate::internal::{push_opt_u32, push_page, Paging, Query, DEFAULT_LIMIT};
 use crate::models::{
     WebhookAlert, WebhookAlertCreateInput, WebhookAlertUpdateInput, WebhookEndpoint,
     WebhookEndpointCreateInput, WebhookEndpointUpdateInput, WebhookEventTypesResponse,
@@ -32,8 +32,8 @@ pub struct ListWebhookEndpointsOptions {
 }
 
 impl ListWebhookEndpointsOptions {
-    fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
+    fn to_query(&self) -> Query {
+        let mut q = Query::default();
         push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         q
     }
@@ -54,8 +54,8 @@ pub struct ListWebhookAlertsOptions {
 }
 
 impl ListWebhookAlertsOptions {
-    fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
+    fn to_query(&self) -> Query {
+        let mut q = Query::default();
         push_opt_u32(&mut q, "page", self.page);
         push_opt_u32(&mut q, "page_size", self.page_size);
         q
@@ -76,7 +76,7 @@ struct TestDeliveryBody<'a> {
 impl Client {
     /// `GET /api/webhooks/event-types/` — list the event types the server can emit.
     pub async fn list_webhook_event_types(&self) -> Result<WebhookEventTypesResponse> {
-        self.get_json::<WebhookEventTypesResponse>("/api/webhooks/event-types/", &[])
+        self.get_json::<WebhookEventTypesResponse>("/api/webhooks/event-types/", &Query::default())
             .await
     }
 
@@ -113,7 +113,8 @@ impl Client {
             });
         }
         let path = format!("/api/webhooks/endpoints/{}/", urlencoding(id));
-        self.get_json::<WebhookEndpoint>(&path, &[]).await
+        self.get_json::<WebhookEndpoint>(&path, &Query::default())
+            .await
     }
 
     /// `POST /api/webhooks/endpoints/` — create a new endpoint.
@@ -201,7 +202,7 @@ impl Client {
         &self,
         event_type: Option<&str>,
     ) -> Result<WebhookSamplePayloadResponse> {
-        let mut q = Vec::new();
+        let mut q = Query::default();
         if let Some(ev) = event_type.filter(|s| !s.is_empty()) {
             q.push(("event_type".into(), ev.into()));
         }
@@ -245,7 +246,8 @@ impl Client {
             });
         }
         let path = format!("/api/webhooks/alerts/{}/", urlencoding(id));
-        self.get_json::<WebhookAlert>(&path, &[]).await
+        self.get_json::<WebhookAlert>(&path, &Query::default())
+            .await
     }
 
     /// `POST /api/webhooks/alerts/` — create a filter-based subscription.

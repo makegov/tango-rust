@@ -7,7 +7,7 @@ use crate::client::Client;
 use crate::error::{Error, Result};
 use crate::internal::{
     apply_extra, deprecated_ignored_setters, push_opt, push_opt_bool, push_page, push_shaping,
-    shape_options, Paging, DEFAULT_LIMIT,
+    shape_options, Paging, Query, DEFAULT_LIMIT,
 };
 use crate::models::ExclusionRecord;
 use crate::pagination::{FetchFn, Page, PageStream};
@@ -114,8 +114,8 @@ pub struct ListExclusionsOptions {
 deprecated_ignored_setters!(ListExclusionsOptionsBuilder, list_exclusions_options_builder::SetCursor, Cursor, cursor / maybe_cursor => cursor_internal / maybe_cursor_internal, "ignored and never sent: the route is page-numbered. Removed in the next major version.");
 
 impl ListExclusionsOptions {
-    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
+    pub(crate) fn to_query(&self) -> Query {
+        let mut q = Query::default();
         push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         push_shaping(
             &mut q,
@@ -322,7 +322,7 @@ mod tests {
         );
         assert_eq!(get_q(&q, "search").as_deref(), Some("v-search"));
         assert_eq!(get_q(&q, "ordering").as_deref(), Some("v-ordering"));
-        assert_eq!(q.len(), 21);
+        assert_eq!(q.len(), 20);
     }
 
     #[test]
@@ -333,16 +333,9 @@ mod tests {
 
     #[test]
     fn list_exclusions_unset_options_send_only_the_defaults() {
-        assert_eq!(
-            ListExclusionsOptions::builder().build().to_query(),
-            vec![
-                ("limit".to_string(), "25".to_string()),
-                (
-                    crate::internal::SDK_DEFAULT_SHAPE_KEY.to_string(),
-                    crate::SHAPE_EXCLUSIONS_MINIMAL.to_string()
-                )
-            ]
-        );
+        let q = ListExclusionsOptions::builder().build().to_query();
+        assert_eq!(q.default_shape(), Some(crate::SHAPE_EXCLUSIONS_MINIMAL));
+        assert_eq!(q, vec![("limit".to_string(), "25".to_string())]);
     }
 
     #[test]

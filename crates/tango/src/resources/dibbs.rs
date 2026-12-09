@@ -7,7 +7,7 @@ use crate::client::Client;
 use crate::error::{Error, Result};
 use crate::internal::{
     apply_extra, deprecated_ignored_setters, push_opt, push_opt_bool, push_page, push_shaping,
-    shape_options, Paging, DEFAULT_LIMIT,
+    shape_options, Paging, Query, DEFAULT_LIMIT,
 };
 use crate::models::{DibbsAwardRecord, DibbsRfpRecord, DibbsRfqRecord};
 use crate::pagination::{FetchFn, Page, PageStream};
@@ -106,8 +106,8 @@ pub struct ListDibbsRfqsOptions {
 deprecated_ignored_setters!(ListDibbsRfqsOptionsBuilder, list_dibbs_rfqs_options_builder::SetCursor, Cursor, cursor / maybe_cursor => cursor_internal / maybe_cursor_internal, "ignored and never sent: the route is page-numbered. Removed in the next major version.");
 
 impl ListDibbsRfqsOptions {
-    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
+    pub(crate) fn to_query(&self) -> Query {
+        let mut q = Query::default();
         push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         push_shaping(
             &mut q,
@@ -229,8 +229,8 @@ pub struct ListDibbsRfpsOptions {
 deprecated_ignored_setters!(ListDibbsRfpsOptionsBuilder, list_dibbs_rfps_options_builder::SetCursor, Cursor, cursor / maybe_cursor => cursor_internal / maybe_cursor_internal, "ignored and never sent: the route is page-numbered. Removed in the next major version.");
 
 impl ListDibbsRfpsOptions {
-    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
+    pub(crate) fn to_query(&self) -> Query {
+        let mut q = Query::default();
         push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         push_shaping(
             &mut q,
@@ -370,8 +370,8 @@ pub struct ListDibbsAwardsOptions {
 deprecated_ignored_setters!(ListDibbsAwardsOptionsBuilder, list_dibbs_awards_options_builder::SetCursor, Cursor, cursor / maybe_cursor => cursor_internal / maybe_cursor_internal, "ignored and never sent: the route is page-numbered. Removed in the next major version.");
 
 impl ListDibbsAwardsOptions {
-    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
+    pub(crate) fn to_query(&self) -> Query {
+        let mut q = Query::default();
         push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         push_shaping(
             &mut q,
@@ -623,7 +623,7 @@ mod tests {
         );
         assert_eq!(get_q(&q, "search").as_deref(), Some("v-search"));
         assert_eq!(get_q(&q, "ordering").as_deref(), Some("v-ordering"));
-        assert_eq!(q.len(), 19);
+        assert_eq!(q.len(), 18);
     }
 
     #[test]
@@ -634,16 +634,9 @@ mod tests {
 
     #[test]
     fn list_dibbs_rfqs_unset_options_send_only_the_defaults() {
-        assert_eq!(
-            ListDibbsRfqsOptions::builder().build().to_query(),
-            vec![
-                ("limit".to_string(), "25".to_string()),
-                (
-                    crate::internal::SDK_DEFAULT_SHAPE_KEY.to_string(),
-                    crate::SHAPE_DIBBS_RFQS_MINIMAL.to_string()
-                )
-            ]
-        );
+        let q = ListDibbsRfqsOptions::builder().build().to_query();
+        assert_eq!(q.default_shape(), Some(crate::SHAPE_DIBBS_RFQS_MINIMAL));
+        assert_eq!(q, vec![("limit".to_string(), "25".to_string())]);
     }
 
     #[test]
@@ -729,7 +722,7 @@ mod tests {
         );
         assert_eq!(get_q(&q, "search").as_deref(), Some("v-search"));
         assert_eq!(get_q(&q, "ordering").as_deref(), Some("v-ordering"));
-        assert_eq!(q.len(), 15);
+        assert_eq!(q.len(), 14);
     }
 
     #[test]
@@ -740,16 +733,9 @@ mod tests {
 
     #[test]
     fn list_dibbs_rfps_unset_options_send_only_the_defaults() {
-        assert_eq!(
-            ListDibbsRfpsOptions::builder().build().to_query(),
-            vec![
-                ("limit".to_string(), "25".to_string()),
-                (
-                    crate::internal::SDK_DEFAULT_SHAPE_KEY.to_string(),
-                    crate::SHAPE_DIBBS_RFPS_MINIMAL.to_string()
-                )
-            ]
-        );
+        let q = ListDibbsRfpsOptions::builder().build().to_query();
+        assert_eq!(q.default_shape(), Some(crate::SHAPE_DIBBS_RFPS_MINIMAL));
+        assert_eq!(q, vec![("limit".to_string(), "25".to_string())]);
     }
 
     #[test]
@@ -857,21 +843,14 @@ mod tests {
         );
         assert_eq!(get_q(&q, "search").as_deref(), Some("v-search"));
         assert_eq!(get_q(&q, "ordering").as_deref(), Some("v-ordering"));
-        assert_eq!(q.len(), 20);
+        assert_eq!(q.len(), 19);
     }
 
     #[test]
     fn list_dibbs_awards_unset_options_send_only_the_defaults() {
-        assert_eq!(
-            ListDibbsAwardsOptions::builder().build().to_query(),
-            vec![
-                ("limit".to_string(), "25".to_string()),
-                (
-                    crate::internal::SDK_DEFAULT_SHAPE_KEY.to_string(),
-                    crate::SHAPE_DIBBS_AWARDS_MINIMAL.to_string()
-                )
-            ]
-        );
+        let q = ListDibbsAwardsOptions::builder().build().to_query();
+        assert_eq!(q.default_shape(), Some(crate::SHAPE_DIBBS_AWARDS_MINIMAL));
+        assert_eq!(q, vec![("limit".to_string(), "25".to_string())]);
     }
 
     #[test]

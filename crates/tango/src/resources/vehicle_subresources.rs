@@ -5,7 +5,7 @@
 use crate::client::Client;
 use crate::error::{Error, Result};
 use crate::internal::{
-    deprecated_ignored_setters, push_opt, push_page, push_shaping, Paging, DEFAULT_LIMIT,
+    deprecated_ignored_setters, push_opt, push_page, push_shaping, Paging, Query, DEFAULT_LIMIT,
 };
 use crate::models::{ContractRecord, VehicleAwardeeRecord};
 use crate::pagination::{FetchFn, Page, PageStream};
@@ -53,8 +53,8 @@ pub struct ListVehicleAwardeesOptions {
 deprecated_ignored_setters!(ListVehicleAwardeesOptionsBuilder, list_vehicle_awardees_options_builder::SetCursor, Cursor, cursor / maybe_cursor => cursor_internal / maybe_cursor_internal, "ignored and never sent: the route is page-numbered. Removed in the next major version.");
 
 impl ListVehicleAwardeesOptions {
-    fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
+    fn to_query(&self) -> Query {
+        let mut q = Query::default();
         push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         push_shaping(
             &mut q,
@@ -108,8 +108,8 @@ pub struct ListVehicleOrdersOptions {
 deprecated_ignored_setters!(ListVehicleOrdersOptionsBuilder, list_vehicle_orders_options_builder::SetCursor, Cursor, cursor / maybe_cursor => cursor_internal / maybe_cursor_internal, "ignored and never sent: the route is page-numbered. Removed in the next major version.");
 
 impl ListVehicleOrdersOptions {
-    fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
+    fn to_query(&self) -> Query {
+        let mut q = Query::default();
         push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         push_shaping(
             &mut q,

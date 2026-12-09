@@ -15,7 +15,7 @@ use crate::client::Client;
 use crate::error::{Error, Result};
 use crate::internal::{
     apply_extra, deprecated_ignored_setters, push_opt, push_page, push_shaping, shape_options,
-    Paging, DEFAULT_LIMIT,
+    Paging, Query, DEFAULT_LIMIT,
 };
 use crate::models::{EbuyAccess, EbuyRequestRecord};
 use crate::pagination::{FetchFn, Page, PageStream};
@@ -113,8 +113,8 @@ pub struct ListEbuyRequestsOptions {
 deprecated_ignored_setters!(ListEbuyRequestsOptionsBuilder, list_ebuy_requests_options_builder::SetCursor, Cursor, cursor / maybe_cursor => cursor_internal / maybe_cursor_internal, "ignored and never sent: the route is page-numbered. Removed in the next major version.");
 
 impl ListEbuyRequestsOptions {
-    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
+    pub(crate) fn to_query(&self) -> Query {
+        let mut q = Query::default();
         push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         push_shaping(
             &mut q,
@@ -217,7 +217,7 @@ impl Client {
             "/api/ebuy/requests/{}/attachments/{doc_seq_num}/download/",
             urlencoding(rfq_id)
         );
-        match self.get_redirect_location(&path, &[]).await {
+        match self.get_redirect_location(&path, &Query::default()).await {
             Err(Error::Validation {
                 message,
                 response: Some(body),
@@ -245,7 +245,8 @@ impl Client {
 
     /// `GET /api/ebuy/access/` — whether your account can read eBuy requests, and why not when it can't.
     pub async fn get_ebuy_access(&self) -> Result<EbuyAccess> {
-        self.get_json::<EbuyAccess>("/api/ebuy/access/", &[]).await
+        self.get_json::<EbuyAccess>("/api/ebuy/access/", &Query::default())
+            .await
     }
 
     /// Stream every eBuy request matching `opts`.
@@ -310,21 +311,14 @@ mod tests {
         ] {
             assert_eq!(get_q(&q, k).as_deref(), Some(v), "{k}");
         }
-        assert_eq!(q.len(), 17);
+        assert_eq!(q.len(), 16);
     }
 
     #[test]
     fn list_ebuy_requests_unset_options_send_only_the_defaults() {
-        assert_eq!(
-            ListEbuyRequestsOptions::builder().build().to_query(),
-            vec![
-                ("limit".to_string(), "25".to_string()),
-                (
-                    crate::internal::SDK_DEFAULT_SHAPE_KEY.to_string(),
-                    crate::SHAPE_EBUY_REQUESTS_MINIMAL.to_string()
-                )
-            ]
-        );
+        let q = ListEbuyRequestsOptions::builder().build().to_query();
+        assert_eq!(q.default_shape(), Some(crate::SHAPE_EBUY_REQUESTS_MINIMAL));
+        assert_eq!(q, vec![("limit".to_string(), "25".to_string())]);
     }
 
     #[test]

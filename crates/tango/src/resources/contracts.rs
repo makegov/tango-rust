@@ -4,7 +4,7 @@ use crate::client::Client;
 use crate::error::{Error, Result};
 use crate::internal::{
     apply_extra, deprecated_ignored_setters, first_non_empty, push_cursor, push_opt, push_page,
-    push_shaping, shape_options, Paging, DEFAULT_LIMIT, TRANSACTIONS_DEFAULT_LIMIT,
+    push_shaping, shape_options, Paging, Query, DEFAULT_LIMIT, TRANSACTIONS_DEFAULT_LIMIT,
 };
 use crate::models::{ContractRecord, SubawardRecord};
 use crate::pagination::{FetchFn, Page, PageStream};
@@ -182,8 +182,8 @@ pub struct ListContractsOptions {
 deprecated_ignored_setters!(ListContractsOptionsBuilder, list_contracts_options_builder::SetPage, Page, page / maybe_page => page_internal / maybe_page_internal, impl Into<u32>, "ignored and never sent: the route is keyset-paginated. Removed in the next major version.");
 
 impl ListContractsOptions {
-    fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
+    fn to_query(&self) -> Query {
+        let mut q = Query::default();
         push_cursor(
             &mut q,
             self.cursor.as_deref(),
@@ -299,8 +299,8 @@ pub struct ListTransactionsOptions {
 }
 
 impl ListTransactionsOptions {
-    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
+    pub(crate) fn to_query(&self) -> Query {
+        let mut q = Query::default();
         push_page(
             &mut q,
             self.page,

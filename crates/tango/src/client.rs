@@ -5,6 +5,7 @@
 //! called without an `api_key` (or `TANGO_API_KEY` in the environment).
 
 use crate::error::{Error, Result};
+use crate::internal::Query;
 use crate::shapes::DefaultShapeMode;
 use crate::transport::{self, Body, RateLimitInfo};
 use bon::bon;
@@ -229,7 +230,13 @@ impl Client {
         self.inner.last_headers.read().ok().and_then(|g| g.clone())
     }
 
-    pub(crate) fn build_url(&self, path: &str, query: &[(String, String)]) -> Result<reqwest::Url> {
+    /// The request URL: `path` with `pairs`, plus `default_shape` as `shape` when the client's [`DefaultShapeMode`] sends presets and `pairs` names no `shape`.
+    pub(crate) fn build_url(
+        &self,
+        path: &str,
+        pairs: &[(String, String)],
+        default_shape: Option<&str>,
+    ) -> Result<reqwest::Url> {
         let base = self.inner.base_url.trim_end_matches('/');
         let path = if path.starts_with('/') {
             path.to_string()
@@ -239,7 +246,8 @@ impl Client {
         let mut url = reqwest::Url::parse(&format!("{base}{path}"))
             .map_err(|e| Error::Build(format!("parse url {base}{path}: {e}")))?;
         let wire: Vec<(&str, &str)> =
-            crate::internal::wire_pairs(query, self.inner.default_shape_mode).collect();
+            crate::internal::wire_pairs(pairs, default_shape, self.inner.default_shape_mode)
+                .collect();
         if !wire.is_empty() {
             let mut pairs = url.query_pairs_mut();
             for (k, v) in wire {
@@ -253,9 +261,9 @@ impl Client {
     pub(crate) async fn get_json<T: serde::de::DeserializeOwned>(
         &self,
         path: &str,
-        query: &[(String, String)],
+        query: &Query,
     ) -> Result<T> {
-        let url = self.build_url(path, query)?;
+        let url = self.build_url(path, query, query.default_shape())?;
         let bytes =
             transport::send_with_retries(&self.inner, reqwest::Method::GET, url, Body::None)
                 .await?;
@@ -266,9 +274,9 @@ impl Client {
     pub(crate) async fn get_page<T: serde::de::DeserializeOwned>(
         &self,
         path: &str,
-        query: &[(String, String)],
+        query: &Query,
     ) -> Result<crate::Page<T>> {
-        let url = self.build_url(path, query)?;
+        let url = self.build_url(path, query, query.default_shape())?;
         let (bytes, headers) = transport::send_with_retries_and_headers(
             &self.inner,
             reqwest::Method::GET,
@@ -281,12 +289,8 @@ impl Client {
 
     /// Internal: GET `path` without following redirects and return the
     /// resolved `Location` of the 3xx response.
-    pub(crate) async fn get_redirect_location(
-        &self,
-        path: &str,
-        query: &[(String, String)],
-    ) -> Result<String> {
-        let url = self.build_url(path, query)?;
+    pub(crate) async fn get_redirect_location(&self, path: &str, query: &Query) -> Result<String> {
+        let url = self.build_url(path, query, query.default_shape())?;
         transport::redirect_location_with_retries(&self.inner, url).await
     }
 
@@ -296,7 +300,7 @@ impl Client {
         path: &str,
         body: &B,
     ) -> Result<T> {
-        let url = self.build_url(path, &[])?;
+        let url = self.build_url(path, &[], None)?;
         let value = serde_json::to_value(body).map_err(Error::Decode)?;
         let bytes = transport::send_with_retries(
             &self.inner,
@@ -319,7 +323,7 @@ impl Client {
         path: &str,
         body: &B,
     ) -> Result<T> {
-        let url = self.build_url(path, &[])?;
+        let url = self.build_url(path, &[], None)?;
         let value = serde_json::to_value(body).map_err(Error::Decode)?;
         let bytes = transport::send_with_retries(
             &self.inner,
@@ -336,7 +340,7 @@ impl Client {
 
     /// Internal: DELETE `path` and discard the response.
     pub(crate) async fn delete_no_content(&self, path: &str) -> Result<()> {
-        let url = self.build_url(path, &[])?;
+        let url = self.build_url(path, &[], None)?;
         transport::send_with_retries(&self.inner, reqwest::Method::DELETE, url, Body::None).await?;
         Ok(())
     }
@@ -382,19 +386,15 @@ mod tests {
 
     #[test]
     fn build_url_resolves_the_sdk_default_shape_per_mode() {
-        let query = [
-            ("limit".to_string(), "25".to_string()),
-            (
-                crate::internal::SDK_DEFAULT_SHAPE_KEY.to_string(),
-                "key".to_string(),
-            ),
-        ];
+        let pairs = [("limit".to_string(), "25".to_string())];
         let minimal = Client::builder()
             .api_key("x")
             .base_url("https://example.test")
             .build()
             .expect("build");
-        let url = minimal.build_url("/api/contracts/", &query).expect("url");
+        let url = minimal
+            .build_url("/api/contracts/", &pairs, Some("key"))
+            .expect("url");
         assert_eq!(url.query(), Some("limit=25&shape=key"));
         let api_default = Client::builder()
             .api_key("x")
@@ -403,11 +403,11 @@ mod tests {
             .build()
             .expect("build");
         let url = api_default
-            .build_url("/api/contracts/", &query)
+            .build_url("/api/contracts/", &pairs, Some("key"))
             .expect("url");
         assert_eq!(url.query(), Some("limit=25"));
         let url = api_default
-            .build_url("/api/contracts/", &query[1..])
+            .build_url("/api/contracts/", &[], Some("key"))
             .expect("url");
         assert_eq!(url.as_str(), "https://example.test/api/contracts/");
     }
@@ -423,6 +423,7 @@ mod tests {
             .build_url(
                 "/api/contracts/",
                 &[("limit".into(), "25".into()), ("page".into(), "1".into())],
+                None,
             )
             .expect("url");
         let s = url.to_string();
@@ -434,7 +435,7 @@ mod tests {
     #[test]
     fn build_url_handles_missing_leading_slash() {
         let c = Client::builder().api_key("x").build().expect("build");
-        let url = c.build_url("api/version/", &[]).expect("url");
+        let url = c.build_url("api/version/", &[], None).expect("url");
         assert!(url.path().ends_with("/api/version/"));
     }
 

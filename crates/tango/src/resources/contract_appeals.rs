@@ -8,7 +8,7 @@ use crate::client::Client;
 use crate::error::{Error, Result};
 use crate::internal::{
     apply_extra, deprecated_ignored_setters, push_opt, push_opt_bool, push_page, push_shaping,
-    shape_options, Paging, DEFAULT_LIMIT,
+    shape_options, Paging, Query, DEFAULT_LIMIT,
 };
 use crate::models::ContractAppealRecord;
 use crate::pagination::{FetchFn, Page, PageStream};
@@ -99,8 +99,8 @@ pub struct ListContractAppealsOptions {
 deprecated_ignored_setters!(ListContractAppealsOptionsBuilder, list_contract_appeals_options_builder::SetCursor, Cursor, cursor / maybe_cursor => cursor_internal / maybe_cursor_internal, "ignored and never sent: the route is page-numbered. Removed in the next major version.");
 
 impl ListContractAppealsOptions {
-    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
+    pub(crate) fn to_query(&self) -> Query {
+        let mut q = Query::default();
         push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         push_shaping(
             &mut q,
@@ -250,15 +250,10 @@ mod tests {
         let opts = ListContractAppealsOptions::builder().build();
         let q = opts.to_query();
         assert_eq!(
-            q,
-            vec![
-                ("limit".to_string(), "25".to_string()),
-                (
-                    crate::internal::SDK_DEFAULT_SHAPE_KEY.to_string(),
-                    crate::SHAPE_CONTRACT_APPEALS_MINIMAL.to_string()
-                )
-            ]
+            q.default_shape(),
+            Some(crate::SHAPE_CONTRACT_APPEALS_MINIMAL)
         );
+        assert_eq!(q, vec![("limit".to_string(), "25".to_string())]);
     }
 
     #[test]

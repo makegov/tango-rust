@@ -6,7 +6,7 @@
 use crate::client::Client;
 use crate::error::{Error, Result};
 use crate::internal::{
-    apply_extra, push_cursor, push_opt, push_page, push_shaping, Paging, DEFAULT_LIMIT,
+    apply_extra, push_cursor, push_opt, push_page, push_shaping, Paging, Query, DEFAULT_LIMIT,
 };
 use crate::models::{
     ContractRecord, IDVRecord, LcatRecord, OTARecord, OTIDVRecord, SubawardRecord,
@@ -37,8 +37,8 @@ pub struct EntityBudgetFlowsOptions {
 }
 
 impl EntityBudgetFlowsOptions {
-    fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
+    fn to_query(&self) -> Query {
+        let mut q = Query::default();
         push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         if let Some(fy) = self.fiscal_year {
             q.push(("fiscal_year".into(), fy.to_string()));
@@ -90,12 +90,8 @@ pub struct EntitySubresourceOptions {
 }
 
 impl EntitySubresourceOptions {
-    pub(crate) fn to_query(
-        &self,
-        paging: Paging,
-        default_shape: Option<&str>,
-    ) -> Vec<(String, String)> {
-        let mut q = Vec::new();
+    pub(crate) fn to_query(&self, paging: Paging, default_shape: Option<&'static str>) -> Query {
+        let mut q = Query::default();
         match paging {
             Paging::Page => push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT)),
             Paging::Cursor => push_cursor(
@@ -401,7 +397,7 @@ async fn list_entity_subresource<T: DeserializeOwned + Send + 'static>(
     segment: &str,
     opts: EntitySubresourceOptions,
     paging: Paging,
-    default_shape: Option<&str>,
+    default_shape: Option<&'static str>,
 ) -> Result<Page<T>> {
     if uei.is_empty() {
         return Err(Error::Validation {

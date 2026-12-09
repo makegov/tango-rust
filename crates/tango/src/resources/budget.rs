@@ -10,7 +10,7 @@ use crate::client::Client;
 use crate::error::{Error, Result};
 use crate::internal::{
     apply_extra, deprecated_ignored_setters, push_opt, push_opt_bool, push_page, push_shaping,
-    shape_options, Paging, DEFAULT_LIMIT,
+    shape_options, Paging, Query, DEFAULT_LIMIT,
 };
 use crate::models::BudgetAccountRecord;
 use crate::pagination::{FetchFn, Page, PageStream};
@@ -229,8 +229,8 @@ pub struct ListBudgetAccountsOptions {
 deprecated_ignored_setters!(ListBudgetAccountsOptionsBuilder, list_budget_accounts_options_builder::SetCursor, Cursor, cursor / maybe_cursor => cursor_internal / maybe_cursor_internal, "ignored and never sent: the route is page-numbered. Removed in the next major version.");
 
 impl ListBudgetAccountsOptions {
-    fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
+    fn to_query(&self) -> Query {
+        let mut q = Query::default();
         push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         push_shaping(
             &mut q,
@@ -434,8 +434,8 @@ pub struct BudgetAccountQuartersOptions {
 }
 
 impl BudgetAccountQuartersOptions {
-    fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
+    fn to_query(&self) -> Query {
+        let mut q = Query::default();
         push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         push_opt(&mut q, "tas", self.tas.as_deref());
         q
@@ -459,8 +459,8 @@ pub struct BudgetAccountRecipientsOptions {
 }
 
 impl BudgetAccountRecipientsOptions {
-    fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
+    fn to_query(&self) -> Query {
+        let mut q = Query::default();
         push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         push_opt(
             &mut q,

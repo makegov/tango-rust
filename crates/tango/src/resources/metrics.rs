@@ -12,7 +12,7 @@
 
 use crate::client::Client;
 use crate::error::{Error, Result};
-use crate::internal::push_opt_bool;
+use crate::internal::{push_opt_bool, Query};
 use crate::resources::agencies::urlencoding;
 use crate::Record;
 use bon::Builder;
@@ -65,8 +65,8 @@ pub struct MetricsOptions {
 }
 
 impl MetricsOptions {
-    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
+    pub(crate) fn to_query(&self) -> Query {
+        let mut q = Query::default();
         push_opt_bool(&mut q, "fiscal_year", self.fiscal_year);
         let group_by: Vec<&str> = self
             .group_by
@@ -123,7 +123,7 @@ impl ListMetricsOptions {
         self
     }
 
-    fn to_query(&self) -> Vec<(String, String)> {
+    fn to_query(&self) -> Query {
         MetricsOptions {
             fiscal_year: self.fiscal_year,
             group_by: self.group_by.clone(),

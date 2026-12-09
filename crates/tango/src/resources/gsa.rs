@@ -4,7 +4,7 @@ use crate::client::Client;
 use crate::error::{Error, Result};
 use crate::internal::{
     apply_extra, deprecated_ignored_setters, push_opt, push_page, push_shaping, shape_options,
-    Paging, DEFAULT_LIMIT,
+    Paging, Query, DEFAULT_LIMIT,
 };
 use crate::models::GsaElibraryContractRecord;
 use crate::pagination::{FetchFn, Page, PageStream};
@@ -80,8 +80,8 @@ pub struct ListGsaElibraryContractsOptions {
 deprecated_ignored_setters!(ListGsaElibraryContractsOptionsBuilder, list_gsa_elibrary_contracts_options_builder::SetCursor, Cursor, cursor / maybe_cursor => cursor_internal / maybe_cursor_internal, "ignored and never sent: the route is page-numbered. Removed in the next major version.");
 
 impl ListGsaElibraryContractsOptions {
-    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
+    pub(crate) fn to_query(&self) -> Query {
+        let mut q = Query::default();
         push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         push_shaping(
             &mut q,
@@ -195,15 +195,10 @@ mod tests {
         let opts = ListGsaElibraryContractsOptions::builder().build();
         let q = opts.to_query();
         assert_eq!(
-            q,
-            vec![
-                ("limit".to_string(), "25".to_string()),
-                (
-                    crate::internal::SDK_DEFAULT_SHAPE_KEY.to_string(),
-                    crate::SHAPE_GSA_ELIBRARY_CONTRACTS_MINIMAL.to_string()
-                )
-            ]
+            q.default_shape(),
+            Some(crate::SHAPE_GSA_ELIBRARY_CONTRACTS_MINIMAL)
         );
+        assert_eq!(q, vec![("limit".to_string(), "25".to_string())]);
     }
 
     #[test]

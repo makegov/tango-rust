@@ -13,7 +13,7 @@
 use crate::client::Client;
 use crate::error::{Error, Result};
 use crate::internal::{
-    apply_extra, push_opt, push_opt_bool, push_page, push_shaping, shape_options, Paging,
+    apply_extra, push_opt, push_opt_bool, push_page, push_shaping, shape_options, Paging, Query,
     DEFAULT_LIMIT,
 };
 use crate::models::AwardAnnouncementRecord;
@@ -117,8 +117,8 @@ pub struct ListAwardAnnouncementsOptions {
 }
 
 impl ListAwardAnnouncementsOptions {
-    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
+    pub(crate) fn to_query(&self) -> Query {
+        let mut q = Query::default();
         push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         push_shaping(
             &mut q,
@@ -275,21 +275,17 @@ mod tests {
         ] {
             assert_eq!(get_q(&q, k).as_deref(), Some(v), "{k}");
         }
-        assert_eq!(q.len(), 23);
+        assert_eq!(q.len(), 22);
     }
 
     #[test]
     fn list_award_announcements_unset_options_send_only_the_defaults() {
+        let q = ListAwardAnnouncementsOptions::builder().build().to_query();
         assert_eq!(
-            ListAwardAnnouncementsOptions::builder().build().to_query(),
-            vec![
-                ("limit".to_string(), "25".to_string()),
-                (
-                    crate::internal::SDK_DEFAULT_SHAPE_KEY.to_string(),
-                    crate::SHAPE_AWARD_ANNOUNCEMENTS_MINIMAL.to_string()
-                )
-            ]
+            q.default_shape(),
+            Some(crate::SHAPE_AWARD_ANNOUNCEMENTS_MINIMAL)
         );
+        assert_eq!(q, vec![("limit".to_string(), "25".to_string())]);
     }
 
     #[test]

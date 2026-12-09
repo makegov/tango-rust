@@ -6,7 +6,7 @@
 use crate::client::Client;
 use crate::error::{Error, Result};
 use crate::internal::{
-    apply_extra, push_opt, push_opt_bool, push_page, push_shaping, shape_options, Paging,
+    apply_extra, push_opt, push_opt_bool, push_page, push_shaping, shape_options, Paging, Query,
     DEFAULT_LIMIT,
 };
 use crate::models::SubgrantRecord;
@@ -86,8 +86,8 @@ pub struct ListSubgrantsOptions {
 }
 
 impl ListSubgrantsOptions {
-    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
+    pub(crate) fn to_query(&self) -> Query {
+        let mut q = Query::default();
         push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         push_shaping(
             &mut q,
@@ -342,16 +342,9 @@ mod tests {
 
     #[test]
     fn unset_options_send_only_the_defaults() {
-        assert_eq!(
-            ListSubgrantsOptions::default().to_query(),
-            vec![
-                ("limit".to_string(), "25".to_string()),
-                (
-                    crate::internal::SDK_DEFAULT_SHAPE_KEY.to_string(),
-                    crate::SHAPE_SUBGRANTS_MINIMAL.to_string()
-                ),
-            ]
-        );
+        let q = ListSubgrantsOptions::default().to_query();
+        assert_eq!(q.default_shape(), Some(crate::SHAPE_SUBGRANTS_MINIMAL));
+        assert_eq!(q, vec![("limit".to_string(), "25".to_string())]);
     }
 
     #[tokio::test]

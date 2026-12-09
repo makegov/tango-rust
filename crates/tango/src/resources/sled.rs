@@ -15,7 +15,7 @@ use crate::client::Client;
 use crate::error::{Error, Result};
 use crate::internal::{
     apply_extra, deprecated_ignored_setters, push_opt, push_opt_bool, push_page, push_shaping,
-    shape_options, Paging, DEFAULT_LIMIT,
+    shape_options, Paging, Query, DEFAULT_LIMIT,
 };
 use crate::models::{SledForecastRecord, SledOpportunityRecord};
 use crate::pagination::{FetchFn, Page, PageStream};
@@ -202,8 +202,8 @@ pub struct ListSledOpportunitiesOptions {
 deprecated_ignored_setters!(ListSledOpportunitiesOptionsBuilder, list_sled_opportunities_options_builder::SetCursor, Cursor, cursor / maybe_cursor => cursor_internal / maybe_cursor_internal, "ignored and never sent: the route is page-numbered. Removed in the next major version.");
 
 impl ListSledOpportunitiesOptions {
-    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
+    pub(crate) fn to_query(&self) -> Query {
+        let mut q = Query::default();
         push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         push_shaping(
             &mut q,
@@ -337,8 +337,8 @@ deprecated_ignored_setters!(ListSledOpportunityRevisionsOptionsBuilder, list_sle
 deprecated_ignored_setters!(ListSledOpportunityRevisionsOptionsBuilder, list_sled_opportunity_revisions_options_builder::SetFlatLists, FlatLists, flat_lists / maybe_flat_lists => flat_lists_internal / maybe_flat_lists_internal, bool, "ignored and never sent: the revisions route is unshaped. Removed in the next major version.");
 
 impl ListSledOpportunityRevisionsOptions {
-    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
+    pub(crate) fn to_query(&self) -> Query {
+        let mut q = Query::default();
         push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         push_opt(&mut q, "kind", self.kind.as_deref());
         push_opt_bool(&mut q, "source_declared", self.source_declared);
@@ -445,8 +445,8 @@ pub struct ListSledForecastsOptions {
 deprecated_ignored_setters!(ListSledForecastsOptionsBuilder, list_sled_forecasts_options_builder::SetCursor, Cursor, cursor / maybe_cursor => cursor_internal / maybe_cursor_internal, "ignored and never sent: the route is page-numbered. Removed in the next major version.");
 
 impl ListSledForecastsOptions {
-    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
+    pub(crate) fn to_query(&self) -> Query {
+        let mut q = Query::default();
         push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         push_shaping(
             &mut q,
@@ -614,7 +614,7 @@ impl Client {
     /// rows, so a total and two buckets never invite subtraction. Takes no
     /// parameters and is neither shaped nor paginated.
     pub async fn get_sled_coverage(&self) -> Result<Record> {
-        self.get_json::<Record>("/api/sled/opportunities/coverage/", &[])
+        self.get_json::<Record>("/api/sled/opportunities/coverage/", &Query::default())
             .await
     }
 
@@ -799,15 +799,10 @@ mod tests {
         let opts = ListSledOpportunitiesOptions::builder().build();
         let q = opts.to_query();
         assert_eq!(
-            q,
-            vec![
-                ("limit".to_string(), "25".to_string()),
-                (
-                    crate::internal::SDK_DEFAULT_SHAPE_KEY.to_string(),
-                    crate::SHAPE_SLED_OPPORTUNITIES_MINIMAL.to_string()
-                )
-            ]
+            q.default_shape(),
+            Some(crate::SHAPE_SLED_OPPORTUNITIES_MINIMAL)
         );
+        assert_eq!(q, vec![("limit".to_string(), "25".to_string())]);
     }
 
     #[test]

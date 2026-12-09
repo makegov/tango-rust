@@ -12,7 +12,7 @@
 use crate::client::Client;
 use crate::error::{Error, Result};
 use crate::internal::{
-    apply_extra, deprecated_ignored_setters, push_opt, push_page, push_shaping, Paging,
+    apply_extra, deprecated_ignored_setters, push_opt, push_page, push_shaping, Paging, Query,
     DEFAULT_LIMIT,
 };
 use crate::models::LcatRecord;
@@ -139,8 +139,8 @@ impl ListLcatsOptions {
     /// Materialise the outgoing query-pair list for the dispatched call.
     /// Mirrors the entity sub-resource shape (Wave A); used by tests and
     /// by the iterate stream's fetch closure.
-    fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
+    fn to_query(&self) -> Query {
+        let mut q = Query::default();
         push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         push_shaping(
             &mut q,

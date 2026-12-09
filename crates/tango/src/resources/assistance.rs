@@ -16,7 +16,7 @@
 use crate::client::Client;
 use crate::error::{Error, Result};
 use crate::internal::{
-    apply_extra, push_cursor, push_opt, push_page, push_shaping, shape_options, Paging,
+    apply_extra, push_cursor, push_opt, push_page, push_shaping, shape_options, Paging, Query,
     DEFAULT_LIMIT, LISTINGS_DEFAULT_LIMIT, TRANSACTIONS_DEFAULT_LIMIT,
 };
 use crate::models::{AssistanceAwardListing, AssistanceAwardRecord, AssistanceTransaction};
@@ -167,8 +167,8 @@ pub struct ListAssistanceAwardsOptions {
 }
 
 impl ListAssistanceAwardsOptions {
-    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
+    pub(crate) fn to_query(&self) -> Query {
+        let mut q = Query::default();
         push_cursor(
             &mut q,
             self.cursor.as_deref(),
@@ -253,8 +253,8 @@ pub struct AssistanceSubresourceOptions {
 }
 
 impl AssistanceSubresourceOptions {
-    pub(crate) fn to_query(&self, default_limit: u32) -> Vec<(String, String)> {
-        let mut q = Vec::new();
+    pub(crate) fn to_query(&self, default_limit: u32) -> Query {
+        let mut q = Query::default();
         push_page(&mut q, self.page, self.limit, Some(default_limit));
         q
     }
@@ -817,7 +817,7 @@ mod tests {
             ("search", "port infrastructure"),
             ("ordering", "-pragmatic_obligations"),
         ];
-        assert_eq!(q.len(), want.len() + 2, "unexpected query {q:?}");
+        assert_eq!(q.len(), want.len() + 1, "unexpected query {q:?}");
         for (k, v) in want {
             assert_eq!(get_q(&q, k).as_deref(), Some(v), "param {k}");
         }
@@ -827,15 +827,10 @@ mod tests {
     fn unset_options_send_only_the_defaults() {
         let q = ListAssistanceAwardsOptions::builder().build().to_query();
         assert_eq!(
-            q,
-            vec![
-                ("limit".to_string(), "25".to_string()),
-                (
-                    crate::internal::SDK_DEFAULT_SHAPE_KEY.to_string(),
-                    crate::SHAPE_ASSISTANCE_AWARDS_MINIMAL.to_string()
-                )
-            ]
+            q.default_shape(),
+            Some(crate::SHAPE_ASSISTANCE_AWARDS_MINIMAL)
         );
+        assert_eq!(q, vec![("limit".to_string(), "25".to_string())]);
     }
 
     #[test]
@@ -882,13 +877,13 @@ mod tests {
             .build()
             .to_query();
         assert_eq!(
+            q.default_shape(),
+            Some(crate::SHAPE_ASSISTANCE_AWARDS_MINIMAL)
+        );
+        assert_eq!(
             q,
             vec![
                 ("limit".to_string(), "25".to_string()),
-                (
-                    crate::internal::SDK_DEFAULT_SHAPE_KEY.to_string(),
-                    crate::SHAPE_ASSISTANCE_AWARDS_MINIMAL.to_string()
-                ),
                 ("exact".to_string(), "true".to_string())
             ]
         );

@@ -6,7 +6,7 @@ use crate::client::Client;
 use crate::error::{Error, Result};
 use crate::internal::{
     apply_extra, deprecated_ignored_setters, push_cursor, push_opt, push_page, push_shaping,
-    Paging, DEFAULT_LIMIT,
+    Paging, Query, DEFAULT_LIMIT,
 };
 use crate::models::{ContractRecord, IDVRecord, LcatRecord};
 use crate::pagination::{FetchFn, Page, PageStream};
@@ -133,8 +133,8 @@ pub struct ListIdvAwardsOptions {
 }
 
 impl ListIdvAwardsOptions {
-    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
+    pub(crate) fn to_query(&self) -> Query {
+        let mut q = Query::default();
         push_cursor(
             &mut q,
             self.cursor.as_deref(),
@@ -302,8 +302,8 @@ pub struct ListIdvChildIdvsOptions {
 }
 
 impl ListIdvChildIdvsOptions {
-    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
+    pub(crate) fn to_query(&self) -> Query {
+        let mut q = Query::default();
         push_cursor(
             &mut q,
             self.cursor.as_deref(),
@@ -414,8 +414,8 @@ pub struct IdvSubresourceOptions {
 deprecated_ignored_setters!(IdvSubresourceOptionsBuilder, idv_subresource_options_builder::SetCursor, Cursor, cursor / maybe_cursor => cursor_internal / maybe_cursor_internal, "ignored and never sent: the route is page-numbered. Removed in the next major version.");
 
 impl IdvSubresourceOptions {
-    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
+    pub(crate) fn to_query(&self) -> Query {
+        let mut q = Query::default();
         push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         push_shaping(
             &mut q,
@@ -552,7 +552,7 @@ async fn list_idv_child<T: DeserializeOwned + Send + 'static>(
     client: &Client,
     key: &str,
     segment: &str,
-    q: Vec<(String, String)>,
+    q: Query,
 ) -> Result<Page<T>> {
     if key.is_empty() {
         return Err(Error::Validation {

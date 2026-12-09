@@ -8,7 +8,7 @@ use crate::client::Client;
 use crate::error::{Error, Result};
 use crate::internal::{
     apply_extra, deprecated_ignored_setters, push_opt, push_opt_bool, push_page, push_shaping,
-    shape_options, Paging, DEFAULT_LIMIT,
+    shape_options, Paging, Query, DEFAULT_LIMIT,
 };
 use crate::models::{
     AssistanceListingRecord, BusinessTypeRecord, DepartmentRecord, MasSinRecord, NaicsRecord,
@@ -82,8 +82,8 @@ pub struct ListOrganizationsOptions {
 deprecated_ignored_setters!(ListOrganizationsOptionsBuilder, list_organizations_options_builder::SetCursor, Cursor, cursor / maybe_cursor => cursor_internal / maybe_cursor_internal, "ignored and never sent: the route is page-numbered. Removed in the next major version.");
 
 impl ListOrganizationsOptions {
-    fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
+    fn to_query(&self) -> Query {
+        let mut q = Query::default();
         push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         push_shaping(
             &mut q,
@@ -170,8 +170,8 @@ pub struct ListNaicsOptions {
 deprecated_ignored_setters!(ListNaicsOptionsBuilder, list_naics_options_builder::SetCursor, Cursor, cursor / maybe_cursor => cursor_internal / maybe_cursor_internal, "ignored and never sent: the route is page-numbered. Removed in the next major version.");
 
 impl ListNaicsOptions {
-    fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
+    fn to_query(&self) -> Query {
+        let mut q = Query::default();
         push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         push_shaping(
             &mut q,
@@ -262,8 +262,8 @@ deprecated_ignored_setters!(ListPscOptionsBuilder, list_psc_options_builder::Set
 deprecated_ignored_setters!(ListPscOptionsBuilder, list_psc_options_builder::SetSearch, Search, search / maybe_search => search_internal / maybe_search_internal, "ignored and never sent: /api/psc/ has no search. Removed in the next major version.");
 
 impl ListPscOptions {
-    fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
+    fn to_query(&self) -> Query {
+        let mut q = Query::default();
         push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         push_shaping(
             &mut q,
@@ -325,8 +325,8 @@ pub struct ListMasSinsOptions {
 deprecated_ignored_setters!(ListMasSinsOptionsBuilder, list_mas_sins_options_builder::SetCursor, Cursor, cursor / maybe_cursor => cursor_internal / maybe_cursor_internal, "ignored and never sent: the route is page-numbered. Removed in the next major version.");
 
 impl ListMasSinsOptions {
-    fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
+    fn to_query(&self) -> Query {
+        let mut q = Query::default();
         push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         push_shaping(
             &mut q,
@@ -393,8 +393,8 @@ deprecated_ignored_setters!(ListAssistanceListingsOptionsBuilder, list_assistanc
 deprecated_ignored_setters!(ListAssistanceListingsOptionsBuilder, list_assistance_listings_options_builder::SetSearch, Search, search / maybe_search => search_internal / maybe_search_internal, "ignored and never sent: /api/assistance_listings/ has no search. Removed in the next major version.");
 
 impl ListAssistanceListingsOptions {
-    fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
+    fn to_query(&self) -> Query {
+        let mut q = Query::default();
         push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         push_shaping(
             &mut q,
@@ -460,8 +460,8 @@ deprecated_ignored_setters!(ListBusinessTypesOptionsBuilder, list_business_types
 deprecated_ignored_setters!(ListBusinessTypesOptionsBuilder, list_business_types_options_builder::SetSearch, Search, search / maybe_search => search_internal / maybe_search_internal, "ignored and never sent: /api/business_types/ has no search. Removed in the next major version.");
 
 impl ListBusinessTypesOptions {
-    fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
+    fn to_query(&self) -> Query {
+        let mut q = Query::default();
         push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         push_shaping(
             &mut q,
@@ -522,8 +522,8 @@ pub struct ListOfficesOptions {
 deprecated_ignored_setters!(ListOfficesOptionsBuilder, list_offices_options_builder::SetCursor, Cursor, cursor / maybe_cursor => cursor_internal / maybe_cursor_internal, "ignored and never sent: the route is page-numbered. Removed in the next major version.");
 
 impl ListOfficesOptions {
-    fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
+    fn to_query(&self) -> Query {
+        let mut q = Query::default();
         push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         push_shaping(
             &mut q,
@@ -594,8 +594,8 @@ deprecated_ignored_setters!(ListDepartmentsOptionsBuilder, list_departments_opti
 deprecated_ignored_setters!(ListDepartmentsOptionsBuilder, list_departments_options_builder::SetSearch, Search, search / maybe_search => search_internal / maybe_search_internal, "ignored and never sent: /api/departments/ has no search; use `list_organizations` with `search` and `level = \"1\"`. Removed in the next major version.");
 
 impl ListDepartmentsOptions {
-    fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
+    fn to_query(&self) -> Query {
+        let mut q = Query::default();
         push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         push_shaping(
             &mut q,
@@ -914,7 +914,8 @@ impl Client {
             });
         }
         let path = format!("/api/offices/{}/", urlencoding(code));
-        self.get_json::<OfficeRecord>(&path, &[]).await
+        self.get_json::<OfficeRecord>(&path, &Query::default())
+            .await
     }
 
     // ----- Departments -----
@@ -958,7 +959,8 @@ impl Client {
             });
         }
         let path = format!("/api/departments/{}/", urlencoding(code));
-        self.get_json::<DepartmentRecord>(&path, &[]).await
+        self.get_json::<DepartmentRecord>(&path, &Query::default())
+            .await
     }
 }
 

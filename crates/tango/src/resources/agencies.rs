@@ -4,7 +4,7 @@ use crate::client::Client;
 use crate::error::{Error, Result};
 use crate::internal::{
     deprecated_ignored_setters, push_cursor, push_opt, push_page, push_shaping, shape_options,
-    Paging, DEFAULT_LIMIT,
+    Paging, Query, DEFAULT_LIMIT,
 };
 use crate::models::{AgencyRecord, ContractRecord};
 use crate::pagination::{FetchFn, Page, PageStream};
@@ -28,8 +28,8 @@ pub struct ListAgenciesOptions {
 }
 
 impl ListAgenciesOptions {
-    fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
+    fn to_query(&self) -> Query {
+        let mut q = Query::default();
         push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         push_opt(&mut q, "search", self.search.as_deref());
         q
@@ -80,8 +80,8 @@ pub struct AgencyContractsOptions {
 deprecated_ignored_setters!(AgencyContractsOptionsBuilder, agency_contracts_options_builder::SetPage, Page, page / maybe_page => page_internal / maybe_page_internal, impl Into<u32>, "ignored and never sent: the route is keyset-paginated. Removed in the next major version.");
 
 impl AgencyContractsOptions {
-    fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
+    fn to_query(&self) -> Query {
+        let mut q = Query::default();
         push_cursor(
             &mut q,
             self.cursor.as_deref(),

@@ -5,7 +5,7 @@ use crate::client::Client;
 use crate::error::{Error, Result};
 use crate::internal::{
     apply_extra, deprecated_ignored_setters, push_opt, push_opt_bool, push_page, push_shaping,
-    shape_options, Paging, DEFAULT_LIMIT,
+    shape_options, Paging, Query, DEFAULT_LIMIT,
 };
 use crate::models::{ForecastRecord, GrantRecord, NoticeRecord, OpportunityRecord};
 use crate::pagination::{FetchFn, Page, PageStream};
@@ -125,8 +125,8 @@ pub struct ListOpportunitiesOptions {
 deprecated_ignored_setters!(ListOpportunitiesOptionsBuilder, list_opportunities_options_builder::SetCursor, Cursor, cursor / maybe_cursor => cursor_internal / maybe_cursor_internal, "ignored and never sent: the route is page-numbered. Removed in the next major version.");
 
 impl ListOpportunitiesOptions {
-    fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
+    fn to_query(&self) -> Query {
+        let mut q = Query::default();
         push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         push_shaping(
             &mut q,
@@ -307,8 +307,8 @@ deprecated_ignored_setters!(ListNoticesOptionsBuilder, list_notices_options_buil
 deprecated_ignored_setters!(ListNoticesOptionsBuilder, list_notices_options_builder::SetOffice, Office, office / maybe_office => office_internal / maybe_office_internal, "ignored and never sent: /api/notices/ has no office filter; use `agency` with the office's organization UUID. Removed in the next major version.");
 
 impl ListNoticesOptions {
-    fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
+    fn to_query(&self) -> Query {
+        let mut q = Query::default();
         push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         push_shaping(
             &mut q,
@@ -449,8 +449,8 @@ pub struct ListForecastsOptions {
 deprecated_ignored_setters!(ListForecastsOptionsBuilder, list_forecasts_options_builder::SetCursor, Cursor, cursor / maybe_cursor => cursor_internal / maybe_cursor_internal, "ignored and never sent: the route is page-numbered. Removed in the next major version.");
 
 impl ListForecastsOptions {
-    fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
+    fn to_query(&self) -> Query {
+        let mut q = Query::default();
         push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         push_shaping(
             &mut q,
@@ -575,8 +575,8 @@ pub struct ListGrantsOptions {
 deprecated_ignored_setters!(ListGrantsOptionsBuilder, list_grants_options_builder::SetCursor, Cursor, cursor / maybe_cursor => cursor_internal / maybe_cursor_internal, "ignored and never sent: the route is page-numbered. Removed in the next major version.");
 
 impl ListGrantsOptions {
-    fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
+    fn to_query(&self) -> Query {
+        let mut q = Query::default();
         push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         push_shaping(
             &mut q,
@@ -1062,14 +1062,11 @@ mod tests {
             .office("W912")
             .build()
             .to_query();
+        assert_eq!(q.default_shape(), Some(crate::SHAPE_NOTICES_MINIMAL));
         assert_eq!(
             q,
             vec![
                 ("limit".to_string(), "25".to_string()),
-                (
-                    crate::internal::SDK_DEFAULT_SHAPE_KEY.to_string(),
-                    crate::SHAPE_NOTICES_MINIMAL.to_string()
-                ),
                 ("agency".to_string(), "DOD".to_string())
             ]
         );

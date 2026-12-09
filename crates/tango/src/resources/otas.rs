@@ -5,7 +5,7 @@ use crate::client::Client;
 use crate::error::{Error, Result};
 use crate::internal::{
     apply_extra, deprecated_ignored_setters, push_cursor, push_opt, push_shaping, shape_options,
-    Paging, DEFAULT_LIMIT,
+    Paging, Query, DEFAULT_LIMIT,
 };
 use crate::models::{OTARecord, OTIDVRecord};
 use crate::pagination::{FetchFn, Page, PageStream};
@@ -137,8 +137,8 @@ pub struct ListOTAsOptions {
 deprecated_ignored_setters!(ListOTAsOptionsBuilder, list_o_t_as_options_builder::SetPage, Page, page / maybe_page => page_internal / maybe_page_internal, impl Into<u32>, "ignored and never sent: the route is keyset-paginated. Removed in the next major version.");
 
 impl ListOTAsOptions {
-    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
+    pub(crate) fn to_query(&self) -> Query {
+        let mut q = Query::default();
         push_cursor(
             &mut q,
             self.cursor.as_deref(),
@@ -310,8 +310,8 @@ pub struct ListOTIDVsOptions {
 deprecated_ignored_setters!(ListOTIDVsOptionsBuilder, list_o_t_i_d_vs_options_builder::SetPage, Page, page / maybe_page => page_internal / maybe_page_internal, impl Into<u32>, "ignored and never sent: the route is keyset-paginated. Removed in the next major version.");
 
 impl ListOTIDVsOptions {
-    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
+    pub(crate) fn to_query(&self) -> Query {
+        let mut q = Query::default();
         push_cursor(
             &mut q,
             self.cursor.as_deref(),
@@ -482,8 +482,8 @@ pub struct ListOTIDVAwardsOptions {
 deprecated_ignored_setters!(ListOTIDVAwardsOptionsBuilder, list_o_t_i_d_v_awards_options_builder::SetPage, Page, page / maybe_page => page_internal / maybe_page_internal, impl Into<u32>, "ignored and never sent: the route is keyset-paginated. Removed in the next major version.");
 
 impl ListOTIDVAwardsOptions {
-    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
+    pub(crate) fn to_query(&self) -> Query {
+        let mut q = Query::default();
         push_cursor(
             &mut q,
             self.cursor.as_deref(),
@@ -691,16 +691,8 @@ mod tests {
     fn list_otas_unset_options_send_only_the_defaults() {
         let opts = ListOTAsOptions::builder().build();
         let q = opts.to_query();
-        assert_eq!(
-            q,
-            vec![
-                ("limit".to_string(), "25".to_string()),
-                (
-                    crate::internal::SDK_DEFAULT_SHAPE_KEY.to_string(),
-                    crate::SHAPE_OTAS_MINIMAL.to_string()
-                )
-            ]
-        );
+        assert_eq!(q.default_shape(), Some(crate::SHAPE_OTAS_MINIMAL));
+        assert_eq!(q, vec![("limit".to_string(), "25".to_string())]);
     }
 
     #[test]

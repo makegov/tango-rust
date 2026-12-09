@@ -5,7 +5,7 @@ use crate::client::Client;
 use crate::error::{Error, Result};
 use crate::internal::{
     apply_extra, deprecated_ignored_setters, push_opt, push_opt_u32, push_page, push_shaping,
-    Paging, DEFAULT_LIMIT,
+    Paging, Query, DEFAULT_LIMIT,
 };
 use crate::models::VehicleRecord;
 use crate::pagination::{FetchFn, Page, PageStream};
@@ -129,8 +129,8 @@ pub struct ListVehiclesOptions {
 deprecated_ignored_setters!(ListVehiclesOptionsBuilder, list_vehicles_options_builder::SetCursor, Cursor, cursor / maybe_cursor => cursor_internal / maybe_cursor_internal, "ignored and never sent: the route is page-numbered. Removed in the next major version.");
 
 impl ListVehiclesOptions {
-    fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
+    fn to_query(&self) -> Query {
+        let mut q = Query::default();
         push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         push_shaping(
             &mut q,
@@ -213,8 +213,8 @@ pub struct GetVehicleOptions {
 }
 
 impl GetVehicleOptions {
-    fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
+    fn to_query(&self) -> Query {
+        let mut q = Query::default();
         push_shaping(
             &mut q,
             self.shape.as_deref(),
