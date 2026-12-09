@@ -139,7 +139,7 @@ pub struct EntityRecord {
     )]
     pub entity_division_number: Option<String>,
 
-    /// Date the entity was started/established.
+    /// Date the entity was started/established. Some rows send it in the compact `YYYYMMDD` form.
     #[serde(
         default,
         deserialize_with = "crate::models::de::string",
@@ -590,10 +590,10 @@ pub struct EntityNaicsCode {
     /// Sba small business.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::boolean",
+        deserialize_with = "crate::models::de::string",
         skip_serializing_if = "Option::is_none"
     )]
-    pub sba_small_business: Option<bool>,
+    pub sba_small_business: Option<String>,
 
     /// Fields the SDK does not model or whose value doesn't fit the field's type, as the API sent them: a custom `shape` loses nothing.
     #[serde(flatten)]
@@ -699,7 +699,7 @@ pub struct EntitySbaBusinessType {
     )]
     pub description: Option<String>,
 
-    /// Entry date (ISO 8601 date).
+    /// Entry date (ISO 8601 date). Some rows send it in the compact `YYYYMMDD` form.
     #[serde(
         default,
         deserialize_with = "crate::models::de::string",
@@ -707,7 +707,7 @@ pub struct EntitySbaBusinessType {
     )]
     pub entry_date: Option<String>,
 
-    /// Exit date (ISO 8601 date).
+    /// Exit date (ISO 8601 date). Some rows send it in the compact `YYYYMMDD` form.
     #[serde(
         default,
         deserialize_with = "crate::models::de::string",
@@ -862,10 +862,10 @@ pub struct EntityPastPerformanceAgency {
     /// Top NAICS.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::int_list",
+        deserialize_with = "crate::models::de::string_list",
         skip_serializing_if = "Option::is_none"
     )]
-    pub top_naics: Option<Vec<i64>>,
+    pub top_naics: Option<Vec<String>>,
 
     /// Top PSC.
     #[serde(

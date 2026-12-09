@@ -98,26 +98,6 @@ where
     }
 }
 
-/// A list of whole numbers, each element decoded like [`int`]; null elements are dropped.
-pub(crate) fn int_list<'de, D>(deserializer: D) -> Result<Option<Vec<i64>>, D::Error>
-where
-    D: Deserializer<'de>,
-{
-    match Option::<Value>::deserialize(deserializer)? {
-        None | Some(Value::Null) => Ok(None),
-        Some(Value::Array(items)) => {
-            let mut out = Vec::with_capacity(items.len());
-            for item in items {
-                if let Some(i) = whole_number(item).map_err(D::Error::custom)? {
-                    out.push(i);
-                }
-            }
-            Ok(Some(out))
-        }
-        Some(other) => Err(D::Error::custom(format!("expected a list, got {other}"))),
-    }
-}
-
 /// An amount sent as a JSON number or as a numeric string, since the API passes these values through as the source data carries them.
 pub(crate) fn float<'de, D>(deserializer: D) -> Result<Option<f64>, D::Error>
 where
@@ -309,8 +289,6 @@ mod tests {
         b: Option<bool>,
         #[serde(default, deserialize_with = "string_list")]
         l: Option<Vec<String>>,
-        #[serde(default, deserialize_with = "int_list")]
-        n: Option<Vec<i64>>,
         #[serde(default, deserialize_with = "object_or_scalar")]
         o: Option<Code>,
         #[serde(default, deserialize_with = "code_list")]
@@ -336,11 +314,11 @@ mod tests {
     fn absent_and_null_fields_are_none() {
         for v in [
             json!({}),
-            json!({"s": null, "i": null, "f": null, "b": null, "l": null, "n": null, "o": null, "c": null}),
+            json!({"s": null, "i": null, "f": null, "b": null, "l": null, "o": null, "c": null}),
         ] {
             let r = row(v);
             assert!(r.s.is_none() && r.i.is_none() && r.f.is_none() && r.b.is_none());
-            assert!(r.l.is_none() && r.n.is_none() && r.o.is_none() && r.c.is_none());
+            assert!(r.l.is_none() && r.o.is_none() && r.c.is_none());
         }
     }
 
@@ -390,16 +368,6 @@ mod tests {
             Some(vec!["A".to_string(), "3".to_string()])
         );
         assert!(fails(json!({"l": "A"})));
-    }
-
-    #[test]
-    fn int_list_reads_each_element_like_int_and_drops_nulls() {
-        assert_eq!(
-            row(json!({"n": [541_511, "541512", null, 3.0]})).n,
-            Some(vec![541_511, 541_512, 3])
-        );
-        assert!(fails(json!({"n": [1.5]})));
-        assert!(fails(json!({"n": 541_511})));
     }
 
     #[test]

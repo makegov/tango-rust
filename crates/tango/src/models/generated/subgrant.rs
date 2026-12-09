@@ -194,7 +194,7 @@ pub struct SubgrantRecord {
 /// The `subgrant_details` expand on a [`SubgrantRecord`].
 #[derive(Debug, Clone, Default, Serialize, ShapedRecord, PartialEq)]
 pub struct SubgrantDetails {
-    /// Action date (ISO 8601 timestamp).
+    /// Action date (ISO 8601 timestamp; UTC when it carries no offset).
     #[serde(
         default,
         deserialize_with = "crate::models::de::string",

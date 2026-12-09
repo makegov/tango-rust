@@ -33,20 +33,23 @@ pub mod vehicle;
 
 pub use agency::{AgencyRecord, DepartmentRecord, OfficeRecord};
 pub use assistance_award::{
-    AssistanceAwardRecord, AssistanceListingSummary, AssistancePlaceOfPerformance,
-    AssistanceRecipient, AssistanceRecipientAddress,
+    AssistanceAwardListing, AssistanceAwardRecord, AssistanceListingSummary,
+    AssistancePlaceOfPerformance, AssistanceRecipient, AssistanceRecipientAddress,
+    AssistanceRecipientOwner, AssistanceTransaction,
 };
 pub use award_announcement::{
     AwardAnnouncementAwardee, AwardAnnouncementCorrection, AwardAnnouncementRecord,
 };
 pub use budget_account::{
     BudgetAccountAppendix, BudgetAccountNarrative, BudgetAccountRecord, BudgetAccountRequest,
+    BudgetSourceAnomaly, BudgetSourceAnomalyRow, BudgetSourceAnomalySource,
 };
 pub use common::{
     AwardCompetition, AwardOfficers, AwardPlaceOfPerformance, AwardRecipient, AwardTransaction,
-    CodeDescription, FederalObligations, FsrsDetails, HighlyCompensatedOfficer,
-    LegislativeMandates, ObligationTotals, OrganizationOfficePayload, ParentAward,
-    PeriodOfPerformance, RecipientSummary, SubawardPlaceOfPerformance, SubawardsSummary,
+    CodeDescription, FederalObligations, FiscalYearObligation, FsrsDetails,
+    HighlyCompensatedOfficer, LegislativeMandates, ObligationTotals, OrganizationOfficePayload,
+    ParentAward, PeriodOfPerformance, RecipientSummary, SubawardPlaceOfPerformance,
+    SubawardsSummary,
 };
 pub use contract::{ContractRecord, VehicleSummary};
 pub use contract_appeal::ContractAppealRecord;

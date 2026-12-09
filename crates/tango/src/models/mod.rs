@@ -4,7 +4,7 @@
 //! Every field is optional, because a shape can omit anything: a field the request did not ask for is absent, so it decodes as `None`.
 //! Nested expands are typed as their own records, and one record serves every payload the API reuses (for example [`OrganizationOfficePayload`] for every office expand).
 //!
-//! The shaped records are generated from the API's shape contract by `cargo xtask models` (see `xtask/models/`) into the private `generated` module and re-exported here; the rest of this module is written by hand.
+//! The shaped records, and the payloads nested in them, are generated from the API's shape contract and the JSON types prod sends for each field by `cargo xtask models` (see `xtask/models/`) into the private `generated` module and re-exported here; the rest of this module is written by hand.
 //!
 //! # Forward-compatible `extra` field
 //!
@@ -14,9 +14,6 @@
 //!
 //! A shaped record also keeps a modeled key there when its value doesn't fit the field's type, leaving the field `None` instead of failing the page.
 
-pub mod assistance;
-pub mod awards;
-pub mod budget;
 mod de;
 pub mod ebuy;
 mod generated;
@@ -24,9 +21,6 @@ pub mod resolve;
 pub mod validate;
 pub mod webhook;
 
-pub use assistance::{AssistanceAwardListing, AssistanceRecipientOwner, AssistanceTransaction};
-pub use awards::FiscalYearObligation;
-pub use budget::{BudgetSourceAnomaly, BudgetSourceAnomalyRow, BudgetSourceAnomalySource};
 pub use ebuy::{EbuyAccess, EbuyOpportunity};
 pub use generated::*;
 pub use resolve::{ResolveCandidate, ResolveInput, ResolveResult, ResolveTargetType};

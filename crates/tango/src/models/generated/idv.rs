@@ -115,10 +115,10 @@ pub struct IDVRecord {
     /// Dod transaction number.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::int",
+        deserialize_with = "crate::models::de::string",
         skip_serializing_if = "Option::is_none"
     )]
-    pub dod_transaction_number: Option<i64>,
+    pub dod_transaction_number: Option<String>,
 
     /// Domestic or foreign entity.
     #[serde(
@@ -171,18 +171,18 @@ pub struct IDVRecord {
     /// Fee range lower value.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::int",
+        deserialize_with = "crate::models::de::float",
         skip_serializing_if = "Option::is_none"
     )]
-    pub fee_range_lower_value: Option<i64>,
+    pub fee_range_lower_value: Option<f64>,
 
     /// Fee range upper value.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::int",
+        deserialize_with = "crate::models::de::float",
         skip_serializing_if = "Option::is_none"
     )]
-    pub fee_range_upper_value: Option<i64>,
+    pub fee_range_upper_value: Option<f64>,
 
     /// Federal fiscal year of the award.
     #[serde(
@@ -291,10 +291,10 @@ pub struct IDVRecord {
     /// NAICS code on the award.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::int",
+        deserialize_with = "crate::models::de::string",
         skip_serializing_if = "Option::is_none"
     )]
-    pub naics_code: Option<i64>,
+    pub naics_code: Option<String>,
 
     /// Number of actions.
     #[serde(

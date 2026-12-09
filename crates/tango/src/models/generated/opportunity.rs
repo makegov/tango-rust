@@ -13,7 +13,7 @@ use tango_derive::ShapedRecord;
 /// Returned by [`Client::list_opportunities`](crate::Client::list_opportunities) and [`Client::get_opportunity`](crate::Client::get_opportunity).
 /// Every field is optional because the response follows the requested `shape`: a field the caller did not ask for is absent rather than null.
 /// Keys the SDK does not model land in [`extra`](Self::extra), so a custom shape loses nothing.
-#[derive(Debug, Clone, Default, Serialize, ShapedRecord, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, Serialize, ShapedRecord, PartialEq)]
 pub struct OpportunityRecord {
     /// Whether the opportunity is active.
     #[serde(
@@ -50,10 +50,10 @@ pub struct OpportunityRecord {
     /// Award amount from the opportunity's own award notice, as SAM publishes it (a string, not a number).
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::float",
         skip_serializing_if = "Option::is_none"
     )]
-    pub award_amount: Option<String>,
+    pub award_amount: Option<f64>,
 
     /// On a solicitation, the total number of award opportunities linked back to it (not capped).
     #[serde(
@@ -114,10 +114,10 @@ pub struct OpportunityRecord {
     /// Department code associated with the opportunity (when available).
     #[serde(
         default,
-        deserialize_with = "crate::models::de::int",
+        deserialize_with = "crate::models::de::string",
         skip_serializing_if = "Option::is_none"
     )]
-    pub department_id: Option<i64>,
+    pub department_id: Option<String>,
 
     /// Opportunity description (from latest notice).
     #[serde(
@@ -162,10 +162,10 @@ pub struct OpportunityRecord {
     /// NAICS code.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::int",
+        deserialize_with = "crate::models::de::string",
         skip_serializing_if = "Option::is_none"
     )]
-    pub naics_code: Option<i64>,
+    pub naics_code: Option<String>,
 
     /// The `notice_history` expand, one entry per item.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -343,7 +343,7 @@ pub struct OpportunityAttachment {
     )]
     pub name: Option<String>,
 
-    /// Posted date (ISO 8601 timestamp).
+    /// Posted date (ISO 8601 timestamp; UTC when it carries no offset).
     #[serde(
         default,
         deserialize_with = "crate::models::de::string",
@@ -381,15 +381,15 @@ pub struct OpportunityAttachment {
 }
 
 /// The `opportunity.awards` expand on a [`VehicleRecord`](crate::models::VehicleRecord).
-#[derive(Debug, Clone, Default, Serialize, ShapedRecord, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, Serialize, ShapedRecord, PartialEq)]
 pub struct OpportunityAward {
     /// Award amount.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::float",
         skip_serializing_if = "Option::is_none"
     )]
-    pub award_amount: Option<String>,
+    pub award_amount: Option<f64>,
 
     /// Award date (ISO 8601 date).
     #[serde(
@@ -611,7 +611,7 @@ pub struct NoticeHistoryEntry {
     )]
     pub parent_notice_id: Option<String>,
 
-    /// Posted date (ISO 8601 timestamp).
+    /// Posted date (ISO 8601 timestamp; UTC when it carries no offset).
     #[serde(
         default,
         deserialize_with = "crate::models::de::string",
@@ -749,7 +749,7 @@ pub struct OpportunityContact {
 /// Returned by [`Client::list_notices`](crate::Client::list_notices) and [`Client::get_notice`](crate::Client::get_notice).
 /// Every field is optional because the response follows the requested `shape`: a field the caller did not ask for is absent rather than null.
 /// Keys the SDK does not model land in [`extra`](Self::extra), so a custom shape loses nothing.
-#[derive(Debug, Clone, Default, Serialize, ShapedRecord, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, Serialize, ShapedRecord, PartialEq)]
 pub struct NoticeRecord {
     /// Whether the notice is active (not archived/cancelled/deleted).
     #[serde(
@@ -782,10 +782,10 @@ pub struct NoticeRecord {
     /// Award amount, as SAM publishes it (a string, not a number).
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::float",
         skip_serializing_if = "Option::is_none"
     )]
-    pub award_amount: Option<String>,
+    pub award_amount: Option<f64>,
 
     /// Award date.
     #[serde(
@@ -938,7 +938,7 @@ pub struct NoticeRecord {
     /// Set-aside description.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::object_or_scalar",
+        deserialize_with = "crate::models::de::object_or_description",
         skip_serializing_if = "Option::is_none"
     )]
     pub set_aside: Option<CodeDescription>,

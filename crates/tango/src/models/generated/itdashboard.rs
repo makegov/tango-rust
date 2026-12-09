@@ -18,10 +18,10 @@ pub struct ITDashboardInvestmentRecord {
     /// Numeric agency code (e.g., 21 for Department of Transportation).
     #[serde(
         default,
-        deserialize_with = "crate::models::de::int",
+        deserialize_with = "crate::models::de::string",
         skip_serializing_if = "Option::is_none"
     )]
-    pub agency_code: Option<i64>,
+    pub agency_code: Option<String>,
 
     /// Full agency name.
     #[serde(
@@ -34,10 +34,10 @@ pub struct ITDashboardInvestmentRecord {
     /// Numeric bureau code within the agency.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::int",
+        deserialize_with = "crate::models::de::string",
         skip_serializing_if = "Option::is_none"
     )]
-    pub bureau_code: Option<i64>,
+    pub bureau_code: Option<String>,
 
     /// Bureau name.
     #[serde(
@@ -203,7 +203,7 @@ pub struct ITDashboardInvestmentDetails {
     )]
     pub it_infrastructure_and_management_type: Option<String>,
 
-    /// Last updated.
+    /// Last updated (ISO 8601 timestamp; UTC when it carries no offset).
     #[serde(
         default,
         deserialize_with = "crate::models::de::string",

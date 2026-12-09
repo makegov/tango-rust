@@ -247,7 +247,7 @@ pub struct SbirTopicOpportunity {
     )]
     pub opportunity_id: Option<String>,
 
-    /// Response deadline (ISO 8601 timestamp).
+    /// Response deadline (ISO 8601 timestamp; UTC when it carries no offset).
     #[serde(
         default,
         deserialize_with = "crate::models::de::string",

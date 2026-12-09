@@ -164,8 +164,6 @@ NAMES.update({
     ("AwardAnnouncementRecord", "awardees"): "AwardAnnouncementAwardee",
     ("DibbsAwardRecord", "awardee"): "DibbsAwardee",
 })
-# Records written by hand in `crates/tango/src/models/` that a generated record holds: the generator doesn't walk their payload, and none of them derives `Eq`.
-HAND_WRITTEN = {"FiscalYearObligation", "AssistanceTransaction", "AssistanceAwardListing", "AssistanceRecipientOwner", "BudgetSourceAnomaly"}
 for e in ("transactions", "obligations_by_fiscal_year", "listings", "awards", "orders", "awardees", "attachments",
           "notice_history", "business_types", "naics_codes", "sba_business_types", "relationships",
           "highly_compensated_officers", "ancestors", "children", "decisions", "dockets", "narratives", "revisions",
@@ -249,7 +247,8 @@ TYPES.update({
     ("FsrsDetails", "year"): "int",
     ("FsrsDetails", "month"): "int",
     ("FsrsDetails", "last_modified_date"): "datetime",
-    ("EntityNaicsCode", "sba_small_business"): "bool",
+    # Prod sends `E` and the text `null` beside `Y` and `N`, so a boolean would drop values.
+    ("EntityNaicsCode", "sba_small_business"): "str",
     ("EntityPastPerformance", "summary"): "rust:EntityPastPerformanceSummary",
     ("EntityPastPerformance", "top_agencies"): "rust:Vec<EntityPastPerformanceAgency>",
     ("FederalObligations", "active"): "rust:ObligationTotals",
@@ -264,7 +263,7 @@ TYPES.update({
     ("OrganizationBudgetAppropriation", "fiscal_year"): "int",
     ("OrganizationBudgetSpending", "fiscal_year"): "int",
     ("OrganizationSummary", "level"): "int",
-    ("OpportunityAward", "award_amount"): "str",
+    ("OpportunityAward", "award_amount"): "float",
     ("NoticeHistoryEntry", "deleted"): "bool",
     ("NoticeHistoryEntry", "latest"): "bool",
     ("NoticeHistoryEntry", "index"): "int",
@@ -318,7 +317,7 @@ TYPES[("ForecastRecord", "primary_contact")] = "rust:ForecastContact"
 TYPES[("ForecastDisplay", "primary_contact")] = "rust:ForecastContact"
 # IT Dashboard `details` and `funding` are subsets of JSON columns: text fields and dollar amounts, per the data dictionary.
 for f in ("business_case_url", "change_in_status", "current_uii", "investment_description",
-          "it_infrastructure_and_management_type", "last_updated", "mission_delivery_and_management_support_area",
+          "it_infrastructure_and_management_type", "mission_delivery_and_management_support_area",
           "mission_support_investment_categories", "national_security_system_identifier", "previous_uii", "public_urls",
           "shared_services_category", "shared_services_identifier"):
     TYPES[("ITDashboardInvestmentDetails", f)] = "str"
@@ -370,7 +369,7 @@ LEAF_RECORDS = {
     "EntityPastPerformanceAgency": {
         "file": "entity.rs",
         "doc": "One of the agencies in an [`EntityPastPerformance`]'s `top_agencies`, by obligations.",
-        "fields": {"agency_code": "str", "agency_name": "str", "department_code": "str", "department_name": "str", "obligations": _MONEY, "awards_count": "int", "top_naics": "list_int", "top_psc": "list_str"},
+        "fields": {"agency_code": "str", "agency_name": "str", "department_code": "str", "department_name": "str", "obligations": _MONEY, "awards_count": "int", "top_naics": "list_str", "top_psc": "list_str"},
     },
     "BudgetAccountRequest": {
         "file": "budget_account.rs",
@@ -423,17 +422,65 @@ LEAF_RECORDS = {
         "fields": {"scheme": "str", "code": "str"},
         "docs": {"scheme": "`nigp`, `unspsc`, `naics`, `text`, or `unknown`."},
     },
+    "AssistanceRecipientOwner": {
+        "file": "assistance_award.rs",
+        "doc": "The `highest_owner` of an [`AssistanceRecipient`].",
+        "fields": {"uei": "str", "duns": "str", "legal_business_name": "str", "legal_business_name_raw": "str"},
+        "docs": {"uei": "The owner's UEI.", "duns": "The owner's legacy DUNS number.", "legal_business_name": "Normalized owner name.", "legal_business_name_raw": "Owner name as filed."},
+    },
+    "BudgetSourceAnomaly": {
+        "file": "budget_account.rs",
+        "doc": "One problem found in the source data behind a budget-account row.\n\nOne element of a [`BudgetAccountRecord`]'s [`source_anomalies`](BudgetAccountRecord::source_anomalies), which is empty when the row is clean.\n\n`code` is an open set, so match on the strings you know and treat anything else as a new kind of anomaly.\nKnown codes: `contract_exceeds_obligations` (contract obligations reported above the account's obligations, so `contract_obligated` is capped), `assistance_exceeds_obligations` and `contract_without_obligations` (both flagged, the served values unchanged).",
+        "fields": {"code": "str", "field": "str", "bound_field": "str", "action": "str", "reported_value": _MONEY, "served_value": _MONEY, "likely_cause": "str",
+                   "affected_fields": "list_str", "message": "str", "source": "rust:BudgetSourceAnomalySource"},
+        "docs": {
+            "code": "What kind of anomaly this is, e.g. `\"contract_exceeds_obligations\"`.",
+            "field": "The row field the anomaly is about, e.g. `\"contract_obligated\"`.",
+            "bound_field": "The field whose value [`field`](Self::field) was checked against, e.g. `\"obligated_total\"`.",
+            "action": "What was done about it: `\"capped\"` (the served value was reduced to the bound) or `\"flagged\"` (served unchanged).",
+            "reported_value": "The value the source data reported.",
+            "served_value": "The value the API serves for [`field`](Self::field).",
+            "likely_cause": "Short description of the most likely cause.",
+            "affected_fields": "Every served field the anomaly affects, including values derived from [`field`](Self::field).",
+            "message": "Human-readable explanation.",
+            "source": "The source rows behind the anomaly.",
+        },
+    },
+    "BudgetSourceAnomalySource": {
+        "file": "budget_account.rs",
+        "doc": "Where a [`BudgetSourceAnomaly`] came from.",
+        "fields": {"dataset": "str", "fiscal_year": "int", "rows": "rust:Vec<BudgetSourceAnomalyRow>"},
+        "docs": {"dataset": "The source dataset the rows were read from.", "fiscal_year": "Fiscal year of the source rows.", "rows": "The source rows that account for the anomaly."},
+    },
+    "BudgetSourceAnomalyRow": {
+        "file": "budget_account.rs",
+        "doc": "One source row behind a [`BudgetSourceAnomaly`].",
+        "fields": {"fiscal_period": "int", "piid": "str", "parent_piid": "str", "tas": "str", "reporting_agency_id": "str", "transaction_obligated_amount": _MONEY, "file_c_source": "str"},
+        "docs": {
+            "fiscal_period": "Fiscal period (month of the fiscal year) the row was reported in.",
+            "piid": "Award PIID.",
+            "parent_piid": "Parent award PIID, for an order under an IDV.",
+            "tas": "Treasury Account Symbol the row was reported against.",
+            "reporting_agency_id": "Reporting agency identifier.",
+            "transaction_obligated_amount": "Obligated amount the row reports.",
+            "file_c_source": "Which source file the row came from.",
+        },
+    },
 }
 
-LEAF_SCALAR = {("ProtestRecord", "organization"), ("ProtestDocket", "organization"), ("OpportunityRecord", "set_aside")}
-# Bare leaves that send the description rather than the code: an opportunity's `set_aside` sends its label.
-DESCRIPTION_LEAVES = {("OpportunityRecord", "set_aside")}
+LEAF_SCALAR = {("ProtestRecord", "organization"), ("ProtestDocket", "organization"), ("OpportunityRecord", "set_aside"), ("NoticeRecord", "set_aside")}
+# Bare leaves that send the description rather than the code: an opportunity's or a notice's `set_aside` sends its label.
+DESCRIPTION_LEAVES = {("OpportunityRecord", "set_aside"), ("NoticeRecord", "set_aside")}
 SCALAR_FIELD = {OFFICE: "organization_id", "CodeDescription": "code"}
 HINT_MODELS["LegislativeMandates"] = ["Contract"]
 HINT_MODELS["AssistanceRecipient"] = ["Recipient"]
 HINT_MODELS["AssistancePlaceOfPerformance"] = ["AssistancePlaceOfPerformance"]
 TYPES[("AssistanceRecipient", "business_types")] = "rust:Vec<CodeDescription>"
 TYPES[("AssistanceRecipient", "highest_owner")] = "rust:AssistanceRecipientOwner"
+# No Django field or model name says these two are dollar amounts.
+for _m in ("AssistanceTransaction", "AssistanceAwardListing"):
+    for _f in ("face_value_of_loan", "loan_subsidy_cost"):
+        TYPES[(_m, _f)] = "float"
 DD_SOURCES = {
     "AgencyRecord": ("agencies.md", ""), "DepartmentRecord": ("departments.md", ""), "OfficeRecord": ("offices.md", ""),
     "OrganizationRecord": ("organizations.md", ""), "ContractRecord": ("contracts.md", ""), "IDVRecord": ("idvs.md", ""),
@@ -540,6 +587,9 @@ MODEL_DOCS.update({
     "SubawardPlaceOfPerformance": "The `place_of_performance(*)` expand on a subaward or subgrant.",
     "FsrsDetails": "The `fsrs_details(*)` expand on a subaward or subgrant: the source report it came from.",
     "FederalObligations": "The `federal_obligations(*)` expand: obligations in total and on active awards.",
+    "FiscalYearObligation": "One federal fiscal year of an award's obligations, from the `obligations_by_fiscal_year(fiscal_year,obligated)` expand.\n\nThe expand sums the award's transactions per federal fiscal year (October 1 starts the next fiscal year), oldest year first, each rounded to cents.\nA de-obligation nets against its own year, so a year can be zero or negative.\nIt is returned only when named in `shape`: no default shape includes it.\nIt is always null on IDVs and OT IDVs, whose transactions report a running lifetime total rather than each action's obligation.",
+    "AssistanceTransaction": "One action on an assistance award, latest first: an element of the `transactions(*)` expand on an [`AssistanceAwardRecord`], and the row of its `/transactions/` sub-route.\n\nReturned in pages by [`Client::list_assistance_grant_transactions`](crate::Client::list_assistance_grant_transactions) and its loan, direct-payment, and other-assistance siblings.",
+    "AssistanceAwardListing": "An assistance award's money under one assistance listing (CFDA), primary listing first: an element of the `listings(*)` expand on an [`AssistanceAwardRecord`], and the row of its `/listings/` sub-route.\n\nReturned in pages by [`Client::list_assistance_grant_listings`](crate::Client::list_assistance_grant_listings) and its loan, direct-payment, and other-assistance siblings.",
 })
 FILE_DOCS = {
     "agency.rs": "Agency, department, and office records: `/api/agencies/`, `/api/departments/`, and `/api/offices/`.",
@@ -572,6 +622,41 @@ FILE_DOCS = {
     "vehicle.rs": "`VehicleRecord` and `VehicleAwardeeRecord`: contract vehicles at `/api/vehicles/`.",
 }
 FIELD_DOCS.update({
+    ("FiscalYearObligation", "fiscal_year"): "The federal fiscal year, e.g. `2025` for October 2024 through September 2025.",
+    ("FiscalYearObligation", "obligated"): "Net obligations in that fiscal year, in dollars, rounded to cents.",
+    **{("AssistanceTransaction", f): d for f, d in {
+        "key": "The transaction's own key.",
+        "modification_number": "Modification number; null on the base action.",
+        "transaction_date": "ISO 8601 date of the action.",
+        "action_type": "Action type code, e.g. `A1`.",
+        "assistance_type_code": "GSDM assistance type code of the action.",
+        "correction_delete_indicator": "Correction or delete indicator.",
+        "cfda_number": "Assistance listing (CFDA) number of the action.",
+        "obligated": "Federal obligation of the action, in dollars.",
+        "pragmatic_obligations": "The action's obligation for grants and payments and its subsidy cost for loans, in dollars.",
+        "non_federal_funding_amount": "The recipient's cost share, in dollars.",
+        "indirect_cost_federal_share_amount": "Federal share of indirect costs, in dollars.",
+        "face_value_of_loan": "Face value of a loan, in dollars.",
+        "loan_subsidy_cost": "Loan subsidy cost, in dollars.",
+        "award_amount_basis": "Award amount basis code, e.g. `A01`.",
+        "award_recipient_basis": "Award recipient basis code, e.g. `R01`.",
+        "action_date_fiscal_year": "Federal fiscal year of the action date.",
+        "last_modified_date": "Timestamp the action was last modified at the source.",
+        "initial_report_date": "Timestamp the action was first reported.",
+    }.items()},
+    **{("AssistanceAwardListing", f): d for f, d in {
+        "cfda_number": "Assistance listing (CFDA) number.",
+        "is_primary": "Whether this is the award's primary listing, the one the `cfda_number` filter matches.",
+        "obligated": "Federal obligation under this listing, in dollars.",
+        "pragmatic_obligations": "Obligation for grants and payments and subsidy cost for loans under this listing, in dollars.",
+        "non_federal_funding_amount": "The recipient's cost share under this listing, in dollars.",
+        "indirect_cost_federal_share_amount": "Federal share of indirect costs under this listing, in dollars.",
+        "face_value_of_loan": "Face value of loans under this listing, in dollars.",
+        "loan_subsidy_cost": "Loan subsidy cost under this listing, in dollars.",
+        "transactions_count": "Number of the award's transactions under this listing.",
+        "first_action_date": "ISO 8601 date of the first action under this listing.",
+        "last_action_date": "ISO 8601 date of the last action under this listing.",
+    }.items()},
     ("CodeDescription", "code"): "The code, as the source system sends it.",
     ("CodeDescription", "description"): "What the code means; null when the source carries no description.",
     ("OrganizationOfficePayload", "organization_id"): "Tango organization UUID of the office.",
@@ -589,6 +674,8 @@ for f in ("contract_type", "extent_competed", "other_than_full_and_open_competit
 for f in ("clinger_cohen_act_planning", "construction_wage_rate_requirements", "interagency_contracting_authority",
           "labor_standards", "materials_supplies_articles_equipment", "other_statutory_authority"):
     TYPES[("LegislativeMandates", f)] = CODE
+# The `transactions` expand sends each action's bare code; the `/transactions/` routes send `{code, description}`.
+TYPES[("AwardTransaction", "action_type")] = CODE
 # A PSC's `current` description is one object; only `historical` is a list.
 KINDS[("PscRecord", "current")] = "object"
 
@@ -602,25 +689,32 @@ JSON_TEXT = {
     for f in ("awarding_office", "funding_office")
 }
 
-# The kind of value the API sends where it differs from the record's type, or where no other input names one, from the prod samples; the decode fixtures send it ahead of every other source.
-# Keyed by (top-level record, dotted path) for one resource, (record, "expand.field") for a shared record that one expand fills differently, or (record, field).
-SENT_KINDS = {
-    ("DepartmentRecord", "code"): "int",
-    ("OrganizationRecord", "department.code"): "str",
-    ("CodeDescription", "naics.code"): "int",
-    ("NoticeHistoryEntry", "index"): "digits",
-    ("EntityNaicsCode", "sba_small_business"): "flag_text",
-    **{("ITDashboardInvestmentDetails", f): "int" for f in (
-        "it_infrastructure_and_management_type", "mission_delivery_and_management_support_area", "national_security_system_identifier")},
-    ("FiscalYearObligation", "fiscal_year"): "int",
-    ("FiscalYearObligation", "obligated"): "float",
-    ("AssistanceTransaction", "action_date_fiscal_year"): "int",
-    **{("AssistanceTransaction", f): "float" for f in (
-        "obligated", "pragmatic_obligations", "non_federal_funding_amount", "indirect_cost_federal_share_amount", "face_value_of_loan", "loan_subsidy_cost")},
-    **{("AssistanceAwardListing", f): "float" for f in (
-        "obligated", "pragmatic_obligations", "non_federal_funding_amount", "indirect_cost_federal_share_amount", "face_value_of_loan", "loan_subsidy_cost")},
-    ("AssistanceAwardListing", "is_primary"): "bool",
-    ("AssistanceAwardListing", "transactions_count"): "int",
-}
 TYPES[("OpportunityRecord", "awarded")] = "bool"
 TYPES[("BudgetAccountAppendix", "request")] = "rust:BudgetAccountRequest"
+
+# The record each sampled route's rows decode into, keyed by its name in `inputs/observed-types.json`; `observed.py` walks every path prod sent from there.
+OBSERVED_ROUTES = {
+    "agencies": "AgencyRecord", "departments": "DepartmentRecord", "offices": "OfficeRecord", "organizations": "OrganizationRecord",
+    **{f"assistance/{g}": "AssistanceAwardRecord" for g in ("grants", "loans", "direct_payments", "other")},
+    "assistance/subgrants": "SubgrantRecord", "entities_subgrants": "SubgrantRecord",
+    "assistance_listings": "AssistanceListingRecord", "budget/accounts": "BudgetAccountRecord", "business_types": "BusinessTypeRecord",
+    "contract_appeals": "ContractAppealRecord",
+    **{r: "ContractRecord" for r in ("contracts", "entities_contracts", "idvs_awards", "vehicles_orders")},
+    **{r: "SubawardRecord" for r in ("subawards", "contracts_subawards", "entities_subawards")},
+    "dibbs/awards": "DibbsAwardRecord", "dibbs/rfps": "DibbsRfpRecord", "dibbs/rfqs": "DibbsRfqRecord",
+    "entities": "EntityRecord", **{r: "IDVRecord" for r in ("idvs", "entities_idvs", "idvs_idvs")},
+    **{r: "OTARecord" for r in ("otas", "entities_otas", "otidvs_awards")}, **{r: "OTIDVRecord" for r in ("otidvs", "entities_otidvs")},
+    "entities_lcats": "LcatRecord", "idvs_lcats": "LcatRecord", "exclusions": "ExclusionRecord",
+    "federal_register": "FederalRegisterDocumentRecord", "forecasts": "ForecastRecord", "grants": "GrantRecord",
+    "gsa_elibrary_contracts": "GsaElibraryContractRecord", "itdashboard": "ITDashboardInvestmentRecord", "mas_sins": "MasSinRecord",
+    "naics": "NaicsRecord", "news/award_announcements": "AwardAnnouncementRecord", "notices": "NoticeRecord",
+    "opportunities": "OpportunityRecord", "protests": "ProtestRecord", "psc": "PscRecord",
+    "sbir/solicitations": "SbirSolicitationRecord", "sbir/topics": "SbirTopicRecord",
+    "sled/forecasts": "SledForecastRecord", "sled/opportunities": "SledOpportunityRecord", "vehicles": "VehicleRecord",
+    **{f"assistance-{g}_transactions": "AssistanceTransaction" for g in ("grants", "loans", "direct_payments", "other")},
+    **{f"assistance-{g}_listings": "AssistanceAwardListing" for g in ("grants", "loans", "direct_payments", "other")},
+}
+# Codes whose names don't say so: IT Dashboard enumerations prod sends as integers.
+CODES = {("ITDashboardInvestmentDetails", f) for f in ("it_infrastructure_and_management_type", "mission_delivery_and_management_support_area")}
+# Flags prod sends as `Y`/`N` or `true`/`false` text and nothing else; `observed-types.json` carries no values, so the text-flag fields are named here.
+FLAG_TEXT = set()

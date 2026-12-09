@@ -61,6 +61,7 @@ jobs:
       - name: Cache cargo registry and target
         uses: Swatinem/rust-cache@v2
 
+      # The generator also fails where a record disagrees with the pinned observed types, so this checks the pin too.
       - name: Regenerate the typed models
         run: cargo xtask models
 

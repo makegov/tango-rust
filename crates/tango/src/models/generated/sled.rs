@@ -306,7 +306,7 @@ pub struct SledAttachment {
     )]
     pub extraction_status: Option<String>,
 
-    /// When Tango first observed this document on the record.
+    /// When Tango first observed this document on the record. The API sends it with no UTC offset; it is UTC.
     #[serde(
         default,
         deserialize_with = "crate::models::de::string",
@@ -510,7 +510,7 @@ pub struct SledRevision {
     )]
     pub kind: Option<String>,
 
-    /// The scrape that saw this change.
+    /// The scrape that saw this change. The API sends it with no UTC offset; it is UTC.
     #[serde(
         default,
         deserialize_with = "crate::models::de::string",

@@ -367,7 +367,7 @@ This is a Cargo workspace with three published crates:
 │   ├── tango-derive/      # the ShapedRecord derive behind the typed records
 │   └── tango-webhooks/    # HMAC-SHA256 signing/verification (no transport deps)
 ├── docs/                  # in-repo guides
-├── xtask/                 # `cargo xtask models`: regenerates the typed records from the pinned shape contract
+├── xtask/                 # `cargo xtask models`: regenerates the typed records from the pinned shape contract and observed types
 ├── justfile               # task runner (test / fmt / lint / cover / release-check)
 ├── Cargo.toml             # workspace manifest
 └── README.md

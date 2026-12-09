@@ -8,6 +8,7 @@ Run it through `cargo xtask models`, which formats the output with rustfmt; `pyt
 - `inputs/default-shapes.json`: each resource's server default list shape.
 - `inputs/data-dictionary/`: the public data dictionary pages, which supply field docs.
 - `inputs/field-docs.json`: field docs carried over from the hand-written records these replaced.
+- `inputs/observed-types.json`: the JSON types prod sends for every path of every sampled route, which settle each field's kind (`observed.py`).
 - `spec.py`: record names, files, docs, and the type overrides layered on the inputs.
 """
 
@@ -17,6 +18,7 @@ import re
 import sys
 from collections import OrderedDict, defaultdict
 
+import observed
 import spec
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -103,7 +105,7 @@ def first_sentence(text):
 
 SHAPE_TYPE_KINDS = {
     "str": "str", "date": "date", "datetime": "datetime", "int": "int", "float": "float", "bool": "bool",
-    "json": "json", "fk:str": "str", "fk:int": "int", "list<str>": "list_str", "list<int>": "list_int",
+    "json": "json", "fk:str": "str", "fk:int": "int", "list<str>": "list_str",
     "list<float>": "list_float", "list<date>": "list_str",
 }
 
@@ -216,7 +218,7 @@ def walk(top, resource, tree, mname, path, items):
                 fld.code_list = True
             elif leaf_t in ("str", "int") or (mname, e) in spec.LEAF_SCALAR or cname in spec.SCALAR_FIELD:
                 fld.leaf_scalar = True
-        if cname == "Value" or cname in spec.HAND_WRITTEN:
+        if cname == "Value":
             continue
         walk(top, resource, sub, cname, epath, items)
 
@@ -262,6 +264,35 @@ def add_unlisted_fields():
 add_unlisted_fields()
 
 
+def apply_observed():
+    """Settle every scalar field's kind from what prod sends for it (`observed.py`); stop where a spec override disagrees or a record can't decode what prod sends."""
+    seen, unmodeled = observed.gather(MODELS)
+    problems = [f"prod sends {p}, which no record field models" for p in unmodeled]
+    for name, mm in MODELS.items():
+        for f in mm.fields.values():
+            if f.kind != "scalar" or f.scalar.startswith("rust:"):
+                continue
+            try:
+                kind = observed.kind_for(name, f.name, f.scalar, seen.get((name, f.name)))
+            except observed.Conflict as e:
+                problems.append(f"{name}.{f.name}: {e}")
+                continue
+            if kind == f.scalar:
+                continue
+            if f.sources[-1][1] == "override":
+                problems.append(f"{name}.{f.name}: spec.py types it {f.scalar}, but what prod sends makes it {kind}")
+                continue
+            f.scalar = kind
+            f.sources.append((name, "observed"))
+    problems += observed.check_structure(MODELS, seen)
+    if problems:
+        sys.exit("records that disagree with inputs/observed-types.json:\n" + "\n".join(problems))
+    return seen
+
+
+SEEN = apply_observed()
+
+
 def assign_files():
     for name, mm in MODELS.items():
         mm.file = mm.file or spec.FILES.get(name)
@@ -305,11 +336,10 @@ RUST_SCALAR = {
     "bool": ("bool", "crate::models::de::boolean"),
     "json": ("Value", None),
     "list_str": ("Vec<String>", "crate::models::de::string_list"),
-    "list_int": ("Vec<i64>", "crate::models::de::int_list"),
     "list_json": ("Vec<Value>", None),
 }
 
-FORMAT_SUFFIX = {"date": "ISO 8601 date", "datetime": "ISO 8601 timestamp"}
+FORMAT_SUFFIX = {"date": "ISO 8601 date", "datetime": "ISO 8601 timestamp; UTC when it carries no offset"}
 
 ACRONYMS = [
     ("uei", "UEI"), ("uri", "URI"), ("uuid", "UUID"), ("uii", "UII"), ("url", "URL"), ("id", "ID"), ("piid", "PIID"),
@@ -326,6 +356,19 @@ def humanize(name):
 
 
 def field_doc(m, f):
+    """The field's doc, with a note where prod sends a date or timestamp in a form the doc's ISO 8601 doesn't suggest."""
+    doc = base_field_doc(m, f)
+    seen = SEEN.get((m.name, f.name))
+    if f.kind != "scalar" or seen is None:
+        return doc
+    if f.scalar == "date" and "compact_date" in seen.kinds:
+        doc += " Some rows send it in the compact `YYYYMMDD` form."
+    if f.scalar == "datetime" and seen.tz & {"naive", "mixed"} and "no offset" not in doc:
+        doc += " The API sends it with no UTC offset; it is UTC."
+    return doc
+
+
+def base_field_doc(m, f):
     if (m.name, f.name) in FIELD_DOCS:
         return FIELD_DOCS[(m.name, f.name)]
     row = dd_lookup(m.name, f.name)
@@ -385,10 +428,10 @@ def emit_field(m, f):
 
 
 def cannot_derive_eq(name, seen=None):
-    """Whether the record holds an `f64` or a hand-written record, either of which rules out `Eq`."""
+    """Whether the record holds an `f64`, which rules out `Eq`."""
     seen = seen or set()
     if name in seen or name not in MODELS:
-        return name in spec.HAND_WRITTEN
+        return False
     seen.add(name)
     for f in MODELS[name].fields.values():
         if f.kind == "scalar":

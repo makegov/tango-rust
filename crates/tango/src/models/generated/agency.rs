@@ -157,10 +157,10 @@ pub struct OfficeRecord {
     /// Parent department code (resolved from `agency.department.code`).
     #[serde(
         default,
-        deserialize_with = "crate::models::de::int",
+        deserialize_with = "crate::models::de::string",
         skip_serializing_if = "Option::is_none"
     )]
-    pub department_code: Option<i64>,
+    pub department_code: Option<String>,
 
     /// Parent department name (resolved from `agency.department.name`).
     #[serde(

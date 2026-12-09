@@ -191,6 +191,7 @@ records! {
     organization_office_payload: OrganizationOfficePayload,
     award_competition: AwardCompetition,
     legislative_mandates: LegislativeMandates,
+    fiscal_year_obligation: FiscalYearObligation,
     award_officers: AwardOfficers,
     parent_award: ParentAward,
     period_of_performance: PeriodOfPerformance,
@@ -207,9 +208,11 @@ records! {
     subaward_details: SubawardDetails,
     subgrant_details: SubgrantDetails,
     assistance_listing_summary: AssistanceListingSummary,
+    assistance_award_listing: AssistanceAwardListing,
     assistance_place_of_performance: AssistancePlaceOfPerformance,
     assistance_recipient: AssistanceRecipient,
     assistance_recipient_address: AssistanceRecipientAddress,
+    assistance_transaction: AssistanceTransaction,
     vehicle_agency_details: VehicleAgencyDetails,
     vehicle_competition_details: VehicleCompetitionDetails,
     vehicle_metrics: VehicleMetrics,
@@ -277,11 +280,10 @@ records! {
     organization_budget_spending_account: OrganizationBudgetSpendingAccount,
     award_announcement_correction: AwardAnnouncementCorrection,
     sled_category_code: SledCategoryCode,
-    assistance_award_listing: AssistanceAwardListing,
     assistance_recipient_owner: AssistanceRecipientOwner,
-    assistance_transaction: AssistanceTransaction,
     budget_source_anomaly: BudgetSourceAnomaly,
-    fiscal_year_obligation: FiscalYearObligation,
+    budget_source_anomaly_source: BudgetSourceAnomalySource,
+    budget_source_anomaly_row: BudgetSourceAnomalyRow,
 }
 
 #[test]

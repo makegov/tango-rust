@@ -18,10 +18,10 @@ pub struct NaicsRecord {
     /// NAICS code (primary key).
     #[serde(
         default,
-        deserialize_with = "crate::models::de::int",
+        deserialize_with = "crate::models::de::string",
         skip_serializing_if = "Option::is_none"
     )]
-    pub code: Option<i64>,
+    pub code: Option<String>,
 
     /// NAICS industry description.
     #[serde(
@@ -110,10 +110,10 @@ pub struct PscRecord {
     /// Level 1 category code.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::int",
+        deserialize_with = "crate::models::de::string",
         skip_serializing_if = "Option::is_none"
     )]
-    pub level_1_category_code: Option<i64>,
+    pub level_1_category_code: Option<String>,
 
     /// Level 2 category name.
     #[serde(

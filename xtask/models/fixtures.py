@@ -1,8 +1,8 @@
 """Build `crates/tango/tests/fixtures/records.json` and `crates/tango/tests/records.rs`, the decode tests for every generated record.
 
-A record's `sent` row is what the API sends: it walks the contract's shape tree for the resource, plus `spec.UNLISTED_FIELDS`, and each leaf gets a value of the kind the API sends for it, from the first source that names one: `spec.SENT_KINDS` (what the prod samples show), the spec's type override, the Django field type behind the leaf (on this path, or on the record's own resource when it is nested), the data dictionary, `spec.WIRE_KINDS`, else text.
+A record's `sent` row is what the API sends: it walks the contract's shape tree for the resource, plus `spec.UNLISTED_FIELDS`, and each leaf gets a value of the kind the API sends for it, from the first source that names one: `inputs/observed-types.json` (what prod sent on that path, else on that record field anywhere), the spec's type override, the Django field type behind the leaf (on this path, or on the record's own resource when it is nested), the data dictionary, `spec.WIRE_KINDS`, else text.
 A `spec.JSON_TEXT` leaf goes out as the JSON text of its object, as the API sends it.
-It never reads the generated records' field types, so a record whose type disagrees with what those sources say the API sends fails its test.
+It reads a record's field type only to pick which string of the kind prod sends a leaf gets (`"12"` for a count prod sends as digits, `"Y"` for a flag it sends as text), so a record whose type disagrees with what those sources say the API sends fails its test.
 The `decoded` row is what the record re-encodes to: `sent` with the lenient decoders' normalizations applied (a number in a text field comes back as text, a bare leaf as its object, an integer in an amount as a float, a null as an absent key).
 """
 
@@ -12,6 +12,7 @@ import math
 import os
 import re
 
+import observed
 import spec
 
 UUID = "4c3a9f1e-6b2d-4f0a-9c1e-2d7b8a5e3f10"
@@ -49,12 +50,12 @@ WIRE_OBJECTS = {
 
 SHAPE_TYPE_KINDS = {
     "str": "str", "date": "date", "datetime": "datetime", "int": "int", "float": "float", "bool": "bool",
-    "json": "json", "fk:str": "str", "fk:int": "int", "list<str>": "list_str", "list<int>": "list_int", "list<date>": "list_str",
+    "json": "json", "fk:str": "str", "fk:int": "int", "list<str>": "list_str", "list<date>": "list_str",
 }
 DD_KINDS = {
     "string": "str", "string or null": "str", "uuid": "str", "url": "str", "text": "str", "date": "date", "datetime": "datetime",
     "integer": "int", "number": "float", "decimal": "float", "float": "float", "boolean": "bool", "boolean or null": "bool",
-    "object": "json", "array of strings": "list_str", "array of string": "list_str", "list[integer]": "list_int",
+    "object": "json", "array of strings": "list_str", "array of string": "list_str",
 }
 
 
@@ -93,12 +94,18 @@ def scalar_value(kind, name):
         return {"source_key": "source value"}
     if kind == "list_str":
         return ["541511", "541512"] if "code" in name or "naics" in name else ["First", "Second"]
-    if kind == "list_int":
-        return [541511, 541512]
     if kind == "list_json":
         return [{"source_key": "source value"}]
     if kind == "digits":
         return "12"
+    if kind == "whole_float":
+        return 12.0
+    if kind == "decimal":
+        return "1250.75"
+    if kind == "compact_date":
+        return "20240331"
+    if kind == "naive_datetime":
+        return "2024-03-31T14:05:09"
     if kind == "flag_text":
         return "Y"
     raise ValueError(f"{name}: no sample for kind {kind}")
@@ -112,12 +119,63 @@ class Builder:
         self.mismatches = []
         self.top_resources = {top: resource for top, resource, _ in spec.TOPS}
 
+    def observed_path(self, top, path):
+        """`path` as `observed-types.json` writes it, with `[]` after each list, or None where it leaves the generated records."""
+        out, mname = [], top
+        for seg in path[:-1]:
+            m = self.models.get(mname)
+            f = m.fields.get(seg) if m else None
+            if f is None:
+                return None
+            target = f.scalar[5:] if f.kind == "scalar" and f.scalar.startswith("rust:") else None
+            many = f.kind == "list" or bool(target and target.startswith("Vec<"))
+            out.append(seg + ("[]" if many else ""))
+            mname = f.model if f.kind in ("object", "list") else (re.sub(r"^Vec<(\w+)>$", r"\1", target) if target else None)
+        return ".".join(out + [path[-1]])
+
+    def seen(self, top, mname, path):
+        """What prod sent for a leaf: on this exact path of the record's own route, else on this record field anywhere."""
+        resource = self.top_resources.get(top)
+        dotted = self.observed_path(top, path)
+        info = observed.RESOURCES.get(resource, {}).get(dotted) if dotted else None
+        if info is not None:
+            exact = observed.Seen()
+            exact.add(resource, dotted, info)
+            return exact
+        return self.gen.SEEN.get((mname, path[-1]))
+
+    def observed_kind(self, top, mname, path):
+        """The kind of value prod sent for a scalar leaf, or None where it sent only nulls, a structure, or plain text."""
+        seen = self.seen(top, mname, path)
+        if seen is None or not seen.types or not seen.types <= observed.SCALAR_TYPES:
+            return None
+        field = self.models[mname].fields.get(path[-1]) if mname in self.models else None
+        kind = field.scalar if field is not None and field.kind == "scalar" else None
+        types = seen.types
+        if "number" in types:
+            return "whole_float" if seen.all_whole else "float"
+        if "integer" in types:
+            return "int"
+        if types == {"boolean"}:
+            return "bool"
+        if kind == "bool":
+            return "flag_text"
+        if seen.kinds and seen.kinds <= {"digits"} and kind in ("int", "float"):
+            return "digits"
+        if seen.kinds and seen.kinds <= {"digits", "decimal"} and kind == "float":
+            return "decimal"
+        if seen.kinds == {"compact_date"}:
+            return "compact_date"
+        if seen.kinds == {"datetime"} and seen.tz == {"naive"}:
+            return "naive_datetime"
+        return None
+
     def wire_kind(self, top, mname, path, items):
         """The kind of value the API sends for a leaf, from the sources the module docstring lists in order."""
         name = path[-1]
-        for key in ((top, ".".join(path)), (mname, ".".join(path[-2:])), (mname, name)):
-            if key in spec.SENT_KINDS:
-                return spec.SENT_KINDS[key]
+        sent = self.observed_kind(top, mname, path)
+        if sent is not None:
+            return sent
         for key in ((mname, name), (top, ".".join(path))):
             if key in spec.TYPES:
                 return spec.TYPES[key]
@@ -239,12 +297,8 @@ class Builder:
         return row
 
     def normalize(self, mname, sent):
-        if mname in spec.HAND_WRITTEN or mname not in self.models:
-            # A hand-written record's fixture sends each leaf as its field type, so it re-encodes unchanged.
-            decoded = copy.deepcopy(sent)
-            if mname in spec.HAND_WRITTEN:
-                self.examples.setdefault(mname, (sent, decoded))
-            return decoded
+        if mname not in self.models:
+            return copy.deepcopy(sent)
         out = {}
         for key, value in sent.items():
             field = self.models[mname].fields.get(key)
@@ -371,8 +425,6 @@ def normalize_scalar(kind, value):
         return flag(value)
     if kind == "list_str":
         return [text(v) for v in value if v is not None]
-    if kind == "list_int":
-        return [whole(v) for v in value if v is not None]
     return copy.deepcopy(value)
 
 
@@ -565,7 +617,7 @@ def write(root, gen):
         }
     if builder.mismatches:
         raise SystemExit("records whose field type rejects what the API sends:\n" + "\n".join(sorted(set(builder.mismatches))))
-    nested = [name for name in gen.MODELS if name not in fixtures] + sorted(spec.HAND_WRITTEN)
+    nested = [name for name in gen.MODELS if name not in fixtures]
     missing = [name for name in nested if name not in builder.examples]
     if missing:
         raise SystemExit(f"no payload of {missing} in any full row")

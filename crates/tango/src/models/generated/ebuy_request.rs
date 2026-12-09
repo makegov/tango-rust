@@ -403,7 +403,7 @@ pub struct EbuyAttachment {
     )]
     pub doc_seq_num: Option<i64>,
 
-    /// Doc session date (ISO 8601 timestamp).
+    /// Doc session date (ISO 8601 timestamp; UTC when it carries no offset).
     #[serde(
         default,
         deserialize_with = "crate::models::de::string",

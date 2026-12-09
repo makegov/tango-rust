@@ -1,225 +1,8 @@
-//! Typed rows of a financial-assistance award's sub-routes (Tango API 5.12.0), and the owner payload of its recipient.
-//!
-//! [`AssistanceTransaction`] is one row of an award's `/transactions/` sub-route and [`AssistanceAwardListing`] one row of its `/listings/` sub-route; the award itself is [`AssistanceAwardRecord`](crate::models::AssistanceAwardRecord).
+//! Decode tests for payloads whose sample rows matter beyond the generated `records` tests: an assistance award's default shape and sub-route rows, an award's fiscal-year obligations, and a budget account's source anomalies.
 
-use serde::Serialize;
-use serde_json::Value;
-use std::collections::HashMap;
-use tango_derive::ShapedRecord;
-
-/// The `highest_owner` of an [`AssistanceRecipient`](crate::models::AssistanceRecipient).
-#[derive(Debug, Clone, Default, Serialize, ShapedRecord, PartialEq)]
-pub struct AssistanceRecipientOwner {
-    /// The owner's UEI.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub uei: Option<String>,
-
-    /// The owner's legacy DUNS number.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub duns: Option<String>,
-
-    /// Normalized owner name.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub legal_business_name: Option<String>,
-
-    /// Owner name as filed.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub legal_business_name_raw: Option<String>,
-
-    /// Fields the SDK does not model or whose value doesn't fit the field's type, as the API sent them: a custom `shape` loses nothing.
-    #[serde(flatten)]
-    pub extra: HashMap<String, Value>,
-}
-
-/// One action on an assistance award, from its `/transactions/` sub-route (latest first).
-///
-/// Returned in pages by [`Client::list_assistance_grant_transactions`](crate::Client::list_assistance_grant_transactions) and its loan, direct-payment and other-assistance siblings.
-#[derive(Debug, Clone, Default, Serialize, ShapedRecord, PartialEq)]
-pub struct AssistanceTransaction {
-    /// The transaction's own key.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub key: Option<String>,
-
-    /// Modification number; null on the base action.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub modification_number: Option<String>,
-
-    /// ISO date of the action.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub transaction_date: Option<String>,
-
-    /// Action type code, e.g. `A1`.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub action_type: Option<String>,
-
-    /// GSDM assistance type code of the action.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub assistance_type_code: Option<String>,
-
-    /// Correction or delete indicator.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub correction_delete_indicator: Option<String>,
-
-    /// Assistance listing (CFDA) number of the action.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub cfda_number: Option<String>,
-
-    /// Federal obligation of the action, in dollars.
-    #[serde(
-        default,
-        deserialize_with = "crate::models::de::float",
-        skip_serializing_if = "Option::is_none"
-    )]
-    pub obligated: Option<f64>,
-
-    /// The action's obligation for grants and payments and its subsidy cost for loans, in dollars.
-    #[serde(
-        default,
-        deserialize_with = "crate::models::de::float",
-        skip_serializing_if = "Option::is_none"
-    )]
-    pub pragmatic_obligations: Option<f64>,
-
-    /// The recipient's cost share, in dollars.
-    #[serde(
-        default,
-        deserialize_with = "crate::models::de::float",
-        skip_serializing_if = "Option::is_none"
-    )]
-    pub non_federal_funding_amount: Option<f64>,
-
-    /// Federal share of indirect costs, in dollars.
-    #[serde(
-        default,
-        deserialize_with = "crate::models::de::float",
-        skip_serializing_if = "Option::is_none"
-    )]
-    pub indirect_cost_federal_share_amount: Option<f64>,
-
-    /// Face value of a loan, in dollars.
-    #[serde(
-        default,
-        deserialize_with = "crate::models::de::float",
-        skip_serializing_if = "Option::is_none"
-    )]
-    pub face_value_of_loan: Option<f64>,
-
-    /// Loan subsidy cost, in dollars.
-    #[serde(
-        default,
-        deserialize_with = "crate::models::de::float",
-        skip_serializing_if = "Option::is_none"
-    )]
-    pub loan_subsidy_cost: Option<f64>,
-
-    /// Award amount basis code, e.g. `A01`.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub award_amount_basis: Option<String>,
-
-    /// Award recipient basis code, e.g. `R01`.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub award_recipient_basis: Option<String>,
-
-    /// Federal fiscal year of the action date.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub action_date_fiscal_year: Option<i64>,
-
-    /// Timestamp the action was last modified at the source.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub last_modified_date: Option<String>,
-
-    /// Timestamp the action was first reported.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub initial_report_date: Option<String>,
-
-    /// Fields the SDK does not model or whose value doesn't fit the field's type, as the API sent them: a custom `shape` loses nothing.
-    #[serde(flatten)]
-    pub extra: HashMap<String, Value>,
-}
-
-/// An assistance award's money under one assistance listing (CFDA), from its `/listings/` sub-route (primary listing first).
-///
-/// Returned in pages by [`Client::list_assistance_grant_listings`](crate::Client::list_assistance_grant_listings) and its loan, direct-payment and other-assistance siblings.
-#[derive(Debug, Clone, Default, Serialize, ShapedRecord, PartialEq)]
-pub struct AssistanceAwardListing {
-    /// Assistance listing (CFDA) number.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub cfda_number: Option<String>,
-
-    /// Whether this is the award's primary listing, the one the `cfda_number` filter matches.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub is_primary: Option<bool>,
-
-    /// Federal obligation under this listing, in dollars.
-    #[serde(
-        default,
-        deserialize_with = "crate::models::de::float",
-        skip_serializing_if = "Option::is_none"
-    )]
-    pub obligated: Option<f64>,
-
-    /// Obligation for grants and payments and subsidy cost for loans under this listing, in dollars.
-    #[serde(
-        default,
-        deserialize_with = "crate::models::de::float",
-        skip_serializing_if = "Option::is_none"
-    )]
-    pub pragmatic_obligations: Option<f64>,
-
-    /// The recipient's cost share under this listing, in dollars.
-    #[serde(
-        default,
-        deserialize_with = "crate::models::de::float",
-        skip_serializing_if = "Option::is_none"
-    )]
-    pub non_federal_funding_amount: Option<f64>,
-
-    /// Federal share of indirect costs under this listing, in dollars.
-    #[serde(
-        default,
-        deserialize_with = "crate::models::de::float",
-        skip_serializing_if = "Option::is_none"
-    )]
-    pub indirect_cost_federal_share_amount: Option<f64>,
-
-    /// Face value of loans under this listing, in dollars.
-    #[serde(
-        default,
-        deserialize_with = "crate::models::de::float",
-        skip_serializing_if = "Option::is_none"
-    )]
-    pub face_value_of_loan: Option<f64>,
-
-    /// Loan subsidy cost under this listing, in dollars.
-    #[serde(
-        default,
-        deserialize_with = "crate::models::de::float",
-        skip_serializing_if = "Option::is_none"
-    )]
-    pub loan_subsidy_cost: Option<f64>,
-
-    /// Number of the award's transactions under this listing.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub transactions_count: Option<i64>,
-
-    /// ISO date of the first action under this listing.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub first_action_date: Option<String>,
-
-    /// ISO date of the last action under this listing.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub last_action_date: Option<String>,
-
-    /// Fields the SDK does not model or whose value doesn't fit the field's type, as the API sent them: a custom `shape` loses nothing.
-    #[serde(flatten)]
-    pub extra: HashMap<String, Value>,
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::models::AssistanceAwardRecord;
-    use serde_json::json;
+mod assistance {
+    use serde_json::{json, Value};
+    use tango::models::{AssistanceAwardListing, AssistanceAwardRecord, AssistanceTransaction};
 
     fn default_shape_award() -> Value {
         json!({
@@ -446,5 +229,160 @@ mod tests {
         assert_eq!(listing.transactions_count, Some(1));
         assert_eq!(listing.last_action_date.as_deref(), Some("2026-10-19"));
         assert!(listing.extra.is_empty());
+    }
+}
+
+mod fiscal_year_obligations {
+    use serde_json::json;
+    use tango::models::ContractRecord;
+
+    #[test]
+    fn decodes_years_in_order_including_a_negative_year() {
+        let rec: ContractRecord = serde_json::from_value(json!({
+            "key": "CONT_AWD_1",
+            "obligations_by_fiscal_year": [
+                {"fiscal_year": 2024, "obligated": 125_000.5},
+                {"fiscal_year": 2025, "obligated": -1_200.0},
+                {"fiscal_year": 2026, "obligated": "300.25"}
+            ]
+        }))
+        .expect("decode");
+        let years = rec.obligations_by_fiscal_year.expect("present");
+        assert_eq!(years.len(), 3);
+        assert_eq!(years[0].fiscal_year, Some(2024));
+        assert_eq!(years[0].obligated, Some(125_000.5));
+        assert_eq!(years[1].obligated, Some(-1_200.0));
+        assert_eq!(years[2].obligated, Some(300.25));
+        assert!(rec.extra.is_empty());
+    }
+
+    #[test]
+    fn null_and_absent_are_none() {
+        for v in [json!({"obligations_by_fiscal_year": null}), json!({})] {
+            let rec: ContractRecord = serde_json::from_value(v).expect("decode");
+            assert_eq!(rec.obligations_by_fiscal_year, None);
+            assert!(rec.extra.is_empty());
+        }
+    }
+
+    #[test]
+    fn a_non_list_stays_in_extra() {
+        let sent = json!({"fiscal_year": 2025});
+        let rec: ContractRecord =
+            serde_json::from_value(json!({ "obligations_by_fiscal_year": sent })).expect("decode");
+        assert_eq!(rec.obligations_by_fiscal_year, None);
+        assert_eq!(rec.extra.get("obligations_by_fiscal_year"), Some(&sent));
+    }
+}
+
+mod budget_source_anomalies {
+    use serde_json::{json, Value};
+    use tango::models::{BudgetAccountRecord, BudgetSourceAnomaly};
+
+    fn anomalies(v: Value) -> Vec<BudgetSourceAnomaly> {
+        let rec: BudgetAccountRecord = serde_json::from_value(v).expect("decode");
+        assert!(rec.extra.is_empty(), "{:?}", rec.extra);
+        rec.source_anomalies.expect("source_anomalies")
+    }
+
+    #[test]
+    fn decodes_a_capped_contract_anomaly_with_source_rows() {
+        let got = anomalies(json!({
+            "federal_account_symbol": "020-4159",
+            "source_anomalies": [{
+                "code": "contract_exceeds_obligations",
+                "field": "contract_obligated",
+                "bound_field": "obligated_total",
+                "action": "capped",
+                "reported_value": 73_470_455_401.8,
+                "served_value": 4_748_670_061.77,
+                "likely_cause": "unit error",
+                "affected_fields": ["contract_obligated", "contract_share_of_obligated_capped"],
+                "message": "reported contracts exceed obligations",
+                "new_key": 1,
+                "source": {
+                    "dataset": "file_c",
+                    "fiscal_year": 2025,
+                    "rows": [{
+                        "fiscal_period": 6,
+                        "piid": "P1",
+                        "parent_piid": null,
+                        "tas": "020-2025/2025-4159",
+                        "reporting_agency_id": "020",
+                        "transaction_obligated_amount": 68_721_785_340.03,
+                        "file_c_source": "award_financial"
+                    }]
+                }
+            }]
+        }));
+        assert_eq!(got.len(), 1);
+        let a = &got[0];
+        assert_eq!(a.code.as_deref(), Some("contract_exceeds_obligations"));
+        assert_eq!(a.action.as_deref(), Some("capped"));
+        assert_eq!(a.reported_value, Some(73_470_455_401.8));
+        assert_eq!(a.served_value, Some(4_748_670_061.77));
+        assert_eq!(a.affected_fields.as_ref().map(Vec::len), Some(2));
+        assert_eq!(a.extra.get("new_key"), Some(&json!(1)));
+        let src = a.source.as_ref().expect("source");
+        assert_eq!(src.fiscal_year, Some(2025));
+        let row = &src.rows.as_ref().expect("rows")[0];
+        assert_eq!(row.fiscal_period, Some(6));
+        assert_eq!(row.parent_piid, None);
+        assert_eq!(row.reporting_agency_id.as_deref(), Some("020"));
+        assert_eq!(row.transaction_obligated_amount, Some(68_721_785_340.03));
+    }
+
+    #[test]
+    fn sparse_anomaly_and_unknown_code_decode() {
+        let got = anomalies(json!({"source_anomalies": [{"code": "something_new"}]}));
+        assert_eq!(got[0].code.as_deref(), Some("something_new"));
+        assert!(got[0].source.is_none());
+    }
+
+    #[test]
+    fn a_clean_row_is_empty_and_absent_or_null_is_none() {
+        assert!(anomalies(json!({"source_anomalies": []})).is_empty());
+        for v in [json!({}), json!({"source_anomalies": null})] {
+            let rec: BudgetAccountRecord = serde_json::from_value(v).expect("decode");
+            assert_eq!(rec.source_anomalies, None);
+        }
+    }
+
+    #[test]
+    fn amounts_sent_as_strings_decode() {
+        let got = anomalies(json!({"source_anomalies": [{
+            "reported_value": "73470455401.80",
+            "served_value": null,
+            "source": {"rows": [{"transaction_obligated_amount": "-12.5"}]}
+        }]}));
+        assert_eq!(got[0].reported_value, Some(73_470_455_401.8));
+        assert_eq!(got[0].served_value, None);
+        let rows = got[0]
+            .source
+            .as_ref()
+            .and_then(|s| s.rows.as_ref())
+            .expect("rows");
+        assert_eq!(rows[0].transaction_obligated_amount, Some(-12.5));
+    }
+
+    #[test]
+    fn a_non_list_stays_in_extra() {
+        let rec: BudgetAccountRecord =
+            serde_json::from_value(json!({"source_anomalies": "oops"})).expect("decode");
+        assert_eq!(rec.source_anomalies, None);
+        assert_eq!(rec.extra.get("source_anomalies"), Some(&json!("oops")));
+    }
+
+    #[test]
+    fn data_through_period_decodes_as_a_whole_number() {
+        for (sent, want) in [
+            (json!(9), Some(9)),
+            (json!("12"), Some(12)),
+            (Value::Null, None),
+        ] {
+            let rec: BudgetAccountRecord =
+                serde_json::from_value(json!({ "data_through_period": sent })).expect("decode");
+            assert_eq!(rec.data_through_period, want);
+        }
     }
 }

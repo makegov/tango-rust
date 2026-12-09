@@ -199,7 +199,7 @@ pub struct GrantAttachment {
     )]
     pub name: Option<String>,
 
-    /// Posted date (ISO 8601 timestamp).
+    /// Posted date (ISO 8601 timestamp; UTC when it carries no offset).
     #[serde(
         default,
         deserialize_with = "crate::models::de::string",

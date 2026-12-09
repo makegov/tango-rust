@@ -103,10 +103,10 @@ pub struct ContractRecord {
     /// Dod transaction number.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::int",
+        deserialize_with = "crate::models::de::string",
         skip_serializing_if = "Option::is_none"
     )]
-    pub dod_transaction_number: Option<i64>,
+    pub dod_transaction_number: Option<String>,
 
     /// The `domestic_or_foreign_entity` expand.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -195,10 +195,10 @@ pub struct ContractRecord {
     /// NAICS code on the award (when stored as a single code).
     #[serde(
         default,
-        deserialize_with = "crate::models::de::int",
+        deserialize_with = "crate::models::de::string",
         skip_serializing_if = "Option::is_none"
     )]
-    pub naics_code: Option<i64>,
+    pub naics_code: Option<String>,
 
     /// Number of actions.
     #[serde(
@@ -263,10 +263,10 @@ pub struct ContractRecord {
     /// Price evaluation percent difference.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::float",
         skip_serializing_if = "Option::is_none"
     )]
-    pub price_evaluation_percent_difference: Option<String>,
+    pub price_evaluation_percent_difference: Option<f64>,
 
     /// The `psc` expand.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -435,10 +435,10 @@ pub struct VehicleSummary {
     /// NAICS code.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::int",
+        deserialize_with = "crate::models::de::string",
         skip_serializing_if = "Option::is_none"
     )]
-    pub naics_code: Option<i64>,
+    pub naics_code: Option<String>,
 
     /// PSC code.
     #[serde(

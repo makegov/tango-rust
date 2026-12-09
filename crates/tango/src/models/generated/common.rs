@@ -233,6 +233,35 @@ pub struct LegislativeMandates {
     pub extra: HashMap<String, Value>,
 }
 
+/// One federal fiscal year of an award's obligations, from the `obligations_by_fiscal_year(fiscal_year,obligated)` expand.
+///
+/// The expand sums the award's transactions per federal fiscal year (October 1 starts the next fiscal year), oldest year first, each rounded to cents.
+/// A de-obligation nets against its own year, so a year can be zero or negative.
+/// It is returned only when named in `shape`: no default shape includes it.
+/// It is always null on IDVs and OT IDVs, whose transactions report a running lifetime total rather than each action's obligation.
+#[derive(Debug, Clone, Default, Serialize, ShapedRecord, PartialEq)]
+pub struct FiscalYearObligation {
+    /// The federal fiscal year, e.g. `2025` for October 2024 through September 2025.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::int",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub fiscal_year: Option<i64>,
+
+    /// Net obligations in that fiscal year, in dollars, rounded to cents.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::float",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub obligated: Option<f64>,
+
+    /// Fields the SDK does not model or whose value doesn't fit the field's type, as the API sent them: a custom `shape` loses nothing.
+    #[serde(flatten)]
+    pub extra: HashMap<String, Value>,
+}
+
 /// The `officers(*)` expand: the recipient's five most highly compensated officers.
 #[derive(Debug, Clone, Default, Serialize, ShapedRecord, PartialEq)]
 pub struct AwardOfficers {
@@ -519,10 +548,10 @@ pub struct AwardTransaction {
     /// Action type.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::object_or_scalar",
         skip_serializing_if = "Option::is_none"
     )]
-    pub action_type: Option<String>,
+    pub action_type: Option<CodeDescription>,
 
     /// Description.
     #[serde(
@@ -572,7 +601,7 @@ pub struct FsrsDetails {
     )]
     pub id: Option<String>,
 
-    /// Last modified date (ISO 8601 timestamp).
+    /// Last modified date (ISO 8601 timestamp; UTC when it carries no offset).
     #[serde(
         default,
         deserialize_with = "crate::models::de::string",
