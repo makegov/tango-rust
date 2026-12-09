@@ -95,7 +95,7 @@ impl PartialEq<Vec<(String, String)>> for Query {
     }
 }
 
-/// Shaping params: `shape` (nothing when empty; when unset, `default_shape` becomes the query's preset), `flat`, `flat_lists`, and `joiner`, which goes only with `flat`.
+/// Shaping params: `shape` (nothing when empty; when unset, `default_shape` becomes the query's preset), `flat`, and with `flat` only, `joiner` and `flat_lists`.
 pub(crate) fn push_shaping(
     q: &mut Query,
     shape: Option<&str>,
@@ -111,9 +111,9 @@ pub(crate) fn push_shaping(
     if flat {
         q.push(("flat".into(), "true".into()));
         push_opt(q, "joiner", joiner);
-    }
-    if flat_lists {
-        q.push(("flat_lists".into(), "true".into()));
+        if flat_lists {
+            q.push(("flat_lists".into(), "true".into()));
+        }
     }
 }
 
@@ -136,7 +136,7 @@ macro_rules! shape_options {
     ($(#[$meta:meta])* $name:ident) => {
         $(#[$meta])*
         #[derive(Debug, Clone, Default, bon::Builder, PartialEq, Eq)]
-        #[allow(missing_debug_implementations)]
+        #[allow(missing_debug_implementations)] // bon's generated typestate types lack Debug, and the lint reaches them only inside this macro's expansion
         #[non_exhaustive]
         pub struct $name {
             /// Comma-separated field selector. Unset sends the method's default shape, or none under [`DefaultShapeMode::ApiDefault`](crate::DefaultShapeMode::ApiDefault); an empty string sends none, so the API applies its own default.
@@ -145,7 +145,7 @@ macro_rules! shape_options {
             /// Collapse nested objects into dot-separated keys.
             #[builder(default)]
             pub flat: bool,
-            /// When `flat` is also true, flatten list-valued fields.
+            /// When `flat` is also true, flatten list-valued fields; sent only with `flat`.
             #[builder(default)]
             pub flat_lists: bool,
             /// Separator between flattened keys, sent only with `flat`; the API defaults to `.`.
@@ -237,11 +237,14 @@ mod tests {
     }
 
     #[test]
-    fn shaping_default_empty_and_joiner_only_with_flat() {
+    fn shaping_default_empty_and_joiner_and_flat_lists_only_with_flat() {
         let mut q = Query::default();
         push_shaping(&mut q, None, Some("key"), false, false, Some("__"));
         assert!(q.is_empty());
         assert_eq!(q.default_shape(), Some("key"));
+        let mut q = Query::default();
+        push_shaping(&mut q, Some("key"), None, false, true, Some("__"));
+        assert_eq!(q, vec![("shape".to_string(), "key".to_string())]);
         let mut q = Query::default();
         push_shaping(&mut q, Some(""), Some("key"), true, true, Some("__"));
         assert_eq!(q.default_shape(), None);
