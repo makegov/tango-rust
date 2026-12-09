@@ -2,7 +2,7 @@
 
 use crate::client::Client;
 use crate::error::{Error, Result};
-use crate::internal::{apply_extra, apply_pagination, push_opt, ListOptions};
+use crate::internal::{apply_extra, apply_pagination, push_opt, shape_options};
 use crate::pagination::{FetchFn, Page, PageStream};
 use crate::resources::agencies::urlencoding;
 use crate::Record;
@@ -101,6 +101,11 @@ impl ListSubawardsOptions {
     }
 }
 
+shape_options!(
+    /// Options for [`Client::get_subaward`]: shaping only, since a detail route takes no paging params.
+    GetSubawardOptions
+);
+
 impl Client {
     /// `GET /api/subawards/` — one page of subaward records.
     pub async fn list_subawards(&self, opts: ListSubawardsOptions) -> Result<Page<Record>> {
@@ -109,15 +114,18 @@ impl Client {
     }
 
     /// `GET /api/subawards/{key}/` — a single subaward record.
-    pub async fn get_subaward(&self, key: &str, opts: Option<ListOptions>) -> Result<Record> {
+    pub async fn get_subaward(
+        &self,
+        key: &str,
+        opts: Option<GetSubawardOptions>,
+    ) -> Result<Record> {
         if key.is_empty() {
             return Err(Error::Validation {
                 message: "get_subaward: key is required".into(),
                 response: None,
             });
         }
-        let mut q = Vec::new();
-        opts.unwrap_or_default().apply(&mut q);
+        let q = opts.unwrap_or_default().to_query(None);
         let path = format!("/api/subawards/{}/", urlencoding(key));
         self.get_json::<Record>(&path, &q).await
     }

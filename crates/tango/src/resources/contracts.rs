@@ -2,7 +2,7 @@
 
 use crate::client::Client;
 use crate::error::{Error, Result};
-use crate::internal::{apply_extra, apply_pagination, first_non_empty, push_opt, ListOptions};
+use crate::internal::{apply_extra, apply_pagination, first_non_empty, push_opt, shape_options};
 use crate::pagination::{FetchFn, Page, PageStream};
 use crate::resources::agencies::urlencoding;
 use crate::resources::entity_subresources::EntitySubresourceOptions;
@@ -260,6 +260,11 @@ impl ListContractsOptions {
     }
 }
 
+shape_options!(
+    /// Options for [`Client::get_contract`]: shaping only, since a detail route takes no paging params.
+    GetContractOptions
+);
+
 impl Client {
     /// `GET /api/contracts/` — one page of federal contract records.
     ///
@@ -271,15 +276,18 @@ impl Client {
     }
 
     /// `GET /api/contracts/{key}/` — a single federal contract record.
-    pub async fn get_contract(&self, key: &str, opts: Option<ListOptions>) -> Result<Record> {
+    pub async fn get_contract(
+        &self,
+        key: &str,
+        opts: Option<GetContractOptions>,
+    ) -> Result<Record> {
         if key.is_empty() {
             return Err(Error::Validation {
                 message: "get_contract: key is required".into(),
                 response: None,
             });
         }
-        let mut q = Vec::new();
-        opts.unwrap_or_default().apply(&mut q);
+        let q = opts.unwrap_or_default().to_query(None);
         let path = format!("/api/contracts/{}/", urlencoding(key));
         self.get_json::<Record>(&path, &q).await
     }

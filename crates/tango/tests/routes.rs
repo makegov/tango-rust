@@ -28,6 +28,16 @@ fn query_of(req: &HttpMockRequest) -> Vec<(String, String)> {
     q
 }
 
+/// True when the request's query string is exactly `expected`, in any order.
+fn query_is(req: &HttpMockRequest, expected: &[(&str, &str)]) -> bool {
+    let mut want: Vec<(String, String)> = expected
+        .iter()
+        .map(|(k, v)| ((*k).to_string(), (*v).to_string()))
+        .collect();
+    want.sort();
+    query_of(req) == want
+}
+
 fn page(results: serde_json::Value) -> serde_json::Value {
     json!({"count": 1, "next": null, "previous": null, "results": results})
 }
@@ -1440,4 +1450,66 @@ async fn extra_replaces_a_first_class_param() {
         .await
         .expect("list");
     m.assert_async().await;
+}
+
+#[tokio::test]
+async fn retrieves_send_only_shaping_params() {
+    let server = MockServer::start_async().await;
+    let mut mocks = Vec::new();
+    for path in [
+        "/api/contracts/C1/",
+        "/api/budget/accounts/7/",
+        "/api/subawards/S1/",
+        "/api/opportunities/O1/",
+        "/api/notices/N1/",
+        "/api/forecasts/F1/",
+        "/api/grants/G1/",
+    ] {
+        mocks.push(
+            server
+                .mock_async(|when, then| {
+                    when.method(GET).path(path).matches(|req| {
+                        query_is(req, &[("shape", "key"), ("flat", "true"), ("joiner", "__")])
+                    });
+                    then.status(200).json_body(json!({"key": "x"}));
+                })
+                .await,
+        );
+    }
+    let c = make_client(&server);
+    macro_rules! opts {
+        ($ty:ty) => {
+            Some(
+                <$ty>::builder()
+                    .shape("key")
+                    .flat(true)
+                    .joiner("__")
+                    .build(),
+            )
+        };
+    }
+    c.get_contract("C1", opts!(tango::GetContractOptions))
+        .await
+        .expect("contract");
+    c.get_budget_account("7", opts!(tango::GetBudgetAccountOptions))
+        .await
+        .expect("budget");
+    c.get_subaward("S1", opts!(tango::GetSubawardOptions))
+        .await
+        .expect("subaward");
+    c.get_opportunity("O1", opts!(tango::GetOpportunityOptions))
+        .await
+        .expect("opportunity");
+    c.get_notice("N1", opts!(tango::GetNoticeOptions))
+        .await
+        .expect("notice");
+    c.get_forecast("F1", opts!(tango::GetForecastOptions))
+        .await
+        .expect("forecast");
+    c.get_grant("G1", opts!(tango::GetGrantOptions))
+        .await
+        .expect("grant");
+    for m in mocks {
+        m.assert_async().await;
+    }
 }

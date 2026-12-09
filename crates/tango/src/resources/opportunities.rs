@@ -4,7 +4,8 @@
 use crate::client::Client;
 use crate::error::{Error, Result};
 use crate::internal::{
-    apply_extra, apply_pagination, deprecated_ignored_setters, push_opt, push_opt_bool, ListOptions,
+    apply_extra, apply_pagination, deprecated_ignored_setters, push_opt, push_opt_bool,
+    shape_options,
 };
 use crate::pagination::{FetchFn, Page, PageStream};
 use crate::resources::agencies::urlencoding;
@@ -584,6 +585,26 @@ impl ListGrantsOptions {
 // Client methods
 // ---------------------------------------------------------------------------
 
+shape_options!(
+    /// Options for [`Client::get_opportunity`]: shaping only, since a detail route takes no paging params.
+    GetOpportunityOptions
+);
+
+shape_options!(
+    /// Options for [`Client::get_notice`]: shaping only, since a detail route takes no paging params.
+    GetNoticeOptions
+);
+
+shape_options!(
+    /// Options for [`Client::get_forecast`]: shaping only, since a detail route takes no paging params.
+    GetForecastOptions
+);
+
+shape_options!(
+    /// Options for [`Client::get_grant`]: shaping only, since a detail route takes no paging params.
+    GetGrantOptions
+);
+
 impl Client {
     /// `GET /api/opportunities/` — one page of opportunity records.
     ///
@@ -691,7 +712,7 @@ impl Client {
     pub async fn get_opportunity(
         &self,
         opportunity_id: &str,
-        opts: Option<ListOptions>,
+        opts: Option<GetOpportunityOptions>,
     ) -> Result<Record> {
         if opportunity_id.is_empty() {
             return Err(Error::Validation {
@@ -699,8 +720,7 @@ impl Client {
                 response: None,
             });
         }
-        let mut q = Vec::new();
-        opts.unwrap_or_default().apply(&mut q);
+        let q = opts.unwrap_or_default().to_query(None);
         let path = format!("/api/opportunities/{}/", urlencoding(opportunity_id));
         self.get_json::<Record>(&path, &q).await
     }
@@ -712,43 +732,44 @@ impl Client {
     /// - **Award fields** (Tango API 5.5.0): `award_date`, `award_amount`, `awardee` and `awardee_uei`, filled only where the notice posted an award.
     /// - **Attachment counts** (Tango API 5.9.0): `file_count` and `link_count` beside `attachment_count`, which still counts every attachment, links included. The new counts are null until the record has been counted: treat null as unknown, not zero.
     /// - **`attachments(extraction_status)`** (Tango API 5.11.0): `pending`, `extracting`, `completed`, `failed` or `unsupported` per attachment, on every plan, returned only when named.
-    pub async fn get_notice(&self, notice_id: &str, opts: Option<ListOptions>) -> Result<Record> {
+    pub async fn get_notice(
+        &self,
+        notice_id: &str,
+        opts: Option<GetNoticeOptions>,
+    ) -> Result<Record> {
         if notice_id.is_empty() {
             return Err(Error::Validation {
                 message: "get_notice: notice_id is required".into(),
                 response: None,
             });
         }
-        let mut q = Vec::new();
-        opts.unwrap_or_default().apply(&mut q);
+        let q = opts.unwrap_or_default().to_query(None);
         let path = format!("/api/notices/{}/", urlencoding(notice_id));
         self.get_json::<Record>(&path, &q).await
     }
 
     /// `GET /api/forecasts/{id}/` — a single procurement forecast.
-    pub async fn get_forecast(&self, id: &str, opts: Option<ListOptions>) -> Result<Record> {
+    pub async fn get_forecast(&self, id: &str, opts: Option<GetForecastOptions>) -> Result<Record> {
         if id.is_empty() {
             return Err(Error::Validation {
                 message: "get_forecast: id is required".into(),
                 response: None,
             });
         }
-        let mut q = Vec::new();
-        opts.unwrap_or_default().apply(&mut q);
+        let q = opts.unwrap_or_default().to_query(None);
         let path = format!("/api/forecasts/{}/", urlencoding(id));
         self.get_json::<Record>(&path, &q).await
     }
 
     /// `GET /api/grants/{grant_id}/` — a single grant opportunity.
-    pub async fn get_grant(&self, grant_id: &str, opts: Option<ListOptions>) -> Result<Record> {
+    pub async fn get_grant(&self, grant_id: &str, opts: Option<GetGrantOptions>) -> Result<Record> {
         if grant_id.is_empty() {
             return Err(Error::Validation {
                 message: "get_grant: grant_id is required".into(),
                 response: None,
             });
         }
-        let mut q = Vec::new();
-        opts.unwrap_or_default().apply(&mut q);
+        let q = opts.unwrap_or_default().to_query(None);
         let path = format!("/api/grants/{}/", urlencoding(grant_id));
         self.get_json::<Record>(&path, &q).await
     }

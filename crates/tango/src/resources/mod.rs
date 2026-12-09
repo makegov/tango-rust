@@ -41,10 +41,11 @@ pub use assistance::{
 };
 pub use award_announcements::{GetAwardAnnouncementOptions, ListAwardAnnouncementsOptions};
 pub use budget::{
-    BudgetAccountQuartersOptions, BudgetAccountRecipientsOptions, ListBudgetAccountsOptions,
+    BudgetAccountQuartersOptions, BudgetAccountRecipientsOptions, GetBudgetAccountOptions,
+    ListBudgetAccountsOptions,
 };
 pub use contract_appeals::{GetContractAppealOptions, ListContractAppealsOptions};
-pub use contracts::ListContractsOptions;
+pub use contracts::{GetContractOptions, ListContractsOptions};
 pub use dibbs::{
     GetDibbsOptions, ListDibbsAwardsOptions, ListDibbsRfpsOptions, ListDibbsRfqsOptions,
 };
@@ -69,6 +70,7 @@ pub use metrics::{
     ListMetricsOptions, METRICS_OWNER_ENTITY, METRICS_OWNER_NAICS, METRICS_OWNER_PSC,
 };
 pub use opportunities::{
+    GetForecastOptions, GetGrantOptions, GetNoticeOptions, GetOpportunityOptions,
     ListForecastsOptions, ListGrantsOptions, ListNoticesOptions, ListOpportunitiesOptions,
 };
 pub use otas::{
@@ -80,7 +82,7 @@ pub use sled::{
     GetSledOptions, ListSledForecastsOptions, ListSledOpportunitiesOptions,
     ListSledOpportunityRevisionsOptions,
 };
-pub use subawards::ListSubawardsOptions;
+pub use subawards::{GetSubawardOptions, ListSubawardsOptions};
 pub use vehicle_subresources::{ListVehicleAwardeesOptions, ListVehicleOrdersOptions};
 pub use vehicles::{GetVehicleOptions, ListVehiclesOptions};
 // Other resources re-export their option types from this module once their

@@ -12,7 +12,7 @@
 
 use crate::client::Client;
 use crate::error::{Error, Result};
-use crate::internal::{apply_extra, apply_pagination, push_opt, push_opt_bool, ListOptions};
+use crate::internal::{apply_extra, apply_pagination, push_opt, push_opt_bool, shape_options};
 use crate::pagination::{FetchFn, Page, PageStream};
 use crate::resources::agencies::urlencoding;
 use crate::Record;
@@ -232,6 +232,11 @@ impl BudgetAccountRecipientsOptions {
     }
 }
 
+shape_options!(
+    /// Options for [`Client::get_budget_account`]: shaping only, since a detail route takes no paging params.
+    GetBudgetAccountOptions
+);
+
 impl Client {
     /// `GET /api/budget/accounts/` — one page of budget-account rollups.
     pub async fn list_budget_accounts(
@@ -255,15 +260,18 @@ impl Client {
     }
 
     /// `GET /api/budget/accounts/{id}/` — a single budget-account rollup by its numeric `id` (from a list row's `id` field).
-    pub async fn get_budget_account(&self, id: &str, opts: Option<ListOptions>) -> Result<Record> {
+    pub async fn get_budget_account(
+        &self,
+        id: &str,
+        opts: Option<GetBudgetAccountOptions>,
+    ) -> Result<Record> {
         if id.is_empty() {
             return Err(Error::Validation {
                 message: "get_budget_account: id is required".into(),
                 response: None,
             });
         }
-        let mut q = Vec::new();
-        opts.unwrap_or_default().apply(&mut q);
+        let q = opts.unwrap_or_default().to_query(None);
         let path = format!("/api/budget/accounts/{}/", urlencoding(id));
         self.get_json::<Record>(&path, &q).await
     }

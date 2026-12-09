@@ -92,6 +92,102 @@ pub(crate) fn apply_pagination(
     }
 }
 
+/// Push `limit`: the caller's value, `default_limit` when unset, nothing when set to 0 (the API applies its own default).
+fn push_limit(q: &mut Vec<(String, String)>, limit: Option<u32>, default_limit: Option<u32>) {
+    match limit {
+        Some(0) => {}
+        Some(n) => q.push(("limit".into(), n.to_string())),
+        None => {
+            if let Some(d) = default_limit {
+                q.push(("limit".into(), d.to_string()));
+            }
+        }
+    }
+}
+
+/// Paging params for a page-numbered list: `page` when > 0, then `limit` as [`push_limit`] sends it.
+pub(crate) fn push_page(
+    q: &mut Vec<(String, String)>,
+    page: Option<u32>,
+    limit: Option<u32>,
+    default_limit: Option<u32>,
+) {
+    if let Some(p) = page.filter(|p| *p > 0) {
+        q.push(("page".into(), p.to_string()));
+    }
+    push_limit(q, limit, default_limit);
+}
+
+/// Paging params for a keyset list: `cursor` when non-empty, then `limit` as [`push_limit`] sends it.
+pub(crate) fn push_cursor(
+    q: &mut Vec<(String, String)>,
+    cursor: Option<&str>,
+    limit: Option<u32>,
+    default_limit: Option<u32>,
+) {
+    push_opt(q, "cursor", cursor);
+    push_limit(q, limit, default_limit);
+}
+
+/// Shaping params: `shape` (`default_shape` when unset, nothing when empty), `flat`, `flat_lists`, and `joiner`, which goes only with `flat`.
+pub(crate) fn push_shaping(
+    q: &mut Vec<(String, String)>,
+    shape: Option<&str>,
+    default_shape: Option<&str>,
+    flat: bool,
+    flat_lists: bool,
+    joiner: Option<&str>,
+) {
+    push_opt(q, "shape", shape.or(default_shape));
+    if flat {
+        q.push(("flat".into(), "true".into()));
+        push_opt(q, "joiner", joiner);
+    }
+    if flat_lists {
+        q.push(("flat_lists".into(), "true".into()));
+    }
+}
+
+/// A public options struct for a shaped detail route: `shape`, `flat`, `flat_lists`, and `joiner`, with a `to_query(default_shape)` the method calls.
+macro_rules! shape_options {
+    ($(#[$meta:meta])* $name:ident) => {
+        $(#[$meta])*
+        #[derive(Debug, Clone, Default, bon::Builder, PartialEq, Eq)]
+        #[allow(missing_debug_implementations)]
+        #[non_exhaustive]
+        pub struct $name {
+            /// Comma-separated field selector. Unset sends the method's default shape; an empty string sends none, so the API applies its own default.
+            #[builder(into)]
+            pub shape: Option<String>,
+            /// Collapse nested objects into dot-separated keys.
+            #[builder(default)]
+            pub flat: bool,
+            /// When `flat` is also true, flatten list-valued fields.
+            #[builder(default)]
+            pub flat_lists: bool,
+            /// Separator between flattened keys, sent only with `flat`; the API defaults to `.`.
+            #[builder(into)]
+            pub joiner: Option<String>,
+        }
+
+        impl $name {
+            pub(crate) fn to_query(&self, default_shape: Option<&str>) -> Vec<(String, String)> {
+                let mut q = Vec::new();
+                $crate::internal::push_shaping(
+                    &mut q,
+                    self.shape.as_deref(),
+                    default_shape,
+                    self.flat,
+                    self.flat_lists,
+                    self.joiner.as_deref(),
+                );
+                q
+            }
+        }
+    };
+}
+pub(crate) use shape_options;
+
 /// Append the caller's `extra` pairs, each replacing any first-class pair with the same key so no key is sent twice.
 pub(crate) fn apply_extra(q: &mut Vec<(String, String)>, extra: &BTreeMap<String, String>) {
     for (k, v) in extra.iter().filter(|(_, v)| !v.is_empty()) {
@@ -185,6 +281,39 @@ mod tests {
         opts.apply(&mut q);
         assert!(q.contains(&("flat".into(), "true".into())));
         assert!(q.contains(&("flat_lists".into(), "true".into())));
+    }
+
+    #[test]
+    fn limit_default_unset_and_zero() {
+        let mut q = Vec::new();
+        push_page(&mut q, Some(2), None, Some(25));
+        assert_eq!(
+            q,
+            vec![("page".into(), "2".into()), ("limit".into(), "25".into())]
+        );
+        let mut q = Vec::new();
+        push_cursor(&mut q, Some("abc"), Some(0), Some(25));
+        assert_eq!(q, vec![("cursor".to_string(), "abc".to_string())]);
+        let mut q = Vec::new();
+        push_page(&mut q, Some(0), Some(50), None);
+        assert_eq!(q, vec![("limit".to_string(), "50".to_string())]);
+    }
+
+    #[test]
+    fn shaping_default_empty_and_joiner_only_with_flat() {
+        let mut q = Vec::new();
+        push_shaping(&mut q, None, Some("key"), false, false, Some("__"));
+        assert_eq!(q, vec![("shape".to_string(), "key".to_string())]);
+        let mut q = Vec::new();
+        push_shaping(&mut q, Some(""), Some("key"), true, true, Some("__"));
+        assert_eq!(
+            q,
+            vec![
+                ("flat".to_string(), "true".to_string()),
+                ("joiner".to_string(), "__".to_string()),
+                ("flat_lists".to_string(), "true".to_string()),
+            ]
+        );
     }
 
     #[test]
