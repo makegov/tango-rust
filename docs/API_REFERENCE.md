@@ -158,7 +158,7 @@ Federal financial-assistance awards from USAspending (Tango API 5.12.0), split i
 | `get_assistance_grant(key, opts)` | `GET /api/assistance/grants/{key}/` | `AssistanceAwardRecord` |
 | `list_assistance_grant_transactions(key, opts)` / `iterate_*` | `GET /api/assistance/grants/{key}/transactions/` | **`Page<AssistanceTransaction>`** (typed) / `PageStream<AssistanceTransaction>` |
 | `list_assistance_grant_listings(key, opts)` / `iterate_*` | `GET /api/assistance/grants/{key}/listings/` | **`Page<AssistanceAwardListing>`** (typed) / `PageStream<AssistanceAwardListing>` |
-| `list_assistance_grant_subgrants(key, opts)` / `iterate_*` | `GET /api/assistance/grants/{key}/subgrants/` | `Page<Record>` / `PageStream<Record>` (see [Subgrants](#subgrants-subgrantsrs)) |
+| `list_assistance_grant_subgrants(key, opts)` / `iterate_*` | `GET /api/assistance/grants/{key}/subgrants/` | `Page<SubgrantRecord>` / `PageStream<SubgrantRecord>` (see [Subgrants](#subgrants-subgrantsrs)) |
 
 The plural list methods are `list_assistance_loans`, `list_assistance_direct_payments` and `list_assistance_other`; the rest follow the singular group name (`get_assistance_direct_payment`, `list_assistance_loan_listings`, `iterate_assistance_other`, …).
 
@@ -179,13 +179,13 @@ Subawards reported under financial-assistance awards. Every route answers 404 un
 
 | Method | Endpoint | Returns |
 | ------ | -------- | ------- |
-| `list_subgrants(opts)` / `iterate_subgrants(opts)` | `GET /api/assistance/subgrants/` | `Page<Record>` / `PageStream<Record>` |
-| `get_subgrant(key, opts)` | `GET /api/assistance/subgrants/{key}/` | `Record` |
-| `list_assistance_grant_subgrants(key, opts)` / `iterate_*` | `GET /api/assistance/grants/{key}/subgrants/` | `Page<Record>` / `PageStream<Record>` |
-| `list_assistance_loan_subgrants(key, opts)` / `iterate_*` | `GET /api/assistance/loans/{key}/subgrants/` | `Page<Record>` / `PageStream<Record>` |
-| `list_assistance_direct_payment_subgrants(key, opts)` / `iterate_*` | `GET /api/assistance/direct_payments/{key}/subgrants/` | `Page<Record>` / `PageStream<Record>` |
-| `list_assistance_other_subgrants(key, opts)` / `iterate_*` | `GET /api/assistance/other/{key}/subgrants/` | `Page<Record>` / `PageStream<Record>` |
-| `list_entity_subgrants(uei, opts)` / `iterate_*` | `GET /api/entities/{uei}/subgrants/` | `Page<Record>` / `PageStream<Record>` |
+| `list_subgrants(opts)` / `iterate_subgrants(opts)` | `GET /api/assistance/subgrants/` | `Page<SubgrantRecord>` / `PageStream<SubgrantRecord>` |
+| `get_subgrant(key, opts)` | `GET /api/assistance/subgrants/{key}/` | `SubgrantRecord` |
+| `list_assistance_grant_subgrants(key, opts)` / `iterate_*` | `GET /api/assistance/grants/{key}/subgrants/` | `Page<SubgrantRecord>` / `PageStream<SubgrantRecord>` |
+| `list_assistance_loan_subgrants(key, opts)` / `iterate_*` | `GET /api/assistance/loans/{key}/subgrants/` | `Page<SubgrantRecord>` / `PageStream<SubgrantRecord>` |
+| `list_assistance_direct_payment_subgrants(key, opts)` / `iterate_*` | `GET /api/assistance/direct_payments/{key}/subgrants/` | `Page<SubgrantRecord>` / `PageStream<SubgrantRecord>` |
+| `list_assistance_other_subgrants(key, opts)` / `iterate_*` | `GET /api/assistance/other/{key}/subgrants/` | `Page<SubgrantRecord>` / `PageStream<SubgrantRecord>` |
+| `list_entity_subgrants(uei, opts)` / `iterate_*` | `GET /api/entities/{uei}/subgrants/` | `Page<SubgrantRecord>` / `PageStream<SubgrantRecord>` |
 
 Options: `ListSubgrantsOptions` (`assistance_listing`, `award_key`, `fain`, `fiscal_year` / `_gte` / `_lte`, `include_retired`, `key`, `prime_assistance_group`, `prime_uei`, `recipient`, `sub_uei`, `ordering` over `last_modified_date`, plus paging and shaping), `GetSubgrantOptions`. Shape: `SHAPE_SUBGRANTS_MINIMAL`, the subgrant twin of `SHAPE_SUBAWARDS_MINIMAL`, on all seven.
 

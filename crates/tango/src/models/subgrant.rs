@@ -10,6 +10,7 @@ use std::collections::HashMap;
 
 /// A subgrant reported against a prime financial-assistance award.
 ///
+/// Returned by [`Client::list_subgrants`](crate::Client::list_subgrants), [`Client::get_subgrant`](crate::Client::get_subgrant), and the per-award and per-entity subgrant lists.
 /// Every field is optional because the response follows the requested `shape`: a field the caller did not ask for is absent rather than null.
 /// Keys the SDK does not model land in [`extra`](Self::extra), so a custom shape loses nothing.
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]

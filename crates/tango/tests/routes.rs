@@ -2555,7 +2555,10 @@ async fn subgrant_routes() {
         .get_subgrant("0b7e4c1e-0000-4000-8000-000000000001", None)
         .await
         .expect("detail");
-    assert_eq!(rec["subgrant_recipient"]["uei"], "SUB123456789");
+    assert_eq!(
+        rec.subgrant_recipient.and_then(|r| r.uei).as_deref(),
+        Some("SUB123456789")
+    );
     let page2 = || tango::ListSubgrantsOptions::builder().page(2u32).build();
     c.list_assistance_grant_subgrants("ASST G1", page2())
         .await

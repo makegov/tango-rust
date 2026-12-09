@@ -9,9 +9,9 @@ use crate::internal::{
     apply_extra, push_opt, push_opt_bool, push_page, push_shaping, shape_options, Paging,
     DEFAULT_LIMIT,
 };
+use crate::models::SubgrantRecord;
 use crate::pagination::{FetchFn, Page, PageStream};
 use crate::resources::agencies::urlencoding;
-use crate::Record;
 use bon::Builder;
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -134,7 +134,7 @@ impl Client {
         method: &str,
         path: Option<String>,
         opts: ListSubgrantsOptions,
-    ) -> Result<Page<Record>> {
+    ) -> Result<Page<SubgrantRecord>> {
         let Some(path) = path else {
             return Err(Error::Validation {
                 message: format!("{method}: key is required"),
@@ -149,9 +149,9 @@ impl Client {
         method: &'static str,
         path: Option<String>,
         opts: ListSubgrantsOptions,
-    ) -> PageStream<Record> {
+    ) -> PageStream<SubgrantRecord> {
         let opts = Arc::new(opts);
-        let fetch: FetchFn<Record> = Box::new(move |client, page, _cursor| {
+        let fetch: FetchFn<SubgrantRecord> = Box::new(move |client, page, _cursor| {
             let mut next = (*opts).clone();
             next.page = page;
             let path = path.clone();
@@ -161,7 +161,7 @@ impl Client {
     }
 
     /// `GET /api/assistance/subgrants/` — one page of subgrants across every assistance award.
-    pub async fn list_subgrants(&self, opts: ListSubgrantsOptions) -> Result<Page<Record>> {
+    pub async fn list_subgrants(&self, opts: ListSubgrantsOptions) -> Result<Page<SubgrantRecord>> {
         self.list_subgrants_at(
             "list_subgrants",
             Some("/api/assistance/subgrants/".into()),
@@ -171,7 +171,7 @@ impl Client {
     }
 
     /// Stream every subgrant matching `opts`, following the server's `page`.
-    pub fn iterate_subgrants(&self, opts: ListSubgrantsOptions) -> PageStream<Record> {
+    pub fn iterate_subgrants(&self, opts: ListSubgrantsOptions) -> PageStream<SubgrantRecord> {
         self.iterate_subgrants_at(
             "iterate_subgrants",
             Some("/api/assistance/subgrants/".into()),
@@ -186,7 +186,7 @@ impl Client {
         &self,
         key: &str,
         opts: Option<GetSubgrantOptions>,
-    ) -> Result<Record> {
+    ) -> Result<SubgrantRecord> {
         if key.is_empty() {
             return Err(Error::Validation {
                 message: "get_subgrant: key is required".into(),
@@ -197,7 +197,7 @@ impl Client {
             .unwrap_or_default()
             .to_query(Some(crate::SHAPE_SUBGRANTS_MINIMAL));
         let path = format!("/api/assistance/subgrants/{}/", urlencoding(key));
-        self.get_json::<Record>(&path, &q).await
+        self.get_json::<SubgrantRecord>(&path, &q).await
     }
 
     /// `GET /api/assistance/grants/{key}/subgrants/` — subgrants reported under one grant award; a retired award key still resolves.
@@ -205,7 +205,7 @@ impl Client {
         &self,
         key: &str,
         opts: ListSubgrantsOptions,
-    ) -> Result<Page<Record>> {
+    ) -> Result<Page<SubgrantRecord>> {
         self.list_subgrants_at(
             "list_assistance_grant_subgrants",
             award_subgrants_path("grants", key),
@@ -219,7 +219,7 @@ impl Client {
         &self,
         key: &str,
         opts: ListSubgrantsOptions,
-    ) -> PageStream<Record> {
+    ) -> PageStream<SubgrantRecord> {
         self.iterate_subgrants_at(
             "iterate_assistance_grant_subgrants",
             award_subgrants_path("grants", key),
@@ -232,7 +232,7 @@ impl Client {
         &self,
         key: &str,
         opts: ListSubgrantsOptions,
-    ) -> Result<Page<Record>> {
+    ) -> Result<Page<SubgrantRecord>> {
         self.list_subgrants_at(
             "list_assistance_loan_subgrants",
             award_subgrants_path("loans", key),
@@ -246,7 +246,7 @@ impl Client {
         &self,
         key: &str,
         opts: ListSubgrantsOptions,
-    ) -> PageStream<Record> {
+    ) -> PageStream<SubgrantRecord> {
         self.iterate_subgrants_at(
             "iterate_assistance_loan_subgrants",
             award_subgrants_path("loans", key),
@@ -259,7 +259,7 @@ impl Client {
         &self,
         key: &str,
         opts: ListSubgrantsOptions,
-    ) -> Result<Page<Record>> {
+    ) -> Result<Page<SubgrantRecord>> {
         self.list_subgrants_at(
             "list_assistance_direct_payment_subgrants",
             award_subgrants_path("direct_payments", key),
@@ -273,7 +273,7 @@ impl Client {
         &self,
         key: &str,
         opts: ListSubgrantsOptions,
-    ) -> PageStream<Record> {
+    ) -> PageStream<SubgrantRecord> {
         self.iterate_subgrants_at(
             "iterate_assistance_direct_payment_subgrants",
             award_subgrants_path("direct_payments", key),
@@ -286,7 +286,7 @@ impl Client {
         &self,
         key: &str,
         opts: ListSubgrantsOptions,
-    ) -> Result<Page<Record>> {
+    ) -> Result<Page<SubgrantRecord>> {
         self.list_subgrants_at(
             "list_assistance_other_subgrants",
             award_subgrants_path("other", key),
@@ -300,7 +300,7 @@ impl Client {
         &self,
         key: &str,
         opts: ListSubgrantsOptions,
-    ) -> PageStream<Record> {
+    ) -> PageStream<SubgrantRecord> {
         self.iterate_subgrants_at(
             "iterate_assistance_other_subgrants",
             award_subgrants_path("other", key),
@@ -313,7 +313,7 @@ impl Client {
         &self,
         uei: &str,
         opts: ListSubgrantsOptions,
-    ) -> Result<Page<Record>> {
+    ) -> Result<Page<SubgrantRecord>> {
         self.list_subgrants_at("list_entity_subgrants", entity_subgrants_path(uei), opts)
             .await
     }
@@ -323,7 +323,7 @@ impl Client {
         &self,
         uei: &str,
         opts: ListSubgrantsOptions,
-    ) -> PageStream<Record> {
+    ) -> PageStream<SubgrantRecord> {
         self.iterate_subgrants_at("iterate_entity_subgrants", entity_subgrants_path(uei), opts)
     }
 }
