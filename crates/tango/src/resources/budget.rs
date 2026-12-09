@@ -23,7 +23,7 @@ use std::sync::Arc;
 /// Options for [`Client::list_budget_accounts`] and [`Client::iterate_budget_accounts`].
 ///
 /// The API rejects an unknown filter name with a 400 rather than ignoring it.
-/// The exact, `__gte` and `__lte` range filters on the numeric lifecycle and ratio fields (e.g. `enacted_ba__gte`), and the `__in` multi-value variants other than [`account_category_in`](Self::account_category_in), are reachable via the [`extra`](Self::extra) map.
+/// The `__gte` and `__lte` range filters on the numeric lifecycle and ratio fields (e.g. `enacted_ba__gte`) are reachable via the [`extra`](Self::extra) map.
 /// There is no filter on `source_anomalies`; it is in the default shape, so every row already carries it.
 #[derive(Debug, Clone, Default, Builder, PartialEq, Eq)]
 #[non_exhaustive]
@@ -105,6 +105,108 @@ pub struct ListBudgetAccountsOptions {
     /// Several account categories, comma-separated (sent as `account_category__in`).
     #[builder(into)]
     pub account_category_in: Option<String>,
+    /// Several agency codes, comma-separated (sent as `agency_code__in`).
+    #[builder(into)]
+    pub agency_code_in: Option<String>,
+    /// Several BEA categories, comma-separated (sent as `bea_category__in`).
+    #[builder(into)]
+    pub bea_category_in: Option<String>,
+    /// Case-insensitive substring match on the bureau name (sent as `bureau_name__icontains`).
+    #[builder(into)]
+    pub bureau_name_icontains: Option<String>,
+    /// Several bureau names, comma-separated (sent as `bureau_name__in`).
+    #[builder(into)]
+    pub bureau_name_in: Option<String>,
+    /// Several federal account symbols, comma-separated (sent as `federal_account_symbol__in`).
+    #[builder(into)]
+    pub federal_account_symbol_in: Option<String>,
+    /// Several fiscal years, comma-separated (sent as `fiscal_year__in`).
+    #[builder(into)]
+    pub fiscal_year_in: Option<String>,
+    /// Several subfunction codes, comma-separated (sent as `subfunction_code__in`).
+    #[builder(into)]
+    pub subfunction_code_in: Option<String>,
+
+    // ----- Exact-match filters on the numeric lifecycle and ratio fields -----
+    /// `actual_vs_requested_contract` filter (exact).
+    #[builder(into)]
+    pub actual_vs_requested_contract: Option<String>,
+    /// `actual_vs_requested_contract_capped` filter (exact).
+    #[builder(into)]
+    pub actual_vs_requested_contract_capped: Option<String>,
+    /// `apportioned` filter (exact).
+    #[builder(into)]
+    pub apportioned: Option<String>,
+    /// `apportioned_to_enacted_pct` filter (exact).
+    #[builder(into)]
+    pub apportioned_to_enacted_pct: Option<String>,
+    /// `apportioned_to_enacted_pct_capped` filter (exact).
+    #[builder(into)]
+    pub apportioned_to_enacted_pct_capped: Option<String>,
+    /// `assistance_obligated` filter (exact).
+    #[builder(into)]
+    pub assistance_obligated: Option<String>,
+    /// `assistance_outlayed` filter (exact).
+    #[builder(into)]
+    pub assistance_outlayed: Option<String>,
+    /// `ba_growth_next_year_pct` filter (exact).
+    #[builder(into)]
+    pub ba_growth_next_year_pct: Option<String>,
+    /// `contract_obligated` filter (exact).
+    #[builder(into)]
+    pub contract_obligated: Option<String>,
+    /// `contract_outlayed` filter (exact).
+    #[builder(into)]
+    pub contract_outlayed: Option<String>,
+    /// `contract_share_of_obligated_capped` filter (exact).
+    #[builder(into)]
+    pub contract_share_of_obligated_capped: Option<String>,
+    /// `enacted_ba` filter (exact).
+    #[builder(into)]
+    pub enacted_ba: Option<String>,
+    /// `enacted_ba_5yr_cagr` filter (exact).
+    #[builder(into)]
+    pub enacted_ba_5yr_cagr: Option<String>,
+    /// `enacted_ba_yoy_pct` filter (exact).
+    #[builder(into)]
+    pub enacted_ba_yoy_pct: Option<String>,
+    /// `obligated_to_apportioned_pct` filter (exact).
+    #[builder(into)]
+    pub obligated_to_apportioned_pct: Option<String>,
+    /// `obligated_to_apportioned_pct_capped` filter (exact).
+    #[builder(into)]
+    pub obligated_to_apportioned_pct_capped: Option<String>,
+    /// `obligated_to_enacted_pct` filter (exact).
+    #[builder(into)]
+    pub obligated_to_enacted_pct: Option<String>,
+    /// `obligated_to_enacted_pct_capped` filter (exact).
+    #[builder(into)]
+    pub obligated_to_enacted_pct_capped: Option<String>,
+    /// `obligated_total` filter (exact).
+    #[builder(into)]
+    pub obligated_total: Option<String>,
+    /// `obligated_yoy_pct` filter (exact).
+    #[builder(into)]
+    pub obligated_yoy_pct: Option<String>,
+    /// `outlayed_to_obligated_pct` filter (exact).
+    #[builder(into)]
+    pub outlayed_to_obligated_pct: Option<String>,
+    /// `outlayed_to_obligated_pct_capped` filter (exact).
+    #[builder(into)]
+    pub outlayed_to_obligated_pct_capped: Option<String>,
+    /// `outlayed_total` filter (exact).
+    #[builder(into)]
+    pub outlayed_total: Option<String>,
+    /// `requested_ba` filter (exact).
+    #[builder(into)]
+    pub requested_ba: Option<String>,
+    /// `unobligated_balance` filter (exact).
+    #[builder(into)]
+    pub unobligated_balance: Option<String>,
+    /// `unobligated_pct` filter (exact).
+    #[builder(into)]
+    pub unobligated_pct: Option<String>,
+
     /// Free-text search filter.
     #[builder(into)]
     pub search: Option<String>,
@@ -114,7 +216,7 @@ pub struct ListBudgetAccountsOptions {
     pub ordering: Option<String>,
 
     /// Escape hatch for filter keys not yet first-classed on this struct
-    /// (e.g. the `*_gte` / `*_lte` range filters on the numeric metrics).
+    /// (e.g. the `__gte` / `__lte` range filters on the numeric metrics).
     #[builder(default)]
     pub extra: BTreeMap<String, String>,
 }
@@ -179,6 +281,131 @@ impl ListBudgetAccountsOptions {
             "account_category__in",
             self.account_category_in.as_deref(),
         );
+        push_opt(&mut q, "agency_code__in", self.agency_code_in.as_deref());
+        push_opt(&mut q, "bea_category__in", self.bea_category_in.as_deref());
+        push_opt(
+            &mut q,
+            "bureau_name__icontains",
+            self.bureau_name_icontains.as_deref(),
+        );
+        push_opt(&mut q, "bureau_name__in", self.bureau_name_in.as_deref());
+        push_opt(
+            &mut q,
+            "federal_account_symbol__in",
+            self.federal_account_symbol_in.as_deref(),
+        );
+        push_opt(&mut q, "fiscal_year__in", self.fiscal_year_in.as_deref());
+        push_opt(
+            &mut q,
+            "subfunction_code__in",
+            self.subfunction_code_in.as_deref(),
+        );
+        push_opt(
+            &mut q,
+            "actual_vs_requested_contract",
+            self.actual_vs_requested_contract.as_deref(),
+        );
+        push_opt(
+            &mut q,
+            "actual_vs_requested_contract_capped",
+            self.actual_vs_requested_contract_capped.as_deref(),
+        );
+        push_opt(&mut q, "apportioned", self.apportioned.as_deref());
+        push_opt(
+            &mut q,
+            "apportioned_to_enacted_pct",
+            self.apportioned_to_enacted_pct.as_deref(),
+        );
+        push_opt(
+            &mut q,
+            "apportioned_to_enacted_pct_capped",
+            self.apportioned_to_enacted_pct_capped.as_deref(),
+        );
+        push_opt(
+            &mut q,
+            "assistance_obligated",
+            self.assistance_obligated.as_deref(),
+        );
+        push_opt(
+            &mut q,
+            "assistance_outlayed",
+            self.assistance_outlayed.as_deref(),
+        );
+        push_opt(
+            &mut q,
+            "ba_growth_next_year_pct",
+            self.ba_growth_next_year_pct.as_deref(),
+        );
+        push_opt(
+            &mut q,
+            "contract_obligated",
+            self.contract_obligated.as_deref(),
+        );
+        push_opt(
+            &mut q,
+            "contract_outlayed",
+            self.contract_outlayed.as_deref(),
+        );
+        push_opt(
+            &mut q,
+            "contract_share_of_obligated_capped",
+            self.contract_share_of_obligated_capped.as_deref(),
+        );
+        push_opt(&mut q, "enacted_ba", self.enacted_ba.as_deref());
+        push_opt(
+            &mut q,
+            "enacted_ba_5yr_cagr",
+            self.enacted_ba_5yr_cagr.as_deref(),
+        );
+        push_opt(
+            &mut q,
+            "enacted_ba_yoy_pct",
+            self.enacted_ba_yoy_pct.as_deref(),
+        );
+        push_opt(
+            &mut q,
+            "obligated_to_apportioned_pct",
+            self.obligated_to_apportioned_pct.as_deref(),
+        );
+        push_opt(
+            &mut q,
+            "obligated_to_apportioned_pct_capped",
+            self.obligated_to_apportioned_pct_capped.as_deref(),
+        );
+        push_opt(
+            &mut q,
+            "obligated_to_enacted_pct",
+            self.obligated_to_enacted_pct.as_deref(),
+        );
+        push_opt(
+            &mut q,
+            "obligated_to_enacted_pct_capped",
+            self.obligated_to_enacted_pct_capped.as_deref(),
+        );
+        push_opt(&mut q, "obligated_total", self.obligated_total.as_deref());
+        push_opt(
+            &mut q,
+            "obligated_yoy_pct",
+            self.obligated_yoy_pct.as_deref(),
+        );
+        push_opt(
+            &mut q,
+            "outlayed_to_obligated_pct",
+            self.outlayed_to_obligated_pct.as_deref(),
+        );
+        push_opt(
+            &mut q,
+            "outlayed_to_obligated_pct_capped",
+            self.outlayed_to_obligated_pct_capped.as_deref(),
+        );
+        push_opt(&mut q, "outlayed_total", self.outlayed_total.as_deref());
+        push_opt(&mut q, "requested_ba", self.requested_ba.as_deref());
+        push_opt(
+            &mut q,
+            "unobligated_balance",
+            self.unobligated_balance.as_deref(),
+        );
+        push_opt(&mut q, "unobligated_pct", self.unobligated_pct.as_deref());
         push_opt(&mut q, "search", self.search.as_deref());
         push_opt(&mut q, "ordering", self.ordering.as_deref());
         apply_extra(&mut q, &self.extra);

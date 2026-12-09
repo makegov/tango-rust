@@ -1939,3 +1939,35 @@ async fn exact_count_is_requested_on_the_lists_that_take_it() {
     list!(list_opportunities, tango::ListOpportunitiesOptions);
     m.assert_hits_async(8).await;
 }
+
+#[tokio::test]
+async fn budget_accounts_send_the_exact_and_membership_filters() {
+    let server = MockServer::start_async().await;
+    let m = server
+        .mock_async(|when, then| {
+            when.method(GET)
+                .path("/api/budget/accounts/")
+                .query_param("enacted_ba", "1000000")
+                .query_param("unobligated_pct", "0.5")
+                .query_param("agency_code__in", "020,097")
+                .query_param("bureau_name__icontains", "navy")
+                .query_param("fiscal_year__in", "2024,2025")
+                .query_param("subfunction_code__in", "051,053");
+            then.status(200).json_body(page(json!([])));
+        })
+        .await;
+    make_client(&server)
+        .list_budget_accounts(
+            tango::ListBudgetAccountsOptions::builder()
+                .enacted_ba("1000000")
+                .unobligated_pct("0.5")
+                .agency_code_in("020,097")
+                .bureau_name_icontains("navy")
+                .fiscal_year_in("2024,2025")
+                .subfunction_code_in("051,053")
+                .build(),
+        )
+        .await
+        .expect("budget accounts");
+    m.assert_async().await;
+}
