@@ -68,12 +68,8 @@ async fn get_agency_decodes_string_code_with_integer_department_code() {
         .expect("decode");
     assert_eq!(agency.code.as_deref(), Some("9700"));
     assert_eq!(
-        agency
-            .department
-            .as_ref()
-            .and_then(|d| d.get("code"))
-            .and_then(serde_json::Value::as_i64),
-        Some(97)
+        agency.department.as_ref().and_then(|d| d.code.as_deref()),
+        Some("97")
     );
 }
 
