@@ -54,7 +54,7 @@ async fn get_department_decodes_integer_code() {
         })
         .await;
     let rec = make_client(&server)
-        .get_department("97")
+        .get_department("97", None)
         .await
         .expect("decode");
     m.assert_async().await;
@@ -1687,6 +1687,14 @@ async fn joiner_goes_out_with_flat_on_every_shaped_route() {
         })
         .await;
     let c = make_client(&server);
+    c.list_agencies(
+        tango::ListAgenciesOptions::builder()
+            .flat(true)
+            .joiner("__")
+            .build(),
+    )
+    .await
+    .expect("list_agencies");
     c.list_agency_awarding_contracts(
         "X1",
         tango::AgencyContractsOptions::builder()
@@ -2198,7 +2206,7 @@ async fn joiner_goes_out_with_flat_on_every_shaped_route() {
     )
     .await
     .expect("list_vehicles");
-    lists.assert_hits_async(61).await;
+    lists.assert_hits_async(62).await;
     lists.delete_async().await;
     let gets = server
         .mock_async(|when, then| {
@@ -2483,6 +2491,28 @@ async fn joiner_goes_out_with_flat_on_every_shaped_route() {
     )
     .await
     .expect("get_business_type");
+    c.get_office(
+        "X1",
+        Some(
+            tango::GetOfficeOptions::builder()
+                .flat(true)
+                .joiner("__")
+                .build(),
+        ),
+    )
+    .await
+    .expect("get_office");
+    c.get_department(
+        "X1",
+        Some(
+            tango::GetDepartmentOptions::builder()
+                .flat(true)
+                .joiner("__")
+                .build(),
+        ),
+    )
+    .await
+    .expect("get_department");
     c.get_opportunity(
         "X1",
         Some(
@@ -2637,7 +2667,7 @@ async fn joiner_goes_out_with_flat_on_every_shaped_route() {
     )
     .await
     .expect("get_vehicle");
-    gets.assert_hits_async(39).await;
+    gets.assert_hits_async(41).await;
 }
 
 #[tokio::test]
@@ -2687,7 +2717,9 @@ async fn lookup_details_send_shaping_params() {
         tango::GetAssistanceListingOptions
     );
     get!(get_business_type, "2X", tango::GetBusinessTypeOptions);
-    m.assert_hits_async(6).await;
+    get!(get_office, "FA8650", tango::GetOfficeOptions);
+    get!(get_department, "97", tango::GetDepartmentOptions);
+    m.assert_hits_async(8).await;
 }
 
 #[tokio::test]

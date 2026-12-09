@@ -64,10 +64,11 @@ pub use idvs::{GetIDVOptions, ListIDVsOptions};
 pub use itdashboard::{GetItdashboardOptions, ListItdashboardOptions};
 pub use lcats::{LcatSubresourceOptions, ListLcatsOptions};
 pub use lookups::{
-    GetAssistanceListingOptions, GetBusinessTypeOptions, GetMasSinOptions, GetNaicsOptions,
-    GetOrganizationOptions, GetPscOptions, ListAssistanceListingsOptions, ListBusinessTypesOptions,
-    ListDepartmentsOptions, ListMasSinsOptions, ListNaicsOptions, ListOfficesOptions,
-    ListOrganizationsOptions, ListPscOptions,
+    GetAssistanceListingOptions, GetBusinessTypeOptions, GetDepartmentOptions, GetMasSinOptions,
+    GetNaicsOptions, GetOfficeOptions, GetOrganizationOptions, GetPscOptions,
+    ListAssistanceListingsOptions, ListBusinessTypesOptions, ListDepartmentsOptions,
+    ListMasSinsOptions, ListNaicsOptions, ListOfficesOptions, ListOrganizationsOptions,
+    ListPscOptions,
 };
 pub use metrics::{
     ListMetricsOptions, MetricsOptions, METRICS_OWNER_ENTITY, METRICS_OWNER_NAICS,

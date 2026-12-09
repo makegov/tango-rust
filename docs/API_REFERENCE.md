@@ -48,7 +48,7 @@ A call's own shape overrides the mode: `.shape("key,piid")` sends `key,piid`, an
 | `list_agency_awarding_contracts(code, opts)` / `iterate_*` | `GET /api/agencies/{code}/contracts/awarding/` | `Page<ContractRecord>` / `PageStream<ContractRecord>` |
 | `list_agency_funding_contracts(code, opts)` / `iterate_*` | `GET /api/agencies/{code}/contracts/funding/` | `Page<ContractRecord>` / `PageStream<ContractRecord>` |
 
-Options: `ListAgenciesOptions`, `GetAgencyOptions`, `AgencyContractsOptions` (alias: `ListAgencyAwardingContractsOptions`, `ListAgencyFundingContractsOptions`).
+Options: `ListAgenciesOptions` (`shape`, `flat`, `flat_lists`, `joiner`; no default shape), `GetAgencyOptions`, `AgencyContractsOptions` (alias: `ListAgencyAwardingContractsOptions`, `ListAgencyFundingContractsOptions`).
 
 ### Contracts (`contracts.rs`)
 
@@ -445,12 +445,12 @@ Some filters are tier-gated by the server: `search`, `agency_name`, `agency` and
 | MAS SINs | `list_mas_sins` | `get_mas_sin(sin, opts)` | `MasSinRecord` |
 | Assistance listings | `list_assistance_listings` | `get_assistance_listing(number, opts)` | `AssistanceListingRecord` |
 | Business types | `list_business_types` | `get_business_type(code, opts)` | `BusinessTypeRecord` |
-| Offices | `list_offices` | `get_office` | `OfficeRecord` |
-| Departments | `list_departments` | `get_department` | `DepartmentRecord` |
+| Offices | `list_offices` | `get_office(code, opts)` | `OfficeRecord` |
+| Departments | `list_departments` | `get_department(code, opts)` | `DepartmentRecord` |
 
 Paths: `/api/organizations/`, `/api/naics/`, `/api/psc/`, `/api/mas_sins/`, `/api/assistance_listings/`, `/api/business_types/`, `/api/offices/`, `/api/departments/`. (The underscore/hyphen split is the server's; the SDK matches it.)
 
-The `get_*` methods above take `GetOrganizationOptions`, `GetNaicsOptions`, `GetPscOptions`, `GetMasSinOptions`, `GetAssistanceListingOptions`, and `GetBusinessTypeOptions` (`shape`, `flat`, `flat_lists`, `joiner`); `get_office` and `get_department` take none. Organizations send `SHAPE_ORGANIZATIONS_MINIMAL` by default; the other lookups send no default shape.
+The `get_*` methods above take `GetOrganizationOptions`, `GetNaicsOptions`, `GetPscOptions`, `GetMasSinOptions`, `GetAssistanceListingOptions`, `GetBusinessTypeOptions`, `GetOfficeOptions`, and `GetDepartmentOptions` (`shape`, `flat`, `flat_lists`, `joiner`). Organizations send `SHAPE_ORGANIZATIONS_MINIMAL` by default; the other lookups send no default shape.
 
 `ListOrganizationsOptions::type` takes several organization types (`DEPARTMENT`, `AGENCY`, `MAJOR COMMAND`, `SUB COMMAND`, `OFFICE`), each sent as its own `type=` key: `.r#type(["AGENCY", "OFFICE"])`. The API ignores a type it doesn't know, so a pipe-joined value matches nothing.
 

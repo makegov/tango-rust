@@ -544,6 +544,16 @@ shape_options!(
     GetBusinessTypeOptions
 );
 
+shape_options!(
+    /// Options for [`Client::get_office`].
+    GetOfficeOptions
+);
+
+shape_options!(
+    /// Options for [`Client::get_department`].
+    GetDepartmentOptions
+);
+
 paged!(page: ListOrganizationsOptions, ListNaicsOptions, ListPscOptions, ListMasSinsOptions, ListAssistanceListingsOptions, ListBusinessTypesOptions, ListOfficesOptions, ListDepartmentsOptions);
 
 impl Client {
@@ -780,7 +790,11 @@ impl Client {
 
     /// `GET /api/offices/{code}/` — fetch a single office record by its
     /// FPDS-NG office code.
-    pub async fn get_office(&self, code: &str) -> Result<OfficeRecord> {
+    pub async fn get_office(
+        &self,
+        code: &str,
+        opts: Option<GetOfficeOptions>,
+    ) -> Result<OfficeRecord> {
         if code.is_empty() {
             return Err(Error::Validation {
                 message: "get_office: office code is required".into(),
@@ -788,7 +802,7 @@ impl Client {
             });
         }
         let path = format!("/api/offices/{}/", urlencoding(code));
-        self.get_json::<OfficeRecord>(&path, &Query::default())
+        self.get_json::<OfficeRecord>(&path, &opts.unwrap_or_default().to_query(None))
             .await
     }
 
@@ -821,7 +835,11 @@ impl Client {
     ///
     /// The API's department `code` is an integer, so the returned record carries it as a JSON number (`97`), not a string.
     /// An agency's nested `department.code` is the same integer, while the agency's own `code` is a string (`"9700"`).
-    pub async fn get_department(&self, code: &str) -> Result<DepartmentRecord> {
+    pub async fn get_department(
+        &self,
+        code: &str,
+        opts: Option<GetDepartmentOptions>,
+    ) -> Result<DepartmentRecord> {
         if code.is_empty() {
             return Err(Error::Validation {
                 message: "get_department: department code is required".into(),
@@ -829,7 +847,7 @@ impl Client {
             });
         }
         let path = format!("/api/departments/{}/", urlencoding(code));
-        self.get_json::<DepartmentRecord>(&path, &Query::default())
+        self.get_json::<DepartmentRecord>(&path, &opts.unwrap_or_default().to_query(None))
             .await
     }
 }
@@ -984,7 +1002,7 @@ mod tests {
     #[tokio::test]
     async fn get_office_empty_is_validation() {
         let c = Client::builder().api_key("k").build().expect("client");
-        let err = c.get_office("").await.expect_err("must error");
+        let err = c.get_office("", None).await.expect_err("must error");
         assert!(matches!(err, Error::Validation { .. }));
     }
 
@@ -993,7 +1011,7 @@ mod tests {
     #[tokio::test]
     async fn get_department_empty_is_validation() {
         let c = Client::builder().api_key("k").build().expect("client");
-        let err = c.get_department("").await.expect_err("must error");
+        let err = c.get_department("", None).await.expect_err("must error");
         assert!(matches!(err, Error::Validation { .. }));
     }
 

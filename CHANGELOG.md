@@ -13,7 +13,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 - **`list_api_keys()` takes no options and returns `Vec<Record>`.** The route returns a bare JSON array and reads no params, so every call failed to decode; `ListApiKeysOptions` is gone.
 - **Seven detail routes take their own shaping options.** `get_contract`, `get_budget_account`, `get_subaward`, `get_opportunity`, `get_notice`, `get_forecast`, and `get_grant` take `Get*Options` (`shape`, `flat`, `flat_lists`, `joiner`) instead of `ListOptions`, so paging params can't reach a detail route.
-- **`get_organization`, `get_naics`, `get_psc`, `get_mas_sin`, `get_assistance_listing`, and `get_business_type` take an options argument** (`Get*Options`) carrying the shaping params the API accepts on each.
+- **`get_organization`, `get_naics`, `get_psc`, `get_mas_sin`, `get_assistance_listing`, `get_business_type`, `get_office`, and `get_department` take an options argument** (`Get*Options`) carrying the shaping params the API accepts on each.
 - **The transaction lists take `ListTransactionsOptions` (`page`, `limit`).** `list_contract_transactions`, `list_idv_transactions`, and `iterate_idv_transactions` sent `shape` and `ordering`, which the API rejects there with a 400.
 - **`list_contract_subawards` and `list_entity_subawards` take `ListSubawardsOptions`**, which carries the subaward filters; the `search` they sent before is not read there.
 - **`list_idv_awards` and `list_idv_child_idvs` take `ListIdvAwardsOptions` and `ListIdvChildIdvsOptions`**, carrying the contract and IDV filters each route accepts.
@@ -36,6 +36,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 - **Subgrants**: `list_subgrants`, `get_subgrant`, `list_assistance_{grant,loan,direct_payment,other}_subgrants`, and `list_entity_subgrants`, each list with an iterator, all returning `SubgrantRecord`, plus `ListSubgrantsOptions` and `SHAPE_SUBGRANTS_MINIMAL`. The routes 404 until the API enables subgrants.
 - **17 more iterators** (listed in `docs/API_REFERENCE.md`), among them `iterate_agencies`, the assistance transaction and listing iterators, `iterate_contract_transactions`, `iterate_budget_account_quarters`, and `iterate_webhook_alerts`.
 - **`joiner` wherever the API takes `shape`**, sent only with `flat`: every shaped list and detail options type has it now.
+- **`ListAgenciesOptions` takes `shape`, `flat`, `flat_lists`, and `joiner`**, which `/api/agencies/` reads; unset sends no shape, as before.
 - **`exact`** on the assistance award lists, contracts, IDVs, notices, and opportunities asks for a real `count` instead of the estimate the API reports past 1,000 matches.
 - **Budget account filters**: an exact-match filter on each of the 26 numeric lifecycle and ratio fields, plus `agency_code_in`, `bea_category_in`, `bureau_name_icontains`, `bureau_name_in`, `federal_account_symbol_in`, `fiscal_year_in`, and `subfunction_code_in`.
 - **`ListMetricsOptions::metrics`** carries `fiscal_year`, `group_by`, and `rolling`, which `list_metrics` sends for NAICS, PSC, and entity owners.

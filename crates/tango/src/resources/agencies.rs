@@ -20,6 +20,18 @@ pub struct ListAgenciesOptions {
     /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
     #[builder(into)]
     pub limit: Option<u32>,
+    /// Comma-separated field selector; unset or empty sends none, so the API applies its own default.
+    #[builder(into)]
+    pub shape: Option<String>,
+    /// Collapse nested objects into dot-separated keys.
+    #[builder(default)]
+    pub flat: bool,
+    /// When [`flat`](Self::flat) is also true, flatten list-valued fields.
+    #[builder(default)]
+    pub flat_lists: bool,
+    /// Separator between flattened keys, sent only with [`flat`](Self::flat); the API defaults to `.`.
+    #[builder(into)]
+    pub joiner: Option<String>,
     /// Free-text search filter.
     #[builder(into)]
     pub search: Option<String>,
@@ -29,6 +41,14 @@ impl ListAgenciesOptions {
     fn to_query(&self) -> Query {
         let mut q = Query::default();
         push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
+        push_shaping(
+            &mut q,
+            self.shape.as_deref(),
+            None,
+            self.flat,
+            self.flat_lists,
+            self.joiner.as_deref(),
+        );
         push_opt(&mut q, "search", self.search.as_deref());
         q
     }
@@ -245,6 +265,23 @@ mod tests {
         let opts = ListAgenciesOptions::builder().search("defense").build();
         let q = opts.to_query();
         assert!(q.contains(&("search".into(), "defense".into())));
+    }
+
+    #[test]
+    fn list_agencies_emits_shaping() {
+        let opts = ListAgenciesOptions::builder()
+            .shape("code,name")
+            .flat(true)
+            .joiner("__")
+            .build();
+        let q = opts.to_query();
+        for pair in [("shape", "code,name"), ("flat", "true"), ("joiner", "__")] {
+            assert!(q.contains(&(pair.0.into(), pair.1.into())), "{pair:?}");
+        }
+        assert_eq!(
+            ListAgenciesOptions::default().to_query().default_shape(),
+            None
+        );
     }
 
     #[test]
