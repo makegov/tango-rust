@@ -12,7 +12,10 @@ use std::collections::HashMap;
 /// in [`extra`](Self::extra) so a schema addition never silently drops data.
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
 pub struct AgencyRecord {
-    /// The agency's internal identifier (Tango-specific).
+    /// Always `None`: the API's agency payload has no such field. Use [`code`](Self::code).
+    #[deprecated(
+        note = "the API never sends it, so it is always None; use `code`. Removed in the next major version."
+    )]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub agency_id: Option<String>,
 
@@ -46,7 +49,6 @@ mod tests {
     #[test]
     fn decode_minimal() {
         let body = json!({
-            "agency_id": "97",
             "name": "Department of Defense",
             "abbreviation": "DOD",
             "code": "9700"
