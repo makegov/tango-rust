@@ -139,28 +139,34 @@ where
     }
 }
 
+/// A boolean from JSON `true`/`false`, `0`/`1`, or a flag string; `None` for null or a blank string.
+fn flag(value: Value) -> Result<Option<bool>, String> {
+    match value {
+        Value::Null => Ok(None),
+        Value::Bool(b) => Ok(Some(b)),
+        Value::Number(n) => match n.as_i64() {
+            Some(0) => Ok(Some(false)),
+            Some(1) => Ok(Some(true)),
+            _ => Err(format!("expected a boolean, got {n}")),
+        },
+        Value::String(s) => match s.trim().to_ascii_lowercase().as_str() {
+            "" => Ok(None),
+            "true" | "t" | "y" | "yes" | "1" => Ok(Some(true)),
+            "false" | "f" | "n" | "no" | "0" => Ok(Some(false)),
+            other => Err(format!("expected a boolean, got {other:?}")),
+        },
+        other => Err(format!("expected a boolean, got {other}")),
+    }
+}
+
 /// A boolean, from JSON `true`/`false`, `0`/`1`, or the flag strings source systems use (`"Y"`, `"no"`, `"true"`, …).
 pub(crate) fn boolean<'de, D>(deserializer: D) -> Result<Option<bool>, D::Error>
 where
     D: Deserializer<'de>,
 {
     match Option::<Value>::deserialize(deserializer)? {
-        None | Some(Value::Null) => Ok(None),
-        Some(Value::Bool(b)) => Ok(Some(b)),
-        Some(Value::Number(n)) => match n.as_i64() {
-            Some(0) => Ok(Some(false)),
-            Some(1) => Ok(Some(true)),
-            _ => Err(D::Error::custom(format!("expected a boolean, got {n}"))),
-        },
-        Some(Value::String(s)) => match s.trim().to_ascii_lowercase().as_str() {
-            "" => Ok(None),
-            "true" | "t" | "y" | "yes" | "1" => Ok(Some(true)),
-            "false" | "f" | "n" | "no" | "0" => Ok(Some(false)),
-            other => Err(D::Error::custom(format!(
-                "expected a boolean, got {other:?}"
-            ))),
-        },
-        Some(other) => Err(D::Error::custom(format!("expected a boolean, got {other}"))),
+        None => Ok(None),
+        Some(v) => flag(v).map_err(D::Error::custom),
     }
 }
 
@@ -182,6 +188,8 @@ where
 }
 
 /// A list of code records from a normalized expand (`[{code, …}]`) or a raw leaf: a list of bare codes, or a `{code: flag}` map of the codes that apply.
+///
+/// A map's flags read like [`boolean`]: a code applies when its flag reads as true, and a flag that doesn't read as a boolean fails the list.
 pub(crate) fn code_list<'de, D, T>(deserializer: D) -> Result<Option<Vec<T>>, D::Error>
 where
     D: Deserializer<'de>,
@@ -209,12 +217,15 @@ where
             }
             Ok(Some(out))
         }
-        Some(Value::Object(map)) => Ok(Some(
-            map.into_iter()
-                .filter(|(_, flag)| !matches!(flag, Value::Null | Value::Bool(false)))
-                .map(|(code, _)| T::from_scalar(code))
-                .collect(),
-        )),
+        Some(Value::Object(map)) => {
+            let mut out = Vec::with_capacity(map.len());
+            for (code, set) in map {
+                if flag(set).map_err(D::Error::custom)? == Some(true) {
+                    out.push(T::from_scalar(code));
+                }
+            }
+            Ok(Some(out))
+        }
         Some(other) => Err(D::Error::custom(format!("expected a list, got {other}"))),
     }
 }
@@ -369,5 +380,24 @@ mod tests {
         let flags = row(json!({"c": {"2X": true, "A6": false, "XS": "Y", "QZ": null}}));
         assert_eq!(codes(&flags), vec!["2X", "XS"]);
         assert!(fails(json!({"c": "2X"})));
+    }
+
+    #[test]
+    fn code_list_flags_read_like_boolean() {
+        let flags =
+            row(json!({"c": {"23": "N", "27": 0, "2R": "false", "8W": " ", "A2": 1, "QF": "yes"}}));
+        assert_eq!(codes(&flags), vec!["A2", "QF"]);
+        assert!(fails(json!({"c": {"2X": "maybe"}})));
+        assert!(fails(json!({"c": {"2X": 2}})));
+        assert!(fails(json!({"c": {"2X": {"set": true}}})));
+    }
+
+    #[test]
+    fn a_flag_map_with_an_unreadable_flag_stays_in_extra() {
+        let sent = json!({"2X": true, "A6": "maybe"});
+        let rec: crate::models::EntityRecord =
+            serde_json::from_value(json!({ "business_types": sent })).expect("decode");
+        assert_eq!(rec.business_types, None);
+        assert_eq!(rec.extra.get("business_types"), Some(&sent));
     }
 }
