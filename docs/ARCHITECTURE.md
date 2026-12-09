@@ -182,12 +182,13 @@ pub struct Page<T> {
 
 `PageStream<T>` is the async stream returned by `iterate_*` methods. It implements `futures::Stream<Item = Result<T, Error>>`. Internally:
 
-1. On the first poll, it kicks off the first fetch.
-2. When the fetch completes, it buffers `results` and inspects `next`:
+1. `PageStream::over` builds it from the route's options and its `list_*` call. The options type implements the internal `Paged` trait (through the `paged!` macro), which says whether the route pages by `page` or `cursor` and reads and sets that field.
+2. On the first poll, it fetches the page or cursor the options name, so a stream resumes where the caller says.
+3. When the fetch completes, it buffers `results` and inspects `next`:
    - If `next` is `None`, it sets `done = true` (but keeps the buffer).
-   - On a keyset route it stores the `?cursor=` from `next`; on a page-numbered route, the `?page=N`. Each `iterate_*` method fixes which one when it builds the stream.
+   - On a keyset route it stores the `?cursor=` from `next`; on a page-numbered route, the `?page=N`, and sets that on a copy of the options for the next fetch.
    - If `next` carries neither, it sets `done = true`.
-3. Subsequent polls yield buffered items first, then kick off the next fetch when the buffer drains.
+4. Subsequent polls yield buffered items first, then kick off the next fetch when the buffer drains.
 
 **Buffer-drain-before-honoring-done** is the same bug fix the Go SDK applied (Go's F1 fix): the last page legitimately holds results even after `next=null`, so yielding them before checking `done` is what makes single-page-N-items and last-page-N-items iteration correct.
 

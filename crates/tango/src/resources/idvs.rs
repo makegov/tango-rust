@@ -3,14 +3,13 @@
 use crate::client::Client;
 use crate::error::{Error, Result};
 use crate::internal::{
-    apply_extra, push_cursor, push_opt, push_shaping, shape_options, Paging, Query, DEFAULT_LIMIT,
+    apply_extra, push_cursor, push_opt, push_shaping, shape_options, Query, DEFAULT_LIMIT,
 };
 use crate::models::IDVRecord;
-use crate::pagination::{FetchFn, Page, PageStream};
+use crate::pagination::{paged, Page, PageStream};
 use crate::resources::agencies::urlencoding;
 use bon::Builder;
 use std::collections::BTreeMap;
-use std::sync::Arc;
 
 /// Options for [`Client::list_idvs`] and [`Client::iterate_idvs`].
 ///
@@ -215,6 +214,8 @@ shape_options!(
     GetIDVOptions
 );
 
+paged!(cursor: ListIDVsOptions);
+
 impl Client {
     /// `GET /api/idvs/` — one page of Indefinite Delivery Vehicle records.
     pub async fn list_idvs(&self, opts: ListIDVsOptions) -> Result<Page<IDVRecord>> {
@@ -239,16 +240,11 @@ impl Client {
         self.get_json::<IDVRecord>(&path, &q).await
     }
 
-    /// Stream every IDV record matching `opts`. The stream follows `?cursor=`
-    /// (or `?page=` fallback) on the server's `next` URL.
+    /// Stream every IDV record matching `opts`, starting at `opts.cursor` (the first page when unset) and following the `cursor` in the server's `next` URL.
     pub fn iterate_idvs(&self, opts: ListIDVsOptions) -> PageStream<IDVRecord> {
-        let opts = Arc::new(opts);
-        let fetch: FetchFn<IDVRecord> = Box::new(move |client, _page, cursor| {
-            let mut next = (*opts).clone();
-            next.cursor = cursor;
-            Box::pin(async move { client.list_idvs(next).await })
-        });
-        PageStream::new(self.clone(), fetch, Paging::Cursor)
+        PageStream::over(self, opts, move |client, next| async move {
+            client.list_idvs(next).await
+        })
     }
 }
 

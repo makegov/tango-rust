@@ -6,15 +6,14 @@
 use crate::client::Client;
 use crate::error::{Error, Result};
 use crate::internal::{
-    apply_extra, push_opt, push_opt_bool, push_page, push_shaping, shape_options, Paging, Query,
+    apply_extra, push_opt, push_opt_bool, push_page, push_shaping, shape_options, Query,
     DEFAULT_LIMIT,
 };
 use crate::models::{DibbsAwardRecord, DibbsRfpRecord, DibbsRfqRecord};
-use crate::pagination::{FetchFn, Page, PageStream};
+use crate::pagination::{paged, Page, PageStream};
 use crate::resources::agencies::urlencoding;
 use bon::Builder;
 use std::collections::BTreeMap;
-use std::sync::Arc;
 
 /// Options for [`Client::list_dibbs_rfqs`] and [`Client::iterate_dibbs_rfqs`].
 #[derive(Debug, Clone, Default, Builder, PartialEq, Eq)]
@@ -409,6 +408,8 @@ shape_options!(
     GetDibbsOptions
 );
 
+paged!(page: ListDibbsRfqsOptions, ListDibbsRfpsOptions, ListDibbsAwardsOptions);
+
 impl Client {
     /// `GET /api/dibbs/rfqs/` — one page of DIBBS request-for-quote line records.
     pub async fn list_dibbs_rfqs(
@@ -442,13 +443,9 @@ impl Client {
 
     /// Stream every DIBBS request-for-quote line matching `opts`.
     pub fn iterate_dibbs_rfqs(&self, opts: ListDibbsRfqsOptions) -> PageStream<DibbsRfqRecord> {
-        let opts = Arc::new(opts);
-        let fetch: FetchFn<DibbsRfqRecord> = Box::new(move |client, page, _cursor| {
-            let mut next = (*opts).clone();
-            next.page = page;
-            Box::pin(async move { client.list_dibbs_rfqs(next).await })
-        });
-        PageStream::new(self.clone(), fetch, Paging::Page)
+        PageStream::over(self, opts, move |client, next| async move {
+            client.list_dibbs_rfqs(next).await
+        })
     }
 
     /// `GET /api/dibbs/rfps/` — one page of DIBBS request-for-proposal records.
@@ -483,13 +480,9 @@ impl Client {
 
     /// Stream every DIBBS request-for-proposal matching `opts`.
     pub fn iterate_dibbs_rfps(&self, opts: ListDibbsRfpsOptions) -> PageStream<DibbsRfpRecord> {
-        let opts = Arc::new(opts);
-        let fetch: FetchFn<DibbsRfpRecord> = Box::new(move |client, page, _cursor| {
-            let mut next = (*opts).clone();
-            next.page = page;
-            Box::pin(async move { client.list_dibbs_rfps(next).await })
-        });
-        PageStream::new(self.clone(), fetch, Paging::Page)
+        PageStream::over(self, opts, move |client, next| async move {
+            client.list_dibbs_rfps(next).await
+        })
     }
 
     /// `GET /api/dibbs/awards/` — one page of DIBBS award line item records.
@@ -527,13 +520,9 @@ impl Client {
         &self,
         opts: ListDibbsAwardsOptions,
     ) -> PageStream<DibbsAwardRecord> {
-        let opts = Arc::new(opts);
-        let fetch: FetchFn<DibbsAwardRecord> = Box::new(move |client, page, _cursor| {
-            let mut next = (*opts).clone();
-            next.page = page;
-            Box::pin(async move { client.list_dibbs_awards(next).await })
-        });
-        PageStream::new(self.clone(), fetch, Paging::Page)
+        PageStream::over(self, opts, move |client, next| async move {
+            client.list_dibbs_awards(next).await
+        })
     }
 }
 

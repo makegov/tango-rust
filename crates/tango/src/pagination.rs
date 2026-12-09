@@ -21,7 +21,6 @@
 
 use crate::client::Client;
 use crate::error::{Error, Result};
-use crate::internal::Paging;
 use futures::stream::Stream;
 use serde::Deserialize;
 use std::future::Future;
@@ -169,16 +168,60 @@ fn extract_page(url: &str) -> Option<u32> {
 /// Future produced by a [`FetchFn`].
 type FetchFut<T> = Pin<Box<dyn Future<Output = Result<Page<T>>> + Send>>;
 
-/// Fetcher signature for [`PageStream`]: given the next `(page, cursor)`,
-/// return a future for the next [`Page<T>`].
-pub(crate) type FetchFn<T> =
-    Box<dyn FnMut(Client, Option<u32>, Option<String>) -> FetchFut<T> + Send>;
+/// Fetcher behind a [`PageStream`]: given the page to fetch, return a future for it.
+type FetchFn<T> = Box<dyn FnMut(Client, Position) -> FetchFut<T> + Send>;
+
+/// Which page a paged list fetches: a page number on a page-numbered route, a keyset cursor on a keyset route. `None` asks for the first page.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum Position {
+    /// `page` on a page-numbered route.
+    Page(Option<u32>),
+    /// `cursor` on a keyset route.
+    Cursor(Option<String>),
+}
+
+/// An options type a [`PageStream`] drives: where the caller asked to start, and how to point it at the stream's next page.
+pub(crate) trait Paged: Clone + Send + 'static {
+    /// The page or cursor these options ask for.
+    fn position(&self) -> Position;
+    /// Point the options at `to`, a position of the same kind [`position`](Self::position) returns.
+    fn seek(&mut self, to: Position);
+}
+
+/// Implements [`Paged`] for options types whose route pages by `page` or by `cursor`.
+macro_rules! paged {
+    (page: $($ty:ty),+ $(,)?) => {
+        $(impl $crate::pagination::Paged for $ty {
+            fn position(&self) -> $crate::pagination::Position {
+                $crate::pagination::Position::Page(self.page)
+            }
+            fn seek(&mut self, to: $crate::pagination::Position) {
+                if let $crate::pagination::Position::Page(page) = to {
+                    self.page = page;
+                }
+            }
+        })+
+    };
+    (cursor: $($ty:ty),+ $(,)?) => {
+        $(impl $crate::pagination::Paged for $ty {
+            fn position(&self) -> $crate::pagination::Position {
+                $crate::pagination::Position::Cursor(self.cursor.clone())
+            }
+            fn seek(&mut self, to: $crate::pagination::Position) {
+                if let $crate::pagination::Position::Cursor(cursor) = to {
+                    self.cursor = cursor;
+                }
+            }
+        })+
+    };
+}
+pub(crate) use paged;
 
 /// An async stream over every result of a paginated list endpoint.
 ///
 /// Yields `T` items one at a time, fetching successive pages on demand.
 ///
-/// A keyset route follows the `cursor` in the server's `next`, a page-numbered route its `page`; the stream stops when `next` is null or lacks that param.
+/// The first request asks for the page or cursor set on the options, so a stream can resume where an earlier one stopped; later requests follow the server's `next`: its `cursor` on a keyset route, its `page` on a page-numbered one. The stream stops when `next` is null.
 ///
 /// Construct with the `iterate_*` methods on [`Client`]; you typically use
 /// `try_next().await` (via [`futures::TryStreamExt`]) or `collect_all().await`.
@@ -190,9 +233,7 @@ pub(crate) type FetchFn<T> =
 pub struct PageStream<T> {
     client: Client,
     fetch: FetchFn<T>,
-    paging: Paging,
-    next_page: Option<u32>,
-    next_cursor: Option<String>,
+    next: Position,
     buf: std::vec::IntoIter<T>,
     done: bool,
     in_flight: Option<FetchFut<T>>,
@@ -208,8 +249,7 @@ impl<T> Unpin for PageStream<T> {}
 impl<T> std::fmt::Debug for PageStream<T> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("PageStream")
-            .field("next_page", &self.next_page)
-            .field("next_cursor", &self.next_cursor)
+            .field("next", &self.next)
             .field("done", &self.done)
             .finish_non_exhaustive()
     }
@@ -219,13 +259,23 @@ impl<T> PageStream<T>
 where
     T: Send + 'static,
 {
-    pub(crate) fn new(client: Client, fetch: FetchFn<T>, paging: Paging) -> Self {
+    /// A stream that calls `list` with `opts` pointed at each page in turn, starting from the page or cursor `opts` names.
+    pub(crate) fn over<O, F, Fut>(client: &Client, opts: O, list: F) -> Self
+    where
+        O: Paged,
+        F: Fn(Client, O) -> Fut + Send + 'static,
+        Fut: Future<Output = Result<Page<T>>> + Send + 'static,
+    {
+        let next = opts.position();
+        let fetch: FetchFn<T> = Box::new(move |client, to| {
+            let mut page_opts = opts.clone();
+            page_opts.seek(to);
+            Box::pin(list(client, page_opts))
+        });
         Self {
-            client,
+            client: client.clone(),
             fetch,
-            paging,
-            next_page: None,
-            next_cursor: None,
+            next,
             buf: Vec::new().into_iter(),
             done: false,
             in_flight: None,
@@ -265,10 +315,7 @@ where
 
             // 2. Drive any in-flight fetch, or start a new one.
             if this.in_flight.is_none() {
-                let client = this.client.clone();
-                let page = this.next_page;
-                let cursor = this.next_cursor.clone();
-                let fut = (this.fetch)(client, page, cursor);
+                let fut = (this.fetch)(this.client.clone(), this.next.clone());
                 this.in_flight = Some(fut);
             }
 
@@ -300,19 +347,13 @@ where
 
                     // Decide how to advance to the next page.
                     match next.as_deref() {
-                        None => {
-                            this.done = true;
-                            this.next_page = None;
-                            this.next_cursor = None;
-                        }
+                        None => this.done = true,
                         Some(next_url) => {
-                            this.next_page = None;
-                            this.next_cursor = None;
-                            match this.paging {
-                                Paging::Cursor => this.next_cursor = cursor,
-                                Paging::Page => this.next_page = extract_page(next_url),
-                            }
-                            if this.next_page.is_none() && this.next_cursor.is_none() {
+                            this.next = match this.next {
+                                Position::Cursor(_) => Position::Cursor(cursor),
+                                Position::Page(_) => Position::Page(extract_page(next_url)),
+                            };
+                            if matches!(this.next, Position::Page(None) | Position::Cursor(None)) {
                                 this.done = true;
                             }
                         }

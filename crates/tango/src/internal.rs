@@ -65,15 +65,6 @@ fn push_limit(q: &mut Vec<(String, String)>, limit: Option<u32>, default_limit: 
     }
 }
 
-/// How a route pages, for an options type shared between keyset and page-numbered routes.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Paging {
-    /// `page` and `limit`.
-    Page,
-    /// `cursor` and `limit`.
-    Cursor,
-}
-
 /// Paging params for a page-numbered list: `page` when > 0, then `limit` as [`push_limit`] sends it.
 pub(crate) fn push_page(
     q: &mut Query,
@@ -374,16 +365,17 @@ mod tests {
 
     #[test]
     fn extra_cannot_set_the_routes_paging_params() {
-        for (paging, key) in [
-            (Paging::Page, "page"),
-            (Paging::Page, "limit"),
-            (Paging::Cursor, "cursor"),
-            (Paging::Cursor, "limit"),
+        for (keyset, key) in [
+            (false, "page"),
+            (false, "limit"),
+            (true, "cursor"),
+            (true, "limit"),
         ] {
             let mut q = Query::default();
-            match paging {
-                Paging::Page => push_page(&mut q, None, None, Some(25)),
-                Paging::Cursor => push_cursor(&mut q, None, None, Some(25)),
+            if keyset {
+                push_cursor(&mut q, None, None, Some(25));
+            } else {
+                push_page(&mut q, None, None, Some(25));
             }
             let extra = BTreeMap::from([(key.to_string(), "2".to_string())]);
             match apply_extra(&mut q, &extra) {

@@ -6,17 +6,16 @@
 
 use crate::client::Client;
 use crate::error::{Error, Result};
-use crate::internal::{push_opt_u32, push_page, Paging, Query, DEFAULT_LIMIT};
+use crate::internal::{push_opt_u32, push_page, Query, DEFAULT_LIMIT};
 use crate::models::{
     WebhookAlert, WebhookAlertCreateInput, WebhookAlertUpdateInput, WebhookEndpoint,
     WebhookEndpointCreateInput, WebhookEndpointUpdateInput, WebhookEventTypesResponse,
     WebhookSamplePayloadResponse, WebhookTestDeliveryResult,
 };
-use crate::pagination::{FetchFn, Page, PageStream};
+use crate::pagination::{paged, Page, PageStream};
 use crate::resources::agencies::urlencoding;
 use bon::Builder;
 use serde::Serialize;
-use std::sync::Arc;
 
 /// Options for [`Client::list_webhook_endpoints`]: paging only.
 #[derive(Debug, Clone, Default, Builder, PartialEq, Eq)]
@@ -73,6 +72,8 @@ struct TestDeliveryBody<'a> {
 // Webhook endpoints
 // ---------------------------------------------------------------------------
 
+paged!(page: ListWebhookEndpointsOptions, ListWebhookAlertsOptions);
+
 impl Client {
     /// `GET /api/webhooks/event-types/` — list the event types the server can emit.
     pub async fn list_webhook_event_types(&self) -> Result<WebhookEventTypesResponse> {
@@ -95,13 +96,9 @@ impl Client {
         &self,
         opts: ListWebhookEndpointsOptions,
     ) -> PageStream<WebhookEndpoint> {
-        let opts = Arc::new(opts);
-        let fetch: FetchFn<WebhookEndpoint> = Box::new(move |client, page, _cursor| {
-            let mut next = (*opts).clone();
-            next.page = page;
-            Box::pin(async move { client.list_webhook_endpoints(next).await })
-        });
-        PageStream::new(self.clone(), fetch, Paging::Page)
+        PageStream::over(self, opts, move |client, next| async move {
+            client.list_webhook_endpoints(next).await
+        })
     }
 
     /// `GET /api/webhooks/endpoints/{id}/` — fetch a single endpoint.
@@ -228,13 +225,9 @@ impl Client {
         &self,
         opts: ListWebhookAlertsOptions,
     ) -> PageStream<WebhookAlert> {
-        let opts = Arc::new(opts);
-        let fetch: FetchFn<WebhookAlert> = Box::new(move |client, page, _cursor| {
-            let mut next = (*opts).clone();
-            next.page = page;
-            Box::pin(async move { client.list_webhook_alerts(next).await })
-        });
-        PageStream::new(self.clone(), fetch, Paging::Page)
+        PageStream::over(self, opts, move |client, next| async move {
+            client.list_webhook_alerts(next).await
+        })
     }
 
     /// `GET /api/webhooks/alerts/{id}/` — fetch a single alert.

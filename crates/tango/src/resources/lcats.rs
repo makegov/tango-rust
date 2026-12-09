@@ -11,14 +11,11 @@
 
 use crate::client::Client;
 use crate::error::{Error, Result};
-use crate::internal::{
-    apply_extra, push_opt, push_page, push_shaping, Paging, Query, DEFAULT_LIMIT,
-};
+use crate::internal::{apply_extra, push_opt, push_page, push_shaping, Query, DEFAULT_LIMIT};
 use crate::models::LcatRecord;
-use crate::pagination::{FetchFn, Page, PageStream};
+use crate::pagination::{paged, Page, PageStream};
 use bon::Builder;
 use std::collections::BTreeMap;
-use std::sync::Arc;
 
 /// Options for the page-numbered LCAT lists, [`Client::list_entity_lcats`] and [`Client::list_idv_lcats`] and their iterators.
 #[derive(Debug, Clone, Default, Builder, PartialEq, Eq)]
@@ -169,6 +166,8 @@ fn validation_missing_owner() -> Error {
     }
 }
 
+paged!(page: ListLcatsOptions, LcatSubresourceOptions);
+
 impl Client {
     /// Dispatcher: list LCATs for the owner specified by `opts.uei` or
     /// `opts.idv_key`.
@@ -197,13 +196,9 @@ impl Client {
     /// rules as [`Client::list_lcats`]; the validation error surfaces on
     /// the first poll.
     pub fn iterate_lcats(&self, opts: ListLcatsOptions) -> PageStream<LcatRecord> {
-        let opts = Arc::new(opts);
-        let fetch: FetchFn<LcatRecord> = Box::new(move |client, page, _cursor| {
-            let mut next = (*opts).clone();
-            next.page = page;
-            Box::pin(async move { client.list_lcats(next).await })
-        });
-        PageStream::new(self.clone(), fetch, Paging::Page)
+        PageStream::over(self, opts, move |client, next| async move {
+            client.list_lcats(next).await
+        })
     }
 }
 

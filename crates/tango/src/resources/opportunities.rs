@@ -4,15 +4,14 @@
 use crate::client::Client;
 use crate::error::{Error, Result};
 use crate::internal::{
-    apply_extra, push_opt, push_opt_bool, push_page, push_shaping, shape_options, Paging, Query,
+    apply_extra, push_opt, push_opt_bool, push_page, push_shaping, shape_options, Query,
     DEFAULT_LIMIT,
 };
 use crate::models::{ForecastRecord, GrantRecord, NoticeRecord, OpportunityRecord};
-use crate::pagination::{FetchFn, Page, PageStream};
+use crate::pagination::{paged, Page, PageStream};
 use crate::resources::agencies::urlencoding;
 use bon::Builder;
 use std::collections::BTreeMap;
-use std::sync::Arc;
 
 // ---------------------------------------------------------------------------
 // Opportunities
@@ -600,6 +599,8 @@ shape_options!(
     GetGrantOptions
 );
 
+paged!(page: ListOpportunitiesOptions, ListNoticesOptions, ListForecastsOptions, ListGrantsOptions);
+
 impl Client {
     /// `GET /api/opportunities/` — one page of opportunity records.
     ///
@@ -626,13 +627,9 @@ impl Client {
         &self,
         opts: ListOpportunitiesOptions,
     ) -> PageStream<OpportunityRecord> {
-        let opts = Arc::new(opts);
-        let fetch: FetchFn<OpportunityRecord> = Box::new(move |client, page, _cursor| {
-            let mut next = (*opts).clone();
-            next.page = page;
-            Box::pin(async move { client.list_opportunities(next).await })
-        });
-        PageStream::new(self.clone(), fetch, Paging::Page)
+        PageStream::over(self, opts, move |client, next| async move {
+            client.list_opportunities(next).await
+        })
     }
 
     /// `GET /api/notices/` — one page of notice records.
@@ -645,13 +642,9 @@ impl Client {
 
     /// Stream every notice matching `opts`.
     pub fn iterate_notices(&self, opts: ListNoticesOptions) -> PageStream<NoticeRecord> {
-        let opts = Arc::new(opts);
-        let fetch: FetchFn<NoticeRecord> = Box::new(move |client, page, _cursor| {
-            let mut next = (*opts).clone();
-            next.page = page;
-            Box::pin(async move { client.list_notices(next).await })
-        });
-        PageStream::new(self.clone(), fetch, Paging::Page)
+        PageStream::over(self, opts, move |client, next| async move {
+            client.list_notices(next).await
+        })
     }
 
     /// `GET /api/forecasts/` — one page of forecast records.
@@ -662,13 +655,9 @@ impl Client {
 
     /// Stream every forecast matching `opts`.
     pub fn iterate_forecasts(&self, opts: ListForecastsOptions) -> PageStream<ForecastRecord> {
-        let opts = Arc::new(opts);
-        let fetch: FetchFn<ForecastRecord> = Box::new(move |client, page, _cursor| {
-            let mut next = (*opts).clone();
-            next.page = page;
-            Box::pin(async move { client.list_forecasts(next).await })
-        });
-        PageStream::new(self.clone(), fetch, Paging::Page)
+        PageStream::over(self, opts, move |client, next| async move {
+            client.list_forecasts(next).await
+        })
     }
 
     /// `GET /api/grants/` — one page of grant records.
@@ -679,13 +668,9 @@ impl Client {
 
     /// Stream every grant matching `opts`.
     pub fn iterate_grants(&self, opts: ListGrantsOptions) -> PageStream<GrantRecord> {
-        let opts = Arc::new(opts);
-        let fetch: FetchFn<GrantRecord> = Box::new(move |client, page, _cursor| {
-            let mut next = (*opts).clone();
-            next.page = page;
-            Box::pin(async move { client.list_grants(next).await })
-        });
-        PageStream::new(self.clone(), fetch, Paging::Page)
+        PageStream::over(self, opts, move |client, next| async move {
+            client.list_grants(next).await
+        })
     }
 
     /// `GET /api/opportunities/{opportunity_id}/` — a single opportunity.

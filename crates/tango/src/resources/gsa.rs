@@ -3,14 +3,13 @@
 use crate::client::Client;
 use crate::error::{Error, Result};
 use crate::internal::{
-    apply_extra, push_opt, push_page, push_shaping, shape_options, Paging, Query, DEFAULT_LIMIT,
+    apply_extra, push_opt, push_page, push_shaping, shape_options, Query, DEFAULT_LIMIT,
 };
 use crate::models::GsaElibraryContractRecord;
-use crate::pagination::{FetchFn, Page, PageStream};
+use crate::pagination::{paged, Page, PageStream};
 use crate::resources::agencies::urlencoding;
 use bon::Builder;
 use std::collections::BTreeMap;
-use std::sync::Arc;
 
 /// Options for [`Client::list_gsa_elibrary_contracts`] and
 /// [`Client::iterate_gsa_elibrary_contracts`].
@@ -100,6 +99,8 @@ shape_options!(
     GetGsaElibraryContractOptions
 );
 
+paged!(page: ListGsaElibraryContractsOptions);
+
 impl Client {
     /// `GET /api/gsa_elibrary_contracts/` — one page of GSA eLibrary contracts.
     pub async fn list_gsa_elibrary_contracts(
@@ -137,13 +138,9 @@ impl Client {
         &self,
         opts: ListGsaElibraryContractsOptions,
     ) -> PageStream<GsaElibraryContractRecord> {
-        let opts = Arc::new(opts);
-        let fetch: FetchFn<GsaElibraryContractRecord> = Box::new(move |client, page, _cursor| {
-            let mut next = (*opts).clone();
-            next.page = page;
-            Box::pin(async move { client.list_gsa_elibrary_contracts(next).await })
-        });
-        PageStream::new(self.clone(), fetch, Paging::Page)
+        PageStream::over(self, opts, move |client, next| async move {
+            client.list_gsa_elibrary_contracts(next).await
+        })
     }
 }
 

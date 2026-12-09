@@ -6,12 +6,12 @@
 use crate::client::Client;
 use crate::error::{Error, Result};
 use crate::internal::{
-    apply_extra, push_cursor, push_opt, push_page, push_shaping, Paging, Query, DEFAULT_LIMIT,
+    apply_extra, push_cursor, push_opt, push_page, push_shaping, Query, DEFAULT_LIMIT,
 };
 use crate::models::{
     ContractRecord, IDVRecord, LcatRecord, OTARecord, OTIDVRecord, SubawardRecord,
 };
-use crate::pagination::{FetchFn, Page, PageStream};
+use crate::pagination::{paged, Page, PageStream};
 use crate::resources::agencies::urlencoding;
 use crate::resources::lcats::LcatSubresourceOptions;
 use crate::resources::metrics::MetricsOptions;
@@ -20,7 +20,6 @@ use crate::Record;
 use bon::Builder;
 use serde::de::DeserializeOwned;
 use std::collections::BTreeMap;
-use std::sync::Arc;
 
 /// Options for [`Client::get_entity_budget_flows`].
 #[derive(Debug, Clone, Default, Builder, PartialEq, Eq)]
@@ -108,6 +107,9 @@ impl EntitySubresourceOptions {
         Ok(q)
     }
 }
+
+paged!(cursor: EntitySubresourceOptions);
+paged!(page: EntityBudgetFlowsOptions);
 
 impl Client {
     /// `GET /api/entities/{uei}/contracts/` — contracts awarded to this entity.
@@ -247,15 +249,11 @@ impl Client {
         uei: &str,
         opts: ListSubawardsOptions,
     ) -> PageStream<SubawardRecord> {
-        let opts = Arc::new(opts);
-        let uei = Arc::new(uei.to_string());
-        let fetch: FetchFn<SubawardRecord> = Box::new(move |client, page, _cursor| {
-            let mut next = (*opts).clone();
-            next.page = page;
+        let uei = uei.to_string();
+        PageStream::over(self, opts, move |client, next| {
             let uei = uei.clone();
-            Box::pin(async move { client.list_entity_subawards(&uei, next).await })
-        });
-        PageStream::new(self.clone(), fetch, Paging::Page)
+            async move { client.list_entity_subawards(&uei, next).await }
+        })
     }
 
     /// `GET /api/entities/{uei}/lcats/` — Labor Categories advertised by this
@@ -281,15 +279,11 @@ impl Client {
         uei: &str,
         opts: LcatSubresourceOptions,
     ) -> PageStream<LcatRecord> {
-        let opts = Arc::new(opts);
-        let uei = Arc::new(uei.to_string());
-        let fetch: FetchFn<LcatRecord> = Box::new(move |client, page, _cursor| {
-            let mut next = (*opts).clone();
-            next.page = page;
+        let uei = uei.to_string();
+        PageStream::over(self, opts, move |client, next| {
             let uei = uei.clone();
-            Box::pin(async move { client.list_entity_lcats(&uei, next).await })
-        });
-        PageStream::new(self.clone(), fetch, Paging::Page)
+            async move { client.list_entity_lcats(&uei, next).await }
+        })
     }
 
     /// `GET /api/entities/{uei}/budget-flows/` — the federal accounts that paid this entity, largest `contract_obligated` first, each with its budget-account context.
@@ -317,15 +311,11 @@ impl Client {
         uei: &str,
         opts: Option<EntityBudgetFlowsOptions>,
     ) -> PageStream<Record> {
-        let opts = Arc::new(opts.unwrap_or_default());
-        let uei = Arc::new(uei.to_string());
-        let fetch: FetchFn<Record> = Box::new(move |client, page, _cursor| {
-            let mut next = (*opts).clone();
-            next.page = page;
+        let uei = uei.to_string();
+        PageStream::over(self, opts.unwrap_or_default(), move |client, next| {
             let uei = uei.clone();
-            Box::pin(async move { client.get_entity_budget_flows(&uei, Some(next)).await })
-        });
-        PageStream::new(self.clone(), fetch, Paging::Page)
+            async move { client.get_entity_budget_flows(&uei, Some(next)).await }
+        })
     }
 
     /// `GET /api/entities/{uei}/metrics/{months}/{period_grouping}/` — rolling
@@ -395,17 +385,10 @@ fn iterate_entity_subresource<T: DeserializeOwned + Send + 'static>(
     opts: EntitySubresourceOptions,
     default_shape: Option<&'static str>,
 ) -> PageStream<T> {
-    let opts = Arc::new(opts);
-    let uei = Arc::new(uei);
-    let fetch: FetchFn<T> = Box::new(move |client, _page, cursor| {
-        let mut next = (*opts).clone();
-        next.cursor = cursor;
+    PageStream::over(client, opts, move |client, next| {
         let uei = uei.clone();
-        Box::pin(async move {
-            list_entity_subresource(&client, &uei, segment, next, default_shape).await
-        })
-    });
-    PageStream::new(client.clone(), fetch, Paging::Cursor)
+        async move { list_entity_subresource(&client, &uei, segment, next, default_shape).await }
+    })
 }
 
 #[cfg(test)]

@@ -7,18 +7,17 @@
 use crate::client::Client;
 use crate::error::{Error, Result};
 use crate::internal::{
-    apply_extra, push_opt, push_opt_bool, push_page, push_shaping, shape_options, Paging, Query,
+    apply_extra, push_opt, push_opt_bool, push_page, push_shaping, shape_options, Query,
     DEFAULT_LIMIT,
 };
 use crate::models::{
     AssistanceListingRecord, BusinessTypeRecord, DepartmentRecord, MasSinRecord, NaicsRecord,
     OfficeRecord, OrganizationRecord, PscRecord,
 };
-use crate::pagination::{FetchFn, Page, PageStream};
+use crate::pagination::{paged, Page, PageStream};
 use crate::resources::agencies::urlencoding;
 use bon::Builder;
 use std::collections::BTreeMap;
-use std::sync::Arc;
 
 // =====================================================================
 // Organizations
@@ -545,6 +544,8 @@ shape_options!(
     GetBusinessTypeOptions
 );
 
+paged!(page: ListOrganizationsOptions, ListNaicsOptions, ListPscOptions, ListMasSinsOptions, ListAssistanceListingsOptions, ListBusinessTypesOptions, ListOfficesOptions, ListDepartmentsOptions);
+
 impl Client {
     // ----- Organizations -----
 
@@ -562,13 +563,9 @@ impl Client {
         &self,
         opts: ListOrganizationsOptions,
     ) -> PageStream<OrganizationRecord> {
-        let opts = Arc::new(opts);
-        let fetch: FetchFn<OrganizationRecord> = Box::new(move |client, page, _cursor| {
-            let mut next = (*opts).clone();
-            next.page = page;
-            Box::pin(async move { client.list_organizations(next).await })
-        });
-        PageStream::new(self.clone(), fetch, Paging::Page)
+        PageStream::over(self, opts, move |client, next| async move {
+            client.list_organizations(next).await
+        })
     }
 
     /// `GET /api/organizations/{key}/` — fetch a single organization.
@@ -605,13 +602,9 @@ impl Client {
 
     /// Stream every NAICS record matching `opts`.
     pub fn iterate_naics(&self, opts: ListNaicsOptions) -> PageStream<NaicsRecord> {
-        let opts = Arc::new(opts);
-        let fetch: FetchFn<NaicsRecord> = Box::new(move |client, page, _cursor| {
-            let mut next = (*opts).clone();
-            next.page = page;
-            Box::pin(async move { client.list_naics(next).await })
-        });
-        PageStream::new(self.clone(), fetch, Paging::Page)
+        PageStream::over(self, opts, move |client, next| async move {
+            client.list_naics(next).await
+        })
     }
 
     /// `GET /api/naics/{code}/` — fetch a single NAICS record.
@@ -641,13 +634,9 @@ impl Client {
 
     /// Stream every PSC record matching `opts`.
     pub fn iterate_psc(&self, opts: ListPscOptions) -> PageStream<PscRecord> {
-        let opts = Arc::new(opts);
-        let fetch: FetchFn<PscRecord> = Box::new(move |client, page, _cursor| {
-            let mut next = (*opts).clone();
-            next.page = page;
-            Box::pin(async move { client.list_psc(next).await })
-        });
-        PageStream::new(self.clone(), fetch, Paging::Page)
+        PageStream::over(self, opts, move |client, next| async move {
+            client.list_psc(next).await
+        })
     }
 
     /// `GET /api/psc/{code}/` — fetch a single PSC record.
@@ -673,13 +662,9 @@ impl Client {
 
     /// Stream every MAS SIN record matching `opts`.
     pub fn iterate_mas_sins(&self, opts: ListMasSinsOptions) -> PageStream<MasSinRecord> {
-        let opts = Arc::new(opts);
-        let fetch: FetchFn<MasSinRecord> = Box::new(move |client, page, _cursor| {
-            let mut next = (*opts).clone();
-            next.page = page;
-            Box::pin(async move { client.list_mas_sins(next).await })
-        });
-        PageStream::new(self.clone(), fetch, Paging::Page)
+        PageStream::over(self, opts, move |client, next| async move {
+            client.list_mas_sins(next).await
+        })
     }
 
     /// `GET /api/mas_sins/{sin}/` — fetch a single MAS SIN record.
@@ -715,13 +700,9 @@ impl Client {
         &self,
         opts: ListAssistanceListingsOptions,
     ) -> PageStream<AssistanceListingRecord> {
-        let opts = Arc::new(opts);
-        let fetch: FetchFn<AssistanceListingRecord> = Box::new(move |client, page, _cursor| {
-            let mut next = (*opts).clone();
-            next.page = page;
-            Box::pin(async move { client.list_assistance_listings(next).await })
-        });
-        PageStream::new(self.clone(), fetch, Paging::Page)
+        PageStream::over(self, opts, move |client, next| async move {
+            client.list_assistance_listings(next).await
+        })
     }
 
     /// `GET /api/assistance_listings/{number}/` — fetch a single Assistance
@@ -759,13 +740,9 @@ impl Client {
         &self,
         opts: ListBusinessTypesOptions,
     ) -> PageStream<BusinessTypeRecord> {
-        let opts = Arc::new(opts);
-        let fetch: FetchFn<BusinessTypeRecord> = Box::new(move |client, page, _cursor| {
-            let mut next = (*opts).clone();
-            next.page = page;
-            Box::pin(async move { client.list_business_types(next).await })
-        });
-        PageStream::new(self.clone(), fetch, Paging::Page)
+        PageStream::over(self, opts, move |client, next| async move {
+            client.list_business_types(next).await
+        })
     }
 
     /// `GET /api/business_types/{code}/` — fetch a single business-type
@@ -796,13 +773,9 @@ impl Client {
 
     /// Stream every office record matching `opts`.
     pub fn iterate_offices(&self, opts: ListOfficesOptions) -> PageStream<OfficeRecord> {
-        let opts = Arc::new(opts);
-        let fetch: FetchFn<OfficeRecord> = Box::new(move |client, page, _cursor| {
-            let mut next = (*opts).clone();
-            next.page = page;
-            Box::pin(async move { client.list_offices(next).await })
-        });
-        PageStream::new(self.clone(), fetch, Paging::Page)
+        PageStream::over(self, opts, move |client, next| async move {
+            client.list_offices(next).await
+        })
     }
 
     /// `GET /api/offices/{code}/` — fetch a single office record by its
@@ -839,13 +812,9 @@ impl Client {
         &self,
         opts: ListDepartmentsOptions,
     ) -> PageStream<DepartmentRecord> {
-        let opts = Arc::new(opts);
-        let fetch: FetchFn<DepartmentRecord> = Box::new(move |client, page, _cursor| {
-            let mut next = (*opts).clone();
-            next.page = page;
-            Box::pin(async move { client.list_departments(next).await })
-        });
-        PageStream::new(self.clone(), fetch, Paging::Page)
+        PageStream::over(self, opts, move |client, next| async move {
+            client.list_departments(next).await
+        })
     }
 
     /// `GET /api/departments/{code}/` — fetch a single department by code (e.g. `"97"` for DoD).

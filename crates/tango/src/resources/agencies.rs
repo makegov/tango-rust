@@ -3,12 +3,11 @@
 use crate::client::Client;
 use crate::error::{Error, Result};
 use crate::internal::{
-    push_cursor, push_opt, push_page, push_shaping, shape_options, Paging, Query, DEFAULT_LIMIT,
+    push_cursor, push_opt, push_page, push_shaping, shape_options, Query, DEFAULT_LIMIT,
 };
 use crate::models::{AgencyRecord, ContractRecord};
-use crate::pagination::{FetchFn, Page, PageStream};
+use crate::pagination::{paged, Page, PageStream};
 use bon::Builder;
-use std::sync::Arc;
 
 /// Options for [`Client::list_agencies`].
 #[derive(Debug, Clone, Default, Builder, PartialEq, Eq)]
@@ -103,6 +102,9 @@ shape_options!(
     GetAgencyOptions
 );
 
+paged!(page: ListAgenciesOptions);
+paged!(cursor: AgencyContractsOptions);
+
 impl Client {
     /// `GET /api/agencies/` — list federal agencies.
     pub async fn list_agencies(&self, opts: ListAgenciesOptions) -> Result<Page<AgencyRecord>> {
@@ -112,13 +114,9 @@ impl Client {
 
     /// Stream every agency matching `opts`, following the server's `page`.
     pub fn iterate_agencies(&self, opts: ListAgenciesOptions) -> PageStream<AgencyRecord> {
-        let opts = Arc::new(opts);
-        let fetch: FetchFn<AgencyRecord> = Box::new(move |client, page, _cursor| {
-            let mut next = (*opts).clone();
-            next.page = page;
-            Box::pin(async move { client.list_agencies(next).await })
-        });
-        PageStream::new(self.clone(), fetch, Paging::Page)
+        PageStream::over(self, opts, move |client, next| async move {
+            client.list_agencies(next).await
+        })
     }
 
     /// `GET /api/agencies/{code}/` — fetch a single agency.
@@ -204,16 +202,10 @@ fn iterate_agency_contracts(
     which: &'static str,
     opts: AgencyContractsOptions,
 ) -> PageStream<ContractRecord> {
-    let opts = Arc::new(opts);
-    let code = Arc::new(code);
-    let fetch: FetchFn<ContractRecord> = Box::new(move |client, _page, cursor| {
-        let opts = (*opts).clone();
-        let mut next = opts;
-        next.cursor = cursor;
+    PageStream::over(client, opts, move |client, next| {
         let code = code.clone();
-        Box::pin(async move { list_agency_contracts(&client, &code, which, next).await })
-    });
-    PageStream::new(client.clone(), fetch, Paging::Cursor)
+        async move { list_agency_contracts(&client, &code, which, next).await }
+    })
 }
 
 /// Minimal path-segment escaping. The Tango API rejects `+` as a space

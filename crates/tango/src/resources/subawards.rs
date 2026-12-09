@@ -3,14 +3,13 @@
 use crate::client::Client;
 use crate::error::{Error, Result};
 use crate::internal::{
-    apply_extra, push_opt, push_page, push_shaping, shape_options, Paging, Query, DEFAULT_LIMIT,
+    apply_extra, push_opt, push_page, push_shaping, shape_options, Query, DEFAULT_LIMIT,
 };
 use crate::models::SubawardRecord;
-use crate::pagination::{FetchFn, Page, PageStream};
+use crate::pagination::{paged, Page, PageStream};
 use crate::resources::agencies::urlencoding;
 use bon::Builder;
 use std::collections::BTreeMap;
-use std::sync::Arc;
 
 /// Options for [`Client::list_subawards`] and [`Client::iterate_subawards`], and for the per-award and per-entity lists, [`Client::list_contract_subawards`] and [`Client::list_entity_subawards`].
 ///
@@ -110,6 +109,8 @@ shape_options!(
     GetSubawardOptions
 );
 
+paged!(page: ListSubawardsOptions);
+
 impl Client {
     /// `GET /api/subawards/` — one page of subaward records.
     pub async fn list_subawards(&self, opts: ListSubawardsOptions) -> Result<Page<SubawardRecord>> {
@@ -140,13 +141,9 @@ impl Client {
 
     /// Stream every subaward matching `opts`.
     pub fn iterate_subawards(&self, opts: ListSubawardsOptions) -> PageStream<SubawardRecord> {
-        let opts = Arc::new(opts);
-        let fetch: FetchFn<SubawardRecord> = Box::new(move |client, page, _cursor| {
-            let mut next = (*opts).clone();
-            next.page = page;
-            Box::pin(async move { client.list_subawards(next).await })
-        });
-        PageStream::new(self.clone(), fetch, Paging::Page)
+        PageStream::over(self, opts, move |client, next| async move {
+            client.list_subawards(next).await
+        })
     }
 }
 

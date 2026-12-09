@@ -4,11 +4,9 @@
 
 use crate::client::Client;
 use crate::error::{Error, Result};
-use crate::internal::{
-    apply_extra, push_cursor, push_opt, push_shaping, Paging, Query, DEFAULT_LIMIT,
-};
+use crate::internal::{apply_extra, push_cursor, push_opt, push_shaping, Query, DEFAULT_LIMIT};
 use crate::models::{ContractRecord, IDVRecord, LcatRecord};
-use crate::pagination::{FetchFn, Page, PageStream};
+use crate::pagination::{paged, Page, PageStream};
 use crate::resources::agencies::urlencoding;
 use crate::resources::contracts::ListTransactionsOptions;
 use crate::resources::lcats::LcatSubresourceOptions;
@@ -16,7 +14,6 @@ use crate::Record;
 use bon::Builder;
 use serde::de::DeserializeOwned;
 use std::collections::BTreeMap;
-use std::sync::Arc;
 
 /// Options for [`Client::list_idv_awards`] and [`Client::iterate_idv_awards`]: the awards (task and delivery orders) under one IDV, filtered like [`Client::list_contracts`].
 ///
@@ -368,6 +365,8 @@ impl ListIdvChildIdvsOptions {
     }
 }
 
+paged!(cursor: ListIdvAwardsOptions, ListIdvChildIdvsOptions);
+
 impl Client {
     /// `GET /api/idvs/{key}/awards/` — task-order awards under a parent IDV.
     pub async fn list_idv_awards(
@@ -384,15 +383,11 @@ impl Client {
         key: &str,
         opts: ListIdvAwardsOptions,
     ) -> PageStream<ContractRecord> {
-        let opts = Arc::new(opts);
-        let key = Arc::new(key.to_string());
-        let fetch: FetchFn<ContractRecord> = Box::new(move |client, _page, cursor| {
-            let mut next = (*opts).clone();
-            next.cursor = cursor;
+        let key = key.to_string();
+        PageStream::over(self, opts, move |client, next| {
             let key = key.clone();
-            Box::pin(async move { client.list_idv_awards(&key, next).await })
-        });
-        PageStream::new(self.clone(), fetch, Paging::Cursor)
+            async move { client.list_idv_awards(&key, next).await }
+        })
     }
 
     /// `GET /api/idvs/{key}/idvs/` — child IDVs nested under a parent IDV.
@@ -410,15 +405,11 @@ impl Client {
         key: &str,
         opts: ListIdvChildIdvsOptions,
     ) -> PageStream<IDVRecord> {
-        let opts = Arc::new(opts);
-        let key = Arc::new(key.to_string());
-        let fetch: FetchFn<IDVRecord> = Box::new(move |client, _page, cursor| {
-            let mut next = (*opts).clone();
-            next.cursor = cursor;
+        let key = key.to_string();
+        PageStream::over(self, opts, move |client, next| {
             let key = key.clone();
-            Box::pin(async move { client.list_idv_child_idvs(&key, next).await })
-        });
-        PageStream::new(self.clone(), fetch, Paging::Cursor)
+            async move { client.list_idv_child_idvs(&key, next).await }
+        })
     }
 
     /// `GET /api/idvs/{key}/transactions/` — raw transaction history backing
@@ -445,15 +436,11 @@ impl Client {
         key: &str,
         opts: ListTransactionsOptions,
     ) -> PageStream<Record> {
-        let opts = Arc::new(opts);
-        let key = Arc::new(key.to_string());
-        let fetch: FetchFn<Record> = Box::new(move |client, page, _cursor| {
-            let mut next = (*opts).clone();
-            next.page = page;
+        let key = key.to_string();
+        PageStream::over(self, opts, move |client, next| {
             let key = key.clone();
-            Box::pin(async move { client.list_idv_transactions(&key, next).await })
-        });
-        PageStream::new(self.clone(), fetch, Paging::Page)
+            async move { client.list_idv_transactions(&key, next).await }
+        })
     }
 
     /// `GET /api/idvs/{key}/lcats/` — Labor Categories (LCATs) under an IDV.
@@ -506,15 +493,10 @@ fn iterate_idv_subresource<T: DeserializeOwned + Send + 'static>(
     segment: &'static str,
     opts: LcatSubresourceOptions,
 ) -> PageStream<T> {
-    let opts = Arc::new(opts);
-    let key = Arc::new(key);
-    let fetch: FetchFn<T> = Box::new(move |client, page, _cursor| {
-        let mut next = (*opts).clone();
-        next.page = page;
+    PageStream::over(client, opts, move |client, next| {
         let key = key.clone();
-        Box::pin(async move { list_idv_subresource(&client, &key, segment, next).await })
-    });
-    PageStream::new(client.clone(), fetch, Paging::Page)
+        async move { list_idv_subresource(&client, &key, segment, next).await }
+    })
 }
 
 #[cfg(test)]

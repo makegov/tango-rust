@@ -4,14 +4,13 @@
 use crate::client::Client;
 use crate::error::{Error, Result};
 use crate::internal::{
-    apply_extra, push_opt, push_opt_u32, push_page, push_shaping, Paging, Query, DEFAULT_LIMIT,
+    apply_extra, push_opt, push_opt_u32, push_page, push_shaping, Query, DEFAULT_LIMIT,
 };
 use crate::models::VehicleRecord;
-use crate::pagination::{FetchFn, Page, PageStream};
+use crate::pagination::{paged, Page, PageStream};
 use crate::resources::agencies::urlencoding;
 use bon::Builder;
 use std::collections::BTreeMap;
-use std::sync::Arc;
 
 /// Options for [`Client::list_vehicles`] and [`Client::iterate_vehicles`].
 ///
@@ -219,6 +218,8 @@ impl GetVehicleOptions {
     }
 }
 
+paged!(page: ListVehiclesOptions);
+
 impl Client {
     /// `GET /api/vehicles/` — one page of contracting-vehicle records.
     pub async fn list_vehicles(&self, opts: ListVehiclesOptions) -> Result<Page<VehicleRecord>> {
@@ -249,13 +250,9 @@ impl Client {
 
     /// Stream every contracting-vehicle record matching `opts`.
     pub fn iterate_vehicles(&self, opts: ListVehiclesOptions) -> PageStream<VehicleRecord> {
-        let opts = Arc::new(opts);
-        let fetch: FetchFn<VehicleRecord> = Box::new(move |client, page, _cursor| {
-            let mut next = (*opts).clone();
-            next.page = page;
-            Box::pin(async move { client.list_vehicles(next).await })
-        });
-        PageStream::new(self.clone(), fetch, Paging::Page)
+        PageStream::over(self, opts, move |client, next| async move {
+            client.list_vehicles(next).await
+        })
     }
 }
 

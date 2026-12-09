@@ -3,14 +3,13 @@
 use crate::client::Client;
 use crate::error::{Error, Result};
 use crate::internal::{
-    apply_extra, push_opt, push_page, push_shaping, shape_options, Paging, Query, DEFAULT_LIMIT,
+    apply_extra, push_opt, push_page, push_shaping, shape_options, Query, DEFAULT_LIMIT,
 };
 use crate::models::EntityRecord;
-use crate::pagination::{FetchFn, Page, PageStream};
+use crate::pagination::{paged, Page, PageStream};
 use crate::resources::agencies::urlencoding;
 use bon::Builder;
 use std::collections::BTreeMap;
-use std::sync::Arc;
 
 /// Options for [`Client::list_entities`] and [`Client::iterate_entities`].
 ///
@@ -135,6 +134,8 @@ shape_options!(
     GetEntityOptions
 );
 
+paged!(page: ListEntitiesOptions);
+
 impl Client {
     /// `GET /api/entities/` — one page of entity records.
     pub async fn list_entities(&self, opts: ListEntitiesOptions) -> Result<Page<EntityRecord>> {
@@ -165,13 +166,9 @@ impl Client {
 
     /// Stream every entity record matching `opts`.
     pub fn iterate_entities(&self, opts: ListEntitiesOptions) -> PageStream<EntityRecord> {
-        let opts = Arc::new(opts);
-        let fetch: FetchFn<EntityRecord> = Box::new(move |client, page, _cursor| {
-            let mut next = (*opts).clone();
-            next.page = page;
-            Box::pin(async move { client.list_entities(next).await })
-        });
-        PageStream::new(self.clone(), fetch, Paging::Page)
+        PageStream::over(self, opts, move |client, next| async move {
+            client.list_entities(next).await
+        })
     }
 }
 

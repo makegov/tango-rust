@@ -6,15 +6,14 @@
 use crate::client::Client;
 use crate::error::{Error, Result};
 use crate::internal::{
-    apply_extra, push_opt, push_opt_bool, push_page, push_shaping, shape_options, Paging, Query,
+    apply_extra, push_opt, push_opt_bool, push_page, push_shaping, shape_options, Query,
     DEFAULT_LIMIT,
 };
 use crate::models::SubgrantRecord;
-use crate::pagination::{FetchFn, Page, PageStream};
+use crate::pagination::{paged, Page, PageStream};
 use crate::resources::agencies::urlencoding;
 use bon::Builder;
 use std::collections::BTreeMap;
-use std::sync::Arc;
 
 /// Options for every subgrant list: [`Client::list_subgrants`], the per-award lists such as [`Client::list_assistance_grant_subgrants`], and [`Client::list_entity_subgrants`].
 #[derive(Debug, Clone, Default, Builder, PartialEq, Eq)]
@@ -128,6 +127,8 @@ shape_options!(
     GetSubgrantOptions
 );
 
+paged!(page: ListSubgrantsOptions);
+
 impl Client {
     async fn list_subgrants_at(
         &self,
@@ -150,14 +151,10 @@ impl Client {
         path: Option<String>,
         opts: ListSubgrantsOptions,
     ) -> PageStream<SubgrantRecord> {
-        let opts = Arc::new(opts);
-        let fetch: FetchFn<SubgrantRecord> = Box::new(move |client, page, _cursor| {
-            let mut next = (*opts).clone();
-            next.page = page;
+        PageStream::over(self, opts, move |client, next| {
             let path = path.clone();
-            Box::pin(async move { client.list_subgrants_at(method, path, next).await })
-        });
-        PageStream::new(self.clone(), fetch, Paging::Page)
+            async move { client.list_subgrants_at(method, path, next).await }
+        })
     }
 
     /// `GET /api/assistance/subgrants/` — one page of subgrants across every assistance award.

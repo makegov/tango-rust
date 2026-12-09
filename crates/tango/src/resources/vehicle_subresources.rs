@@ -4,12 +4,11 @@
 
 use crate::client::Client;
 use crate::error::{Error, Result};
-use crate::internal::{push_opt, push_page, push_shaping, Paging, Query, DEFAULT_LIMIT};
+use crate::internal::{push_opt, push_page, push_shaping, Query, DEFAULT_LIMIT};
 use crate::models::{ContractRecord, VehicleAwardeeRecord};
-use crate::pagination::{FetchFn, Page, PageStream};
+use crate::pagination::{paged, Page, PageStream};
 use crate::resources::agencies::urlencoding;
 use bon::Builder;
-use std::sync::Arc;
 
 /// Options for [`Client::list_vehicle_awardees`] and
 /// [`Client::iterate_vehicle_awardees`].
@@ -106,6 +105,8 @@ impl ListVehicleOrdersOptions {
     }
 }
 
+paged!(page: ListVehicleAwardeesOptions, ListVehicleOrdersOptions);
+
 impl Client {
     /// `GET /api/vehicles/{uuid}/awardees/` — entities holding child IDVs
     /// under this contracting vehicle.
@@ -133,15 +134,11 @@ impl Client {
         uuid: &str,
         opts: ListVehicleAwardeesOptions,
     ) -> PageStream<VehicleAwardeeRecord> {
-        let opts = Arc::new(opts);
-        let uuid = Arc::new(uuid.to_string());
-        let fetch: FetchFn<VehicleAwardeeRecord> = Box::new(move |client, page, _cursor| {
-            let mut next = (*opts).clone();
-            next.page = page;
+        let uuid = uuid.to_string();
+        PageStream::over(self, opts, move |client, next| {
             let uuid = uuid.clone();
-            Box::pin(async move { list_vehicle_awardees_inner(&client, &uuid, next).await })
-        });
-        PageStream::new(self.clone(), fetch, Paging::Page)
+            async move { list_vehicle_awardees_inner(&client, &uuid, next).await }
+        })
     }
 
     /// Stream every task order placed under this contracting vehicle.
@@ -150,15 +147,11 @@ impl Client {
         uuid: &str,
         opts: ListVehicleOrdersOptions,
     ) -> PageStream<ContractRecord> {
-        let opts = Arc::new(opts);
-        let uuid = Arc::new(uuid.to_string());
-        let fetch: FetchFn<ContractRecord> = Box::new(move |client, page, _cursor| {
-            let mut next = (*opts).clone();
-            next.page = page;
+        let uuid = uuid.to_string();
+        PageStream::over(self, opts, move |client, next| {
             let uuid = uuid.clone();
-            Box::pin(async move { list_vehicle_orders_inner(&client, &uuid, next).await })
-        });
-        PageStream::new(self.clone(), fetch, Paging::Page)
+            async move { list_vehicle_orders_inner(&client, &uuid, next).await }
+        })
     }
 }
 

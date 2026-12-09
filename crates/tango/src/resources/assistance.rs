@@ -16,15 +16,14 @@
 use crate::client::Client;
 use crate::error::{Error, Result};
 use crate::internal::{
-    apply_extra, push_cursor, push_opt, push_page, push_shaping, shape_options, Paging, Query,
+    apply_extra, push_cursor, push_opt, push_page, push_shaping, shape_options, Query,
     DEFAULT_LIMIT, LISTINGS_DEFAULT_LIMIT, TRANSACTIONS_DEFAULT_LIMIT,
 };
 use crate::models::{AssistanceAwardListing, AssistanceAwardRecord, AssistanceTransaction};
-use crate::pagination::{FetchFn, Page, PageStream};
+use crate::pagination::{paged, Page, PageStream};
 use crate::resources::agencies::urlencoding;
 use bon::Builder;
 use std::collections::BTreeMap;
-use std::sync::Arc;
 
 const GRANTS: &str = "grants";
 const LOANS: &str = "loans";
@@ -270,6 +269,9 @@ fn require_key(method: &str, key: &str) -> Result<()> {
     Ok(())
 }
 
+paged!(cursor: ListAssistanceAwardsOptions);
+paged!(page: AssistanceSubresourceOptions);
+
 impl Client {
     async fn list_assistance_awards(
         &self,
@@ -286,13 +288,9 @@ impl Client {
         group: &'static str,
         opts: ListAssistanceAwardsOptions,
     ) -> PageStream<AssistanceAwardRecord> {
-        let opts = Arc::new(opts);
-        let fetch: FetchFn<AssistanceAwardRecord> = Box::new(move |client, _page, cursor| {
-            let mut next = (*opts).clone();
-            next.cursor = cursor;
-            Box::pin(async move { client.list_assistance_awards(group, next).await })
-        });
-        PageStream::new(self.clone(), fetch, Paging::Cursor)
+        PageStream::over(self, opts, move |client, next| async move {
+            client.list_assistance_awards(group, next).await
+        })
     }
 
     async fn get_assistance_award(
@@ -340,19 +338,15 @@ impl Client {
     where
         T: serde::de::DeserializeOwned + Send + 'static,
     {
-        let opts = Arc::new(opts.unwrap_or_default());
-        let key = Arc::new(key.to_string());
-        let fetch: FetchFn<T> = Box::new(move |client, page, _cursor| {
-            let mut next = (*opts).clone();
-            next.page = page;
+        let key = key.to_string();
+        PageStream::over(self, opts.unwrap_or_default(), move |client, next| {
             let key = key.clone();
-            Box::pin(async move {
+            async move {
                 client
                     .list_assistance_award_subresource(method, group, &key, sub, Some(next))
                     .await
-            })
-        });
-        PageStream::new(self.clone(), fetch, Paging::Page)
+            }
+        })
     }
 
     // ----- Grants and cooperative agreements -----

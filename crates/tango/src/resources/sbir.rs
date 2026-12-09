@@ -5,15 +5,14 @@
 use crate::client::Client;
 use crate::error::{Error, Result};
 use crate::internal::{
-    apply_extra, push_opt, push_opt_bool, push_page, push_shaping, shape_options, Paging, Query,
+    apply_extra, push_opt, push_opt_bool, push_page, push_shaping, shape_options, Query,
     DEFAULT_LIMIT,
 };
 use crate::models::{SbirSolicitationRecord, SbirTopicRecord};
-use crate::pagination::{FetchFn, Page, PageStream};
+use crate::pagination::{paged, Page, PageStream};
 use crate::resources::agencies::urlencoding;
 use bon::Builder;
 use std::collections::BTreeMap;
-use std::sync::Arc;
 
 /// Options for [`Client::list_sbir_topics`] and [`Client::iterate_sbir_topics`].
 #[derive(Debug, Clone, Default, Builder, PartialEq, Eq)]
@@ -255,6 +254,8 @@ shape_options!(
     GetSbirOptions
 );
 
+paged!(page: ListSbirTopicsOptions, ListSbirSolicitationsOptions);
+
 impl Client {
     /// `GET /api/sbir/topics/` — one page of SBIR/STTR topic records.
     pub async fn list_sbir_topics(
@@ -288,13 +289,9 @@ impl Client {
 
     /// Stream every SBIR/STTR topic matching `opts`.
     pub fn iterate_sbir_topics(&self, opts: ListSbirTopicsOptions) -> PageStream<SbirTopicRecord> {
-        let opts = Arc::new(opts);
-        let fetch: FetchFn<SbirTopicRecord> = Box::new(move |client, page, _cursor| {
-            let mut next = (*opts).clone();
-            next.page = page;
-            Box::pin(async move { client.list_sbir_topics(next).await })
-        });
-        PageStream::new(self.clone(), fetch, Paging::Page)
+        PageStream::over(self, opts, move |client, next| async move {
+            client.list_sbir_topics(next).await
+        })
     }
 
     /// `GET /api/sbir/solicitations/` — one page of DoD DSIP solicitation cycle records.
@@ -332,13 +329,9 @@ impl Client {
         &self,
         opts: ListSbirSolicitationsOptions,
     ) -> PageStream<SbirSolicitationRecord> {
-        let opts = Arc::new(opts);
-        let fetch: FetchFn<SbirSolicitationRecord> = Box::new(move |client, page, _cursor| {
-            let mut next = (*opts).clone();
-            next.page = page;
-            Box::pin(async move { client.list_sbir_solicitations(next).await })
-        });
-        PageStream::new(self.clone(), fetch, Paging::Page)
+        PageStream::over(self, opts, move |client, next| async move {
+            client.list_sbir_solicitations(next).await
+        })
     }
 }
 

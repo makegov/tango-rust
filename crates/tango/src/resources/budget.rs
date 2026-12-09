@@ -9,16 +9,15 @@
 use crate::client::Client;
 use crate::error::{Error, Result};
 use crate::internal::{
-    apply_extra, push_opt, push_opt_bool, push_page, push_shaping, shape_options, Paging, Query,
+    apply_extra, push_opt, push_opt_bool, push_page, push_shaping, shape_options, Query,
     DEFAULT_LIMIT,
 };
 use crate::models::BudgetAccountRecord;
-use crate::pagination::{FetchFn, Page, PageStream};
+use crate::pagination::{paged, Page, PageStream};
 use crate::resources::agencies::urlencoding;
 use crate::Record;
 use bon::Builder;
 use std::collections::BTreeMap;
-use std::sync::Arc;
 
 /// Options for [`Client::list_budget_accounts`] and [`Client::iterate_budget_accounts`].
 ///
@@ -468,6 +467,8 @@ shape_options!(
     GetBudgetAccountOptions
 );
 
+paged!(page: ListBudgetAccountsOptions, BudgetAccountQuartersOptions, BudgetAccountRecipientsOptions);
+
 impl Client {
     /// `GET /api/budget/accounts/` — one page of budget-account rollups.
     pub async fn list_budget_accounts(
@@ -483,13 +484,9 @@ impl Client {
         &self,
         opts: ListBudgetAccountsOptions,
     ) -> PageStream<BudgetAccountRecord> {
-        let opts = Arc::new(opts);
-        let fetch: FetchFn<BudgetAccountRecord> = Box::new(move |client, page, _cursor| {
-            let mut next = (*opts).clone();
-            next.page = page;
-            Box::pin(async move { client.list_budget_accounts(next).await })
-        });
-        PageStream::new(self.clone(), fetch, Paging::Page)
+        PageStream::over(self, opts, move |client, next| async move {
+            client.list_budget_accounts(next).await
+        })
     }
 
     /// `GET /api/budget/accounts/{id}/` — a single budget-account rollup by its numeric `id` (from a list row's `id` field).
@@ -539,15 +536,11 @@ impl Client {
         id: &str,
         opts: Option<BudgetAccountQuartersOptions>,
     ) -> PageStream<Record> {
-        let opts = Arc::new(opts.unwrap_or_default());
-        let id = Arc::new(id.to_string());
-        let fetch: FetchFn<Record> = Box::new(move |client, page, _cursor| {
-            let mut next = (*opts).clone();
-            next.page = page;
+        let id = id.to_string();
+        PageStream::over(self, opts.unwrap_or_default(), move |client, next| {
             let id = id.clone();
-            Box::pin(async move { client.get_budget_account_quarters(&id, Some(next)).await })
-        });
-        PageStream::new(self.clone(), fetch, Paging::Page)
+            async move { client.get_budget_account_quarters(&id, Some(next)).await }
+        })
     }
 
     /// `GET /api/budget/accounts/{id}/recipients/` — funding-office x recipient contract flows for a single account-year, largest `contract_obligated` first.
@@ -576,15 +569,11 @@ impl Client {
         id: &str,
         opts: Option<BudgetAccountRecipientsOptions>,
     ) -> PageStream<Record> {
-        let opts = Arc::new(opts.unwrap_or_default());
-        let id = Arc::new(id.to_string());
-        let fetch: FetchFn<Record> = Box::new(move |client, page, _cursor| {
-            let mut next = (*opts).clone();
-            next.page = page;
+        let id = id.to_string();
+        PageStream::over(self, opts.unwrap_or_default(), move |client, next| {
             let id = id.clone();
-            Box::pin(async move { client.get_budget_account_recipients(&id, Some(next)).await })
-        });
-        PageStream::new(self.clone(), fetch, Paging::Page)
+            async move { client.get_budget_account_recipients(&id, Some(next)).await }
+        })
     }
 }
 

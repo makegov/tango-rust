@@ -14,16 +14,15 @@
 use crate::client::Client;
 use crate::error::{Error, Result};
 use crate::internal::{
-    apply_extra, push_opt, push_opt_bool, push_page, push_shaping, shape_options, Paging, Query,
+    apply_extra, push_opt, push_opt_bool, push_page, push_shaping, shape_options, Query,
     DEFAULT_LIMIT,
 };
 use crate::models::{SledForecastRecord, SledOpportunityRecord};
-use crate::pagination::{FetchFn, Page, PageStream};
+use crate::pagination::{paged, Page, PageStream};
 use crate::resources::agencies::urlencoding;
 use crate::Record;
 use bon::Builder;
 use std::collections::BTreeMap;
-use std::sync::Arc;
 
 /// Options for [`Client::list_sled_opportunities`] and
 /// [`Client::iterate_sled_opportunities`].
@@ -456,6 +455,8 @@ shape_options!(
     GetSledOptions
 );
 
+paged!(page: ListSledOpportunityRevisionsOptions, ListSledOpportunitiesOptions, ListSledForecastsOptions);
+
 impl Client {
     /// `GET /api/sled/opportunities/` — one page of state, local and education
     /// solicitations.
@@ -547,15 +548,11 @@ impl Client {
         opportunity_id: &str,
         opts: ListSledOpportunityRevisionsOptions,
     ) -> PageStream<Record> {
-        let opts = Arc::new(opts);
-        let id = Arc::new(opportunity_id.to_string());
-        let fetch: FetchFn<Record> = Box::new(move |client, page, _cursor| {
-            let mut next = (*opts).clone();
-            next.page = page;
+        let id = opportunity_id.to_string();
+        PageStream::over(self, opts, move |client, next| {
             let id = id.clone();
-            Box::pin(async move { client.list_sled_opportunity_revisions(&id, next).await })
-        });
-        PageStream::new(self.clone(), fetch, Paging::Page)
+            async move { client.list_sled_opportunity_revisions(&id, next).await }
+        })
     }
 
     /// `GET /api/sled/opportunities/coverage/` — the per-state coverage rollup.
@@ -608,13 +605,9 @@ impl Client {
         &self,
         opts: ListSledOpportunitiesOptions,
     ) -> PageStream<SledOpportunityRecord> {
-        let opts = Arc::new(opts);
-        let fetch: FetchFn<SledOpportunityRecord> = Box::new(move |client, page, _cursor| {
-            let mut next = (*opts).clone();
-            next.page = page;
-            Box::pin(async move { client.list_sled_opportunities(next).await })
-        });
-        PageStream::new(self.clone(), fetch, Paging::Page)
+        PageStream::over(self, opts, move |client, next| async move {
+            client.list_sled_opportunities(next).await
+        })
     }
 
     /// Stream every SLED forecast matching `opts`.
@@ -622,13 +615,9 @@ impl Client {
         &self,
         opts: ListSledForecastsOptions,
     ) -> PageStream<SledForecastRecord> {
-        let opts = Arc::new(opts);
-        let fetch: FetchFn<SledForecastRecord> = Box::new(move |client, page, _cursor| {
-            let mut next = (*opts).clone();
-            next.page = page;
-            Box::pin(async move { client.list_sled_forecasts(next).await })
-        });
-        PageStream::new(self.clone(), fetch, Paging::Page)
+        PageStream::over(self, opts, move |client, next| async move {
+            client.list_sled_forecasts(next).await
+        })
     }
 }
 

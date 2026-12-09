@@ -4,16 +4,15 @@ use crate::client::Client;
 use crate::error::{Error, Result};
 use crate::internal::{
     apply_extra, first_non_empty, push_cursor, push_opt, push_page, push_shaping, shape_options,
-    Paging, Query, DEFAULT_LIMIT, TRANSACTIONS_DEFAULT_LIMIT,
+    Query, DEFAULT_LIMIT, TRANSACTIONS_DEFAULT_LIMIT,
 };
 use crate::models::{ContractRecord, SubawardRecord};
-use crate::pagination::{FetchFn, Page, PageStream};
+use crate::pagination::{paged, Page, PageStream};
 use crate::resources::agencies::urlencoding;
 use crate::resources::subawards::ListSubawardsOptions;
 use crate::Record;
 use bon::Builder;
 use std::collections::BTreeMap;
-use std::sync::Arc;
 
 /// Options for [`Client::list_contracts`] and [`Client::iterate_contracts`].
 ///
@@ -308,6 +307,9 @@ shape_options!(
     GetContractOptions
 );
 
+paged!(cursor: ListContractsOptions);
+paged!(page: ListTransactionsOptions);
+
 impl Client {
     /// `GET /api/contracts/` — one page of federal contract records.
     ///
@@ -363,15 +365,11 @@ impl Client {
         key: &str,
         opts: Option<ListSubawardsOptions>,
     ) -> PageStream<SubawardRecord> {
-        let opts = Arc::new(opts.unwrap_or_default());
-        let key = Arc::new(key.to_string());
-        let fetch: FetchFn<SubawardRecord> = Box::new(move |client, page, _cursor| {
-            let mut next = (*opts).clone();
-            next.page = page;
+        let key = key.to_string();
+        PageStream::over(self, opts.unwrap_or_default(), move |client, next| {
             let key = key.clone();
-            Box::pin(async move { client.list_contract_subawards(&key, Some(next)).await })
-        });
-        PageStream::new(self.clone(), fetch, Paging::Page)
+            async move { client.list_contract_subawards(&key, Some(next)).await }
+        })
     }
 
     /// `GET /api/contracts/{key}/transactions/` — raw transaction history
@@ -398,19 +396,14 @@ impl Client {
         key: &str,
         opts: Option<ListTransactionsOptions>,
     ) -> PageStream<Record> {
-        let opts = Arc::new(opts.unwrap_or_default());
-        let key = Arc::new(key.to_string());
-        let fetch: FetchFn<Record> = Box::new(move |client, page, _cursor| {
-            let mut next = (*opts).clone();
-            next.page = page;
+        let key = key.to_string();
+        PageStream::over(self, opts.unwrap_or_default(), move |client, next| {
             let key = key.clone();
-            Box::pin(async move { client.list_contract_transactions(&key, Some(next)).await })
-        });
-        PageStream::new(self.clone(), fetch, Paging::Page)
+            async move { client.list_contract_transactions(&key, Some(next)).await }
+        })
     }
 
-    /// Stream every federal contract record matching `opts`. The stream follows
-    /// `?cursor=` (or `?page=` fallback) on the server's `next` URL.
+    /// Stream every federal contract record matching `opts`, starting at `opts.cursor` (the first page when unset) and following the `cursor` in the server's `next` URL.
     ///
     /// ```no_run
     /// # use tango::{Client, ListContractsOptions};
@@ -425,13 +418,9 @@ impl Client {
     /// # Ok(()) }
     /// ```
     pub fn iterate_contracts(&self, opts: ListContractsOptions) -> PageStream<ContractRecord> {
-        let opts = Arc::new(opts);
-        let fetch: FetchFn<ContractRecord> = Box::new(move |client, _page, cursor| {
-            let mut next = (*opts).clone();
-            next.cursor = cursor;
-            Box::pin(async move { client.list_contracts(next).await })
-        });
-        PageStream::new(self.clone(), fetch, Paging::Cursor)
+        PageStream::over(self, opts, move |client, next| async move {
+            client.list_contracts(next).await
+        })
     }
 }
 

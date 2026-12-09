@@ -4,14 +4,13 @@
 use crate::client::Client;
 use crate::error::{Error, Result};
 use crate::internal::{
-    apply_extra, push_opt, push_page, push_shaping, shape_options, Paging, Query, DEFAULT_LIMIT,
+    apply_extra, push_opt, push_page, push_shaping, shape_options, Query, DEFAULT_LIMIT,
 };
 use crate::models::ITDashboardInvestmentRecord;
-use crate::pagination::{FetchFn, Page, PageStream};
+use crate::pagination::{paged, Page, PageStream};
 use crate::resources::agencies::urlencoding;
 use bon::Builder;
 use std::collections::BTreeMap;
-use std::sync::Arc;
 
 /// Options for [`Client::list_itdashboard`] and [`Client::iterate_itdashboard`].
 ///
@@ -137,6 +136,8 @@ shape_options!(
     GetItdashboardOptions
 );
 
+paged!(page: ListItdashboardOptions);
+
 impl Client {
     /// `GET /api/itdashboard/` — one page of federal IT investments.
     pub async fn list_itdashboard(
@@ -175,13 +176,9 @@ impl Client {
         &self,
         opts: ListItdashboardOptions,
     ) -> PageStream<ITDashboardInvestmentRecord> {
-        let opts = Arc::new(opts);
-        let fetch: FetchFn<ITDashboardInvestmentRecord> = Box::new(move |client, page, _cursor| {
-            let mut next = (*opts).clone();
-            next.page = page;
-            Box::pin(async move { client.list_itdashboard(next).await })
-        });
-        PageStream::new(self.clone(), fetch, Paging::Page)
+        PageStream::over(self, opts, move |client, next| async move {
+            client.list_itdashboard(next).await
+        })
     }
 }
 
