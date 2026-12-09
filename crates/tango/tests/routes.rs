@@ -1372,3 +1372,34 @@ async fn webhook_endpoint_bodies_never_send_event_types() {
     create.assert_async().await;
     update.assert_async().await;
 }
+
+#[tokio::test]
+async fn validate_decodes_string_errors() {
+    let server = MockServer::start_async().await;
+    let m = server
+        .mock_async(|when, then| {
+            when.method(POST)
+                .path("/api/validate/")
+                .json_body(json!({"type": "piid", "value": "W91"}));
+            then.status(200).json_body(json!({
+                "result": "not_valid",
+                "type": "piid",
+                "value": "W91",
+                "errors": ["PIID must be 13 to 17 characters"]
+            }));
+        })
+        .await;
+    let r = make_client(&server)
+        .validate(tango::models::ValidateInput {
+            kind: tango::models::ValidateInputType::Piid,
+            value: "W91".into(),
+        })
+        .await
+        .expect("decode");
+    m.assert_async().await;
+    assert_eq!(r.result, "not_valid");
+    assert_eq!(
+        r.errors,
+        vec!["PIID must be 13 to 17 characters".to_string()]
+    );
+}

@@ -29,7 +29,7 @@ pub struct ValidateInput {
 /// Response from [`Client::validate`](crate::Client::validate).
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
 pub struct ValidateResult {
-    /// Outcome label: `"valid"`, `"invalid"`, or `"low_confidence"`.
+    /// Outcome label: `"valid"`, `"not_valid"`, or `"low_confidence"`.
     pub result: String,
     /// Echoed identifier type.
     #[serde(default, rename = "type", skip_serializing_if = "Option::is_none")]
@@ -37,9 +37,9 @@ pub struct ValidateResult {
     /// Echoed identifier value.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub value: Option<String>,
-    /// Structured failure reasons when `result` is non-valid.
+    /// Why a PIID failed the format check, one message per problem; empty for other types and for a valid value.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub errors: Vec<Value>,
+    pub errors: Vec<String>,
     /// Forward-compatible bucket for any unrecognized fields the server adds.
     #[serde(flatten)]
     pub extra: HashMap<String, Value>,
@@ -62,6 +62,25 @@ mod tests {
         assert_eq!(r.result, "valid");
         assert_eq!(r.kind.as_deref(), Some("uei"));
         assert!(r.extra.contains_key("future_field"));
+    }
+
+    #[test]
+    fn validate_result_decodes_string_errors() {
+        let body = json!({
+            "result": "not_valid",
+            "type": "piid",
+            "value": "W91",
+            "errors": ["PIID must be 13 to 17 characters", "PIID must start with an agency code"]
+        });
+        let r: ValidateResult = serde_json::from_value(body).expect("decode");
+        assert_eq!(r.result, "not_valid");
+        assert_eq!(
+            r.errors,
+            vec![
+                "PIID must be 13 to 17 characters".to_string(),
+                "PIID must start with an agency code".to_string()
+            ]
+        );
     }
 
     #[test]
