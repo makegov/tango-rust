@@ -2996,3 +2996,61 @@ async fn extra_cannot_pin_an_iterator_to_one_page() {
     assert!(paged.try_next().await.expect("ended").is_none());
     any.assert_hits_async(0).await;
 }
+
+#[tokio::test]
+async fn typed_list_filters_encode_by_their_params_rule() {
+    let server = MockServer::start_async().await;
+    let contracts = server
+        .mock_async(|when, then| {
+            when.method(GET).path("/api/contracts/").matches(|req| {
+                query_is(
+                    req,
+                    &[
+                        ("uei", "ABCDEF123456|GHIJKL789012"),
+                        ("key", "K1|K2"),
+                        ("limit", "25"),
+                        ("shape", tango::SHAPE_CONTRACTS_MINIMAL),
+                    ],
+                )
+            });
+            then.status(200).json_body(page(json!([])));
+        })
+        .await;
+    let budget = server
+        .mock_async(|when, then| {
+            when.method(GET)
+                .path("/api/budget/accounts/")
+                .matches(|req| {
+                    query_is(
+                        req,
+                        &[
+                            ("agency_code__in", "020,097"),
+                            ("agency", "EPA|DOD"),
+                            ("limit", "25"),
+                            ("shape", tango::SHAPE_BUDGET_ACCOUNTS_MINIMAL),
+                        ],
+                    )
+                });
+            then.status(200).json_body(page(json!([])));
+        })
+        .await;
+    let c = make_client(&server);
+    c.list_contracts(
+        tango::ListContractsOptions::builder()
+            .uei(["ABCDEF123456", "GHIJKL789012"])
+            .key("K1|K2")
+            .build(),
+    )
+    .await
+    .expect("contracts");
+    c.list_budget_accounts(
+        ListBudgetAccountsOptions::builder()
+            .agency_code_in(vec!["020", "097"])
+            .agency(["EPA", "DOD"])
+            .build(),
+    )
+    .await
+    .expect("budget");
+    contracts.assert_async().await;
+    budget.assert_async().await;
+}

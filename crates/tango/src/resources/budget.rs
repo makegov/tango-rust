@@ -14,6 +14,7 @@ use crate::internal::{
 };
 use crate::models::BudgetAccountRecord;
 use crate::pagination::{paged, Page, PageStream};
+use crate::params::{Comma, Pipe};
 use crate::resources::agencies::urlencoding;
 use crate::Record;
 use bon::Builder;
@@ -77,7 +78,7 @@ pub struct ListBudgetAccountsOptions {
     pub data_through_period_isnull: Option<bool>,
     /// A Tango agency name, abbreviation, code or organization key (e.g. `EPA`), matched against the account's resolved organization. Matches by name, abbreviation, or code (CGAC, FPDS, Federal Hierarchy key or AAC) and includes every sub-agency and office beneath it; OR several with `|`. A token that does not resolve falls back to an exact match on `agency_code`.
     #[builder(into)]
-    pub agency: Option<String>,
+    pub agency: Option<Pipe>,
     /// Agency code filter (exact).
     #[builder(into)]
     pub agency_code: Option<String>,
@@ -102,28 +103,28 @@ pub struct ListBudgetAccountsOptions {
     pub account_category: Option<String>,
     /// Several account categories, comma-separated (sent as `account_category__in`).
     #[builder(into)]
-    pub account_category_in: Option<String>,
+    pub account_category_in: Option<Comma>,
     /// Several agency codes, comma-separated (sent as `agency_code__in`).
     #[builder(into)]
-    pub agency_code_in: Option<String>,
+    pub agency_code_in: Option<Comma>,
     /// Several BEA categories, comma-separated (sent as `bea_category__in`).
     #[builder(into)]
-    pub bea_category_in: Option<String>,
+    pub bea_category_in: Option<Comma>,
     /// Case-insensitive substring match on the bureau name (sent as `bureau_name__icontains`).
     #[builder(into)]
     pub bureau_name_icontains: Option<String>,
     /// Several bureau names, comma-separated (sent as `bureau_name__in`).
     #[builder(into)]
-    pub bureau_name_in: Option<String>,
+    pub bureau_name_in: Option<Comma>,
     /// Several federal account symbols, comma-separated (sent as `federal_account_symbol__in`).
     #[builder(into)]
-    pub federal_account_symbol_in: Option<String>,
+    pub federal_account_symbol_in: Option<Comma>,
     /// Several fiscal years, comma-separated (sent as `fiscal_year__in`).
     #[builder(into)]
-    pub fiscal_year_in: Option<String>,
+    pub fiscal_year_in: Option<Comma>,
     /// Several subfunction codes, comma-separated (sent as `subfunction_code__in`).
     #[builder(into)]
-    pub subfunction_code_in: Option<String>,
+    pub subfunction_code_in: Option<Comma>,
 
     // ----- Exact-match filters on the numeric lifecycle and ratio fields -----
     /// `actual_vs_requested_contract` filter (exact).

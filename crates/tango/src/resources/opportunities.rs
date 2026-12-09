@@ -9,6 +9,7 @@ use crate::internal::{
 };
 use crate::models::{ForecastRecord, GrantRecord, NoticeRecord, OpportunityRecord};
 use crate::pagination::{paged, Page, PageStream};
+use crate::params::Pipe;
 use crate::resources::agencies::urlencoding;
 use bon::Builder;
 use std::collections::BTreeMap;
@@ -56,7 +57,7 @@ pub struct ListOpportunitiesOptions {
     pub awarded: Option<bool>,
     /// The awardee's UEI, case-insensitive; OR several with `|` (Tango API 5.5.0). Searches every opportunity rather than only active ones.
     #[builder(into)]
-    pub awardee_uei: Option<String>,
+    pub awardee_uei: Option<Pipe>,
     /// Which listing to search; the API defaults to `"sam"` and returns a 400 for a value it doesn't accept.
     #[builder(into)]
     pub domain: Option<String>,

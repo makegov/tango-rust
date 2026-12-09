@@ -18,6 +18,7 @@ use crate::internal::{
 };
 use crate::models::{EbuyAccess, EbuyRequestRecord};
 use crate::pagination::{paged, Page, PageStream};
+use crate::params::Pipe;
 use crate::resources::agencies::urlencoding;
 use bon::Builder;
 use std::collections::BTreeMap;
@@ -54,31 +55,31 @@ pub struct ListEbuyRequestsOptions {
     pub search: Option<String>,
     /// eBuy request id, exact (e.g. `RFQ1835158`).
     #[builder(into)]
-    pub rfq_id: Option<String>,
+    pub rfq_id: Option<Pipe>,
     /// The buyer's own solicitation or reference number. Dash-insensitive.
     #[builder(into)]
-    pub reference_number: Option<String>,
+    pub reference_number: Option<Pipe>,
     /// Request type: `RFQ`, `RFP` or `RFI`.
     #[builder(into)]
-    pub request_type: Option<String>,
+    pub request_type: Option<Pipe>,
     /// Status as last seen: `Open` or `Cancelled`. Frozen, not a currency signal — an `Open` request may have closed since; read `last_seen` for staleness.
     #[builder(into)]
-    pub status: Option<String>,
+    pub status: Option<Pipe>,
     /// Special Item Number the request was posted under.
     #[builder(into)]
-    pub sin: Option<String>,
+    pub sin: Option<Pipe>,
     /// GSA schedule the request was posted under.
     #[builder(into)]
-    pub schedule: Option<String>,
+    pub schedule: Option<Pipe>,
     /// Buying department name, exactly as published (free text).
     #[builder(into)]
-    pub buyer_agency: Option<String>,
+    pub buyer_agency: Option<Pipe>,
     /// Agency name, abbreviation or code, matched against the buyer's resolved organization including every sub-agency and office beneath it.
     #[builder(into)]
-    pub agency: Option<String>,
+    pub agency: Option<Pipe>,
     /// Narrow to one of your own linked contracts. A contract you are not linked to returns nothing rather than an error.
     #[builder(into)]
-    pub contract_number: Option<String>,
+    pub contract_number: Option<Pipe>,
 
     /// Lower bound on `issue_date` (ISO `YYYY-MM-DD`, inclusive).
     #[builder(into)]

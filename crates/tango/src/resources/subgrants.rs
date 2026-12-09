@@ -11,6 +11,7 @@ use crate::internal::{
 };
 use crate::models::SubgrantRecord;
 use crate::pagination::{paged, Page, PageStream};
+use crate::params::Pipe;
 use crate::resources::agencies::urlencoding;
 use bon::Builder;
 use std::collections::BTreeMap;
@@ -62,10 +63,10 @@ pub struct ListSubgrantsOptions {
     pub include_retired: Option<bool>,
     /// Subgrant report UUIDs; OR several with `|`.
     #[builder(into)]
-    pub key: Option<String>,
+    pub key: Option<Pipe>,
     /// The prime award's group: `grant`, `loan`, `direct_payment`, or `other`; OR several with `|`.
     #[builder(into)]
-    pub prime_assistance_group: Option<String>,
+    pub prime_assistance_group: Option<Pipe>,
     /// Prime recipient UEI.
     #[builder(into)]
     pub prime_uei: Option<String>,

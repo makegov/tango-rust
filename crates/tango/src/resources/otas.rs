@@ -8,6 +8,7 @@ use crate::internal::{
 };
 use crate::models::{OTARecord, OTIDVRecord};
 use crate::pagination::{paged, Page, PageStream};
+use crate::params::Pipe;
 use crate::resources::agencies::urlencoding;
 use bon::Builder;
 use std::collections::BTreeMap;
@@ -64,7 +65,7 @@ pub struct ListOTAsOptions {
     pub recipient: Option<String>,
     /// Recipient UEI. Several UEIs joined by `|` match awards to any of them, up to 500 (Tango API 5.11.0).
     #[builder(into)]
-    pub uei: Option<String>,
+    pub uei: Option<Pipe>,
 
     // ----- Fiscal-year bounds -----
     /// `fiscal_year` filter.
@@ -119,7 +120,7 @@ pub struct ListOTAsOptions {
 
     /// Filter by Tango award key (the detail-endpoint identifier). Supports multi-value OR via `|`.
     #[builder(into)]
-    pub key: Option<String>,
+    pub key: Option<Pipe>,
 
     /// Escape hatch for filter keys not yet first-classed on this struct.
     #[builder(default)]
@@ -231,7 +232,7 @@ pub struct ListOTIDVsOptions {
     pub recipient: Option<String>,
     /// Recipient UEI. Several UEIs joined by `|` match awards to any of them, up to 500 (Tango API 5.11.0).
     #[builder(into)]
-    pub uei: Option<String>,
+    pub uei: Option<Pipe>,
 
     /// `fiscal_year` filter.
     #[builder(into)]
@@ -284,7 +285,7 @@ pub struct ListOTIDVsOptions {
 
     /// Filter by Tango award key (the detail-endpoint identifier). Supports multi-value OR via `|`.
     #[builder(into)]
-    pub key: Option<String>,
+    pub key: Option<Pipe>,
 
     /// Escape hatch for filter keys not yet first-classed.
     #[builder(default)]
@@ -448,7 +449,7 @@ pub struct ListOTIDVAwardsOptions {
 
     /// Filter by Tango award key (the detail-endpoint identifier). Supports multi-value OR via `|`.
     #[builder(into)]
-    pub key: Option<String>,
+    pub key: Option<Pipe>,
 
     /// Escape hatch for filter keys not yet first-classed.
     #[builder(default)]

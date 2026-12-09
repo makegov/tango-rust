@@ -11,6 +11,7 @@ use crate::internal::{
 };
 use crate::models::ExclusionRecord;
 use crate::pagination::{paged, Page, PageStream};
+use crate::params::Pipe;
 use crate::resources::agencies::urlencoding;
 use bon::Builder;
 use std::collections::BTreeMap;
@@ -46,16 +47,16 @@ pub struct ListExclusionsOptions {
     pub delisted: Option<bool>,
     /// Classification type (e.g. `Firm|Individual`).
     #[builder(into)]
-    pub classification_type: Option<String>,
+    pub classification_type: Option<Pipe>,
     /// Exclusion type. Supports OR via `|`.
     #[builder(into)]
-    pub exclusion_type: Option<String>,
+    pub exclusion_type: Option<Pipe>,
     /// Exclusion program (e.g. `Reciprocal`).
     #[builder(into)]
     pub exclusion_program: Option<String>,
     /// The excluding agency as a Tango agency name, abbreviation, code or organization key (e.g. `DOD`). Matches by name, abbreviation, or code (CGAC, FPDS, Federal Hierarchy key or AAC) and includes every sub-agency and office beneath it; OR several with `|`. A token that does not resolve falls back to an exact match on `excluding_agency_code`.
     #[builder(into)]
-    pub agency: Option<String>,
+    pub agency: Option<Pipe>,
     /// Code of the agency that issued the exclusion.
     #[builder(into)]
     pub excluding_agency_code: Option<String>,
@@ -67,10 +68,10 @@ pub struct ListExclusionsOptions {
     pub uei: Option<String>,
     /// CAGE code. Supports OR via `|`.
     #[builder(into)]
-    pub cage_code: Option<String>,
+    pub cage_code: Option<Pipe>,
     /// National Provider Identifier. Supports OR via `|`.
     #[builder(into)]
-    pub npi: Option<String>,
+    pub npi: Option<Pipe>,
     /// UEI of the linked Tango entity. Set only when the exclusion's UEI matches a registered entity.
     #[builder(into)]
     pub entity_uei: Option<String>,

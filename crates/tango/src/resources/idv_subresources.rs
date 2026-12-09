@@ -7,6 +7,7 @@ use crate::error::{Error, Result};
 use crate::internal::{apply_extra, push_cursor, push_opt, push_shaping, Query, DEFAULT_LIMIT};
 use crate::models::{ContractRecord, IDVRecord, LcatRecord};
 use crate::pagination::{paged, Page, PageStream};
+use crate::params::Pipe;
 use crate::resources::agencies::urlencoding;
 use crate::resources::contracts::ListTransactionsOptions;
 use crate::resources::lcats::LcatSubresourceOptions;
@@ -62,7 +63,7 @@ pub struct ListIdvAwardsOptions {
     pub funding_agency: Option<String>,
     /// FPDS commercial item acquisition procedures code (`A` through `E`); OR several with `|`.
     #[builder(into)]
-    pub commercial_item_acquisition_procedures: Option<String>,
+    pub commercial_item_acquisition_procedures: Option<Pipe>,
     /// Lower bound for the expiration date.
     #[builder(into)]
     pub expiring_gte: Option<String>,
@@ -80,7 +81,7 @@ pub struct ListIdvAwardsOptions {
     pub fiscal_year_lte: Option<String>,
     /// Tango award key; OR several with `|`.
     #[builder(into)]
-    pub key: Option<String>,
+    pub key: Option<Pipe>,
     /// NAICS code.
     #[builder(into)]
     pub naics: Option<String>,
@@ -116,7 +117,7 @@ pub struct ListIdvAwardsOptions {
     pub set_aside: Option<String>,
     /// Recipient UEI; OR several with `|`.
     #[builder(into)]
-    pub uei: Option<String>,
+    pub uei: Option<Pipe>,
     /// Free-text search.
     #[builder(into)]
     pub search: Option<String>,
@@ -234,7 +235,7 @@ pub struct ListIdvChildIdvsOptions {
     pub funding_agency: Option<String>,
     /// FPDS commercial item acquisition procedures code (`A` through `E`); OR several with `|`.
     #[builder(into)]
-    pub commercial_item_acquisition_procedures: Option<String>,
+    pub commercial_item_acquisition_procedures: Option<Pipe>,
     /// Lower bound for the expiration date.
     #[builder(into)]
     pub expiring_gte: Option<String>,
@@ -255,7 +256,7 @@ pub struct ListIdvChildIdvsOptions {
     pub idv_type: Option<String>,
     /// Tango award key; OR several with `|`.
     #[builder(into)]
-    pub key: Option<String>,
+    pub key: Option<Pipe>,
     /// Lower bound for the last date to order.
     #[builder(into)]
     pub last_date_to_order_gte: Option<String>,
@@ -285,7 +286,7 @@ pub struct ListIdvChildIdvsOptions {
     pub set_aside: Option<String>,
     /// Recipient UEI; OR several with `|`.
     #[builder(into)]
-    pub uei: Option<String>,
+    pub uei: Option<Pipe>,
     /// Free-text search.
     #[builder(into)]
     pub search: Option<String>,

@@ -13,6 +13,7 @@ use crate::internal::{
 };
 use crate::models::FederalRegisterDocumentRecord;
 use crate::pagination::{paged, Page, PageStream};
+use crate::params::Pipe;
 use crate::resources::agencies::urlencoding;
 use bon::Builder;
 use std::collections::BTreeMap;
@@ -49,16 +50,16 @@ pub struct ListFederalRegisterDocumentsOptions {
     pub search: Option<String>,
     /// Exact FR document number, e.g. `2016-31922`. OR several with `|`. A number the Federal Register reused before 2016 matches every document that carries it.
     #[builder(into)]
-    pub document_number: Option<String>,
+    pub document_number: Option<Pipe>,
     /// Document type: `Notice`, `Rule`, `Proposed Rule`, `Presidential Document`, `Correction`, `Sunshine Act Document` or `Uncategorized Document` (case-insensitive). OR several with `|`. Documents published before 2008 are mostly `Uncategorized Document`.
     #[builder(into)]
-    pub r#type: Option<String>,
+    pub r#type: Option<Pipe>,
     /// A Tango agency name, abbreviation, code or organization key, e.g. `EPA`. Matches a document when any agency it lists falls within that organization, so a department includes its sub-agencies. OR several with `|`.
     #[builder(into)]
-    pub agency: Option<String>,
+    pub agency: Option<Pipe>,
     /// The Federal Register's own agency slug, e.g. `environmental-protection-agency`. OR several with `|`.
     #[builder(into)]
-    pub fr_agency: Option<String>,
+    pub fr_agency: Option<Pipe>,
     /// Published on or after (`YYYY-MM-DD`).
     #[builder(into)]
     pub publication_date_after: Option<String>,
@@ -89,7 +90,7 @@ pub struct ListFederalRegisterDocumentsOptions {
     pub significant: Option<bool>,
     /// A Regulation Identifier Number, e.g. `2060-AV16`. OR several with `|`.
     #[builder(into)]
-    pub rin: Option<String>,
+    pub rin: Option<Pipe>,
     /// Exact executive order number.
     #[builder(into)]
     pub executive_order_number: Option<String>,
@@ -121,14 +122,26 @@ impl ListFederalRegisterDocumentsOptions {
         push_opt(&mut q, "agency", self.agency.as_deref());
         push_opt(&mut q, "fr_agency", self.fr_agency.as_deref());
         for (key, value) in [
-            ("publication_date_after", &self.publication_date_after),
-            ("publication_date_before", &self.publication_date_before),
-            ("effective_on_after", &self.effective_on_after),
-            ("effective_on_before", &self.effective_on_before),
-            ("comments_close_on_after", &self.comments_close_on_after),
-            ("comments_close_on_before", &self.comments_close_on_before),
+            (
+                "publication_date_after",
+                self.publication_date_after.as_deref(),
+            ),
+            (
+                "publication_date_before",
+                self.publication_date_before.as_deref(),
+            ),
+            ("effective_on_after", self.effective_on_after.as_deref()),
+            ("effective_on_before", self.effective_on_before.as_deref()),
+            (
+                "comments_close_on_after",
+                self.comments_close_on_after.as_deref(),
+            ),
+            (
+                "comments_close_on_before",
+                self.comments_close_on_before.as_deref(),
+            ),
         ] {
-            push_opt(&mut q, key, value.as_deref());
+            push_opt(&mut q, key, value);
         }
         push_opt_bool(&mut q, "comments_open", self.comments_open);
         push_opt(&mut q, "cfr_title", self.cfr_title.as_deref());

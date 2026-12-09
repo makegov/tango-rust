@@ -21,6 +21,7 @@ use crate::internal::{
 };
 use crate::models::{AssistanceAwardListing, AssistanceAwardRecord, AssistanceTransaction};
 use crate::pagination::{paged, Page, PageStream};
+use crate::params::Pipe;
 use crate::resources::agencies::urlencoding;
 use bon::Builder;
 use std::collections::BTreeMap;
@@ -64,46 +65,46 @@ pub struct ListAssistanceAwardsOptions {
 
     /// Award key (exact). OR via `|`.
     #[builder(into)]
-    pub key: Option<String>,
+    pub key: Option<Pipe>,
     /// Federal Award Identification Number (exact). OR via `|`.
     #[builder(into)]
-    pub fain: Option<String>,
+    pub fain: Option<Pipe>,
     /// Unique Record Identifier, carried by aggregate records (exact). OR via `|`.
     #[builder(into)]
-    pub uri: Option<String>,
+    pub uri: Option<Pipe>,
     /// Funding opportunity number the award was made under, as on the Grants.gov opportunity (exact). OR via `|`.
     #[builder(into)]
-    pub funding_opportunity_number: Option<String>,
+    pub funding_opportunity_number: Option<Pipe>,
 
     /// Recipient UEI (exact). OR via `|`.
     #[builder(into)]
-    pub uei: Option<String>,
+    pub uei: Option<Pipe>,
     /// Recipient name or UEI, matched against the recipients closest to it by name; a term under three characters is a 400. OR via `|` only (the word `OR` is not a separator here).
     #[builder(into)]
-    pub recipient: Option<String>,
+    pub recipient: Option<Pipe>,
 
     /// Awarding agency: code, name or abbreviation, best-effort. OR via `|`.
     #[builder(into)]
-    pub awarding_agency: Option<String>,
+    pub awarding_agency: Option<Pipe>,
     /// Funding agency or department, matched like [`awarding_agency`](Self::awarding_agency). OR via `|`.
     #[builder(into)]
-    pub funding_agency: Option<String>,
+    pub funding_agency: Option<Pipe>,
 
     /// The award's PRIMARY assistance listing (CFDA) number, e.g. `93.778`. OR via `|`.
     #[builder(into)]
-    pub cfda_number: Option<String>,
+    pub cfda_number: Option<Pipe>,
     /// GSDM assistance type code (`F001`–`F010`), case-insensitive. OR via `|`. A code outside the endpoint's group matches nothing.
     #[builder(into)]
-    pub assistance_type: Option<String>,
+    pub assistance_type: Option<Pipe>,
     /// Record type: `1` aggregate, `2` non-aggregate, `3` individual recipient (PII-redacted). OR via `|`.
     #[builder(into)]
-    pub record_type: Option<String>,
+    pub record_type: Option<Pipe>,
     /// Business funds indicator: `NON` (not Recovery Act) or `REC` (Recovery Act), case-insensitive.
     #[builder(into)]
     pub business_funds_indicator: Option<String>,
     /// Disaster Emergency Fund Code, e.g. `L` for COVID-19, matched as a whole code within the award's list. OR via `|`.
     #[builder(into)]
-    pub disaster_emergency_fund_code: Option<String>,
+    pub disaster_emergency_fund_code: Option<Pipe>,
 
     /// Award date (exact, `YYYY-MM-DD`).
     #[builder(into)]
@@ -138,13 +139,13 @@ pub struct ListAssistanceAwardsOptions {
 
     /// Place-of-performance state code, e.g. `VA`, case-insensitive. OR via `|`.
     #[builder(into)]
-    pub pop_state: Option<String>,
+    pub pop_state: Option<Pipe>,
     /// Place-of-performance country code, ISO 3166 alpha-3, e.g. `USA`, case-insensitive. OR via `|`.
     #[builder(into)]
-    pub pop_country: Option<String>,
+    pub pop_country: Option<Pipe>,
     /// Place-of-performance five-digit ZIP code (exact). OR via `|`.
     #[builder(into)]
-    pub pop_zip: Option<String>,
+    pub pop_zip: Option<Pipe>,
 
     /// Lower bound for `obligated` (USD).
     #[builder(into)]
@@ -186,44 +187,47 @@ impl ListAssistanceAwardsOptions {
             q.push(("exact".into(), "true".into()));
         }
         for (name, value) in [
-            ("key", &self.key),
-            ("fain", &self.fain),
-            ("uri", &self.uri),
+            ("key", self.key.as_deref()),
+            ("fain", self.fain.as_deref()),
+            ("uri", self.uri.as_deref()),
             (
                 "funding_opportunity_number",
-                &self.funding_opportunity_number,
+                self.funding_opportunity_number.as_deref(),
             ),
-            ("uei", &self.uei),
-            ("recipient", &self.recipient),
-            ("awarding_agency", &self.awarding_agency),
-            ("funding_agency", &self.funding_agency),
-            ("cfda_number", &self.cfda_number),
-            ("assistance_type", &self.assistance_type),
-            ("record_type", &self.record_type),
-            ("business_funds_indicator", &self.business_funds_indicator),
+            ("uei", self.uei.as_deref()),
+            ("recipient", self.recipient.as_deref()),
+            ("awarding_agency", self.awarding_agency.as_deref()),
+            ("funding_agency", self.funding_agency.as_deref()),
+            ("cfda_number", self.cfda_number.as_deref()),
+            ("assistance_type", self.assistance_type.as_deref()),
+            ("record_type", self.record_type.as_deref()),
+            (
+                "business_funds_indicator",
+                self.business_funds_indicator.as_deref(),
+            ),
             (
                 "disaster_emergency_fund_code",
-                &self.disaster_emergency_fund_code,
+                self.disaster_emergency_fund_code.as_deref(),
             ),
-            ("award_date", &self.award_date),
-            ("award_date_gte", &self.award_date_gte),
-            ("award_date_lte", &self.award_date_lte),
-            ("fiscal_year", &self.fiscal_year),
-            ("fiscal_year_gte", &self.fiscal_year_gte),
-            ("fiscal_year_lte", &self.fiscal_year_lte),
-            ("pop_start_date_gte", &self.pop_start_date_gte),
-            ("pop_start_date_lte", &self.pop_start_date_lte),
-            ("pop_end_date_gte", &self.pop_end_date_gte),
-            ("pop_end_date_lte", &self.pop_end_date_lte),
-            ("pop_state", &self.pop_state),
-            ("pop_country", &self.pop_country),
-            ("pop_zip", &self.pop_zip),
-            ("obligated_gte", &self.obligated_gte),
-            ("obligated_lte", &self.obligated_lte),
-            ("search", &self.search),
-            ("ordering", &self.ordering),
+            ("award_date", self.award_date.as_deref()),
+            ("award_date_gte", self.award_date_gte.as_deref()),
+            ("award_date_lte", self.award_date_lte.as_deref()),
+            ("fiscal_year", self.fiscal_year.as_deref()),
+            ("fiscal_year_gte", self.fiscal_year_gte.as_deref()),
+            ("fiscal_year_lte", self.fiscal_year_lte.as_deref()),
+            ("pop_start_date_gte", self.pop_start_date_gte.as_deref()),
+            ("pop_start_date_lte", self.pop_start_date_lte.as_deref()),
+            ("pop_end_date_gte", self.pop_end_date_gte.as_deref()),
+            ("pop_end_date_lte", self.pop_end_date_lte.as_deref()),
+            ("pop_state", self.pop_state.as_deref()),
+            ("pop_country", self.pop_country.as_deref()),
+            ("pop_zip", self.pop_zip.as_deref()),
+            ("obligated_gte", self.obligated_gte.as_deref()),
+            ("obligated_lte", self.obligated_lte.as_deref()),
+            ("search", self.search.as_deref()),
+            ("ordering", self.ordering.as_deref()),
         ] {
-            push_opt(&mut q, name, value.as_deref());
+            push_opt(&mut q, name, value);
         }
         apply_extra(&mut q, &self.extra)?;
         Ok(q)

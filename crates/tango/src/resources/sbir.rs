@@ -10,6 +10,7 @@ use crate::internal::{
 };
 use crate::models::{SbirSolicitationRecord, SbirTopicRecord};
 use crate::pagination::{paged, Page, PageStream};
+use crate::params::Pipe;
 use crate::resources::agencies::urlencoding;
 use bon::Builder;
 use std::collections::BTreeMap;
@@ -44,7 +45,7 @@ pub struct ListSbirTopicsOptions {
     pub activity: Option<String>,
     /// Agency name, abbreviation or code (e.g. `HHS`), matched against the topic's resolved organization and rolled up the hierarchy, so `HHS` includes NIH topics. OR several with `|`. A token that does not resolve falls back to a partial, case-insensitive match on the raw agency text.
     #[builder(into)]
-    pub agency: Option<String>,
+    pub agency: Option<Pipe>,
     /// Topic number.
     #[builder(into)]
     pub topic_number: Option<String>,

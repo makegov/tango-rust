@@ -8,6 +8,7 @@ use crate::internal::{
 };
 use crate::models::ITDashboardInvestmentRecord;
 use crate::pagination::{paged, Page, PageStream};
+use crate::params::Pipe;
 use crate::resources::agencies::urlencoding;
 use bon::Builder;
 use std::collections::BTreeMap;
@@ -58,7 +59,7 @@ pub struct ListItdashboardOptions {
     pub agency_name: Option<String>,
     /// A Tango agency name, abbreviation, code or organization key (e.g. `DOT`), matched against the investment's resolved organization (Free tier). Matches by name, abbreviation, or code (CGAC, FPDS, Federal Hierarchy key or AAC) and includes every sub-agency and office beneath it; OR several with `|`. A token that does not resolve falls back to a partial match on `agency_name`.
     #[builder(into)]
-    pub agency: Option<String>,
+    pub agency: Option<Pipe>,
     /// Investment type filter (Pro tier).
     #[builder(into)]
     pub type_of_investment: Option<String>,

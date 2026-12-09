@@ -7,6 +7,7 @@ use crate::internal::{
 };
 use crate::models::ProtestRecord;
 use crate::pagination::{paged, Page, PageStream};
+use crate::params::Pipe;
 use crate::resources::agencies::urlencoding;
 use bon::Builder;
 use std::collections::BTreeMap;
@@ -57,7 +58,7 @@ pub struct ListProtestsOptions {
     pub case_type: Option<String>,
     /// Agency filter: a name, abbreviation, or code (CGAC, FPDS, AAC). Multi-value OR via `|`.
     #[builder(into)]
-    pub agency: Option<String>,
+    pub agency: Option<Pipe>,
     /// Source-system case number filter.
     #[builder(into)]
     pub case_number: Option<String>,

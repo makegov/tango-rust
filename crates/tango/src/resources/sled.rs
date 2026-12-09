@@ -19,6 +19,7 @@ use crate::internal::{
 };
 use crate::models::{SledForecastRecord, SledOpportunityRecord};
 use crate::pagination::{paged, Page, PageStream};
+use crate::params::Pipe;
 use crate::resources::agencies::urlencoding;
 use crate::Record;
 use bon::Builder;
@@ -68,7 +69,7 @@ pub struct ListSledOpportunitiesOptions {
 
     /// Two-letter state or territory code. Multi-value: `"TX|OK"`.
     #[builder(into)]
-    pub state: Option<String>,
+    pub state: Option<Pipe>,
     /// Level of government: `"state"`, `"local"`, `"education"`, or
     /// `"unknown"` for the aggregator rows that cannot tell state from local.
     #[builder(into)]
@@ -78,7 +79,7 @@ pub struct ListSledOpportunitiesOptions {
     /// `"unknown"` (standing rosters, dateless RFIs) is hidden by that default
     /// and reachable with `"open|unknown"`.
     #[builder(into)]
-    pub status: Option<String>,
+    pub status: Option<Pipe>,
     /// Sugar for federal-shaped callers: `true` is `status=open`, `false` is its
     /// complement (so it includes `unknown`). `Option<bool>` so that `false` is
     /// a real filter value rather than an absent one.
@@ -280,7 +281,7 @@ pub struct ListSledOpportunityRevisionsOptions {
     /// A revision kind, plus `"enrichment"` — which the `revisions(*)` expand
     /// excludes and this route serves. Multi-value: use `|`.
     #[builder(into)]
-    pub kind: Option<String>,
+    pub kind: Option<Pipe>,
     /// Whether a portal's own amendment marker moved at this emission. True on
     /// about 5% of revisions; everything else is Tango inferring the change from
     /// the diff.
@@ -346,7 +347,7 @@ pub struct ListSledForecastsOptions {
 
     /// Two-letter state code. Multi-value: use `|`.
     #[builder(into)]
-    pub state: Option<String>,
+    pub state: Option<Pipe>,
     /// Substring match on the buyer's published text (min 2 characters).
     #[builder(into)]
     pub agency: Option<String>,

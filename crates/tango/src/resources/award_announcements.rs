@@ -18,6 +18,7 @@ use crate::internal::{
 };
 use crate::models::AwardAnnouncementRecord;
 use crate::pagination::{paged, Page, PageStream};
+use crate::params::Pipe;
 use crate::resources::agencies::urlencoding;
 use bon::Builder;
 use std::collections::BTreeMap;
@@ -58,10 +59,10 @@ pub struct ListAwardAnnouncementsOptions {
     pub source: Option<String>,
     /// A Tango agency name, abbreviation, code or organization key for the awarding organization, e.g. `Navy`. OR several with `|`.
     #[builder(into)]
-    pub agency: Option<String>,
+    pub agency: Option<Pipe>,
     /// The DoD component as printed in the official release's section header, e.g. `NAVY`. Case-insensitive exact match; OR several with `|`. Generated announcements have no component.
     #[builder(into)]
-    pub component: Option<String>,
+    pub component: Option<Pipe>,
     /// Published on or after (`YYYY-MM-DD`).
     #[builder(into)]
     pub published_date_after: Option<String>,
@@ -82,7 +83,7 @@ pub struct ListAwardAnnouncementsOptions {
     pub amount_max: Option<String>,
     /// A contract number named in the announcement, e.g. `N00019-25-C-0070` or `N0001925C0070`. Dashes and case are ignored; OR several with `|`.
     #[builder(into)]
-    pub piid: Option<String>,
+    pub piid: Option<Pipe>,
     /// Case-insensitive substring match on the awardee names, at least three characters.
     #[builder(into)]
     pub awardee: Option<String>,
@@ -91,10 +92,10 @@ pub struct ListAwardAnnouncementsOptions {
     pub uei: Option<String>,
     /// Action type, e.g. `new_award`. OR several with `|`.
     #[builder(into)]
-    pub action_type: Option<String>,
+    pub action_type: Option<Pipe>,
     /// Announcement type. OR several with `|`.
     #[builder(into)]
-    pub announcement_type: Option<String>,
+    pub announcement_type: Option<Pipe>,
     /// Announces a civilian award.
     pub civilian: Option<bool>,
     /// `Some(true)` keeps announcements with at least one small-business awardee. `Some(false)` keeps those whose awardees are stated not to be small. Generated announcements state neither, so they match neither.
@@ -128,23 +129,26 @@ impl ListAwardAnnouncementsOptions {
             self.joiner.as_deref(),
         );
         for (key, value) in [
-            ("search", &self.search),
-            ("source", &self.source),
-            ("agency", &self.agency),
-            ("component", &self.component),
-            ("published_date_after", &self.published_date_after),
-            ("published_date_before", &self.published_date_before),
-            ("award_date_after", &self.award_date_after),
-            ("award_date_before", &self.award_date_before),
-            ("amount_min", &self.amount_min),
-            ("amount_max", &self.amount_max),
-            ("piid", &self.piid),
-            ("awardee", &self.awardee),
-            ("uei", &self.uei),
-            ("action_type", &self.action_type),
-            ("announcement_type", &self.announcement_type),
+            ("search", self.search.as_deref()),
+            ("source", self.source.as_deref()),
+            ("agency", self.agency.as_deref()),
+            ("component", self.component.as_deref()),
+            ("published_date_after", self.published_date_after.as_deref()),
+            (
+                "published_date_before",
+                self.published_date_before.as_deref(),
+            ),
+            ("award_date_after", self.award_date_after.as_deref()),
+            ("award_date_before", self.award_date_before.as_deref()),
+            ("amount_min", self.amount_min.as_deref()),
+            ("amount_max", self.amount_max.as_deref()),
+            ("piid", self.piid.as_deref()),
+            ("awardee", self.awardee.as_deref()),
+            ("uei", self.uei.as_deref()),
+            ("action_type", self.action_type.as_deref()),
+            ("announcement_type", self.announcement_type.as_deref()),
         ] {
-            push_opt(&mut q, key, value.as_deref());
+            push_opt(&mut q, key, value);
         }
         push_opt_bool(&mut q, "civilian", self.civilian);
         push_opt_bool(&mut q, "small_business", self.small_business);

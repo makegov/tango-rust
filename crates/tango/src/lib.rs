@@ -110,6 +110,7 @@ mod client;
 mod error;
 mod internal;
 mod pagination;
+mod params;
 mod resources;
 mod transport;
 mod version;
@@ -124,6 +125,7 @@ pub use error::{Error, ErrorBody, ErrorIssue, Result};
 #[allow(deprecated)]
 pub use internal::ListOptions;
 pub use pagination::{Page, PageStream};
+pub use params::{Comma, Pipe};
 #[allow(deprecated)]
 pub use shapes::SHAPE_SLED_REVISIONS_MINIMAL;
 pub use shapes::{

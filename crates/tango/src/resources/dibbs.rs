@@ -11,6 +11,7 @@ use crate::internal::{
 };
 use crate::models::{DibbsAwardRecord, DibbsRfpRecord, DibbsRfqRecord};
 use crate::pagination::{paged, Page, PageStream};
+use crate::params::Pipe;
 use crate::resources::agencies::urlencoding;
 use bon::Builder;
 use std::collections::BTreeMap;
@@ -44,25 +45,25 @@ pub struct ListDibbsRfqsOptions {
     pub open: Option<bool>,
     /// National Stock Number. Supports OR via `|`.
     #[builder(into)]
-    pub nsn: Option<String>,
+    pub nsn: Option<Pipe>,
     /// Federal Supply Class: the first four digits of the NSN (e.g. `6515`). Each value must be exactly four digits; supports OR via `|`. Any other value is rejected with a 400.
     #[builder(into)]
-    pub fsc: Option<String>,
+    pub fsc: Option<Pipe>,
     /// Manufacturer part number. Supports OR via `|`.
     #[builder(into)]
-    pub part_number: Option<String>,
+    pub part_number: Option<Pipe>,
     /// DLA solicitation number (e.g. `SPE1C126Q0337`).
     #[builder(into)]
     pub solicitation: Option<String>,
     /// Purchase request number. Supports OR via `|`.
     #[builder(into)]
-    pub purchase_request: Option<String>,
+    pub purchase_request: Option<Pipe>,
     /// Set-aside flag (`Y` or `N`).
     #[builder(into)]
     pub set_aside: Option<String>,
     /// DIBBS status code. Supports OR via `|`.
     #[builder(into)]
-    pub status_code: Option<String>,
+    pub status_code: Option<Pipe>,
     /// The resolved organization's federal hierarchy key.
     #[builder(into)]
     pub organization: Option<String>,
@@ -171,19 +172,19 @@ pub struct ListDibbsRfpsOptions {
     pub open: Option<bool>,
     /// National Stock Number. Supports OR via `|`.
     #[builder(into)]
-    pub nsn: Option<String>,
+    pub nsn: Option<Pipe>,
     /// Federal Supply Class: the first four digits of the NSN (e.g. `6515`). Each value must be exactly four digits; supports OR via `|`. Any other value is rejected with a 400.
     #[builder(into)]
-    pub fsc: Option<String>,
+    pub fsc: Option<Pipe>,
     /// Manufacturer part number. Supports OR via `|`.
     #[builder(into)]
-    pub part_number: Option<String>,
+    pub part_number: Option<Pipe>,
     /// DLA solicitation number.
     #[builder(into)]
     pub solicitation: Option<String>,
     /// DLA buyer code. Supports OR via `|`.
     #[builder(into)]
-    pub buyer_code: Option<String>,
+    pub buyer_code: Option<Pipe>,
     /// The resolved organization's federal hierarchy key.
     #[builder(into)]
     pub organization: Option<String>,
@@ -286,13 +287,13 @@ pub struct ListDibbsAwardsOptions {
 
     /// National Stock Number. Supports OR via `|`.
     #[builder(into)]
-    pub nsn: Option<String>,
+    pub nsn: Option<Pipe>,
     /// Federal Supply Class: the first four digits of the NSN (e.g. `6515`). Each value must be exactly four digits; supports OR via `|`. Any other value is rejected with a 400.
     #[builder(into)]
-    pub fsc: Option<String>,
+    pub fsc: Option<Pipe>,
     /// Manufacturer part number. Supports OR via `|`.
     #[builder(into)]
-    pub part_number: Option<String>,
+    pub part_number: Option<Pipe>,
     /// DLA solicitation number.
     #[builder(into)]
     pub solicitation: Option<String>,
@@ -304,7 +305,7 @@ pub struct ListDibbsAwardsOptions {
     pub delivery_order_number: Option<String>,
     /// Purchase request number. Supports OR via `|`.
     #[builder(into)]
-    pub purchase_request: Option<String>,
+    pub purchase_request: Option<Pipe>,
     /// The awardee's CAGE code. Populated on every award row, whether or not it resolved to a Tango entity.
     #[builder(into)]
     pub awardee_cage: Option<String>,

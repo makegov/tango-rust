@@ -8,6 +8,7 @@ use crate::internal::{
 };
 use crate::models::{ContractRecord, SubawardRecord};
 use crate::pagination::{paged, Page, PageStream};
+use crate::params::Pipe;
 use crate::resources::agencies::urlencoding;
 use crate::resources::subawards::ListSubawardsOptions;
 use crate::Record;
@@ -122,10 +123,10 @@ pub struct ListContractsOptions {
     pub recipient: Option<String>,
     /// Recipient UEI filter (canonical name). Several UEIs joined by `|` match awards to any of them, up to 500 (Tango API 5.11.0).
     #[builder(into)]
-    pub uei: Option<String>,
+    pub uei: Option<Pipe>,
     /// FPDS commercial item acquisition procedures code (Tango API 5.10.0), case-insensitive: `A` (commercial products/services), `B` (products or services pursuant to FAR 12.102(f)), `C` (services pursuant to FAR 12.102(g)), `D` (commercial procedures not used) or `E` (DoD Section 803 Commercial Solutions Opening). OR several with `|`, e.g. `A|E`; an unknown or multi-character code matches nothing. The API does not offer it on OTAs or OT IDVs.
     #[builder(into)]
-    pub commercial_item_acquisition_procedures: Option<String>,
+    pub commercial_item_acquisition_procedures: Option<Pipe>,
     /// Set-aside filter (canonical name).
     #[builder(into)]
     pub set_aside: Option<String>,
@@ -142,7 +143,7 @@ pub struct ListContractsOptions {
     pub recipient_name: Option<String>,
     /// SDK-friendly alias for [`uei`](Self::uei). Several UEIs joined by `|` match awards to any of them, up to 500 (Tango API 5.11.0).
     #[builder(into)]
-    pub recipient_uei: Option<String>,
+    pub recipient_uei: Option<Pipe>,
     /// SDK-friendly alias for [`set_aside`](Self::set_aside).
     #[builder(into)]
     pub set_aside_type: Option<String>,
@@ -165,7 +166,7 @@ pub struct ListContractsOptions {
 
     /// Filter by Tango award key (the detail-endpoint identifier). Supports multi-value OR via `|`.
     #[builder(into)]
-    pub key: Option<String>,
+    pub key: Option<Pipe>,
 
     /// Escape hatch for filter keys not yet first-classed on this struct.
     #[builder(default)]
