@@ -57,7 +57,7 @@ pub use federal_register::{
     GetFederalRegisterDocumentOptions, ListFederalRegisterDocumentsOptions,
 };
 pub use gsa::{GetGsaElibraryContractOptions, ListGsaElibraryContractsOptions};
-pub use idv_subresources::IdvSubresourceOptions;
+pub use idv_subresources::{IdvSubresourceOptions, ListIdvAwardsOptions, ListIdvChildIdvsOptions};
 pub use idvs::{GetIDVOptions, ListIDVsOptions};
 pub use itdashboard::{GetItdashboardOptions, ListItdashboardOptions};
 pub use lcats::ListLcatsOptions;

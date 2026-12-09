@@ -1971,3 +1971,67 @@ async fn budget_accounts_send_the_exact_and_membership_filters() {
         .expect("budget accounts");
     m.assert_async().await;
 }
+
+#[tokio::test]
+async fn idv_awards_and_child_idvs_send_their_filters() {
+    let server = MockServer::start_async().await;
+    let awards = server
+        .mock_async(|when, then| {
+            when.method(GET)
+                .path("/api/idvs/I1/awards/")
+                .matches(|req| {
+                    query_is(
+                        req,
+                        &[
+                            ("award_type", "C"),
+                            ("obligated_gte", "1000"),
+                            ("pop_end_date_lte", "2026-12-31"),
+                            ("cursor", "abc"),
+                            ("limit", "50"),
+                        ],
+                    )
+                });
+            then.status(200).json_body(page(json!([])));
+        })
+        .await;
+    let child = server
+        .mock_async(|when, then| {
+            when.method(GET).path("/api/idvs/I1/idvs/").matches(|req| {
+                query_is(
+                    req,
+                    &[
+                        ("idv_type", "B"),
+                        ("last_date_to_order_gte", "2026-01-01"),
+                        ("uei", "UEI123456789"),
+                    ],
+                )
+            });
+            then.status(200).json_body(page(json!([])));
+        })
+        .await;
+    let c = make_client(&server);
+    c.list_idv_awards(
+        "I1",
+        tango::ListIdvAwardsOptions::builder()
+            .award_type("C")
+            .obligated_gte("1000")
+            .pop_end_date_lte("2026-12-31")
+            .cursor("abc")
+            .limit(50u32)
+            .build(),
+    )
+    .await
+    .expect("awards");
+    c.list_idv_child_idvs(
+        "I1",
+        tango::ListIdvChildIdvsOptions::builder()
+            .idv_type("B")
+            .last_date_to_order_gte("2026-01-01")
+            .uei("UEI123456789")
+            .build(),
+    )
+    .await
+    .expect("child idvs");
+    awards.assert_async().await;
+    child.assert_async().await;
+}
