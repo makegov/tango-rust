@@ -14,6 +14,7 @@ use crate::client::Client;
 use crate::error::{Error, Result};
 use crate::internal::{
     apply_extra, push_opt, push_opt_bool, push_page, push_shaping, shape_options, Paging,
+    DEFAULT_LIMIT,
 };
 use crate::pagination::{FetchFn, Page, PageStream};
 use crate::resources::agencies::urlencoding;
@@ -33,6 +34,7 @@ pub struct ListAwardAnnouncementsOptions {
     #[builder(into)]
     pub page: Option<u32>,
     /// Page size (server default 10, cap 100).
+    /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
     #[builder(into)]
     pub limit: Option<u32>,
     /// Comma-separated field selector. Use [`SHAPE_AWARD_ANNOUNCEMENTS_MINIMAL`](crate::SHAPE_AWARD_ANNOUNCEMENTS_MINIMAL) or roll your own. Name `text` to get the announcement body on a list.
@@ -117,7 +119,7 @@ pub struct ListAwardAnnouncementsOptions {
 impl ListAwardAnnouncementsOptions {
     pub(crate) fn to_query(&self) -> Vec<(String, String)> {
         let mut q = Vec::new();
-        push_page(&mut q, self.page, self.limit, None);
+        push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         push_shaping(
             &mut q,
             self.shape.as_deref(),
@@ -273,17 +275,20 @@ mod tests {
         ] {
             assert_eq!(get_q(&q, k).as_deref(), Some(v), "{k}");
         }
-        assert_eq!(q.len(), 22);
+        assert_eq!(q.len(), 23);
     }
 
     #[test]
     fn list_award_announcements_unset_options_send_only_the_defaults() {
         assert_eq!(
             ListAwardAnnouncementsOptions::builder().build().to_query(),
-            vec![(
-                "shape".to_string(),
-                crate::SHAPE_AWARD_ANNOUNCEMENTS_MINIMAL.to_string()
-            )]
+            vec![
+                ("limit".to_string(), "25".to_string()),
+                (
+                    "shape".to_string(),
+                    crate::SHAPE_AWARD_ANNOUNCEMENTS_MINIMAL.to_string()
+                )
+            ]
         );
     }
 

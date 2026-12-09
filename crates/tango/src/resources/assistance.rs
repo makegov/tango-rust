@@ -17,6 +17,7 @@ use crate::client::Client;
 use crate::error::{Error, Result};
 use crate::internal::{
     apply_extra, push_cursor, push_opt, push_page, push_shaping, shape_options, Paging,
+    DEFAULT_LIMIT, LISTINGS_DEFAULT_LIMIT, TRANSACTIONS_DEFAULT_LIMIT,
 };
 use crate::models::{AssistanceAwardListing, AssistanceAwardRecord, AssistanceTransaction};
 use crate::pagination::{FetchFn, Page, PageStream};
@@ -40,6 +41,7 @@ const OTHER: &str = "other";
 #[non_exhaustive]
 pub struct ListAssistanceAwardsOptions {
     /// Page size (server default 25).
+    /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
     #[builder(into)]
     pub limit: Option<u32>,
     /// Keyset cursor. Pass the `cursor` field from the previous [`Page`](crate::Page).
@@ -168,7 +170,12 @@ pub struct ListAssistanceAwardsOptions {
 impl ListAssistanceAwardsOptions {
     pub(crate) fn to_query(&self) -> Vec<(String, String)> {
         let mut q = Vec::new();
-        push_cursor(&mut q, self.cursor.as_deref(), self.limit, None);
+        push_cursor(
+            &mut q,
+            self.cursor.as_deref(),
+            self.limit,
+            Some(DEFAULT_LIMIT),
+        );
         push_shaping(
             &mut q,
             self.shape.as_deref(),
@@ -241,14 +248,15 @@ pub struct AssistanceSubresourceOptions {
     #[builder(into)]
     pub page: Option<u32>,
     /// Page size.
+    /// Unset sends 100 on the transactions route and 10 on the listings route; `0` sends no `limit`, so the API applies its own default.
     #[builder(into)]
     pub limit: Option<u32>,
 }
 
 impl AssistanceSubresourceOptions {
-    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
+    pub(crate) fn to_query(&self, default_limit: u32) -> Vec<(String, String)> {
         let mut q = Vec::new();
-        push_page(&mut q, self.page, self.limit, None);
+        push_page(&mut q, self.page, self.limit, Some(default_limit));
         q
     }
 }
@@ -312,7 +320,12 @@ impl Client {
         opts: Option<AssistanceSubresourceOptions>,
     ) -> Result<Page<T>> {
         require_key(method, key)?;
-        let q = opts.unwrap_or_default().to_query();
+        let default_limit = if sub == "transactions" {
+            TRANSACTIONS_DEFAULT_LIMIT
+        } else {
+            LISTINGS_DEFAULT_LIMIT
+        };
+        let q = opts.unwrap_or_default().to_query(default_limit);
         let path = format!("/api/assistance/{group}/{}/{sub}/", urlencoding(key));
         self.get_page(&path, &q).await
     }
@@ -807,7 +820,7 @@ mod tests {
             ("search", "port infrastructure"),
             ("ordering", "-pragmatic_obligations"),
         ];
-        assert_eq!(q.len(), want.len() + 1, "unexpected query {q:?}");
+        assert_eq!(q.len(), want.len() + 2, "unexpected query {q:?}");
         for (k, v) in want {
             assert_eq!(get_q(&q, k).as_deref(), Some(v), "param {k}");
         }
@@ -818,10 +831,13 @@ mod tests {
         let q = ListAssistanceAwardsOptions::builder().build().to_query();
         assert_eq!(
             q,
-            vec![(
-                "shape".to_string(),
-                crate::SHAPE_ASSISTANCE_AWARDS_MINIMAL.to_string()
-            )]
+            vec![
+                ("limit".to_string(), "25".to_string()),
+                (
+                    "shape".to_string(),
+                    crate::SHAPE_ASSISTANCE_AWARDS_MINIMAL.to_string()
+                )
+            ]
         );
     }
 
@@ -871,6 +887,7 @@ mod tests {
         assert_eq!(
             q,
             vec![
+                ("limit".to_string(), "25".to_string()),
                 (
                     "shape".to_string(),
                     crate::SHAPE_ASSISTANCE_AWARDS_MINIMAL.to_string()
@@ -903,13 +920,17 @@ mod tests {
             .page(2u32)
             .limit(500u32)
             .build()
-            .to_query();
+            .to_query(TRANSACTIONS_DEFAULT_LIMIT);
         assert_eq!(
             q,
             vec![
                 ("page".to_string(), "2".to_string()),
                 ("limit".to_string(), "500".to_string())
             ]
+        );
+        assert_eq!(
+            AssistanceSubresourceOptions::default().to_query(LISTINGS_DEFAULT_LIMIT),
+            vec![("limit".to_string(), "10".to_string())]
         );
     }
 

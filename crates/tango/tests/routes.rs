@@ -1573,6 +1573,7 @@ async fn subaward_sub_routes_send_subaward_filters_and_no_search() {
                             ("fiscal_year_gte", "2023"),
                             ("ordering", "-last_modified_date"),
                             ("shape", tango::SHAPE_SUBAWARDS_MINIMAL),
+                            ("limit", "25"),
                         ],
                     )
                 });
@@ -1591,6 +1592,7 @@ async fn subaward_sub_routes_send_subaward_filters_and_no_search() {
                             ("flat", "true"),
                             ("joiner", "__"),
                             ("shape", tango::SHAPE_SUBAWARDS_MINIMAL),
+                            ("limit", "25"),
                         ],
                     )
                 });
@@ -1719,6 +1721,7 @@ async fn organizations_type_sends_one_key_per_value() {
                         ("type", "OFFICE"),
                         ("level", "2"),
                         ("shape", tango::SHAPE_ORGANIZATIONS_MINIMAL),
+                        ("limit", "25"),
                     ],
                 )
             });
@@ -2012,6 +2015,7 @@ async fn idv_awards_and_child_idvs_send_their_filters() {
                         ("last_date_to_order_gte", "2026-01-01"),
                         ("uei", "UEI123456789"),
                         ("shape", tango::SHAPE_IDVS_MINIMAL),
+                        ("limit", "25"),
                     ],
                 )
             });
@@ -2421,4 +2425,69 @@ async fn unset_shape_sends_the_route_default_and_empty_sends_none() {
     for m in [&contracts, &entity_otas, &idv, &appeal, &no_shape] {
         m.assert_async().await;
     }
+}
+
+#[tokio::test]
+async fn unset_limit_sends_the_route_default_and_zero_sends_none() {
+    let server = MockServer::start_async().await;
+    let mocks = [
+        ("/api/naics/", "25"),
+        ("/api/contracts/K1/transactions/", "100"),
+        ("/api/assistance/other/O1/transactions/", "100"),
+        ("/api/assistance/grants/G1/listings/", "10"),
+        ("/api/webhooks/endpoints/", "25"),
+        ("/api/agencies/9700/contracts/funding/", "25"),
+    ];
+    let mut handles = Vec::new();
+    for (path, limit) in mocks {
+        handles.push(
+            server
+                .mock_async(|when, then| {
+                    when.method(GET).path(path).query_param("limit", limit);
+                    then.status(200).json_body(page(json!([])));
+                })
+                .await,
+        );
+    }
+    let no_limit = server
+        .mock_async(|when, then| {
+            when.method(GET)
+                .matches(|req| req.path == "/api/entities/" || req.path == "/api/webhooks/alerts/")
+                .matches(|req| {
+                    !query_of(req)
+                        .iter()
+                        .any(|(k, _)| k == "limit" || k == "page_size")
+                });
+            then.status(200).json_body(page(json!([])));
+        })
+        .await;
+    let c = make_client(&server);
+    c.list_naics(tango::ListNaicsOptions::default())
+        .await
+        .expect("naics");
+    c.list_contract_transactions("K1", None)
+        .await
+        .expect("contract transactions");
+    c.list_assistance_other_transactions("O1", None)
+        .await
+        .expect("assistance transactions");
+    c.list_assistance_grant_listings("G1", None)
+        .await
+        .expect("assistance listings");
+    c.list_webhook_endpoints(tango::ListWebhookEndpointsOptions::default())
+        .await
+        .expect("endpoints");
+    c.list_agency_funding_contracts("9700", tango::AgencyContractsOptions::default())
+        .await
+        .expect("agency contracts");
+    c.list_entities(tango::ListEntitiesOptions::builder().limit(0u32).build())
+        .await
+        .expect("entities");
+    c.list_webhook_alerts(tango::ListWebhookAlertsOptions::default())
+        .await
+        .expect("alerts");
+    for m in &handles {
+        m.assert_async().await;
+    }
+    no_limit.assert_hits_async(2).await;
 }

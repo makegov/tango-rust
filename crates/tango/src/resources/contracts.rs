@@ -4,7 +4,7 @@ use crate::client::Client;
 use crate::error::{Error, Result};
 use crate::internal::{
     apply_extra, deprecated_ignored_setters, first_non_empty, push_cursor, push_opt, push_page,
-    push_shaping, shape_options, Paging,
+    push_shaping, shape_options, Paging, DEFAULT_LIMIT, TRANSACTIONS_DEFAULT_LIMIT,
 };
 use crate::pagination::{FetchFn, Page, PageStream};
 use crate::resources::agencies::urlencoding;
@@ -30,6 +30,7 @@ pub struct ListContractsOptions {
     #[builder(into, setters(vis = "", name = page_internal))]
     pub page: Option<u32>,
     /// Page size (server caps at 100 on most endpoints).
+    /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
     #[builder(into)]
     pub limit: Option<u32>,
     /// Keyset cursor for cursor-paginated endpoints. Pass the `cursor` field
@@ -182,7 +183,12 @@ deprecated_ignored_setters!(ListContractsOptionsBuilder, list_contracts_options_
 impl ListContractsOptions {
     fn to_query(&self) -> Vec<(String, String)> {
         let mut q = Vec::new();
-        push_cursor(&mut q, self.cursor.as_deref(), self.limit, None);
+        push_cursor(
+            &mut q,
+            self.cursor.as_deref(),
+            self.limit,
+            Some(DEFAULT_LIMIT),
+        );
         push_shaping(
             &mut q,
             self.shape.as_deref(),
@@ -286,6 +292,7 @@ pub struct ListTransactionsOptions {
     #[builder(into)]
     pub page: Option<u32>,
     /// Page size; the API caps it at 500.
+    /// Unset sends 100; `0` sends no `limit`, so the API applies its own default.
     #[builder(into)]
     pub limit: Option<u32>,
 }
@@ -293,7 +300,12 @@ pub struct ListTransactionsOptions {
 impl ListTransactionsOptions {
     pub(crate) fn to_query(&self) -> Vec<(String, String)> {
         let mut q = Vec::new();
-        push_page(&mut q, self.page, self.limit, None);
+        push_page(
+            &mut q,
+            self.page,
+            self.limit,
+            Some(TRANSACTIONS_DEFAULT_LIMIT),
+        );
         q
     }
 }

@@ -5,7 +5,8 @@
 use crate::client::Client;
 use crate::error::{Error, Result};
 use crate::internal::{
-    apply_extra, deprecated_ignored_setters, push_cursor, push_opt, push_page, push_shaping, Paging,
+    apply_extra, deprecated_ignored_setters, push_cursor, push_opt, push_page, push_shaping,
+    Paging, DEFAULT_LIMIT,
 };
 use crate::pagination::{FetchFn, Page, PageStream};
 use crate::resources::agencies::urlencoding;
@@ -22,6 +23,7 @@ use std::sync::Arc;
 #[non_exhaustive]
 pub struct ListIdvAwardsOptions {
     /// Page size.
+    /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
     #[builder(into)]
     pub limit: Option<u32>,
     /// Keyset cursor: pass the `cursor` from the previous [`Page`](crate::Page).
@@ -131,7 +133,12 @@ pub struct ListIdvAwardsOptions {
 impl ListIdvAwardsOptions {
     pub(crate) fn to_query(&self) -> Vec<(String, String)> {
         let mut q = Vec::new();
-        push_cursor(&mut q, self.cursor.as_deref(), self.limit, None);
+        push_cursor(
+            &mut q,
+            self.cursor.as_deref(),
+            self.limit,
+            Some(DEFAULT_LIMIT),
+        );
         push_shaping(
             &mut q,
             self.shape.as_deref(),
@@ -191,6 +198,7 @@ impl ListIdvAwardsOptions {
 #[non_exhaustive]
 pub struct ListIdvChildIdvsOptions {
     /// Page size.
+    /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
     #[builder(into)]
     pub limit: Option<u32>,
     /// Keyset cursor: pass the `cursor` from the previous [`Page`](crate::Page).
@@ -294,7 +302,12 @@ pub struct ListIdvChildIdvsOptions {
 impl ListIdvChildIdvsOptions {
     pub(crate) fn to_query(&self) -> Vec<(String, String)> {
         let mut q = Vec::new();
-        push_cursor(&mut q, self.cursor.as_deref(), self.limit, None);
+        push_cursor(
+            &mut q,
+            self.cursor.as_deref(),
+            self.limit,
+            Some(DEFAULT_LIMIT),
+        );
         push_shaping(
             &mut q,
             self.shape.as_deref(),
@@ -364,6 +377,7 @@ pub struct IdvSubresourceOptions {
     #[builder(into)]
     pub page: Option<u32>,
     /// Page size.
+    /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
     #[builder(into)]
     pub limit: Option<u32>,
     /// Not sent: the route is page-numbered, so a cursor is ignored. Use [`page`](Self::page).
@@ -400,7 +414,7 @@ deprecated_ignored_setters!(IdvSubresourceOptionsBuilder, idv_subresource_option
 impl IdvSubresourceOptions {
     pub(crate) fn to_query(&self) -> Vec<(String, String)> {
         let mut q = Vec::new();
-        push_page(&mut q, self.page, self.limit, None);
+        push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         push_shaping(
             &mut q,
             self.shape.as_deref(),

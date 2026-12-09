@@ -8,7 +8,7 @@ use crate::client::Client;
 use crate::error::{Error, Result};
 use crate::internal::{
     apply_extra, deprecated_ignored_setters, push_opt, push_opt_bool, push_page, push_shaping,
-    shape_options, Paging,
+    shape_options, Paging, DEFAULT_LIMIT,
 };
 use crate::pagination::{FetchFn, Page, PageStream};
 use crate::resources::agencies::urlencoding;
@@ -29,6 +29,7 @@ pub struct ListOrganizationsOptions {
     #[builder(into)]
     pub page: Option<u32>,
     /// Page size (server caps at 100).
+    /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
     #[builder(into)]
     pub limit: Option<u32>,
     /// Not sent: the route is page-numbered, so a cursor is ignored. Use [`page`](Self::page).
@@ -80,7 +81,7 @@ deprecated_ignored_setters!(ListOrganizationsOptionsBuilder, list_organizations_
 impl ListOrganizationsOptions {
     fn to_query(&self) -> Vec<(String, String)> {
         let mut q = Vec::new();
-        push_page(&mut q, self.page, self.limit, None);
+        push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         push_shaping(
             &mut q,
             self.shape.as_deref(),
@@ -114,6 +115,7 @@ pub struct ListNaicsOptions {
     #[builder(into)]
     pub page: Option<u32>,
     /// Page size (server caps at 100).
+    /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
     #[builder(into)]
     pub limit: Option<u32>,
     /// Not sent: the route is page-numbered, so a cursor is ignored. Use [`page`](Self::page).
@@ -167,7 +169,7 @@ deprecated_ignored_setters!(ListNaicsOptionsBuilder, list_naics_options_builder:
 impl ListNaicsOptions {
     fn to_query(&self) -> Vec<(String, String)> {
         let mut q = Vec::new();
-        push_page(&mut q, self.page, self.limit, None);
+        push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         push_shaping(
             &mut q,
             self.shape.as_deref(),
@@ -216,6 +218,7 @@ pub struct ListPscOptions {
     #[builder(into)]
     pub page: Option<u32>,
     /// Page size (server caps at 100).
+    /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
     #[builder(into)]
     pub limit: Option<u32>,
     /// Not sent: the route is page-numbered, so a cursor is ignored. Use [`page`](Self::page).
@@ -258,7 +261,7 @@ deprecated_ignored_setters!(ListPscOptionsBuilder, list_psc_options_builder::Set
 impl ListPscOptions {
     fn to_query(&self) -> Vec<(String, String)> {
         let mut q = Vec::new();
-        push_page(&mut q, self.page, self.limit, None);
+        push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         push_shaping(
             &mut q,
             self.shape.as_deref(),
@@ -285,6 +288,7 @@ pub struct ListMasSinsOptions {
     #[builder(into)]
     pub page: Option<u32>,
     /// Page size.
+    /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
     #[builder(into)]
     pub limit: Option<u32>,
     /// Not sent: the route is page-numbered, so a cursor is ignored. Use [`page`](Self::page).
@@ -320,7 +324,7 @@ deprecated_ignored_setters!(ListMasSinsOptionsBuilder, list_mas_sins_options_bui
 impl ListMasSinsOptions {
     fn to_query(&self) -> Vec<(String, String)> {
         let mut q = Vec::new();
-        push_page(&mut q, self.page, self.limit, None);
+        push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         push_shaping(
             &mut q,
             self.shape.as_deref(),
@@ -347,6 +351,7 @@ pub struct ListAssistanceListingsOptions {
     #[builder(into)]
     pub page: Option<u32>,
     /// Page size.
+    /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
     #[builder(into)]
     pub limit: Option<u32>,
     /// Not sent: the route is page-numbered, so a cursor is ignored. Use [`page`](Self::page).
@@ -387,7 +392,7 @@ deprecated_ignored_setters!(ListAssistanceListingsOptionsBuilder, list_assistanc
 impl ListAssistanceListingsOptions {
     fn to_query(&self) -> Vec<(String, String)> {
         let mut q = Vec::new();
-        push_page(&mut q, self.page, self.limit, None);
+        push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         push_shaping(
             &mut q,
             self.shape.as_deref(),
@@ -413,6 +418,7 @@ pub struct ListBusinessTypesOptions {
     #[builder(into)]
     pub page: Option<u32>,
     /// Page size.
+    /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
     #[builder(into)]
     pub limit: Option<u32>,
     /// Not sent: the route is page-numbered, so a cursor is ignored. Use [`page`](Self::page).
@@ -453,7 +459,7 @@ deprecated_ignored_setters!(ListBusinessTypesOptionsBuilder, list_business_types
 impl ListBusinessTypesOptions {
     fn to_query(&self) -> Vec<(String, String)> {
         let mut q = Vec::new();
-        push_page(&mut q, self.page, self.limit, None);
+        push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         push_shaping(
             &mut q,
             self.shape.as_deref(),
@@ -479,6 +485,7 @@ pub struct ListOfficesOptions {
     #[builder(into)]
     pub page: Option<u32>,
     /// Page size.
+    /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
     #[builder(into)]
     pub limit: Option<u32>,
     /// Not sent: the route is page-numbered, so a cursor is ignored. Use [`page`](Self::page).
@@ -514,7 +521,7 @@ deprecated_ignored_setters!(ListOfficesOptionsBuilder, list_offices_options_buil
 impl ListOfficesOptions {
     fn to_query(&self) -> Vec<(String, String)> {
         let mut q = Vec::new();
-        push_page(&mut q, self.page, self.limit, None);
+        push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         push_shaping(
             &mut q,
             self.shape.as_deref(),
@@ -545,6 +552,7 @@ pub struct ListDepartmentsOptions {
     #[builder(into)]
     pub page: Option<u32>,
     /// Page size.
+    /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
     #[builder(into)]
     pub limit: Option<u32>,
     /// Not sent: the route is page-numbered, so a cursor is ignored. Use [`page`](Self::page).
@@ -585,7 +593,7 @@ deprecated_ignored_setters!(ListDepartmentsOptionsBuilder, list_departments_opti
 impl ListDepartmentsOptions {
     fn to_query(&self) -> Vec<(String, String)> {
         let mut q = Vec::new();
-        push_page(&mut q, self.page, self.limit, None);
+        push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         push_shaping(
             &mut q,
             self.shape.as_deref(),
@@ -943,7 +951,10 @@ mod tests {
             .build()
             .to_query();
         assert_eq!(get_q(&q, "has_awards").as_deref(), Some("true"));
-        assert!(ListPscOptions::builder().build().to_query().is_empty());
+        assert_eq!(
+            ListPscOptions::builder().build().to_query(),
+            vec![("limit".to_string(), "25".to_string())]
+        );
     }
 
     // ----- Organizations -----

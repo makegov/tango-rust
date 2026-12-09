@@ -6,7 +6,7 @@
 
 use crate::client::Client;
 use crate::error::{Error, Result};
-use crate::internal::{push_opt_u32, push_page, Paging};
+use crate::internal::{push_opt_u32, push_page, Paging, DEFAULT_LIMIT};
 use crate::models::{
     WebhookAlert, WebhookAlertCreateInput, WebhookAlertUpdateInput, WebhookEndpoint,
     WebhookEndpointCreateInput, WebhookEndpointUpdateInput, WebhookEventTypesResponse,
@@ -26,6 +26,7 @@ pub struct ListWebhookEndpointsOptions {
     #[builder(into)]
     pub page: Option<u32>,
     /// Page size.
+    /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
     #[builder(into)]
     pub limit: Option<u32>,
 }
@@ -33,7 +34,7 @@ pub struct ListWebhookEndpointsOptions {
 impl ListWebhookEndpointsOptions {
     fn to_query(&self) -> Vec<(String, String)> {
         let mut q = Vec::new();
-        push_page(&mut q, self.page, self.limit, None);
+        push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         q
     }
 }

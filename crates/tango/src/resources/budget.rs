@@ -14,7 +14,7 @@ use crate::client::Client;
 use crate::error::{Error, Result};
 use crate::internal::{
     apply_extra, deprecated_ignored_setters, push_opt, push_opt_bool, push_page, push_shaping,
-    shape_options, Paging,
+    shape_options, Paging, DEFAULT_LIMIT,
 };
 use crate::pagination::{FetchFn, Page, PageStream};
 use crate::resources::agencies::urlencoding;
@@ -36,6 +36,7 @@ pub struct ListBudgetAccountsOptions {
     #[builder(into)]
     pub page: Option<u32>,
     /// Page size (server caps at 100).
+    /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
     #[builder(into)]
     pub limit: Option<u32>,
     /// Not sent: the route is page-numbered, so a cursor is ignored. Use [`page`](Self::page).
@@ -233,7 +234,7 @@ deprecated_ignored_setters!(ListBudgetAccountsOptionsBuilder, list_budget_accoun
 impl ListBudgetAccountsOptions {
     fn to_query(&self) -> Vec<(String, String)> {
         let mut q = Vec::new();
-        push_page(&mut q, self.page, self.limit, None);
+        push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         push_shaping(
             &mut q,
             self.shape.as_deref(),
@@ -427,6 +428,7 @@ pub struct BudgetAccountQuartersOptions {
     #[builder(into)]
     pub page: Option<u32>,
     /// Page size (default 25, server caps at 100).
+    /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
     #[builder(into)]
     pub limit: Option<u32>,
     /// Narrow to a single Treasury Account Symbol. Omit to get every TAS that rolls up under the federal account.
@@ -437,7 +439,7 @@ pub struct BudgetAccountQuartersOptions {
 impl BudgetAccountQuartersOptions {
     fn to_query(&self) -> Vec<(String, String)> {
         let mut q = Vec::new();
-        push_page(&mut q, self.page, self.limit, None);
+        push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         push_opt(&mut q, "tas", self.tas.as_deref());
         q
     }
@@ -451,6 +453,7 @@ pub struct BudgetAccountRecipientsOptions {
     #[builder(into)]
     pub page: Option<u32>,
     /// Page size (default 25, server caps at 100).
+    /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
     #[builder(into)]
     pub limit: Option<u32>,
     /// Narrow to a single funding office (an organization UUID).
@@ -461,7 +464,7 @@ pub struct BudgetAccountRecipientsOptions {
 impl BudgetAccountRecipientsOptions {
     fn to_query(&self) -> Vec<(String, String)> {
         let mut q = Vec::new();
-        push_page(&mut q, self.page, self.limit, None);
+        push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         push_opt(
             &mut q,
             "funding_organization_id",
@@ -723,10 +726,13 @@ mod tests {
             .to_query();
         assert_eq!(
             q,
-            vec![(
-                "funding_organization_id".to_string(),
-                "0b7e4c1e-0000-4000-8000-000000000000".to_string()
-            )]
+            vec![
+                ("limit".to_string(), "25".to_string()),
+                (
+                    "funding_organization_id".to_string(),
+                    "0b7e4c1e-0000-4000-8000-000000000000".to_string()
+                )
+            ]
         );
     }
 

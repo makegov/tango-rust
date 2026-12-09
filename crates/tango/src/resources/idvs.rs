@@ -4,7 +4,7 @@ use crate::client::Client;
 use crate::error::{Error, Result};
 use crate::internal::{
     apply_extra, deprecated_ignored_setters, push_cursor, push_opt, push_shaping, shape_options,
-    Paging,
+    Paging, DEFAULT_LIMIT,
 };
 use crate::pagination::{FetchFn, Page, PageStream};
 use crate::resources::agencies::urlencoding;
@@ -29,6 +29,7 @@ pub struct ListIDVsOptions {
     #[builder(into, setters(vis = "", name = page_internal))]
     pub page: Option<u32>,
     /// Page size (server caps at 100 on most endpoints).
+    /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
     #[builder(into)]
     pub limit: Option<u32>,
     /// Keyset cursor for cursor-paginated endpoints. Pass the `cursor` field
@@ -143,7 +144,12 @@ deprecated_ignored_setters!(ListIDVsOptionsBuilder, list_i_d_vs_options_builder:
 impl ListIDVsOptions {
     pub(crate) fn to_query(&self) -> Vec<(String, String)> {
         let mut q = Vec::new();
-        push_cursor(&mut q, self.cursor.as_deref(), self.limit, None);
+        push_cursor(
+            &mut q,
+            self.cursor.as_deref(),
+            self.limit,
+            Some(DEFAULT_LIMIT),
+        );
         push_shaping(
             &mut q,
             self.shape.as_deref(),
@@ -308,7 +314,10 @@ mod tests {
         let q = opts.to_query();
         assert_eq!(
             q,
-            vec![("shape".to_string(), crate::SHAPE_IDVS_MINIMAL.to_string())]
+            vec![
+                ("limit".to_string(), "25".to_string()),
+                ("shape".to_string(), crate::SHAPE_IDVS_MINIMAL.to_string())
+            ]
         );
     }
 

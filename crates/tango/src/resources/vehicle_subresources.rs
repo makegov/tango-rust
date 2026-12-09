@@ -4,7 +4,9 @@
 
 use crate::client::Client;
 use crate::error::{Error, Result};
-use crate::internal::{deprecated_ignored_setters, push_opt, push_page, push_shaping, Paging};
+use crate::internal::{
+    deprecated_ignored_setters, push_opt, push_page, push_shaping, Paging, DEFAULT_LIMIT,
+};
 use crate::pagination::{FetchFn, Page, PageStream};
 use crate::resources::agencies::urlencoding;
 use crate::Record;
@@ -20,6 +22,7 @@ pub struct ListVehicleAwardeesOptions {
     #[builder(into)]
     pub page: Option<u32>,
     /// Page size (server caps at 100).
+    /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
     #[builder(into)]
     pub limit: Option<u32>,
     /// Not sent: the route is page-numbered, so a cursor is ignored. Use [`page`](Self::page).
@@ -52,7 +55,7 @@ deprecated_ignored_setters!(ListVehicleAwardeesOptionsBuilder, list_vehicle_awar
 impl ListVehicleAwardeesOptions {
     fn to_query(&self) -> Vec<(String, String)> {
         let mut q = Vec::new();
-        push_page(&mut q, self.page, self.limit, None);
+        push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         push_shaping(
             &mut q,
             self.shape.as_deref(),
@@ -75,6 +78,7 @@ pub struct ListVehicleOrdersOptions {
     #[builder(into)]
     pub page: Option<u32>,
     /// Page size (server caps at 100).
+    /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
     #[builder(into)]
     pub limit: Option<u32>,
     /// Not sent: the route is page-numbered, so a cursor is ignored. Use [`page`](Self::page).
@@ -106,7 +110,7 @@ deprecated_ignored_setters!(ListVehicleOrdersOptionsBuilder, list_vehicle_orders
 impl ListVehicleOrdersOptions {
     fn to_query(&self) -> Vec<(String, String)> {
         let mut q = Vec::new();
-        push_page(&mut q, self.page, self.limit, None);
+        push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         push_shaping(
             &mut q,
             self.shape.as_deref(),

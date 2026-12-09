@@ -4,7 +4,7 @@ use crate::client::Client;
 use crate::error::{Error, Result};
 use crate::internal::{
     apply_extra, deprecated_ignored_setters, push_opt, push_page, push_shaping, shape_options,
-    Paging,
+    Paging, DEFAULT_LIMIT,
 };
 use crate::models::ProtestRecord;
 use crate::pagination::{FetchFn, Page, PageStream};
@@ -27,6 +27,7 @@ pub struct ListProtestsOptions {
     #[builder(into)]
     pub page: Option<u32>,
     /// Page size (server caps at 100).
+    /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
     #[builder(into)]
     pub limit: Option<u32>,
     /// Not sent: the route is page-numbered, so a cursor is ignored. Use [`page`](Self::page).
@@ -105,7 +106,7 @@ deprecated_ignored_setters!(ListProtestsOptionsBuilder, list_protests_options_bu
 impl ListProtestsOptions {
     pub(crate) fn to_query(&self) -> Vec<(String, String)> {
         let mut q = Vec::new();
-        push_page(&mut q, self.page, self.limit, None);
+        push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         push_shaping(
             &mut q,
             self.shape.as_deref(),
@@ -258,10 +259,13 @@ mod tests {
         let q = opts.to_query();
         assert_eq!(
             q,
-            vec![(
-                "shape".to_string(),
-                crate::SHAPE_PROTESTS_MINIMAL.to_string()
-            )]
+            vec![
+                ("limit".to_string(), "25".to_string()),
+                (
+                    "shape".to_string(),
+                    crate::SHAPE_PROTESTS_MINIMAL.to_string()
+                )
+            ]
         );
     }
 

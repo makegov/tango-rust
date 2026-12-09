@@ -4,7 +4,7 @@ use crate::client::Client;
 use crate::error::{Error, Result};
 use crate::internal::{
     deprecated_ignored_setters, push_cursor, push_opt, push_page, push_shaping, shape_options,
-    Paging,
+    Paging, DEFAULT_LIMIT,
 };
 use crate::models::AgencyRecord;
 use crate::pagination::{FetchFn, Page, PageStream};
@@ -20,6 +20,7 @@ pub struct ListAgenciesOptions {
     #[builder(into)]
     pub page: Option<u32>,
     /// Page size, sent as given; the API caps it at 100.
+    /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
     #[builder(into)]
     pub limit: Option<u32>,
     /// Free-text search filter.
@@ -30,7 +31,7 @@ pub struct ListAgenciesOptions {
 impl ListAgenciesOptions {
     fn to_query(&self) -> Vec<(String, String)> {
         let mut q = Vec::new();
-        push_page(&mut q, self.page, self.limit, None);
+        push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         push_opt(&mut q, "search", self.search.as_deref());
         q
     }
@@ -50,6 +51,7 @@ pub struct AgencyContractsOptions {
     #[builder(into, setters(vis = "", name = page_internal))]
     pub page: Option<u32>,
     /// Page size (server caps at 100).
+    /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
     #[builder(into)]
     pub limit: Option<u32>,
     /// Keyset cursor: pass the `cursor` from the previous [`Page`](crate::Page).
@@ -81,7 +83,12 @@ deprecated_ignored_setters!(AgencyContractsOptionsBuilder, agency_contracts_opti
 impl AgencyContractsOptions {
     fn to_query(&self) -> Vec<(String, String)> {
         let mut q = Vec::new();
-        push_cursor(&mut q, self.cursor.as_deref(), self.limit, None);
+        push_cursor(
+            &mut q,
+            self.cursor.as_deref(),
+            self.limit,
+            Some(DEFAULT_LIMIT),
+        );
         push_shaping(
             &mut q,
             self.shape.as_deref(),

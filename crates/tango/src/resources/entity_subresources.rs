@@ -5,7 +5,9 @@
 
 use crate::client::Client;
 use crate::error::{Error, Result};
-use crate::internal::{apply_extra, push_cursor, push_opt, push_page, push_shaping, Paging};
+use crate::internal::{
+    apply_extra, push_cursor, push_opt, push_page, push_shaping, Paging, DEFAULT_LIMIT,
+};
 use crate::pagination::{FetchFn, Page, PageStream};
 use crate::resources::agencies::urlencoding;
 use crate::resources::subawards::ListSubawardsOptions;
@@ -22,6 +24,7 @@ pub struct EntityBudgetFlowsOptions {
     #[builder(into)]
     pub page: Option<u32>,
     /// Page size (default 25, server caps at 100).
+    /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
     #[builder(into)]
     pub limit: Option<u32>,
     /// Restrict to one fiscal year (e.g. `2024`).
@@ -31,7 +34,7 @@ pub struct EntityBudgetFlowsOptions {
 impl EntityBudgetFlowsOptions {
     fn to_query(&self) -> Vec<(String, String)> {
         let mut q = Vec::new();
-        push_page(&mut q, self.page, self.limit, None);
+        push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         if let Some(fy) = self.fiscal_year {
             q.push(("fiscal_year".into(), fy.to_string()));
         }
@@ -49,6 +52,7 @@ pub struct EntitySubresourceOptions {
     #[builder(into)]
     pub page: Option<u32>,
     /// Page size.
+    /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
     #[builder(into)]
     pub limit: Option<u32>,
     /// Keyset cursor for the contracts, IDVs, OTAs, and OT IDVs lists; not sent to the page-numbered LCATs list.
@@ -88,8 +92,13 @@ impl EntitySubresourceOptions {
     ) -> Vec<(String, String)> {
         let mut q = Vec::new();
         match paging {
-            Paging::Page => push_page(&mut q, self.page, self.limit, None),
-            Paging::Cursor => push_cursor(&mut q, self.cursor.as_deref(), self.limit, None),
+            Paging::Page => push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT)),
+            Paging::Cursor => push_cursor(
+                &mut q,
+                self.cursor.as_deref(),
+                self.limit,
+                Some(DEFAULT_LIMIT),
+            ),
         }
         push_shaping(
             &mut q,

@@ -43,6 +43,13 @@ mod list_options {
 #[allow(deprecated)]
 pub use list_options::ListOptions;
 
+/// The `limit` the SDK sends on a paged list when the caller sets none.
+pub(crate) const DEFAULT_LIMIT: u32 = 25;
+/// The `limit` the SDK sends on the transaction lists when the caller sets none.
+pub(crate) const TRANSACTIONS_DEFAULT_LIMIT: u32 = 100;
+/// The `limit` the SDK sends on the assistance award listings sub-routes when the caller sets none.
+pub(crate) const LISTINGS_DEFAULT_LIMIT: u32 = 10;
+
 /// Push `limit`: the caller's value, `default_limit` when unset, nothing when set to 0 (the API applies its own default).
 fn push_limit(q: &mut Vec<(String, String)>, limit: Option<u32>, default_limit: Option<u32>) {
     match limit {
