@@ -1,246 +1,759 @@
 //! Typed records for the financial-assistance award endpoints under `/api/assistance/` (Tango API 5.12.0).
 //!
-//! [`AssistanceAwardRecord`] carries the fields of the API's default award shape, [`AssistanceTransaction`] one row of an award's `/transactions/` sub-route and [`AssistanceAwardListing`] one row of its `/listings/` sub-route.
+//! [`AssistanceAwardRecord`] is one award, [`AssistanceTransaction`] one row of an award's `/transactions/` sub-route, and [`AssistanceAwardListing`] one row of its `/listings/` sub-route.
 
+use crate::models::{
+    AwardOfficers, CodeDescription, FiscalYearObligation, OrganizationOfficePayload,
+    PeriodOfPerformance,
+};
 use crate::Record;
-use serde::{Deserialize, Deserializer, Serialize};
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::HashMap;
 
-/// A financial-assistance award: a grant, loan, direct payment or other assistance award from USAspending.
+/// A financial-assistance award: a grant, loan, direct payment, or other assistance award from USAspending.
 ///
-/// Returned by [`Client::get_assistance_grant`](crate::Client::get_assistance_grant), [`get_assistance_loan`](crate::Client::get_assistance_loan), [`get_assistance_direct_payment`](crate::Client::get_assistance_direct_payment) and [`get_assistance_other`](crate::Client::get_assistance_other), and decoded from a list row with [`AssistanceAwardRecord::from_record`].
-/// Its fields are those of the API's default shape, [`SHAPE_ASSISTANCE_AWARDS_MINIMAL`](crate::SHAPE_ASSISTANCE_AWARDS_MINIMAL).
-///
-/// Every field is optional because the response follows the requested `shape`: a field the caller did not ask for is ABSENT rather than null.
-/// Fields outside the default shape (`summary`, `former_award_keys`, `listings`, `transactions`, …) land in [`extra`](Self::extra) when named.
+/// Returned by [`Client::list_assistance_grants`](crate::Client::list_assistance_grants) and [`Client::get_assistance_grant`](crate::Client::get_assistance_grant).
+/// The loan, direct-payment, and other-assistance methods return it too.
+/// Every field is optional because the response follows the requested `shape`: a field the caller did not ask for is absent rather than null.
+/// Keys the SDK does not model land in [`extra`](Self::extra), so a custom shape loses nothing.
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
 pub struct AssistanceAwardRecord {
-    /// Tango's award key, and the path segment every detail and sub-route method takes.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub key: Option<String>,
-
-    /// Federal Award Identification Number, carried by non-aggregate records.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub fain: Option<String>,
-
-    /// Unique Record Identifier, carried by aggregate records.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub uri: Option<String>,
-
-    /// ISO date of the award.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub award_date: Option<String>,
-
-    /// Federal fiscal year of the award.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub fiscal_year: Option<i64>,
-
-    /// GSDM assistance type of the award's latest action.
-    /// Shaped as the bare leaf `assistance_type` the API sends only the code; that decodes here with [`description`](AssistanceTypeCode::description) unset.
-    #[serde(
-        default,
-        deserialize_with = "code_or_object",
-        skip_serializing_if = "Option::is_none"
-    )]
-    pub assistance_type: Option<AssistanceTypeCode>,
-
-    /// Record type: `1` aggregate, `2` non-aggregate, `3` non-aggregate to an individual (PII-redacted).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub record_type: Option<String>,
-
-    /// The award's primary assistance listing (CFDA) number, e.g. `93.778`.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub cfda_number: Option<String>,
-
     /// The primary assistance listing's number and title from the catalog; null when the catalog does not list the number.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub assistance_listing: Option<AssistanceListingSummary>,
 
-    /// Short award title.
+    /// GSDM assistance type of the award's latest action.
+    /// Shaped as the bare leaf `assistance_type` the API sends only the code; that decodes here with [`description`](CodeDescription::description) unset.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::object_or_scalar",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub assistance_type: Option<CodeDescription>,
+
+    /// How many distinct assistance types the award's transactions carry.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::int",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub assistance_types_count: Option<i64>,
+
+    /// How the award amount was selected (GSDM v1.2), from the most recent action that reports it.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub award_amount_basis: Option<String>,
+
+    /// ISO date of the award.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub award_date: Option<String>,
+
+    /// How the recipient was selected (GSDM v1.2), from the most recent action that reports it.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub award_recipient_basis: Option<String>,
+
+    /// Total face value of loans as published.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::float",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub award_total_face_value_of_loan: Option<f64>,
+
+    /// Total loan subsidy cost as published.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::float",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub award_total_loan_subsidy_cost: Option<f64>,
+
+    /// Total non-federal funding as published.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::float",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub award_total_non_federal_funding: Option<f64>,
+
+    /// Total obligations as USAspending published them for the award.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::float",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub award_total_obligated: Option<f64>,
+
+    /// Total outlays as USAspending published them for the award.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::float",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub award_total_outlayed: Option<f64>,
+
+    /// The office that made the award.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub title: Option<String>,
+    pub awarding_office: Option<OrganizationOfficePayload>,
 
-    /// Federal obligation in dollars.
+    /// `NON` (not Recovery Act funds) or `REC` (Recovery Act funds).
     #[serde(
         default,
-        deserialize_with = "crate::models::budget::number_or_numeric_string",
+        deserialize_with = "crate::models::de::string",
         skip_serializing_if = "Option::is_none"
     )]
-    pub obligated: Option<f64>,
+    pub business_funds_indicator: Option<String>,
 
-    /// The obligation for grants and payments and the subsidy cost for loans, in dollars: the one amount comparable across the four assistance groups.
+    /// The award's primary assistance listing (CFDA) number, e.g. `93.778`.
     #[serde(
         default,
-        deserialize_with = "crate::models::budget::number_or_numeric_string",
+        deserialize_with = "crate::models::de::string",
         skip_serializing_if = "Option::is_none"
     )]
-    pub pragmatic_obligations: Option<f64>,
+    pub cfda_number: Option<String>,
+
+    /// Obligations and outlays from COVID-19 supplemental appropriations, as published.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::float",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub covid19_obligated: Option<f64>,
+
+    /// Covid19 outlayed.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::float",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub covid19_outlayed: Option<f64>,
+
+    /// Disaster Emergency Fund Codes (DEFC) on the award, as `code: description` entries separated by `;`.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub disaster_emergency_fund_codes: Option<String>,
 
     /// Face value of a direct loan or loan guarantee, in dollars.
     #[serde(
         default,
-        deserialize_with = "crate::models::budget::number_or_numeric_string",
+        deserialize_with = "crate::models::de::float",
         skip_serializing_if = "Option::is_none"
     )]
     pub face_value_of_loan: Option<f64>,
 
+    /// Federal Award Identification Number, carried by non-aggregate records.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub fain: Option<String>,
+
+    /// Federal accounts that fund the award, e.g.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub federal_accounts_funding_this_award: Option<String>,
+
+    /// Federal fiscal year of the award.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::int",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub fiscal_year: Option<i64>,
+
+    /// Retired award IDs that now resolve to this award; `[]` when none.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string_list",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub former_award_keys: Option<Vec<String>>,
+
+    /// The office that funded the award.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub funding_office: Option<OrganizationOfficePayload>,
+
+    /// The goals of that funding opportunity, as the agency reported them.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub funding_opportunity_goals_text: Option<String>,
+
+    /// The funding opportunity number the award was made under, as on the Grants.gov opportunity.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub funding_opportunity_number: Option<String>,
+
+    /// Obligations and outlays from Infrastructure Investment and Jobs Act appropriations, as published.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::float",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub iija_obligated: Option<f64>,
+
+    /// Iija outlayed.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::float",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub iija_outlayed: Option<f64>,
+
+    /// The federal share of indirect costs, summed over the transactions.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::float",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub indirect_cost_federal_share_amount: Option<f64>,
+
+    /// Insurance coverage in force, reported only for FEMA's National Flood Insurance Program (`97.022`), whose aggregate records report coverage as…
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::float",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub insurance_coverage_amount: Option<f64>,
+
+    /// Tango's award key, and the path segment every detail and sub-route method takes.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub key: Option<String>,
+
+    /// Date of the award's most recent action.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub last_action_date: Option<String>,
+
+    /// The latest source modification time among the award's transactions.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub last_modified_date: Option<String>,
+
+    /// The `listings` expand, one entry per item.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub listings: Option<Vec<AssistanceAwardListing>>,
+
+    /// How many distinct assistance listing numbers the award's transactions name.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::int",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub listings_count: Option<i64>,
+
     /// Estimated long-term cost of a loan to the government, in dollars.
     #[serde(
         default,
-        deserialize_with = "crate::models::budget::number_or_numeric_string",
+        deserialize_with = "crate::models::de::float",
         skip_serializing_if = "Option::is_none"
     )]
     pub loan_subsidy_cost: Option<f64>,
 
-    /// The office that made the award.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub awarding_office: Option<AssistanceOffice>,
+    /// Non-federal funding the recipient contributes, summed over the transactions.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::float",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub non_federal_funding_amount: Option<f64>,
 
-    /// The office that funded the award.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub funding_office: Option<AssistanceOffice>,
+    /// Object classes of the funding, e.g.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub object_classes_funding_this_award: Option<String>,
 
-    /// The recipient record; null on aggregate and PII-redacted records (record types `1` and `3`).
+    /// Federal obligation in dollars.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::float",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub obligated: Option<f64>,
+
+    /// The `obligations_by_fiscal_year` expand, one entry per item.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub recipient: Option<AssistanceRecipient>,
+    pub obligations_by_fiscal_year: Option<Vec<FiscalYearObligation>>,
+
+    /// The `officers` expand.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub officers: Option<AwardOfficers>,
+
+    /// When the work runs.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub period_of_performance: Option<PeriodOfPerformance>,
 
     /// Where the work is done.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub place_of_performance: Option<AssistancePlaceOfPerformance>,
 
-    /// When the work runs.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub period_of_performance: Option<AssistancePeriodOfPerformance>,
+    /// The obligation for grants and payments and the subsidy cost for loans, in dollars: the one amount comparable across the four assistance groups.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::float",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub pragmatic_obligations: Option<f64>,
 
-    /// Forward-compatible bucket for any unrecognized fields the server adds.
+    /// Program activities of the funding, e.g.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub program_activities_funding_this_award: Option<String>,
+
+    /// `true` when the award's transactions describe different purposes, `false` when they don't (including when there's only one description), `null`…
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::boolean",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub purposes_differ: Option<bool>,
+
+    /// The recipient record; null on aggregate and PII-redacted records (record types `1` and `3`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub recipient: Option<AssistanceRecipient>,
+
+    /// The `recipient_address` expand.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub recipient_address: Option<AssistanceRecipientAddress>,
+
+    /// Record type: `1` aggregate, `2` non-aggregate, `3` non-aggregate to an individual (PII-redacted).
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub record_type: Option<String>,
+
+    /// State Application Identifier from the state's intergovernmental review (Executive Order 12372), or `SAI EXEMPT`.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub sai_number: Option<String>,
+
+    /// A plain-language summary of what the award funds, written from its base description and its transactions' descriptions.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub summary: Option<String>,
+
+    /// Short award title.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub title: Option<String>,
+
+    /// Every transaction on the award.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub transactions: Option<Vec<AssistanceTransaction>>,
+
+    /// How many transactions the award has.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::int",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub transactions_count: Option<i64>,
+
+    /// Treasury account symbols that fund the award, e.g.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub treasury_accounts_funding_this_award: Option<String>,
+
+    /// Unique Record Identifier, carried by aggregate records.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub uri: Option<String>,
+
+    /// Fields the SDK does not model, as the API sent them: a custom `shape` loses nothing.
     #[serde(flatten)]
     pub extra: HashMap<String, Value>,
 }
 
-impl AssistanceAwardRecord {
-    /// Decode a row from a `list_assistance_*` page or `iterate_assistance_*` stream.
-    pub fn from_record(record: &Record) -> serde_json::Result<Self> {
-        serde_json::from_value(Value::Object(record.clone()))
-    }
-}
-
-/// The `assistance_type(code,description)` expand on an [`AssistanceAwardRecord`].
-#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
-pub struct AssistanceTypeCode {
-    /// GSDM assistance type code, `F001` through `F010`.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub code: Option<String>,
-
-    /// The code's description, e.g. `Grant`.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub description: Option<String>,
-
-    /// Forward-compatible bucket for any unrecognized fields the server adds.
-    #[serde(flatten)]
-    pub extra: HashMap<String, Value>,
-}
-
-/// The `assistance_listing(number,title)` expand on an [`AssistanceAwardRecord`].
-#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+/// The `assistance_listing` expand on an [`AssistanceAwardRecord`].
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
 pub struct AssistanceListingSummary {
     /// Assistance listing (CFDA) number.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub number: Option<String>,
 
     /// Program title.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub title: Option<String>,
 
-    /// Forward-compatible bucket for any unrecognized fields the server adds.
+    /// Fields the SDK does not model, as the API sent them: a custom `shape` loses nothing.
     #[serde(flatten)]
     pub extra: HashMap<String, Value>,
 }
 
-/// The `awarding_office(*)` and `funding_office(*)` expands on an [`AssistanceAwardRecord`].
-#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
-pub struct AssistanceOffice {
-    /// Tango organization UUID of the office.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub organization_id: Option<String>,
+/// The `place_of_performance` expand on an [`AssistanceAwardRecord`].
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
+pub struct AssistancePlaceOfPerformance {
+    /// City name.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub city_name: Option<String>,
 
-    /// Office code.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub office_code: Option<String>,
+    /// Place-of-performance code as filed, e.g. `AL36633`.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub code: Option<String>,
 
-    /// Office name.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub office_name: Option<String>,
+    /// ISO 3166 alpha-3 country code, e.g. `USA`.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub country: Option<String>,
 
-    /// Agency code.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub agency_code: Option<String>,
+    /// County FIPS code.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub county_fips: Option<String>,
 
-    /// Agency name.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub agency_name: Option<String>,
+    /// County name.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub county_name: Option<String>,
 
-    /// Department code.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub department_code: Option<String>,
+    /// Free-text location outside the United States.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub foreign_location: Option<String>,
 
-    /// Department name.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub department_name: Option<String>,
+    /// Scope of the place of performance, e.g. `SINGLE ZIP CODE`.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub scope: Option<String>,
 
-    /// Forward-compatible bucket for any unrecognized fields the server adds.
+    /// State code, e.g. `VA`.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub state_code: Option<String>,
+
+    /// State FIPS code.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub state_fips: Option<String>,
+
+    /// State name.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub state_name: Option<String>,
+
+    /// Five-digit ZIP code.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub zip_code: Option<String>,
+
+    /// ZIP+4 suffix.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub zip_plus_four: Option<String>,
+
+    /// Fields the SDK does not model, as the API sent them: a custom `shape` loses nothing.
     #[serde(flatten)]
     pub extra: HashMap<String, Value>,
 }
 
-/// The `recipient(*)` expand on an [`AssistanceAwardRecord`]: a shared recipient record shaped like an entity.
-///
-/// Every assistance recipient has one, including recipients with no UEI, and its values are the latest the recipient filed.
+/// The `recipient` expand on an [`AssistanceAwardRecord`].
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
 pub struct AssistanceRecipient {
-    /// Tango's recipient identifier; for a recipient with a UEI it is the entity's UUID.
+    /// USAspending recipient-type codes (not SAM.gov's), each with its description.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub uuid: Option<String>,
-
-    /// Unique Entity Identifier.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub uei: Option<String>,
-
-    /// Legacy DUNS number.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub duns: Option<String>,
-
-    /// Normalized recipient name.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub legal_business_name: Option<String>,
-
-    /// Recipient name as filed.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub legal_business_name_raw: Option<String>,
-
-    /// County of the recipient's address.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub county: Option<String>,
+    pub business_types: Option<Vec<CodeDescription>>,
 
     /// The recipient's current congressional district, e.g. `MD-01`.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub congressional_district: Option<String>,
 
     /// The congressional district as filed.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub congressional_district_original: Option<String>,
+
+    /// County of the recipient's address.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub county: Option<String>,
+
+    /// Legacy DUNS number.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub duns: Option<String>,
 
     /// The recipient's highest-level owner, when reported.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub highest_owner: Option<AssistanceRecipientOwner>,
 
-    /// USAspending recipient-type codes (not SAM.gov's), each with its description.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub business_types: Option<Vec<AssistanceBusinessType>>,
+    /// Normalized recipient name.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub legal_business_name: Option<String>,
 
-    /// Forward-compatible bucket for any unrecognized fields the server adds.
+    /// Recipient name as filed.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub legal_business_name_raw: Option<String>,
+
+    /// Unique Entity Identifier.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub uei: Option<String>,
+
+    /// Tango's recipient identifier; for a recipient with a UEI it is the entity's UUID.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub uuid: Option<String>,
+
+    /// Fields the SDK does not model, as the API sent them: a custom `shape` loses nothing.
     #[serde(flatten)]
     pub extra: HashMap<String, Value>,
+}
+
+/// The `recipient_address` expand on an [`AssistanceAwardRecord`].
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
+pub struct AssistanceRecipientAddress {
+    /// Address line1.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub address_line1: Option<String>,
+
+    /// Address line2.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub address_line2: Option<String>,
+
+    /// City.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub city: Option<String>,
+
+    /// Congressional district current.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub congressional_district_current: Option<String>,
+
+    /// Congressional district original.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub congressional_district_original: Option<String>,
+
+    /// Country code.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub country_code: Option<String>,
+
+    /// County fips.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub county_fips: Option<String>,
+
+    /// Foreign city name.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub foreign_city_name: Option<String>,
+
+    /// Foreign postal code.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub foreign_postal_code: Option<String>,
+
+    /// Foreign province name.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub foreign_province_name: Option<String>,
+
+    /// State fips.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub state_fips: Option<String>,
+
+    /// State or province code.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub state_or_province_code: Option<String>,
+
+    /// Zip code.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub zip_code: Option<String>,
+
+    /// Zip code plus4.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub zip_code_plus4: Option<String>,
+
+    /// Fields the SDK does not model, as the API sent them: a custom `shape` loses nothing.
+    #[serde(flatten)]
+    pub extra: HashMap<String, Value>,
+}
+
+impl AssistanceAwardRecord {
+    /// Decode a raw row, such as one from a response the SDK has no method for.
+    pub fn from_record(record: &Record) -> serde_json::Result<Self> {
+        serde_json::from_value(Value::Object(record.clone()))
+    }
 }
 
 /// The `highest_owner` of an [`AssistanceRecipient`].
@@ -261,94 +774,6 @@ pub struct AssistanceRecipientOwner {
     /// Owner name as filed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub legal_business_name_raw: Option<String>,
-
-    /// Forward-compatible bucket for any unrecognized fields the server adds.
-    #[serde(flatten)]
-    pub extra: HashMap<String, Value>,
-}
-
-/// One element of an [`AssistanceRecipient`]'s `business_types`.
-#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
-pub struct AssistanceBusinessType {
-    /// USAspending recipient-type code, e.g. `A`.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub code: Option<String>,
-
-    /// The code's description, e.g. `State Government`.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub description: Option<String>,
-
-    /// Forward-compatible bucket for any unrecognized fields the server adds.
-    #[serde(flatten)]
-    pub extra: HashMap<String, Value>,
-}
-
-/// The `place_of_performance(*)` expand on an [`AssistanceAwardRecord`].
-#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
-pub struct AssistancePlaceOfPerformance {
-    /// ISO 3166 alpha-3 country code, e.g. `USA`.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub country: Option<String>,
-
-    /// State code, e.g. `VA`.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub state_code: Option<String>,
-
-    /// State name.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub state_name: Option<String>,
-
-    /// State FIPS code.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub state_fips: Option<String>,
-
-    /// County FIPS code.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub county_fips: Option<String>,
-
-    /// County name.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub county_name: Option<String>,
-
-    /// City name.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub city_name: Option<String>,
-
-    /// Five-digit ZIP code.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub zip_code: Option<String>,
-
-    /// ZIP+4 suffix.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub zip_plus_four: Option<String>,
-
-    /// Place-of-performance code as filed, e.g. `AL36633`.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub code: Option<String>,
-
-    /// Scope of the place of performance, e.g. `SINGLE ZIP CODE`.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub scope: Option<String>,
-
-    /// Free-text location outside the United States.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub foreign_location: Option<String>,
-
-    /// Forward-compatible bucket for any unrecognized fields the server adds.
-    #[serde(flatten)]
-    pub extra: HashMap<String, Value>,
-}
-
-/// The `period_of_performance(start_date,current_end_date)` expand on an [`AssistanceAwardRecord`].
-#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
-pub struct AssistancePeriodOfPerformance {
-    /// ISO start date.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub start_date: Option<String>,
-
-    /// ISO current end date.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub current_end_date: Option<String>,
 
     /// Forward-compatible bucket for any unrecognized fields the server adds.
     #[serde(flatten)]
@@ -391,7 +816,7 @@ pub struct AssistanceTransaction {
     /// Federal obligation of the action, in dollars.
     #[serde(
         default,
-        deserialize_with = "crate::models::budget::number_or_numeric_string",
+        deserialize_with = "crate::models::de::float",
         skip_serializing_if = "Option::is_none"
     )]
     pub obligated: Option<f64>,
@@ -399,7 +824,7 @@ pub struct AssistanceTransaction {
     /// The action's obligation for grants and payments and its subsidy cost for loans, in dollars.
     #[serde(
         default,
-        deserialize_with = "crate::models::budget::number_or_numeric_string",
+        deserialize_with = "crate::models::de::float",
         skip_serializing_if = "Option::is_none"
     )]
     pub pragmatic_obligations: Option<f64>,
@@ -407,7 +832,7 @@ pub struct AssistanceTransaction {
     /// The recipient's cost share, in dollars.
     #[serde(
         default,
-        deserialize_with = "crate::models::budget::number_or_numeric_string",
+        deserialize_with = "crate::models::de::float",
         skip_serializing_if = "Option::is_none"
     )]
     pub non_federal_funding_amount: Option<f64>,
@@ -415,7 +840,7 @@ pub struct AssistanceTransaction {
     /// Federal share of indirect costs, in dollars.
     #[serde(
         default,
-        deserialize_with = "crate::models::budget::number_or_numeric_string",
+        deserialize_with = "crate::models::de::float",
         skip_serializing_if = "Option::is_none"
     )]
     pub indirect_cost_federal_share_amount: Option<f64>,
@@ -423,7 +848,7 @@ pub struct AssistanceTransaction {
     /// Face value of a loan, in dollars.
     #[serde(
         default,
-        deserialize_with = "crate::models::budget::number_or_numeric_string",
+        deserialize_with = "crate::models::de::float",
         skip_serializing_if = "Option::is_none"
     )]
     pub face_value_of_loan: Option<f64>,
@@ -431,7 +856,7 @@ pub struct AssistanceTransaction {
     /// Loan subsidy cost, in dollars.
     #[serde(
         default,
-        deserialize_with = "crate::models::budget::number_or_numeric_string",
+        deserialize_with = "crate::models::de::float",
         skip_serializing_if = "Option::is_none"
     )]
     pub loan_subsidy_cost: Option<f64>,
@@ -477,7 +902,7 @@ pub struct AssistanceAwardListing {
     /// Federal obligation under this listing, in dollars.
     #[serde(
         default,
-        deserialize_with = "crate::models::budget::number_or_numeric_string",
+        deserialize_with = "crate::models::de::float",
         skip_serializing_if = "Option::is_none"
     )]
     pub obligated: Option<f64>,
@@ -485,7 +910,7 @@ pub struct AssistanceAwardListing {
     /// Obligation for grants and payments and subsidy cost for loans under this listing, in dollars.
     #[serde(
         default,
-        deserialize_with = "crate::models::budget::number_or_numeric_string",
+        deserialize_with = "crate::models::de::float",
         skip_serializing_if = "Option::is_none"
     )]
     pub pragmatic_obligations: Option<f64>,
@@ -493,7 +918,7 @@ pub struct AssistanceAwardListing {
     /// The recipient's cost share under this listing, in dollars.
     #[serde(
         default,
-        deserialize_with = "crate::models::budget::number_or_numeric_string",
+        deserialize_with = "crate::models::de::float",
         skip_serializing_if = "Option::is_none"
     )]
     pub non_federal_funding_amount: Option<f64>,
@@ -501,7 +926,7 @@ pub struct AssistanceAwardListing {
     /// Federal share of indirect costs under this listing, in dollars.
     #[serde(
         default,
-        deserialize_with = "crate::models::budget::number_or_numeric_string",
+        deserialize_with = "crate::models::de::float",
         skip_serializing_if = "Option::is_none"
     )]
     pub indirect_cost_federal_share_amount: Option<f64>,
@@ -509,7 +934,7 @@ pub struct AssistanceAwardListing {
     /// Face value of loans under this listing, in dollars.
     #[serde(
         default,
-        deserialize_with = "crate::models::budget::number_or_numeric_string",
+        deserialize_with = "crate::models::de::float",
         skip_serializing_if = "Option::is_none"
     )]
     pub face_value_of_loan: Option<f64>,
@@ -517,7 +942,7 @@ pub struct AssistanceAwardListing {
     /// Loan subsidy cost under this listing, in dollars.
     #[serde(
         default,
-        deserialize_with = "crate::models::budget::number_or_numeric_string",
+        deserialize_with = "crate::models::de::float",
         skip_serializing_if = "Option::is_none"
     )]
     pub loan_subsidy_cost: Option<f64>,
@@ -537,26 +962,6 @@ pub struct AssistanceAwardListing {
     /// Forward-compatible bucket for any unrecognized fields the server adds.
     #[serde(flatten)]
     pub extra: HashMap<String, Value>,
-}
-
-/// Decode `assistance_type` from the `{code, description}` expand or from the bare code the leaf form sends.
-fn code_or_object<'de, D>(deserializer: D) -> Result<Option<AssistanceTypeCode>, D::Error>
-where
-    D: Deserializer<'de>,
-{
-    match Option::<Value>::deserialize(deserializer)? {
-        None | Some(Value::Null) => Ok(None),
-        Some(Value::String(code)) => Ok(Some(AssistanceTypeCode {
-            code: Some(code),
-            ..Default::default()
-        })),
-        Some(v @ Value::Object(_)) => serde_json::from_value(v)
-            .map(Some)
-            .map_err(serde::de::Error::custom),
-        Some(other) => Err(serde::de::Error::custom(format!(
-            "expected an assistance type code or object, got {other}"
-        ))),
-    }
 }
 
 #[cfg(test)]
@@ -690,9 +1095,10 @@ mod tests {
         let period = rec.period_of_performance.as_ref().expect("period");
         assert_eq!(period.current_end_date.as_deref(), Some("2029-04-30"));
         assert_eq!(
-            rec.extra.get("former_award_keys"),
-            Some(&json!(["ASST_NON_OLD_069"]))
+            rec.former_award_keys.as_deref(),
+            Some(&["ASST_NON_OLD_069".to_string()][..])
         );
+        assert!(rec.extra.is_empty());
     }
 
     #[test]

@@ -17,20 +17,26 @@ pub mod assistance;
 pub mod awards;
 pub mod budget;
 pub mod common;
+pub mod contract;
 pub mod contract_appeal;
 mod de;
 pub mod ebuy;
+pub mod gsa;
+pub mod idv;
+pub mod lcat;
+pub mod ota;
 pub mod protest;
 pub mod resolve;
+pub mod subaward;
+pub mod subgrant;
 pub mod validate;
 pub mod webhook;
 
 pub use agency::AgencyRecord;
 pub use assistance::{
-    AssistanceAwardListing, AssistanceAwardRecord, AssistanceBusinessType,
-    AssistanceListingSummary, AssistanceOffice, AssistancePeriodOfPerformance,
-    AssistancePlaceOfPerformance, AssistanceRecipient, AssistanceRecipientOwner,
-    AssistanceTransaction, AssistanceTypeCode,
+    AssistanceAwardListing, AssistanceAwardRecord, AssistanceListingSummary,
+    AssistancePlaceOfPerformance, AssistanceRecipient, AssistanceRecipientAddress,
+    AssistanceRecipientOwner, AssistanceTransaction,
 };
 pub use awards::FiscalYearObligation;
 pub use budget::{
@@ -43,10 +49,17 @@ pub use common::{
     LegislativeMandates, OrganizationOfficePayload, ParentAward, PeriodOfPerformance,
     RecipientSummary, SubawardPlaceOfPerformance, SubawardsSummary,
 };
+pub use contract::{ContractRecord, VehicleSummary};
 pub use contract_appeal::ContractAppealRecord;
 pub use ebuy::{EbuyAccess, EbuyOpportunity};
+pub use gsa::{GsaElibraryContractIdv, GsaElibraryContractRecord};
+pub use idv::{IDVGsaElibrary, IDVRecord};
+pub use lcat::{LcatIdv, LcatRecord};
+pub use ota::{OTARecord, OTIDVRecord};
 pub use protest::ProtestRecord;
 pub use resolve::{ResolveCandidate, ResolveInput, ResolveResult, ResolveTargetType};
+pub use subaward::{SubawardDetails, SubawardRecord};
+pub use subgrant::{SubgrantDetails, SubgrantRecord};
 pub use validate::{ValidateInput, ValidateInputType, ValidateResult};
 pub use webhook::{
     WebhookAlert, WebhookAlertCreateInput, WebhookAlertUpdateInput, WebhookEndpoint,
