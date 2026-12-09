@@ -168,9 +168,12 @@ match client.get_agency("9700", None).await {
     Err(Error::Transport(e)) => eprintln!("network error: {e}"),
     Err(Error::Decode(e)) => eprintln!("malformed response: {e}"),
     Err(Error::Build(s)) => eprintln!("SDK internal: {s}"),
+    Err(other) => eprintln!("{other}"),
 }
 # Ok(()) }
 ```
+
+An `iterate_*` stream ends with `Error::Pagination { param, next }` when the server's `next` URL lacks the param its route pages by (`cursor` or `page`), after yielding every row it fetched, rather than stopping quietly with part of the results.
 
 Helpers:
 

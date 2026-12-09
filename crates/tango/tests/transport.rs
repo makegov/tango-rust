@@ -6,6 +6,7 @@
 //! pure-logic helpers (header parsing, validation-message extraction); these
 //! tests cover everything that needs a real HTTP server underneath.
 
+use futures::TryStreamExt;
 use httpmock::prelude::*;
 use std::time::Duration;
 use tango::{Client, Error};
@@ -526,7 +527,7 @@ async fn iterate_starts_at_the_callers_page() {
 }
 
 #[tokio::test]
-async fn iterate_stops_when_next_carries_nothing_it_can_follow() {
+async fn iterate_errors_when_next_carries_nothing_it_can_follow() {
     let server = MockServer::start_async().await;
     let m = server
         .mock_async(|when, then| {
@@ -539,12 +540,25 @@ async fn iterate_stops_when_next_carries_nothing_it_can_follow() {
         })
         .await;
 
-    let records = make_client(&server)
-        .iterate_contracts(tango::ListContractsOptions::builder().build())
-        .collect_all()
-        .await
-        .unwrap();
-    assert_eq!(records.len(), 2);
+    let mut stream =
+        make_client(&server).iterate_contracts(tango::ListContractsOptions::builder().build());
+    let mut piids = Vec::new();
+    let err = loop {
+        match stream.try_next().await {
+            Ok(Some(record)) => piids.push(record.piid.unwrap()),
+            Ok(None) => panic!("the stream ended without an error"),
+            Err(err) => break err,
+        }
+    };
+    assert_eq!(piids, vec!["P1", "P2"]);
+    match err {
+        Error::Pagination { param, next } => {
+            assert_eq!(param, "cursor");
+            assert!(next.ends_with("/api/contracts/?page=2"));
+        }
+        other => panic!("expected Error::Pagination, got {other:?}"),
+    }
+    assert!(stream.try_next().await.unwrap().is_none());
     m.assert_hits_async(1).await;
 }
 

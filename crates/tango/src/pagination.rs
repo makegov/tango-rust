@@ -221,7 +221,7 @@ pub(crate) use paged;
 ///
 /// Yields `T` items one at a time, fetching successive pages on demand.
 ///
-/// The first request asks for the page or cursor set on the options, so a stream can resume where an earlier one stopped; later requests follow the server's `next`: its `cursor` on a keyset route, its `page` on a page-numbered one. The stream stops when `next` is null.
+/// The first request asks for the page or cursor set on the options, so a stream can resume where an earlier one stopped; later requests follow the server's `next`: its `cursor` on a keyset route, its `page` on a page-numbered one. The stream stops when `next` is null, and ends with [`Error::Pagination`] when `next` lacks that param.
 ///
 /// Construct with the `iterate_*` methods on [`Client`]; you typically use
 /// `try_next().await` (via [`futures::TryStreamExt`]) or `collect_all().await`.
@@ -235,6 +235,8 @@ pub struct PageStream<T> {
     fetch: FetchFn<T>,
     next: Position,
     buf: std::vec::IntoIter<T>,
+    /// Raised once the buffered page is drained: the server's `next` named nothing the stream can follow.
+    stuck: Option<Error>,
     done: bool,
     in_flight: Option<FetchFut<T>>,
 }
@@ -277,6 +279,7 @@ where
             fetch,
             next,
             buf: Vec::new().into_iter(),
+            stuck: None,
             done: false,
             in_flight: None,
         }
@@ -308,6 +311,10 @@ where
             //    iteration correct. (Mirrors the F1 Go-iterator bug fix.)
             if let Some(item) = this.buf.next() {
                 return Poll::Ready(Some(Ok(item)));
+            }
+            if let Some(err) = this.stuck.take() {
+                this.done = true;
+                return Poll::Ready(Some(Err(err)));
             }
             if this.done {
                 return Poll::Ready(None);
@@ -353,8 +360,16 @@ where
                                 Position::Cursor(_) => Position::Cursor(cursor),
                                 Position::Page(_) => Position::Page(extract_page(next_url)),
                             };
-                            if matches!(this.next, Position::Page(None) | Position::Cursor(None)) {
-                                this.done = true;
+                            let param = match this.next {
+                                Position::Cursor(None) => Some("cursor"),
+                                Position::Page(None) => Some("page"),
+                                _ => None,
+                            };
+                            if let Some(param) = param {
+                                this.stuck = Some(Error::Pagination {
+                                    param,
+                                    next: next_url.to_string(),
+                                });
                             }
                         }
                     }

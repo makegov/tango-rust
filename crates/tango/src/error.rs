@@ -201,6 +201,15 @@ pub enum Error {
     #[error("tango: failed to decode response body")]
     Decode(#[from] serde_json::Error),
 
+    /// A list's `next` URL lacks the param its route pages by (`cursor` or `page`), so an `iterate_*` stream can't fetch the page after the ones it yielded.
+    #[error("tango: the next-page URL carries no `{param}` to follow: {next}")]
+    Pagination {
+        /// The param the route pages by.
+        param: &'static str,
+        /// The server's `next` URL.
+        next: String,
+    },
+
     /// The SDK failed to build a request (URL parse, bad input, etc.).
     /// Strictly internal — callers should not see this in practice.
     #[error("tango: failed to build request: {0}")]
@@ -217,7 +226,11 @@ impl Error {
             Self::Validation { .. } | Self::ExternalLink { .. } => Some(400),
             Self::RateLimit { .. } => Some(429),
             Self::Api { status, .. } => Some(*status),
-            Self::Timeout { .. } | Self::Transport(_) | Self::Decode(_) | Self::Build(_) => None,
+            Self::Timeout { .. }
+            | Self::Transport(_)
+            | Self::Decode(_)
+            | Self::Pagination { .. }
+            | Self::Build(_) => None,
         }
     }
 
@@ -235,7 +248,7 @@ impl Error {
     /// Not retryable:
     /// - `Auth` / `NotFound` / `Validation` (client-side; retry won't change the answer)
     /// - `Api { status: other 4xx }`
-    /// - `Decode` / `Build` (programmer/server error)
+    /// - `Decode` / `Pagination` / `Build` (programmer/server error)
     #[must_use]
     pub fn is_retryable(&self) -> bool {
         match self {
@@ -249,6 +262,7 @@ impl Error {
             | Self::Validation { .. }
             | Self::ExternalLink { .. }
             | Self::Decode(_)
+            | Self::Pagination { .. }
             | Self::Build(_) => false,
         }
     }
@@ -263,7 +277,11 @@ impl Error {
             | Self::ExternalLink { response, .. }
             | Self::RateLimit { response, .. }
             | Self::Api { response, .. } => response.as_ref(),
-            Self::Timeout { .. } | Self::Transport(_) | Self::Decode(_) | Self::Build(_) => None,
+            Self::Timeout { .. }
+            | Self::Transport(_)
+            | Self::Decode(_)
+            | Self::Pagination { .. }
+            | Self::Build(_) => None,
         }
     }
 }
