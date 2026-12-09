@@ -5,7 +5,7 @@
 
 use crate::client::Client;
 use crate::error::{Error, Result};
-use crate::internal::{apply_extra, apply_pagination, push_opt};
+use crate::internal::{apply_extra, push_cursor, push_opt, push_page, push_shaping, Paging};
 use crate::pagination::{FetchFn, Page, PageStream};
 use crate::resources::agencies::urlencoding;
 use crate::resources::subawards::ListSubawardsOptions;
@@ -31,7 +31,7 @@ pub struct EntityBudgetFlowsOptions {
 impl EntityBudgetFlowsOptions {
     fn to_query(&self) -> Vec<(String, String)> {
         let mut q = Vec::new();
-        apply_pagination(&mut q, self.page, self.limit, None, None, false, false);
+        push_page(&mut q, self.page, self.limit, None);
         if let Some(fy) = self.fiscal_year {
             q.push(("fiscal_year".into(), fy.to_string()));
         }
@@ -45,13 +45,13 @@ impl EntityBudgetFlowsOptions {
 #[derive(Debug, Clone, Default, Builder, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct EntitySubresourceOptions {
-    /// 1-based page number. Mutually exclusive with [`cursor`](Self::cursor).
+    /// 1-based page number, read only by the page-numbered LCATs list; the keyset routes ignore it and it is not sent to them.
     #[builder(into)]
     pub page: Option<u32>,
     /// Page size.
     #[builder(into)]
     pub limit: Option<u32>,
-    /// Keyset cursor for cursor-paginated endpoints.
+    /// Keyset cursor for the contracts, IDVs, OTAs, and OT IDVs lists; not sent to the page-numbered LCATs list.
     #[builder(into)]
     pub cursor: Option<String>,
     /// Comma-separated field selector.
@@ -80,22 +80,20 @@ pub struct EntitySubresourceOptions {
 }
 
 impl EntitySubresourceOptions {
-    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
+    pub(crate) fn to_query(&self, paging: Paging) -> Vec<(String, String)> {
         let mut q = Vec::new();
-        apply_pagination(
+        match paging {
+            Paging::Page => push_page(&mut q, self.page, self.limit, None),
+            Paging::Cursor => push_cursor(&mut q, self.cursor.as_deref(), self.limit, None),
+        }
+        push_shaping(
             &mut q,
-            self.page,
-            self.limit,
-            self.cursor.as_deref(),
             self.shape.as_deref(),
+            None,
             self.flat,
             self.flat_lists,
+            self.joiner.as_deref(),
         );
-        if self.flat {
-            if let Some(j) = self.joiner.as_deref().filter(|s| !s.is_empty()) {
-                q.push(("joiner".into(), j.into()));
-            }
-        }
         push_opt(&mut q, "ordering", self.ordering.as_deref());
         push_opt(&mut q, "search", self.search.as_deref());
         apply_extra(&mut q, &self.extra);
@@ -110,7 +108,7 @@ impl Client {
         uei: &str,
         opts: EntitySubresourceOptions,
     ) -> Result<Page<Record>> {
-        list_entity_subresource(self, uei, "contracts", opts).await
+        list_entity_subresource(self, uei, "contracts", opts, Paging::Cursor).await
     }
 
     /// Stream every contract awarded to `uei`.
@@ -119,7 +117,7 @@ impl Client {
         uei: &str,
         opts: EntitySubresourceOptions,
     ) -> PageStream<Record> {
-        iterate_entity_subresource(self, uei.to_string(), "contracts", opts)
+        iterate_entity_subresource(self, uei.to_string(), "contracts", opts, Paging::Cursor)
     }
 
     /// `GET /api/entities/{uei}/idvs/` — IDVs held by this entity.
@@ -128,7 +126,7 @@ impl Client {
         uei: &str,
         opts: EntitySubresourceOptions,
     ) -> Result<Page<Record>> {
-        list_entity_subresource(self, uei, "idvs", opts).await
+        list_entity_subresource(self, uei, "idvs", opts, Paging::Cursor).await
     }
 
     /// Stream every IDV held by `uei`.
@@ -137,7 +135,7 @@ impl Client {
         uei: &str,
         opts: EntitySubresourceOptions,
     ) -> PageStream<Record> {
-        iterate_entity_subresource(self, uei.to_string(), "idvs", opts)
+        iterate_entity_subresource(self, uei.to_string(), "idvs", opts, Paging::Cursor)
     }
 
     /// `GET /api/entities/{uei}/otas/` — Other Transaction Awards held by this
@@ -147,7 +145,7 @@ impl Client {
         uei: &str,
         opts: EntitySubresourceOptions,
     ) -> Result<Page<Record>> {
-        list_entity_subresource(self, uei, "otas", opts).await
+        list_entity_subresource(self, uei, "otas", opts, Paging::Cursor).await
     }
 
     /// Stream every OTA held by `uei`.
@@ -156,7 +154,7 @@ impl Client {
         uei: &str,
         opts: EntitySubresourceOptions,
     ) -> PageStream<Record> {
-        iterate_entity_subresource(self, uei.to_string(), "otas", opts)
+        iterate_entity_subresource(self, uei.to_string(), "otas", opts, Paging::Cursor)
     }
 
     /// `GET /api/entities/{uei}/otidvs/` — Other Transaction IDVs held by this
@@ -166,7 +164,7 @@ impl Client {
         uei: &str,
         opts: EntitySubresourceOptions,
     ) -> Result<Page<Record>> {
-        list_entity_subresource(self, uei, "otidvs", opts).await
+        list_entity_subresource(self, uei, "otidvs", opts, Paging::Cursor).await
     }
 
     /// Stream every OTIDV held by `uei`.
@@ -175,7 +173,7 @@ impl Client {
         uei: &str,
         opts: EntitySubresourceOptions,
     ) -> PageStream<Record> {
-        iterate_entity_subresource(self, uei.to_string(), "otidvs", opts)
+        iterate_entity_subresource(self, uei.to_string(), "otidvs", opts, Paging::Cursor)
     }
 
     /// `GET /api/entities/{uei}/subawards/` — subawards reported against
@@ -204,14 +202,13 @@ impl Client {
     ) -> PageStream<Record> {
         let opts = Arc::new(opts);
         let uei = Arc::new(uei.to_string());
-        let fetch: FetchFn<Record> = Box::new(move |client, page, cursor| {
+        let fetch: FetchFn<Record> = Box::new(move |client, page, _cursor| {
             let mut next = (*opts).clone();
             next.page = page;
-            next.cursor = cursor;
             let uei = uei.clone();
             Box::pin(async move { client.list_entity_subawards(&uei, next).await })
         });
-        PageStream::new(self.clone(), fetch)
+        PageStream::new(self.clone(), fetch, Paging::Page)
     }
 
     /// `GET /api/entities/{uei}/lcats/` — Labor Categories advertised by this
@@ -221,7 +218,7 @@ impl Client {
         uei: &str,
         opts: EntitySubresourceOptions,
     ) -> Result<Page<Record>> {
-        list_entity_subresource(self, uei, "lcats", opts).await
+        list_entity_subresource(self, uei, "lcats", opts, Paging::Page).await
     }
 
     /// Stream every LCAT advertised by `uei`.
@@ -230,7 +227,7 @@ impl Client {
         uei: &str,
         opts: EntitySubresourceOptions,
     ) -> PageStream<Record> {
-        iterate_entity_subresource(self, uei.to_string(), "lcats", opts)
+        iterate_entity_subresource(self, uei.to_string(), "lcats", opts, Paging::Page)
     }
 
     /// `GET /api/entities/{uei}/budget-flows/` — the federal accounts that paid this entity, largest `contract_obligated` first, each with its budget-account context.
@@ -297,6 +294,7 @@ async fn list_entity_subresource(
     uei: &str,
     segment: &str,
     opts: EntitySubresourceOptions,
+    paging: Paging,
 ) -> Result<Page<Record>> {
     if uei.is_empty() {
         return Err(Error::Validation {
@@ -304,7 +302,7 @@ async fn list_entity_subresource(
             response: None,
         });
     }
-    let q = opts.to_query();
+    let q = opts.to_query(paging);
     let path = format!("/api/entities/{}/{segment}/", urlencoding(uei));
     client.get_page(&path, &q).await
 }
@@ -314,6 +312,7 @@ fn iterate_entity_subresource(
     uei: String,
     segment: &'static str,
     opts: EntitySubresourceOptions,
+    paging: Paging,
 ) -> PageStream<Record> {
     let opts = Arc::new(opts);
     let uei = Arc::new(uei);
@@ -322,9 +321,9 @@ fn iterate_entity_subresource(
         next.page = page;
         next.cursor = cursor;
         let uei = uei.clone();
-        Box::pin(async move { list_entity_subresource(&client, &uei, segment, next).await })
+        Box::pin(async move { list_entity_subresource(&client, &uei, segment, next, paging).await })
     });
-    PageStream::new(client.clone(), fetch)
+    PageStream::new(client.clone(), fetch, paging)
 }
 
 #[cfg(test)]
@@ -343,7 +342,7 @@ mod tests {
             .ordering("-award_date")
             .search("software")
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query(Paging::Cursor);
         assert_eq!(get_q(&q, "limit").as_deref(), Some("10"));
         assert_eq!(get_q(&q, "shape").as_deref(), Some("contracts(minimal)"));
         assert_eq!(get_q(&q, "ordering").as_deref(), Some("-award_date"));
@@ -352,18 +351,32 @@ mod tests {
     }
 
     #[test]
+    fn each_route_gets_only_its_own_paging_param() {
+        let opts = EntitySubresourceOptions::builder()
+            .page(2u32)
+            .cursor("abc")
+            .build();
+        let keyset = opts.to_query(Paging::Cursor);
+        assert_eq!(get_q(&keyset, "cursor").as_deref(), Some("abc"));
+        assert_eq!(get_q(&keyset, "page"), None);
+        let paged = opts.to_query(Paging::Page);
+        assert_eq!(get_q(&paged, "page").as_deref(), Some("2"));
+        assert_eq!(get_q(&paged, "cursor"), None);
+    }
+
+    #[test]
     fn joiner_only_when_flat() {
         let opts = EntitySubresourceOptions::builder()
             .joiner("__".to_string())
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query(Paging::Cursor);
         assert!(!q.iter().any(|(k, _)| k == "joiner"));
 
         let opts = EntitySubresourceOptions::builder()
             .flat(true)
             .joiner("__".to_string())
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query(Paging::Cursor);
         assert!(q.contains(&("joiner".into(), "__".into())));
     }
 
@@ -372,7 +385,7 @@ mod tests {
         let mut extra = BTreeMap::new();
         extra.insert("custom_x".to_string(), "val".to_string());
         let opts = EntitySubresourceOptions::builder().extra(extra).build();
-        let q = opts.to_query();
+        let q = opts.to_query(Paging::Cursor);
         assert!(q.contains(&("custom_x".into(), "val".into())));
     }
 

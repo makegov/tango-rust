@@ -2,7 +2,10 @@
 
 use crate::client::Client;
 use crate::error::{Error, Result};
-use crate::internal::{apply_extra, apply_pagination, push_opt, shape_options};
+use crate::internal::{
+    apply_extra, deprecated_ignored_setters, push_opt, push_page, push_shaping, shape_options,
+    Paging,
+};
 use crate::models::ProtestRecord;
 use crate::pagination::{FetchFn, Page, PageStream};
 use crate::resources::agencies::urlencoding;
@@ -26,8 +29,11 @@ pub struct ListProtestsOptions {
     /// Page size (server caps at 100).
     #[builder(into)]
     pub limit: Option<u32>,
-    /// Keyset cursor.
-    #[builder(into)]
+    /// Not sent: the route is page-numbered, so a cursor is ignored. Use [`page`](Self::page).
+    #[deprecated(
+        note = "ignored and never sent; the route is page-numbered. Removed in the next major version."
+    )]
+    #[builder(into, setters(vis = "", name = cursor_internal))]
     pub cursor: Option<String>,
     /// Comma-separated field selector. Use
     /// [`SHAPE_PROTESTS_MINIMAL`](crate::SHAPE_PROTESTS_MINIMAL) or roll your own.
@@ -93,21 +99,20 @@ pub struct ListProtestsOptions {
     pub extra: BTreeMap<String, String>,
 }
 
+deprecated_ignored_setters!(ListProtestsOptionsBuilder, list_protests_options_builder::SetCursor, Cursor, cursor / maybe_cursor => cursor_internal / maybe_cursor_internal, "ignored and never sent: the route is page-numbered. Removed in the next major version.");
+
 impl ListProtestsOptions {
     pub(crate) fn to_query(&self) -> Vec<(String, String)> {
         let mut q = Vec::new();
-        apply_pagination(
+        push_page(&mut q, self.page, self.limit, None);
+        push_shaping(
             &mut q,
-            self.page,
-            self.limit,
-            self.cursor.as_deref(),
             self.shape.as_deref(),
+            None,
             self.flat,
             self.flat_lists,
+            self.joiner.as_deref(),
         );
-        if self.flat {
-            push_opt(&mut q, "joiner", self.joiner.as_deref());
-        }
         push_opt(&mut q, "source_system", self.source_system.as_deref());
         push_opt(&mut q, "outcome", self.outcome.as_deref());
         push_opt(&mut q, "case_type", self.case_type.as_deref());
@@ -178,13 +183,12 @@ impl Client {
     /// Stream every protest matching `opts`.
     pub fn iterate_protests(&self, opts: ListProtestsOptions) -> PageStream<Record> {
         let opts = Arc::new(opts);
-        let fetch: FetchFn<Record> = Box::new(move |client, page, cursor| {
+        let fetch: FetchFn<Record> = Box::new(move |client, page, _cursor| {
             let mut next = (*opts).clone();
             next.page = page;
-            next.cursor = cursor;
             Box::pin(async move { client.list_protests(next).await })
         });
-        PageStream::new(self.clone(), fetch)
+        PageStream::new(self.clone(), fetch, Paging::Page)
     }
 }
 
@@ -251,14 +255,15 @@ mod tests {
     }
 
     #[test]
-    fn list_protests_cursor_wins_over_page() {
+    #[allow(deprecated)]
+    fn list_protests_page_is_sent_and_cursor_is_not() {
         let opts = ListProtestsOptions::builder()
             .page(2u32)
             .cursor("xyz".to_string())
             .build();
         let q = opts.to_query();
-        assert_eq!(get_q(&q, "cursor").as_deref(), Some("xyz"));
-        assert_eq!(get_q(&q, "page"), None);
+        assert_eq!(get_q(&q, "page").as_deref(), Some("2"));
+        assert_eq!(get_q(&q, "cursor"), None);
     }
 
     #[test]

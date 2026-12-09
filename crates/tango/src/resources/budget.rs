@@ -12,7 +12,10 @@
 
 use crate::client::Client;
 use crate::error::{Error, Result};
-use crate::internal::{apply_extra, apply_pagination, push_opt, push_opt_bool, shape_options};
+use crate::internal::{
+    apply_extra, deprecated_ignored_setters, push_opt, push_opt_bool, push_page, push_shaping,
+    shape_options, Paging,
+};
 use crate::pagination::{FetchFn, Page, PageStream};
 use crate::resources::agencies::urlencoding;
 use crate::Record;
@@ -29,14 +32,17 @@ use std::sync::Arc;
 #[non_exhaustive]
 pub struct ListBudgetAccountsOptions {
     // ----- Pagination + shape -----
-    /// 1-based page number. Mutually exclusive with [`cursor`](Self::cursor).
+    /// 1-based page number.
     #[builder(into)]
     pub page: Option<u32>,
     /// Page size (server caps at 100).
     #[builder(into)]
     pub limit: Option<u32>,
-    /// Keyset cursor.
-    #[builder(into)]
+    /// Not sent: the route is page-numbered, so a cursor is ignored. Use [`page`](Self::page).
+    #[deprecated(
+        note = "ignored and never sent; the route is page-numbered. Removed in the next major version."
+    )]
+    #[builder(into, setters(vis = "", name = cursor_internal))]
     pub cursor: Option<String>,
     /// Comma-separated field selector. Use
     /// [`SHAPE_BUDGET_ACCOUNTS_MINIMAL`](crate::SHAPE_BUDGET_ACCOUNTS_MINIMAL)
@@ -221,21 +227,20 @@ pub struct ListBudgetAccountsOptions {
     pub extra: BTreeMap<String, String>,
 }
 
+deprecated_ignored_setters!(ListBudgetAccountsOptionsBuilder, list_budget_accounts_options_builder::SetCursor, Cursor, cursor / maybe_cursor => cursor_internal / maybe_cursor_internal, "ignored and never sent: the route is page-numbered. Removed in the next major version.");
+
 impl ListBudgetAccountsOptions {
     fn to_query(&self) -> Vec<(String, String)> {
         let mut q = Vec::new();
-        apply_pagination(
+        push_page(&mut q, self.page, self.limit, None);
+        push_shaping(
             &mut q,
-            self.page,
-            self.limit,
-            self.cursor.as_deref(),
             self.shape.as_deref(),
+            None,
             self.flat,
             self.flat_lists,
+            self.joiner.as_deref(),
         );
-        if self.flat {
-            push_opt(&mut q, "joiner", self.joiner.as_deref());
-        }
         push_opt(
             &mut q,
             "federal_account_symbol",
@@ -431,7 +436,7 @@ pub struct BudgetAccountQuartersOptions {
 impl BudgetAccountQuartersOptions {
     fn to_query(&self) -> Vec<(String, String)> {
         let mut q = Vec::new();
-        apply_pagination(&mut q, self.page, self.limit, None, None, false, false);
+        push_page(&mut q, self.page, self.limit, None);
         push_opt(&mut q, "tas", self.tas.as_deref());
         q
     }
@@ -455,7 +460,7 @@ pub struct BudgetAccountRecipientsOptions {
 impl BudgetAccountRecipientsOptions {
     fn to_query(&self) -> Vec<(String, String)> {
         let mut q = Vec::new();
-        apply_pagination(&mut q, self.page, self.limit, None, None, false, false);
+        push_page(&mut q, self.page, self.limit, None);
         push_opt(
             &mut q,
             "funding_organization_id",
@@ -483,13 +488,12 @@ impl Client {
     /// Stream every budget-account rollup matching `opts`.
     pub fn iterate_budget_accounts(&self, opts: ListBudgetAccountsOptions) -> PageStream<Record> {
         let opts = Arc::new(opts);
-        let fetch: FetchFn<Record> = Box::new(move |client, page, cursor| {
+        let fetch: FetchFn<Record> = Box::new(move |client, page, _cursor| {
             let mut next = (*opts).clone();
             next.page = page;
-            next.cursor = cursor;
             Box::pin(async move { client.list_budget_accounts(next).await })
         });
-        PageStream::new(self.clone(), fetch)
+        PageStream::new(self.clone(), fetch, Paging::Page)
     }
 
     /// `GET /api/budget/accounts/{id}/` — a single budget-account rollup by its numeric `id` (from a list row's `id` field).

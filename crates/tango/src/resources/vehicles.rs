@@ -3,7 +3,10 @@
 
 use crate::client::Client;
 use crate::error::{Error, Result};
-use crate::internal::{apply_extra, apply_pagination, push_opt, push_opt_u32, push_shaping};
+use crate::internal::{
+    apply_extra, deprecated_ignored_setters, push_opt, push_opt_u32, push_page, push_shaping,
+    Paging,
+};
 use crate::pagination::{FetchFn, Page, PageStream};
 use crate::resources::agencies::urlencoding;
 use crate::Record;
@@ -19,14 +22,17 @@ use std::sync::Arc;
 #[non_exhaustive]
 pub struct ListVehiclesOptions {
     // ----- Pagination + shape -----
-    /// 1-based page number. Mutually exclusive with [`cursor`](Self::cursor).
+    /// 1-based page number.
     #[builder(into)]
     pub page: Option<u32>,
     /// Page size (server caps at 100 on most endpoints).
     #[builder(into)]
     pub limit: Option<u32>,
-    /// Keyset cursor for cursor-paginated endpoints.
-    #[builder(into)]
+    /// Not sent: the route is page-numbered, so a cursor is ignored. Use [`page`](Self::page).
+    #[deprecated(
+        note = "ignored and never sent; the route is page-numbered. Removed in the next major version."
+    )]
+    #[builder(into, setters(vis = "", name = cursor_internal))]
     pub cursor: Option<String>,
     /// Comma-separated field selector. Use a [`SHAPE_*`](crate::shapes)
     /// constant or roll your own.
@@ -118,19 +124,20 @@ pub struct ListVehiclesOptions {
     pub extra: BTreeMap<String, String>,
 }
 
+deprecated_ignored_setters!(ListVehiclesOptionsBuilder, list_vehicles_options_builder::SetCursor, Cursor, cursor / maybe_cursor => cursor_internal / maybe_cursor_internal, "ignored and never sent: the route is page-numbered. Removed in the next major version.");
+
 impl ListVehiclesOptions {
     fn to_query(&self) -> Vec<(String, String)> {
         let mut q = Vec::new();
-        apply_pagination(
+        push_page(&mut q, self.page, self.limit, None);
+        push_shaping(
             &mut q,
-            self.page,
-            self.limit,
-            self.cursor.as_deref(),
             self.shape.as_deref(),
+            None,
             self.flat,
             self.flat_lists,
+            self.joiner.as_deref(),
         );
-        push_opt(&mut q, "joiner", self.joiner.as_deref());
         push_opt(&mut q, "search", self.search.as_deref());
         push_opt(&mut q, "vehicle_type", self.vehicle_type.as_deref());
         push_opt(&mut q, "type_of_idc", self.type_of_idc.as_deref());
@@ -243,13 +250,12 @@ impl Client {
     /// Stream every contracting-vehicle record matching `opts`.
     pub fn iterate_vehicles(&self, opts: ListVehiclesOptions) -> PageStream<Record> {
         let opts = Arc::new(opts);
-        let fetch: FetchFn<Record> = Box::new(move |client, page, cursor| {
+        let fetch: FetchFn<Record> = Box::new(move |client, page, _cursor| {
             let mut next = (*opts).clone();
             next.page = page;
-            next.cursor = cursor;
             Box::pin(async move { client.list_vehicles(next).await })
         });
-        PageStream::new(self.clone(), fetch)
+        PageStream::new(self.clone(), fetch, Paging::Page)
     }
 }
 

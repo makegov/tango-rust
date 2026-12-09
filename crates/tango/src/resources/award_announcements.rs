@@ -12,7 +12,9 @@
 
 use crate::client::Client;
 use crate::error::{Error, Result};
-use crate::internal::{apply_extra, apply_pagination, push_opt, push_opt_bool, shape_options};
+use crate::internal::{
+    apply_extra, push_opt, push_opt_bool, push_page, push_shaping, shape_options, Paging,
+};
 use crate::pagination::{FetchFn, Page, PageStream};
 use crate::resources::agencies::urlencoding;
 use crate::Record;
@@ -114,18 +116,15 @@ pub struct ListAwardAnnouncementsOptions {
 impl ListAwardAnnouncementsOptions {
     pub(crate) fn to_query(&self) -> Vec<(String, String)> {
         let mut q = Vec::new();
-        apply_pagination(
+        push_page(&mut q, self.page, self.limit, None);
+        push_shaping(
             &mut q,
-            self.page,
-            self.limit,
-            None,
             self.shape.as_deref(),
+            None,
             self.flat,
             self.flat_lists,
+            self.joiner.as_deref(),
         );
-        if self.flat {
-            push_opt(&mut q, "joiner", self.joiner.as_deref());
-        }
         for (key, value) in [
             ("search", &self.search),
             ("source", &self.source),
@@ -206,7 +205,7 @@ impl Client {
             next.page = page;
             Box::pin(async move { client.list_award_announcements(next).await })
         });
-        PageStream::new(self.clone(), fetch)
+        PageStream::new(self.clone(), fetch, Paging::Page)
     }
 }
 

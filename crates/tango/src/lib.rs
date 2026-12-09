@@ -116,6 +116,7 @@ pub mod shapes;
 
 pub use client::{Client, DEFAULT_RETRIES, DEFAULT_RETRY_BACKOFF, DEFAULT_TIMEOUT};
 pub use error::{Error, ErrorBody, ErrorIssue, Result};
+#[allow(deprecated)]
 pub use internal::ListOptions;
 pub use pagination::{Page, PageStream};
 #[allow(deprecated)]

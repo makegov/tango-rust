@@ -2103,3 +2103,125 @@ async fn get_vehicle_sends_search_for_the_awardees_expand() {
         .expect("vehicle");
     m.assert_async().await;
 }
+
+#[tokio::test]
+#[allow(deprecated)]
+async fn each_list_sends_only_its_own_paging_param() {
+    let server = MockServer::start_async().await;
+    let keyset = server
+        .mock_async(|when, then| {
+            when.method(GET)
+                .matches(|req| {
+                    [
+                        "/api/contracts/",
+                        "/api/idvs/",
+                        "/api/otas/",
+                        "/api/agencies/9700/contracts/awarding/",
+                        "/api/entities/UEI123456789/contracts/",
+                    ]
+                    .contains(&req.path.as_str())
+                })
+                .matches(|req| query_is(req, &[("cursor", "abc"), ("limit", "10")]));
+            then.status(200).json_body(page(json!([])));
+        })
+        .await;
+    let paged = server
+        .mock_async(|when, then| {
+            when.method(GET)
+                .matches(|req| {
+                    [
+                        "/api/entities/",
+                        "/api/opportunities/",
+                        "/api/subawards/",
+                        "/api/entities/UEI123456789/lcats/",
+                        "/api/idvs/I1/lcats/",
+                    ]
+                    .contains(&req.path.as_str())
+                })
+                .matches(|req| query_is(req, &[("page", "2"), ("limit", "10")]));
+            then.status(200).json_body(page(json!([])));
+        })
+        .await;
+    let c = make_client(&server);
+    macro_rules! list {
+        ($call:expr) => {
+            $call.await.expect(stringify!($call));
+        };
+    }
+    list!(c.list_contracts(
+        tango::ListContractsOptions::builder()
+            .page(2u32)
+            .cursor("abc")
+            .limit(10u32)
+            .build()
+    ));
+    list!(c.list_idvs(
+        tango::ListIDVsOptions::builder()
+            .page(2u32)
+            .cursor("abc")
+            .limit(10u32)
+            .build()
+    ));
+    list!(c.list_otas(
+        tango::ListOTAsOptions::builder()
+            .page(2u32)
+            .cursor("abc")
+            .limit(10u32)
+            .build()
+    ));
+    list!(c.list_agency_awarding_contracts(
+        "9700",
+        tango::AgencyContractsOptions::builder()
+            .page(2u32)
+            .cursor("abc")
+            .limit(10u32)
+            .build()
+    ));
+    list!(c.list_entity_contracts(
+        "UEI123456789",
+        tango::EntitySubresourceOptions::builder()
+            .page(2u32)
+            .cursor("abc")
+            .limit(10u32)
+            .build()
+    ));
+    list!(c.list_entities(
+        tango::ListEntitiesOptions::builder()
+            .page(2u32)
+            .cursor("abc")
+            .limit(10u32)
+            .build()
+    ));
+    list!(c.list_opportunities(
+        tango::ListOpportunitiesOptions::builder()
+            .page(2u32)
+            .cursor("abc")
+            .limit(10u32)
+            .build()
+    ));
+    list!(c.list_subawards(
+        tango::ListSubawardsOptions::builder()
+            .page(2u32)
+            .cursor("abc")
+            .limit(10u32)
+            .build()
+    ));
+    list!(c.list_entity_lcats(
+        "UEI123456789",
+        tango::EntitySubresourceOptions::builder()
+            .page(2u32)
+            .cursor("abc")
+            .limit(10u32)
+            .build()
+    ));
+    list!(c.list_idv_lcats(
+        "I1",
+        tango::IdvSubresourceOptions::builder()
+            .page(2u32)
+            .cursor("abc")
+            .limit(10u32)
+            .build()
+    ));
+    keyset.assert_hits_async(5).await;
+    paged.assert_hits_async(5).await;
+}

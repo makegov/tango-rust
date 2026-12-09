@@ -11,7 +11,9 @@
 
 use crate::client::Client;
 use crate::error::{Error, Result};
-use crate::internal::{apply_extra, apply_pagination, push_opt};
+use crate::internal::{
+    apply_extra, deprecated_ignored_setters, push_opt, push_page, push_shaping, Paging,
+};
 use crate::pagination::{FetchFn, Page, PageStream};
 use crate::resources::entity_subresources::EntitySubresourceOptions;
 use crate::resources::idv_subresources::IdvSubresourceOptions;
@@ -42,8 +44,11 @@ pub struct ListLcatsOptions {
     /// Page size (server caps at 100).
     #[builder(into)]
     pub limit: Option<u32>,
-    /// Keyset cursor.
-    #[builder(into)]
+    /// Not sent: the route is page-numbered, so a cursor is ignored. Use [`page`](Self::page).
+    #[deprecated(
+        note = "ignored and never sent; the route is page-numbered. Removed in the next major version."
+    )]
+    #[builder(into, setters(vis = "", name = cursor_internal))]
     pub cursor: Option<String>,
     /// Comma-separated field selector.
     #[builder(into)]
@@ -70,6 +75,8 @@ pub struct ListLcatsOptions {
     #[builder(default)]
     pub extra: BTreeMap<String, String>,
 }
+
+deprecated_ignored_setters!(ListLcatsOptionsBuilder, list_lcats_options_builder::SetCursor, Cursor, cursor / maybe_cursor => cursor_internal / maybe_cursor_internal, "ignored and never sent: the route is page-numbered. Removed in the next major version.");
 
 /// Dispatch decision: which sub-resource path this `ListLcatsOptions`
 /// resolves to.
@@ -100,7 +107,7 @@ impl ListLcatsOptions {
         EntitySubresourceOptions {
             page: self.page,
             limit: self.limit,
-            cursor: self.cursor.clone(),
+            cursor: None,
             shape: self.shape.clone(),
             flat: self.flat,
             flat_lists: self.flat_lists,
@@ -116,7 +123,6 @@ impl ListLcatsOptions {
         IdvSubresourceOptions {
             page: self.page,
             limit: self.limit,
-            cursor: self.cursor.clone(),
             shape: self.shape.clone(),
             flat: self.flat,
             flat_lists: self.flat_lists,
@@ -124,6 +130,7 @@ impl ListLcatsOptions {
             ordering: self.ordering.clone(),
             search: self.search.clone(),
             extra: self.extra.clone(),
+            ..Default::default()
         }
     }
 
@@ -132,18 +139,15 @@ impl ListLcatsOptions {
     /// by the iterate stream's fetch closure.
     fn to_query(&self) -> Vec<(String, String)> {
         let mut q = Vec::new();
-        apply_pagination(
+        push_page(&mut q, self.page, self.limit, None);
+        push_shaping(
             &mut q,
-            self.page,
-            self.limit,
-            self.cursor.as_deref(),
             self.shape.as_deref(),
+            None,
             self.flat,
             self.flat_lists,
+            self.joiner.as_deref(),
         );
-        if self.flat {
-            push_opt(&mut q, "joiner", self.joiner.as_deref());
-        }
         push_opt(&mut q, "search", self.search.as_deref());
         push_opt(&mut q, "ordering", self.ordering.as_deref());
         apply_extra(&mut q, &self.extra);
@@ -187,13 +191,12 @@ impl Client {
     /// the first poll.
     pub fn iterate_lcats(&self, opts: ListLcatsOptions) -> PageStream<Record> {
         let opts = Arc::new(opts);
-        let fetch: FetchFn<Record> = Box::new(move |client, page, cursor| {
+        let fetch: FetchFn<Record> = Box::new(move |client, page, _cursor| {
             let mut next = (*opts).clone();
             next.page = page;
-            next.cursor = cursor;
             Box::pin(async move { client.list_lcats(next).await })
         });
-        PageStream::new(self.clone(), fetch)
+        PageStream::new(self.clone(), fetch, Paging::Page)
     }
 }
 

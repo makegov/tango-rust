@@ -5,7 +5,10 @@
 
 use crate::client::Client;
 use crate::error::{Error, Result};
-use crate::internal::{apply_extra, apply_pagination, push_opt, push_opt_bool, shape_options};
+use crate::internal::{
+    apply_extra, deprecated_ignored_setters, push_opt, push_opt_bool, push_page, push_shaping,
+    shape_options, Paging,
+};
 use crate::pagination::{FetchFn, Page, PageStream};
 use crate::resources::agencies::urlencoding;
 use crate::Record;
@@ -23,8 +26,11 @@ pub struct ListExclusionsOptions {
     /// Page size (server caps at 100).
     #[builder(into)]
     pub limit: Option<u32>,
-    /// Keyset cursor.
-    #[builder(into)]
+    /// Not sent: the route is page-numbered, so a cursor is ignored. Use [`page`](Self::page).
+    #[deprecated(
+        note = "ignored and never sent; the route is page-numbered. Removed in the next major version."
+    )]
+    #[builder(into, setters(vis = "", name = cursor_internal))]
     pub cursor: Option<String>,
     /// Comma-separated field selector. Use [`SHAPE_EXCLUSIONS_MINIMAL`](crate::SHAPE_EXCLUSIONS_MINIMAL) or roll your own.
     #[builder(into)]
@@ -103,21 +109,20 @@ pub struct ListExclusionsOptions {
     pub extra: BTreeMap<String, String>,
 }
 
+deprecated_ignored_setters!(ListExclusionsOptionsBuilder, list_exclusions_options_builder::SetCursor, Cursor, cursor / maybe_cursor => cursor_internal / maybe_cursor_internal, "ignored and never sent: the route is page-numbered. Removed in the next major version.");
+
 impl ListExclusionsOptions {
     pub(crate) fn to_query(&self) -> Vec<(String, String)> {
         let mut q = Vec::new();
-        apply_pagination(
+        push_page(&mut q, self.page, self.limit, None);
+        push_shaping(
             &mut q,
-            self.page,
-            self.limit,
-            self.cursor.as_deref(),
             self.shape.as_deref(),
+            None,
             self.flat,
             self.flat_lists,
+            self.joiner.as_deref(),
         );
-        if self.flat {
-            push_opt(&mut q, "joiner", self.joiner.as_deref());
-        }
         push_opt_bool(&mut q, "active", self.active);
         push_opt_bool(&mut q, "delisted", self.delisted);
         push_opt(
@@ -215,13 +220,12 @@ impl Client {
     /// Stream every exclusion matching `opts`.
     pub fn iterate_exclusions(&self, opts: ListExclusionsOptions) -> PageStream<Record> {
         let opts = Arc::new(opts);
-        let fetch: FetchFn<Record> = Box::new(move |client, page, cursor| {
+        let fetch: FetchFn<Record> = Box::new(move |client, page, _cursor| {
             let mut next = (*opts).clone();
             next.page = page;
-            next.cursor = cursor;
             Box::pin(async move { client.list_exclusions(next).await })
         });
-        PageStream::new(self.clone(), fetch)
+        PageStream::new(self.clone(), fetch, Paging::Page)
     }
 }
 
@@ -327,15 +331,16 @@ mod tests {
     }
 
     #[test]
-    fn list_exclusions_cursor_wins_over_page_and_shape_emits() {
+    #[allow(deprecated)]
+    fn list_exclusions_page_is_sent_and_cursor_is_not_and_shape_emits() {
         let opts = ListExclusionsOptions::builder()
             .page(3u32)
             .cursor("c0".to_string())
             .shape(crate::SHAPE_EXCLUSIONS_MINIMAL)
             .build();
         let q = opts.to_query();
-        assert_eq!(get_q(&q, "cursor").as_deref(), Some("c0"));
-        assert_eq!(get_q(&q, "page"), None);
+        assert_eq!(get_q(&q, "page").as_deref(), Some("3"));
+        assert_eq!(get_q(&q, "cursor"), None);
         assert_eq!(
             get_q(&q, "shape").as_deref(),
             Some(crate::SHAPE_EXCLUSIONS_MINIMAL)

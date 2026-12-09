@@ -1,96 +1,47 @@
-//! Internal helpers shared across resource modules.
-//!
-//! [`ListOptions`] is the shared pagination/shaping field set every list
-//! endpoint accepts. Resource-specific option types compose it via the
-//! `#[serde(flatten)] pagination: ListOptions` pattern, so callers don't have
-//! to repeat `page` / `limit` / `cursor` per resource.
+//! Internal helpers shared across resource modules: per-route paging and shaping params, `extra` passthrough, and the deprecated-setter and shape-options macros.
 
-use bon::Builder;
 use std::collections::BTreeMap;
 
-/// Pagination, shape, and flattening options common to every list endpoint.
-///
-/// Resource-specific option builders compose this via a `pagination` field.
-/// Constructing one directly is rarely useful; use the resource builder
-/// (e.g. `ListContractsOptions::builder()`) and call `.page(...)`,
-/// `.limit(...)`, `.cursor(...)`, `.shape(...)`, etc. on it.
-#[derive(Debug, Clone, Default, Builder, PartialEq, Eq)]
-#[non_exhaustive]
-pub struct ListOptions {
-    /// 1-based page number for offset-paginated endpoints. Mutually exclusive
-    /// with [`cursor`](Self::cursor); when both are set, the cursor wins.
-    #[builder(into)]
-    pub page: Option<u32>,
+// The derives on a deprecated struct reference it, so the allow has to cover the module they expand into.
+#[allow(deprecated)]
+mod list_options {
+    use bon::Builder;
 
-    /// Page size. The server caps this at 100 on most endpoints.
-    #[builder(into)]
-    pub limit: Option<u32>,
+    /// Deprecated: no method takes it. Each route has its own options type carrying only the paging and shaping params that route reads.
+    #[deprecated(
+        note = "no method takes it; use the route's own options type. Removed in the next major version."
+    )]
+    #[derive(Debug, Clone, Default, Builder, PartialEq, Eq)]
+    #[non_exhaustive]
+    pub struct ListOptions {
+        /// 1-based page number.
+        #[builder(into)]
+        pub page: Option<u32>,
 
-    /// Keyset cursor for cursor-paginated endpoints. Pass the `cursor` field
-    /// from the previous [`Page`](crate::Page).
-    #[builder(into)]
-    pub cursor: Option<String>,
+        /// Page size.
+        #[builder(into)]
+        pub limit: Option<u32>,
 
-    /// Comma-separated field selector for dynamic response shaping. Use one of
-    /// the `SHAPE_*` constants or roll your own.
-    #[builder(into)]
-    pub shape: Option<String>,
+        /// Keyset cursor.
+        #[builder(into)]
+        pub cursor: Option<String>,
 
-    /// When `true`, collapse nested objects into dot-separated keys.
-    #[builder(default)]
-    pub flat: bool,
+        /// Comma-separated field selector.
+        #[builder(into)]
+        pub shape: Option<String>,
 
-    /// When `true` (and [`flat`](Self::flat) is also `true`), flatten
-    /// list-valued nested fields as well.
-    #[builder(default)]
-    pub flat_lists: bool,
-}
+        /// When `true`, collapse nested objects into dot-separated keys.
+        #[builder(default)]
+        pub flat: bool,
 
-impl ListOptions {
-    /// Apply this option set to a query-pair list. Resource methods call this
-    /// then layer their resource-specific filters on top.
-    pub(crate) fn apply(&self, q: &mut Vec<(String, String)>) {
-        apply_pagination(
-            q,
-            self.page,
-            self.limit,
-            self.cursor.as_deref(),
-            self.shape.as_deref(),
-            self.flat,
-            self.flat_lists,
-        );
+        /// When `true` (and [`flat`](Self::flat) is also `true`), flatten
+        /// list-valued nested fields as well.
+        #[builder(default)]
+        pub flat_lists: bool,
     }
 }
-
-/// Apply pagination + shape + flat fields to a query-pair list. Used by every
-/// resource module that flattens those fields onto its options builder.
-pub(crate) fn apply_pagination(
-    q: &mut Vec<(String, String)>,
-    page: Option<u32>,
-    limit: Option<u32>,
-    cursor: Option<&str>,
-    shape: Option<&str>,
-    flat: bool,
-    flat_lists: bool,
-) {
-    if let Some(c) = cursor.filter(|s| !s.is_empty()) {
-        q.push(("cursor".into(), c.into()));
-    } else if let Some(p) = page.filter(|p| *p > 0) {
-        q.push(("page".into(), p.to_string()));
-    }
-    if let Some(l) = limit.filter(|l| *l > 0) {
-        q.push(("limit".into(), l.to_string()));
-    }
-    if let Some(s) = shape.filter(|s| !s.is_empty()) {
-        q.push(("shape".into(), s.into()));
-    }
-    if flat {
-        q.push(("flat".into(), "true".into()));
-    }
-    if flat_lists {
-        q.push(("flat_lists".into(), "true".into()));
-    }
-}
+#[allow(deprecated)]
+pub use list_options::ListOptions;
 
 /// Push `limit`: the caller's value, `default_limit` when unset, nothing when set to 0 (the API applies its own default).
 fn push_limit(q: &mut Vec<(String, String)>, limit: Option<u32>, default_limit: Option<u32>) {
@@ -103,6 +54,15 @@ fn push_limit(q: &mut Vec<(String, String)>, limit: Option<u32>, default_limit: 
             }
         }
     }
+}
+
+/// How a route pages, for an options type shared between keyset and page-numbered routes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Paging {
+    /// `page` and `limit`.
+    Page,
+    /// `cursor` and `limit`.
+    Cursor,
 }
 
 /// Paging params for a page-numbered list: `page` when > 0, then `limit` as [`push_limit`] sends it.
@@ -256,35 +216,6 @@ pub(crate) use deprecated_ignored_setters;
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn list_options_cursor_wins_over_page() {
-        let opts = ListOptions::builder()
-            .page(2u32)
-            .cursor("abc".to_string())
-            .build();
-        let mut q = Vec::new();
-        opts.apply(&mut q);
-        assert!(q.contains(&("cursor".into(), "abc".into())));
-        assert!(!q.iter().any(|(k, _)| k == "page"));
-    }
-
-    #[test]
-    fn list_options_only_emits_set_fields() {
-        let opts = ListOptions::builder().limit(25u32).build();
-        let mut q = Vec::new();
-        opts.apply(&mut q);
-        assert_eq!(q, vec![("limit".to_string(), "25".to_string())]);
-    }
-
-    #[test]
-    fn list_options_flat_emits_string() {
-        let opts = ListOptions::builder().flat(true).flat_lists(true).build();
-        let mut q = Vec::new();
-        opts.apply(&mut q);
-        assert!(q.contains(&("flat".into(), "true".into())));
-        assert!(q.contains(&("flat_lists".into(), "true".into())));
-    }
 
     #[test]
     fn limit_default_unset_and_zero() {

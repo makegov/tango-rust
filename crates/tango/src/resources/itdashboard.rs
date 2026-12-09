@@ -3,7 +3,10 @@
 
 use crate::client::Client;
 use crate::error::{Error, Result};
-use crate::internal::{apply_extra, apply_pagination, push_opt, shape_options};
+use crate::internal::{
+    apply_extra, deprecated_ignored_setters, push_opt, push_page, push_shaping, shape_options,
+    Paging,
+};
 use crate::pagination::{FetchFn, Page, PageStream};
 use crate::resources::agencies::urlencoding;
 use crate::Record;
@@ -29,8 +32,11 @@ pub struct ListItdashboardOptions {
     /// Page size (server caps at 100).
     #[builder(into)]
     pub limit: Option<u32>,
-    /// Keyset cursor.
-    #[builder(into)]
+    /// Not sent: the route is page-numbered, so a cursor is ignored. Use [`page`](Self::page).
+    #[deprecated(
+        note = "ignored and never sent; the route is page-numbered. Removed in the next major version."
+    )]
+    #[builder(into, setters(vis = "", name = cursor_internal))]
     pub cursor: Option<String>,
     /// Comma-separated field selector. Use
     /// [`SHAPE_ITDASHBOARD_INVESTMENTS_MINIMAL`](crate::SHAPE_ITDASHBOARD_INVESTMENTS_MINIMAL)
@@ -91,21 +97,20 @@ pub struct ListItdashboardOptions {
     pub extra: BTreeMap<String, String>,
 }
 
+deprecated_ignored_setters!(ListItdashboardOptionsBuilder, list_itdashboard_options_builder::SetCursor, Cursor, cursor / maybe_cursor => cursor_internal / maybe_cursor_internal, "ignored and never sent: the route is page-numbered. Removed in the next major version.");
+
 impl ListItdashboardOptions {
     pub(crate) fn to_query(&self) -> Vec<(String, String)> {
         let mut q = Vec::new();
-        apply_pagination(
+        push_page(&mut q, self.page, self.limit, None);
+        push_shaping(
             &mut q,
-            self.page,
-            self.limit,
-            self.cursor.as_deref(),
             self.shape.as_deref(),
+            None,
             self.flat,
             self.flat_lists,
+            self.joiner.as_deref(),
         );
-        if self.flat {
-            push_opt(&mut q, "joiner", self.joiner.as_deref());
-        }
         push_opt(&mut q, "search", self.search.as_deref());
         push_opt(&mut q, "previous_uii", self.previous_uii.as_deref());
         push_opt(&mut q, "agency_code", self.agency_code.as_deref());
@@ -167,13 +172,12 @@ impl Client {
     /// Stream every IT Dashboard investment matching `opts`.
     pub fn iterate_itdashboard(&self, opts: ListItdashboardOptions) -> PageStream<Record> {
         let opts = Arc::new(opts);
-        let fetch: FetchFn<Record> = Box::new(move |client, page, cursor| {
+        let fetch: FetchFn<Record> = Box::new(move |client, page, _cursor| {
             let mut next = (*opts).clone();
             next.page = page;
-            next.cursor = cursor;
             Box::pin(async move { client.list_itdashboard(next).await })
         });
-        PageStream::new(self.clone(), fetch)
+        PageStream::new(self.clone(), fetch, Paging::Page)
     }
 }
 
@@ -239,14 +243,15 @@ mod tests {
     }
 
     #[test]
-    fn list_itdashboard_cursor_wins_over_page() {
+    #[allow(deprecated)]
+    fn list_itdashboard_page_is_sent_and_cursor_is_not() {
         let opts = ListItdashboardOptions::builder()
             .page(3u32)
             .cursor("c0".to_string())
             .build();
         let q = opts.to_query();
-        assert_eq!(get_q(&q, "cursor").as_deref(), Some("c0"));
-        assert_eq!(get_q(&q, "page"), None);
+        assert_eq!(get_q(&q, "page").as_deref(), Some("3"));
+        assert_eq!(get_q(&q, "cursor"), None);
     }
 
     #[test]

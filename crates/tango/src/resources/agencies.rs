@@ -2,7 +2,10 @@
 
 use crate::client::Client;
 use crate::error::{Error, Result};
-use crate::internal::{apply_pagination, push_opt, push_page, shape_options};
+use crate::internal::{
+    deprecated_ignored_setters, push_cursor, push_opt, push_page, push_shaping, shape_options,
+    Paging,
+};
 use crate::models::AgencyRecord;
 use crate::pagination::{FetchFn, Page, PageStream};
 use crate::Record;
@@ -40,13 +43,16 @@ impl ListAgenciesOptions {
 #[derive(Debug, Clone, Default, Builder, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct AgencyContractsOptions {
-    /// 1-based page number.
-    #[builder(into)]
+    /// Not sent: the route is keyset-paginated, so a page number is ignored. Use [`cursor`](Self::cursor).
+    #[deprecated(
+        note = "ignored and never sent; the route is keyset-paginated. Removed in the next major version."
+    )]
+    #[builder(into, setters(vis = "", name = page_internal))]
     pub page: Option<u32>,
     /// Page size (server caps at 100).
     #[builder(into)]
     pub limit: Option<u32>,
-    /// Keyset cursor (mutually exclusive with page).
+    /// Keyset cursor: pass the `cursor` from the previous [`Page`](crate::Page).
     #[builder(into)]
     pub cursor: Option<String>,
     /// Comma-separated field selector.
@@ -69,23 +75,20 @@ pub struct AgencyContractsOptions {
     pub search: Option<String>,
 }
 
+deprecated_ignored_setters!(AgencyContractsOptionsBuilder, agency_contracts_options_builder::SetPage, Page, page / maybe_page => page_internal / maybe_page_internal, impl Into<u32>, "ignored and never sent: the route is keyset-paginated. Removed in the next major version.");
+
 impl AgencyContractsOptions {
     fn to_query(&self) -> Vec<(String, String)> {
         let mut q = Vec::new();
-        apply_pagination(
+        push_cursor(&mut q, self.cursor.as_deref(), self.limit, None);
+        push_shaping(
             &mut q,
-            self.page,
-            self.limit,
-            self.cursor.as_deref(),
             self.shape.as_deref(),
+            None,
             self.flat,
             self.flat_lists,
+            self.joiner.as_deref(),
         );
-        if self.flat {
-            if let Some(j) = self.joiner.as_deref().filter(|s| !s.is_empty()) {
-                q.push(("joiner".into(), j.into()));
-            }
-        }
         push_opt(&mut q, "ordering", self.ordering.as_deref());
         push_opt(&mut q, "search", self.search.as_deref());
         q
@@ -194,15 +197,14 @@ fn iterate_agency_contracts(
 ) -> PageStream<Record> {
     let opts = Arc::new(opts);
     let code = Arc::new(code);
-    let fetch: FetchFn<Record> = Box::new(move |client, page, cursor| {
+    let fetch: FetchFn<Record> = Box::new(move |client, _page, cursor| {
         let opts = (*opts).clone();
         let mut next = opts;
-        next.page = page;
         next.cursor = cursor;
         let code = code.clone();
         Box::pin(async move { list_agency_contracts(&client, &code, which, next).await })
     });
-    PageStream::new(client.clone(), fetch)
+    PageStream::new(client.clone(), fetch, Paging::Cursor)
 }
 
 /// Minimal path-segment escaping. The Tango API rejects `+` as a space

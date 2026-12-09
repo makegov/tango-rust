@@ -4,7 +4,9 @@
 
 use crate::client::Client;
 use crate::error::{Error, Result};
-use crate::internal::{apply_extra, apply_pagination, push_cursor, push_opt, push_shaping};
+use crate::internal::{
+    apply_extra, deprecated_ignored_setters, push_cursor, push_opt, push_page, push_shaping, Paging,
+};
 use crate::pagination::{FetchFn, Page, PageStream};
 use crate::resources::agencies::urlencoding;
 use crate::resources::contracts::ListTransactionsOptions;
@@ -356,14 +358,17 @@ impl ListIdvChildIdvsOptions {
 #[derive(Debug, Clone, Default, Builder, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct IdvSubresourceOptions {
-    /// 1-based page number. Mutually exclusive with [`cursor`](Self::cursor).
+    /// 1-based page number.
     #[builder(into)]
     pub page: Option<u32>,
     /// Page size.
     #[builder(into)]
     pub limit: Option<u32>,
-    /// Keyset cursor for cursor-paginated endpoints.
-    #[builder(into)]
+    /// Not sent: the route is page-numbered, so a cursor is ignored. Use [`page`](Self::page).
+    #[deprecated(
+        note = "ignored and never sent; the route is page-numbered. Removed in the next major version."
+    )]
+    #[builder(into, setters(vis = "", name = cursor_internal))]
     pub cursor: Option<String>,
     /// Comma-separated field selector.
     #[builder(into)]
@@ -388,23 +393,20 @@ pub struct IdvSubresourceOptions {
     pub extra: BTreeMap<String, String>,
 }
 
+deprecated_ignored_setters!(IdvSubresourceOptionsBuilder, idv_subresource_options_builder::SetCursor, Cursor, cursor / maybe_cursor => cursor_internal / maybe_cursor_internal, "ignored and never sent: the route is page-numbered. Removed in the next major version.");
+
 impl IdvSubresourceOptions {
     pub(crate) fn to_query(&self) -> Vec<(String, String)> {
         let mut q = Vec::new();
-        apply_pagination(
+        push_page(&mut q, self.page, self.limit, None);
+        push_shaping(
             &mut q,
-            self.page,
-            self.limit,
-            self.cursor.as_deref(),
             self.shape.as_deref(),
+            None,
             self.flat,
             self.flat_lists,
+            self.joiner.as_deref(),
         );
-        if self.flat {
-            if let Some(j) = self.joiner.as_deref().filter(|s| !s.is_empty()) {
-                q.push(("joiner".into(), j.into()));
-            }
-        }
         push_opt(&mut q, "ordering", self.ordering.as_deref());
         push_opt(&mut q, "search", self.search.as_deref());
         apply_extra(&mut q, &self.extra);
@@ -432,7 +434,7 @@ impl Client {
             let key = key.clone();
             Box::pin(async move { client.list_idv_awards(&key, next).await })
         });
-        PageStream::new(self.clone(), fetch)
+        PageStream::new(self.clone(), fetch, Paging::Cursor)
     }
 
     /// `GET /api/idvs/{key}/idvs/` — child IDVs nested under a parent IDV.
@@ -458,7 +460,7 @@ impl Client {
             let key = key.clone();
             Box::pin(async move { client.list_idv_child_idvs(&key, next).await })
         });
-        PageStream::new(self.clone(), fetch)
+        PageStream::new(self.clone(), fetch, Paging::Cursor)
     }
 
     /// `GET /api/idvs/{key}/transactions/` — raw transaction history backing
@@ -493,7 +495,7 @@ impl Client {
             let key = key.clone();
             Box::pin(async move { client.list_idv_transactions(&key, next).await })
         });
-        PageStream::new(self.clone(), fetch)
+        PageStream::new(self.clone(), fetch, Paging::Page)
     }
 
     /// `GET /api/idvs/{key}/lcats/` — Labor Categories (LCATs) under an IDV.
@@ -544,14 +546,13 @@ fn iterate_idv_subresource(
 ) -> PageStream<Record> {
     let opts = Arc::new(opts);
     let key = Arc::new(key);
-    let fetch: FetchFn<Record> = Box::new(move |client, page, cursor| {
+    let fetch: FetchFn<Record> = Box::new(move |client, page, _cursor| {
         let mut next = (*opts).clone();
         next.page = page;
-        next.cursor = cursor;
         let key = key.clone();
         Box::pin(async move { list_idv_subresource(&client, &key, segment, next).await })
     });
-    PageStream::new(client.clone(), fetch)
+    PageStream::new(client.clone(), fetch, Paging::Page)
 }
 
 #[cfg(test)]

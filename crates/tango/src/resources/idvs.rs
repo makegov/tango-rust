@@ -2,7 +2,10 @@
 
 use crate::client::Client;
 use crate::error::{Error, Result};
-use crate::internal::{apply_extra, apply_pagination, push_opt, shape_options};
+use crate::internal::{
+    apply_extra, deprecated_ignored_setters, push_cursor, push_opt, push_shaping, shape_options,
+    Paging,
+};
 use crate::pagination::{FetchFn, Page, PageStream};
 use crate::resources::agencies::urlencoding;
 use crate::Record;
@@ -18,9 +21,12 @@ use std::sync::Arc;
 #[derive(Debug, Clone, Default, Builder, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct ListIDVsOptions {
-    // ----- Pagination + shape (shared across every list endpoint) -----
-    /// 1-based page number. Mutually exclusive with [`cursor`](Self::cursor).
-    #[builder(into)]
+    // ----- Pagination + shape -----
+    /// Not sent: the route is keyset-paginated, so a page number is ignored. Use [`cursor`](Self::cursor).
+    #[deprecated(
+        note = "ignored and never sent; the route is keyset-paginated. Removed in the next major version."
+    )]
+    #[builder(into, setters(vis = "", name = page_internal))]
     pub page: Option<u32>,
     /// Page size (server caps at 100 on most endpoints).
     #[builder(into)]
@@ -131,23 +137,22 @@ pub struct ListIDVsOptions {
     pub extra: BTreeMap<String, String>,
 }
 
+deprecated_ignored_setters!(ListIDVsOptionsBuilder, list_i_d_vs_options_builder::SetPage, Page, page / maybe_page => page_internal / maybe_page_internal, impl Into<u32>, "ignored and never sent: the route is keyset-paginated. Removed in the next major version.");
+
 impl ListIDVsOptions {
     pub(crate) fn to_query(&self) -> Vec<(String, String)> {
         let mut q = Vec::new();
-        apply_pagination(
+        push_cursor(&mut q, self.cursor.as_deref(), self.limit, None);
+        push_shaping(
             &mut q,
-            self.page,
-            self.limit,
-            self.cursor.as_deref(),
             self.shape.as_deref(),
+            None,
             self.flat,
             self.flat_lists,
+            self.joiner.as_deref(),
         );
         if self.exact {
             q.push(("exact".into(), "true".into()));
-        }
-        if self.flat {
-            push_opt(&mut q, "joiner", self.joiner.as_deref());
         }
 
         push_opt(&mut q, "award_date", self.award_date.as_deref());
@@ -239,13 +244,12 @@ impl Client {
     /// (or `?page=` fallback) on the server's `next` URL.
     pub fn iterate_idvs(&self, opts: ListIDVsOptions) -> PageStream<Record> {
         let opts = Arc::new(opts);
-        let fetch: FetchFn<Record> = Box::new(move |client, page, cursor| {
+        let fetch: FetchFn<Record> = Box::new(move |client, _page, cursor| {
             let mut next = (*opts).clone();
-            next.page = page;
             next.cursor = cursor;
             Box::pin(async move { client.list_idvs(next).await })
         });
-        PageStream::new(self.clone(), fetch)
+        PageStream::new(self.clone(), fetch, Paging::Cursor)
     }
 }
 
@@ -310,7 +314,8 @@ mod tests {
     }
 
     #[test]
-    fn list_idvs_cursor_wins_over_page() {
+    #[allow(deprecated)]
+    fn list_idvs_cursor_is_sent_and_page_is_not() {
         let opts = ListIDVsOptions::builder()
             .page(3u32)
             .cursor("abc".to_string())

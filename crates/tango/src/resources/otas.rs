@@ -3,7 +3,10 @@
 
 use crate::client::Client;
 use crate::error::{Error, Result};
-use crate::internal::{apply_extra, apply_pagination, push_opt, shape_options};
+use crate::internal::{
+    apply_extra, deprecated_ignored_setters, push_cursor, push_opt, push_shaping, shape_options,
+    Paging,
+};
 use crate::pagination::{FetchFn, Page, PageStream};
 use crate::resources::agencies::urlencoding;
 use crate::Record;
@@ -23,9 +26,12 @@ use std::sync::Arc;
 #[derive(Debug, Clone, Default, Builder, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct ListOTAsOptions {
-    // ----- Pagination + shape (shared across every list endpoint) -----
-    /// 1-based page number. Mutually exclusive with [`cursor`](Self::cursor).
-    #[builder(into)]
+    // ----- Pagination + shape -----
+    /// Not sent: the route is keyset-paginated, so a page number is ignored. Use [`cursor`](Self::cursor).
+    #[deprecated(
+        note = "ignored and never sent; the route is keyset-paginated. Removed in the next major version."
+    )]
+    #[builder(into, setters(vis = "", name = page_internal))]
     pub page: Option<u32>,
     /// Page size (server caps at 100 on most endpoints).
     #[builder(into)]
@@ -126,19 +132,20 @@ pub struct ListOTAsOptions {
     pub extra: BTreeMap<String, String>,
 }
 
+deprecated_ignored_setters!(ListOTAsOptionsBuilder, list_o_t_as_options_builder::SetPage, Page, page / maybe_page => page_internal / maybe_page_internal, impl Into<u32>, "ignored and never sent: the route is keyset-paginated. Removed in the next major version.");
+
 impl ListOTAsOptions {
     pub(crate) fn to_query(&self) -> Vec<(String, String)> {
         let mut q = Vec::new();
-        apply_pagination(
+        push_cursor(&mut q, self.cursor.as_deref(), self.limit, None);
+        push_shaping(
             &mut q,
-            self.page,
-            self.limit,
-            self.cursor.as_deref(),
             self.shape.as_deref(),
+            None,
             self.flat,
             self.flat_lists,
+            self.joiner.as_deref(),
         );
-        push_opt(&mut q, "joiner", self.joiner.as_deref());
         push_opt(&mut q, "awarding_agency", self.awarding_agency.as_deref());
         push_opt(&mut q, "funding_agency", self.funding_agency.as_deref());
         push_opt(&mut q, "piid", self.piid.as_deref());
@@ -190,8 +197,11 @@ shape_options!(
 #[derive(Debug, Clone, Default, Builder, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct ListOTIDVsOptions {
-    /// 1-based page number.
-    #[builder(into)]
+    /// Not sent: the route is keyset-paginated, so a page number is ignored. Use [`cursor`](Self::cursor).
+    #[deprecated(
+        note = "ignored and never sent; the route is keyset-paginated. Removed in the next major version."
+    )]
+    #[builder(into, setters(vis = "", name = page_internal))]
     pub page: Option<u32>,
     /// Page size.
     #[builder(into)]
@@ -288,19 +298,20 @@ pub struct ListOTIDVsOptions {
     pub extra: BTreeMap<String, String>,
 }
 
+deprecated_ignored_setters!(ListOTIDVsOptionsBuilder, list_o_t_i_d_vs_options_builder::SetPage, Page, page / maybe_page => page_internal / maybe_page_internal, impl Into<u32>, "ignored and never sent: the route is keyset-paginated. Removed in the next major version.");
+
 impl ListOTIDVsOptions {
     pub(crate) fn to_query(&self) -> Vec<(String, String)> {
         let mut q = Vec::new();
-        apply_pagination(
+        push_cursor(&mut q, self.cursor.as_deref(), self.limit, None);
+        push_shaping(
             &mut q,
-            self.page,
-            self.limit,
-            self.cursor.as_deref(),
             self.shape.as_deref(),
+            None,
             self.flat,
             self.flat_lists,
+            self.joiner.as_deref(),
         );
-        push_opt(&mut q, "joiner", self.joiner.as_deref());
         push_opt(&mut q, "awarding_agency", self.awarding_agency.as_deref());
         push_opt(&mut q, "funding_agency", self.funding_agency.as_deref());
         push_opt(&mut q, "piid", self.piid.as_deref());
@@ -352,8 +363,11 @@ shape_options!(
 #[derive(Debug, Clone, Default, Builder, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct ListOTIDVAwardsOptions {
-    /// 1-based page number.
-    #[builder(into)]
+    /// Not sent: the route is keyset-paginated, so a page number is ignored. Use [`cursor`](Self::cursor).
+    #[deprecated(
+        note = "ignored and never sent; the route is keyset-paginated. Removed in the next major version."
+    )]
+    #[builder(into, setters(vis = "", name = page_internal))]
     pub page: Option<u32>,
     /// Page size.
     #[builder(into)]
@@ -449,19 +463,20 @@ pub struct ListOTIDVAwardsOptions {
     pub extra: BTreeMap<String, String>,
 }
 
+deprecated_ignored_setters!(ListOTIDVAwardsOptionsBuilder, list_o_t_i_d_v_awards_options_builder::SetPage, Page, page / maybe_page => page_internal / maybe_page_internal, impl Into<u32>, "ignored and never sent: the route is keyset-paginated. Removed in the next major version.");
+
 impl ListOTIDVAwardsOptions {
     pub(crate) fn to_query(&self) -> Vec<(String, String)> {
         let mut q = Vec::new();
-        apply_pagination(
+        push_cursor(&mut q, self.cursor.as_deref(), self.limit, None);
+        push_shaping(
             &mut q,
-            self.page,
-            self.limit,
-            self.cursor.as_deref(),
             self.shape.as_deref(),
+            None,
             self.flat,
             self.flat_lists,
+            self.joiner.as_deref(),
         );
-        push_opt(&mut q, "joiner", self.joiner.as_deref());
         push_opt(&mut q, "awarding_agency", self.awarding_agency.as_deref());
         push_opt(&mut q, "funding_agency", self.funding_agency.as_deref());
         push_opt(&mut q, "piid", self.piid.as_deref());
@@ -523,13 +538,12 @@ impl Client {
     /// Stream every OTA matching `opts`.
     pub fn iterate_otas(&self, opts: ListOTAsOptions) -> PageStream<Record> {
         let opts = Arc::new(opts);
-        let fetch: FetchFn<Record> = Box::new(move |client, page, cursor| {
+        let fetch: FetchFn<Record> = Box::new(move |client, _page, cursor| {
             let mut next = (*opts).clone();
-            next.page = page;
             next.cursor = cursor;
             Box::pin(async move { client.list_otas(next).await })
         });
-        PageStream::new(self.clone(), fetch)
+        PageStream::new(self.clone(), fetch, Paging::Cursor)
     }
 
     /// `GET /api/otidvs/` — one page of Other Transaction IDV parent records.
@@ -554,13 +568,12 @@ impl Client {
     /// Stream every OTIDV matching `opts`.
     pub fn iterate_otidvs(&self, opts: ListOTIDVsOptions) -> PageStream<Record> {
         let opts = Arc::new(opts);
-        let fetch: FetchFn<Record> = Box::new(move |client, page, cursor| {
+        let fetch: FetchFn<Record> = Box::new(move |client, _page, cursor| {
             let mut next = (*opts).clone();
-            next.page = page;
             next.cursor = cursor;
             Box::pin(async move { client.list_otidvs(next).await })
         });
-        PageStream::new(self.clone(), fetch)
+        PageStream::new(self.clone(), fetch, Paging::Cursor)
     }
 
     /// `GET /api/otidvs/{key}/awards/` — child awards under an OTIDV parent.
@@ -588,14 +601,13 @@ impl Client {
     ) -> PageStream<Record> {
         let opts = Arc::new(opts);
         let key = Arc::new(key.to_string());
-        let fetch: FetchFn<Record> = Box::new(move |client, page, cursor| {
+        let fetch: FetchFn<Record> = Box::new(move |client, _page, cursor| {
             let mut next = (*opts).clone();
-            next.page = page;
             next.cursor = cursor;
             let key = key.clone();
             Box::pin(async move { client.list_otidv_awards(&key, next).await })
         });
-        PageStream::new(self.clone(), fetch)
+        PageStream::new(self.clone(), fetch, Paging::Cursor)
     }
 }
 
@@ -663,7 +675,8 @@ mod tests {
     }
 
     #[test]
-    fn list_otas_cursor_wins_over_page() {
+    #[allow(deprecated)]
+    fn list_otas_cursor_is_sent_and_page_is_not() {
         let opts = ListOTAsOptions::builder()
             .page(3u32)
             .cursor("abc".to_string())

@@ -21,6 +21,7 @@
 
 use crate::client::Client;
 use crate::error::{Error, Result};
+use crate::internal::Paging;
 use futures::stream::Stream;
 use serde::Deserialize;
 use std::future::Future;
@@ -175,9 +176,7 @@ pub(crate) type FetchFn<T> =
 
 /// An async stream over every result of a paginated list endpoint.
 ///
-/// Yields `T` items one at a time, fetching successive pages on demand. The
-/// stream follows `?cursor=` when the server returns one in `next`, falling
-/// back to `?page=` for offset-paginated endpoints.
+/// Yields `T` items one at a time, fetching successive pages on demand. On a keyset route the stream follows the `cursor` in the server's `next`; on a page-numbered route, the `page` in it. It stops when `next` is null or carries no value it can follow.
 ///
 /// Construct with the `iterate_*` methods on [`Client`]; you typically use
 /// `try_next().await` (via [`futures::TryStreamExt`]) or `collect_all().await`.
@@ -189,6 +188,7 @@ pub(crate) type FetchFn<T> =
 pub struct PageStream<T> {
     client: Client,
     fetch: FetchFn<T>,
+    paging: Paging,
     next_page: Option<u32>,
     next_cursor: Option<String>,
     buf: std::vec::IntoIter<T>,
@@ -217,10 +217,11 @@ impl<T> PageStream<T>
 where
     T: Send + 'static,
 {
-    pub(crate) fn new(client: Client, fetch: FetchFn<T>) -> Self {
+    pub(crate) fn new(client: Client, fetch: FetchFn<T>, paging: Paging) -> Self {
         Self {
             client,
             fetch,
+            paging,
             next_page: None,
             next_cursor: None,
             buf: Vec::new().into_iter(),
@@ -303,16 +304,14 @@ where
                             this.next_cursor = None;
                         }
                         Some(next_url) => {
-                            if let Some(c) = cursor {
-                                this.next_cursor = Some(c);
-                                this.next_page = None;
-                            } else if let Some(p) = extract_page(next_url) {
-                                this.next_page = Some(p);
-                                this.next_cursor = None;
-                            } else {
+                            this.next_page = None;
+                            this.next_cursor = None;
+                            match this.paging {
+                                Paging::Cursor => this.next_cursor = cursor,
+                                Paging::Page => this.next_page = extract_page(next_url),
+                            }
+                            if this.next_page.is_none() && this.next_cursor.is_none() {
                                 this.done = true;
-                                this.next_page = None;
-                                this.next_cursor = None;
                             }
                         }
                     }

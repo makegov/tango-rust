@@ -356,46 +356,110 @@ async fn paginated_extracts_cursor_from_next() {
 }
 
 #[tokio::test]
-async fn iterate_stream_yields_across_pages() {
+async fn iterate_follows_the_cursor_on_a_keyset_route() {
     use futures::TryStreamExt;
 
     let server = MockServer::start_async().await;
-    // Second page: 2 results, no next. Must be defined FIRST so it matches
-    // before the more-general first-page mock (httpmock matches in order).
-    let _page2 = server
+    // Defined first so it matches before the catch-all first-page mock (httpmock matches in order).
+    let page2 = server
         .mock_async(|when, then| {
             when.method(GET)
                 .path("/api/contracts/")
-                .query_param("page", "2");
+                .query_param("cursor", "C2")
+                .query_param("limit", "2");
             then.status(200).json_body(serde_json::json!({
                 "count": 4,
                 "next": null,
-                "previous": format!("{}/api/contracts/", server.base_url()),
                 "results": [{"piid": "P3"}, {"piid": "P4"}]
             }));
         })
         .await;
-    // First page: 2 results, points to page 2. Defined LAST so it catches the
-    // initial query without `page=`.
-    let _page1 = server
+    let page1 = server
         .mock_async(|when, then| {
-            when.method(GET).path("/api/contracts/");
+            when.method(GET)
+                .path("/api/contracts/")
+                .query_param("limit", "2");
             then.status(200).json_body(serde_json::json!({
                 "count": 4,
-                "next": format!("{}/api/contracts/?page=2", server.base_url()),
-                "previous": null,
+                "next": format!("{}/api/contracts/?cursor=C2&limit=2", server.base_url()),
                 "results": [{"piid": "P1"}, {"piid": "P2"}]
             }));
         })
         .await;
 
     let client = make_client(&server);
-    let mut stream = client.iterate_contracts(tango::ListContractsOptions::builder().build());
+    let mut stream =
+        client.iterate_contracts(tango::ListContractsOptions::builder().limit(2u32).build());
     let mut piids = Vec::new();
     while let Some(record) = stream.try_next().await.unwrap() {
         piids.push(record["piid"].as_str().unwrap().to_string());
     }
     assert_eq!(piids, vec!["P1", "P2", "P3", "P4"]);
+    page1.assert_hits_async(1).await;
+    page2.assert_hits_async(1).await;
+}
+
+#[tokio::test]
+async fn iterate_follows_the_page_on_a_page_numbered_route() {
+    let server = MockServer::start_async().await;
+    let page2 = server
+        .mock_async(|when, then| {
+            when.method(GET)
+                .path("/api/entities/")
+                .query_param("page", "2");
+            then.status(200).json_body(serde_json::json!({
+                "count": 3,
+                "next": null,
+                "results": [{"uei": "U3"}]
+            }));
+        })
+        .await;
+    let page1 = server
+        .mock_async(|when, then| {
+            when.method(GET).path("/api/entities/");
+            then.status(200).json_body(serde_json::json!({
+                "count": 3,
+                "next": format!("{}/api/entities/?page=2", server.base_url()),
+                "results": [{"uei": "U1"}, {"uei": "U2"}]
+            }));
+        })
+        .await;
+
+    let client = make_client(&server);
+    let ueis: Vec<String> = client
+        .iterate_entities(tango::ListEntitiesOptions::builder().build())
+        .collect_all()
+        .await
+        .unwrap()
+        .into_iter()
+        .map(|r| r["uei"].as_str().unwrap().to_string())
+        .collect();
+    assert_eq!(ueis, vec!["U1", "U2", "U3"]);
+    page1.assert_hits_async(1).await;
+    page2.assert_hits_async(1).await;
+}
+
+#[tokio::test]
+async fn iterate_stops_when_next_carries_nothing_it_can_follow() {
+    let server = MockServer::start_async().await;
+    let m = server
+        .mock_async(|when, then| {
+            when.method(GET).path("/api/contracts/");
+            then.status(200).json_body(serde_json::json!({
+                "count": 4,
+                "next": format!("{}/api/contracts/?page=2", server.base_url()),
+                "results": [{"piid": "P1"}, {"piid": "P2"}]
+            }));
+        })
+        .await;
+
+    let records = make_client(&server)
+        .iterate_contracts(tango::ListContractsOptions::builder().build())
+        .collect_all()
+        .await
+        .unwrap();
+    assert_eq!(records.len(), 2);
+    m.assert_hits_async(1).await;
 }
 
 #[tokio::test]

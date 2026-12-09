@@ -4,8 +4,8 @@
 use crate::client::Client;
 use crate::error::{Error, Result};
 use crate::internal::{
-    apply_extra, apply_pagination, deprecated_ignored_setters, push_opt, push_opt_bool,
-    shape_options,
+    apply_extra, deprecated_ignored_setters, push_opt, push_opt_bool, push_page, push_shaping,
+    shape_options, Paging,
 };
 use crate::pagination::{FetchFn, Page, PageStream};
 use crate::resources::agencies::urlencoding;
@@ -31,8 +31,11 @@ pub struct ListOpportunitiesOptions {
     /// Page size (server caps at 100).
     #[builder(into)]
     pub limit: Option<u32>,
-    /// Keyset cursor.
-    #[builder(into)]
+    /// Not sent: the route is page-numbered, so a cursor is ignored. Use [`page`](Self::page).
+    #[deprecated(
+        note = "ignored and never sent; the route is page-numbered. Removed in the next major version."
+    )]
+    #[builder(into, setters(vis = "", name = cursor_internal))]
     pub cursor: Option<String>,
     /// Comma-separated field selector.
     #[builder(into)]
@@ -117,23 +120,22 @@ pub struct ListOpportunitiesOptions {
     pub extra: BTreeMap<String, String>,
 }
 
+deprecated_ignored_setters!(ListOpportunitiesOptionsBuilder, list_opportunities_options_builder::SetCursor, Cursor, cursor / maybe_cursor => cursor_internal / maybe_cursor_internal, "ignored and never sent: the route is page-numbered. Removed in the next major version.");
+
 impl ListOpportunitiesOptions {
     fn to_query(&self) -> Vec<(String, String)> {
         let mut q = Vec::new();
-        apply_pagination(
+        push_page(&mut q, self.page, self.limit, None);
+        push_shaping(
             &mut q,
-            self.page,
-            self.limit,
-            self.cursor.as_deref(),
             self.shape.as_deref(),
+            None,
             self.flat,
             self.flat_lists,
+            self.joiner.as_deref(),
         );
         if self.exact {
             q.push(("exact".into(), "true".into()));
-        }
-        if self.flat {
-            push_opt(&mut q, "joiner", self.joiner.as_deref());
         }
         push_opt_bool(&mut q, "active", self.active);
         push_opt_bool(&mut q, "awarded", self.awarded);
@@ -209,8 +211,11 @@ pub struct ListNoticesOptions {
     /// Page size.
     #[builder(into)]
     pub limit: Option<u32>,
-    /// Keyset cursor.
-    #[builder(into)]
+    /// Not sent: the route is page-numbered, so a cursor is ignored. Use [`page`](Self::page).
+    #[deprecated(
+        note = "ignored and never sent; the route is page-numbered. Removed in the next major version."
+    )]
+    #[builder(into, setters(vis = "", name = cursor_internal))]
     pub cursor: Option<String>,
     /// Comma-separated field selector.
     #[builder(into)]
@@ -291,6 +296,8 @@ pub struct ListNoticesOptions {
     pub extra: BTreeMap<String, String>,
 }
 
+deprecated_ignored_setters!(ListNoticesOptionsBuilder, list_notices_options_builder::SetCursor, Cursor, cursor / maybe_cursor => cursor_internal / maybe_cursor_internal, "ignored and never sent: the route is page-numbered. Removed in the next major version.");
+
 deprecated_ignored_setters!(ListNoticesOptionsBuilder, list_notices_options_builder::SetNoticeId, NoticeId, notice_id / maybe_notice_id => notice_id_internal / maybe_notice_id_internal, "ignored and never sent: /api/notices/ has no notice_id filter; use `Client::get_notice`. Removed in the next major version.");
 deprecated_ignored_setters!(ListNoticesOptionsBuilder, list_notices_options_builder::SetDepartment, Department, department / maybe_department => department_internal / maybe_department_internal, "ignored and never sent: /api/notices/ has no department filter; use `agency`. Removed in the next major version.");
 deprecated_ignored_setters!(ListNoticesOptionsBuilder, list_notices_options_builder::SetOffice, Office, office / maybe_office => office_internal / maybe_office_internal, "ignored and never sent: /api/notices/ has no office filter; use `agency` with the office's organization UUID. Removed in the next major version.");
@@ -298,20 +305,17 @@ deprecated_ignored_setters!(ListNoticesOptionsBuilder, list_notices_options_buil
 impl ListNoticesOptions {
     fn to_query(&self) -> Vec<(String, String)> {
         let mut q = Vec::new();
-        apply_pagination(
+        push_page(&mut q, self.page, self.limit, None);
+        push_shaping(
             &mut q,
-            self.page,
-            self.limit,
-            self.cursor.as_deref(),
             self.shape.as_deref(),
+            None,
             self.flat,
             self.flat_lists,
+            self.joiner.as_deref(),
         );
         if self.exact {
             q.push(("exact".into(), "true".into()));
-        }
-        if self.flat {
-            push_opt(&mut q, "joiner", self.joiner.as_deref());
         }
         push_opt_bool(&mut q, "active", self.active);
         push_opt(&mut q, "agency", self.agency.as_deref());
@@ -365,8 +369,11 @@ pub struct ListForecastsOptions {
     /// Page size.
     #[builder(into)]
     pub limit: Option<u32>,
-    /// Keyset cursor.
-    #[builder(into)]
+    /// Not sent: the route is page-numbered, so a cursor is ignored. Use [`page`](Self::page).
+    #[deprecated(
+        note = "ignored and never sent; the route is page-numbered. Removed in the next major version."
+    )]
+    #[builder(into, setters(vis = "", name = cursor_internal))]
     pub cursor: Option<String>,
     /// Comma-separated field selector.
     #[builder(into)]
@@ -433,21 +440,20 @@ pub struct ListForecastsOptions {
     pub extra: BTreeMap<String, String>,
 }
 
+deprecated_ignored_setters!(ListForecastsOptionsBuilder, list_forecasts_options_builder::SetCursor, Cursor, cursor / maybe_cursor => cursor_internal / maybe_cursor_internal, "ignored and never sent: the route is page-numbered. Removed in the next major version.");
+
 impl ListForecastsOptions {
     fn to_query(&self) -> Vec<(String, String)> {
         let mut q = Vec::new();
-        apply_pagination(
+        push_page(&mut q, self.page, self.limit, None);
+        push_shaping(
             &mut q,
-            self.page,
-            self.limit,
-            self.cursor.as_deref(),
             self.shape.as_deref(),
+            None,
             self.flat,
             self.flat_lists,
+            self.joiner.as_deref(),
         );
-        if self.flat {
-            push_opt(&mut q, "joiner", self.joiner.as_deref());
-        }
         push_opt(&mut q, "agency", self.agency.as_deref());
         push_opt(&mut q, "award_date_after", self.award_date_after.as_deref());
         push_opt(
@@ -491,8 +497,11 @@ pub struct ListGrantsOptions {
     /// Page size.
     #[builder(into)]
     pub limit: Option<u32>,
-    /// Keyset cursor.
-    #[builder(into)]
+    /// Not sent: the route is page-numbered, so a cursor is ignored. Use [`page`](Self::page).
+    #[deprecated(
+        note = "ignored and never sent; the route is page-numbered. Removed in the next major version."
+    )]
+    #[builder(into, setters(vis = "", name = cursor_internal))]
     pub cursor: Option<String>,
     /// Comma-separated field selector.
     #[builder(into)]
@@ -555,21 +564,20 @@ pub struct ListGrantsOptions {
     pub extra: BTreeMap<String, String>,
 }
 
+deprecated_ignored_setters!(ListGrantsOptionsBuilder, list_grants_options_builder::SetCursor, Cursor, cursor / maybe_cursor => cursor_internal / maybe_cursor_internal, "ignored and never sent: the route is page-numbered. Removed in the next major version.");
+
 impl ListGrantsOptions {
     fn to_query(&self) -> Vec<(String, String)> {
         let mut q = Vec::new();
-        apply_pagination(
+        push_page(&mut q, self.page, self.limit, None);
+        push_shaping(
             &mut q,
-            self.page,
-            self.limit,
-            self.cursor.as_deref(),
             self.shape.as_deref(),
+            None,
             self.flat,
             self.flat_lists,
+            self.joiner.as_deref(),
         );
-        if self.flat {
-            push_opt(&mut q, "joiner", self.joiner.as_deref());
-        }
         push_opt(&mut q, "agency", self.agency.as_deref());
         push_opt(&mut q, "applicant_types", self.applicant_types.as_deref());
         push_opt(&mut q, "cfda_number", self.cfda_number.as_deref());
@@ -662,13 +670,12 @@ impl Client {
     /// Rows come back as [`list_opportunities`](Self::list_opportunities) returns them, so an eBuy row decodes with [`EbuyOpportunity::from_record`](crate::models::EbuyOpportunity::from_record).
     pub fn iterate_opportunities(&self, opts: ListOpportunitiesOptions) -> PageStream<Record> {
         let opts = Arc::new(opts);
-        let fetch: FetchFn<Record> = Box::new(move |client, page, cursor| {
+        let fetch: FetchFn<Record> = Box::new(move |client, page, _cursor| {
             let mut next = (*opts).clone();
             next.page = page;
-            next.cursor = cursor;
             Box::pin(async move { client.list_opportunities(next).await })
         });
-        PageStream::new(self.clone(), fetch)
+        PageStream::new(self.clone(), fetch, Paging::Page)
     }
 
     /// `GET /api/notices/` — one page of notice records.
@@ -682,13 +689,12 @@ impl Client {
     /// Stream every notice matching `opts`.
     pub fn iterate_notices(&self, opts: ListNoticesOptions) -> PageStream<Record> {
         let opts = Arc::new(opts);
-        let fetch: FetchFn<Record> = Box::new(move |client, page, cursor| {
+        let fetch: FetchFn<Record> = Box::new(move |client, page, _cursor| {
             let mut next = (*opts).clone();
             next.page = page;
-            next.cursor = cursor;
             Box::pin(async move { client.list_notices(next).await })
         });
-        PageStream::new(self.clone(), fetch)
+        PageStream::new(self.clone(), fetch, Paging::Page)
     }
 
     /// `GET /api/forecasts/` — one page of forecast records.
@@ -700,13 +706,12 @@ impl Client {
     /// Stream every forecast matching `opts`.
     pub fn iterate_forecasts(&self, opts: ListForecastsOptions) -> PageStream<Record> {
         let opts = Arc::new(opts);
-        let fetch: FetchFn<Record> = Box::new(move |client, page, cursor| {
+        let fetch: FetchFn<Record> = Box::new(move |client, page, _cursor| {
             let mut next = (*opts).clone();
             next.page = page;
-            next.cursor = cursor;
             Box::pin(async move { client.list_forecasts(next).await })
         });
-        PageStream::new(self.clone(), fetch)
+        PageStream::new(self.clone(), fetch, Paging::Page)
     }
 
     /// `GET /api/grants/` — one page of grant records.
@@ -718,13 +723,12 @@ impl Client {
     /// Stream every grant matching `opts`.
     pub fn iterate_grants(&self, opts: ListGrantsOptions) -> PageStream<Record> {
         let opts = Arc::new(opts);
-        let fetch: FetchFn<Record> = Box::new(move |client, page, cursor| {
+        let fetch: FetchFn<Record> = Box::new(move |client, page, _cursor| {
             let mut next = (*opts).clone();
             next.page = page;
-            next.cursor = cursor;
             Box::pin(async move { client.list_grants(next).await })
         });
-        PageStream::new(self.clone(), fetch)
+        PageStream::new(self.clone(), fetch, Paging::Page)
     }
 
     /// `GET /api/opportunities/{opportunity_id}/` — a single opportunity.

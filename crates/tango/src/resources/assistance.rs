@@ -15,7 +15,9 @@
 
 use crate::client::Client;
 use crate::error::{Error, Result};
-use crate::internal::{apply_extra, apply_pagination, push_opt, shape_options};
+use crate::internal::{
+    apply_extra, push_cursor, push_opt, push_page, push_shaping, shape_options, Paging,
+};
 use crate::models::{AssistanceAwardListing, AssistanceAwardRecord, AssistanceTransaction};
 use crate::pagination::{FetchFn, Page, PageStream};
 use crate::resources::agencies::urlencoding;
@@ -165,20 +167,17 @@ pub struct ListAssistanceAwardsOptions {
 impl ListAssistanceAwardsOptions {
     pub(crate) fn to_query(&self) -> Vec<(String, String)> {
         let mut q = Vec::new();
-        apply_pagination(
+        push_cursor(&mut q, self.cursor.as_deref(), self.limit, None);
+        push_shaping(
             &mut q,
-            None,
-            self.limit,
-            self.cursor.as_deref(),
             self.shape.as_deref(),
+            None,
             self.flat,
             self.flat_lists,
+            self.joiner.as_deref(),
         );
         if self.exact {
             q.push(("exact".into(), "true".into()));
-        }
-        if self.flat {
-            push_opt(&mut q, "joiner", self.joiner.as_deref());
         }
         for (name, value) in [
             ("key", &self.key),
@@ -248,7 +247,7 @@ pub struct AssistanceSubresourceOptions {
 impl AssistanceSubresourceOptions {
     pub(crate) fn to_query(&self) -> Vec<(String, String)> {
         let mut q = Vec::new();
-        apply_pagination(&mut q, self.page, self.limit, None, None, false, false);
+        push_page(&mut q, self.page, self.limit, None);
         q
     }
 }
@@ -285,7 +284,7 @@ impl Client {
             next.cursor = cursor;
             Box::pin(async move { client.list_assistance_awards(group, next).await })
         });
-        PageStream::new(self.clone(), fetch)
+        PageStream::new(self.clone(), fetch, Paging::Cursor)
     }
 
     async fn get_assistance_award(
