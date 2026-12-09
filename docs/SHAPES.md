@@ -113,7 +113,7 @@ All 40 constants live in `shapes.rs` and are re-exported at the crate root. They
 | `SHAPE_AWARD_ANNOUNCEMENTS_MINIMAL` | `list_award_announcements` | the API's default: uuid, source, publication and award dates, title, amount, value kind, action and announcement types, awardee count, PIIDs, modification, multiple-award and withdrawn flags, `awardees(*)` (never `text`, which can run past 16,000 characters and must be named) |
 | `SHAPE_AWARD_ANNOUNCEMENTS_COMPREHENSIVE` | `get_award_announcement` | the API's detail default: the above + `text`, source record id, obligated at award, award kind, award UUIDs, civilian flag, component, contracting activity, corrections, `awardees(*)`, `organization(*)` |
 | `SHAPE_EBUY_REQUESTS_MINIMAL` | `list_ebuy_requests` | the API's default: request identity, schedule/SIN, frozen status, buyer, dates, attachment and link counts, last_seen (never the attachment text: name `attachments(extracted_text)`, which `attachments(*)` does not carry and which is absent on an attachment with no text) |
-| `SHAPE_ASSISTANCE_AWARDS_MINIMAL` | `list_assistance_*` / `get_assistance_*` | the API's default for list and detail: key, FAIN/URI, award date, fiscal year, assistance type, record type, CFDA number + listing, title, obligation and loan amounts, awarding/funding office, recipient, place and period of performance; exactly the fields `AssistanceAwardRecord` types |
+| `SHAPE_ASSISTANCE_AWARDS_MINIMAL` | `list_assistance_*` / `get_assistance_*` | the API's default for list and detail: key, FAIN/URI, award date, fiscal year, assistance type, record type, CFDA number + listing, title, obligation and loan amounts, awarding/funding office, recipient, place and period of performance |
 | `SHAPE_DIBBS_RFQS_MINIMAL` | `list_dibbs_rfqs` | uuid, solicitation, NSN, part number, nomenclature, quantity, dates, is_open |
 | `SHAPE_DIBBS_RFPS_MINIMAL` | `list_dibbs_rfps` | uuid, solicitation, NSN, part number, nomenclature, dates, is_open |
 | `SHAPE_DIBBS_AWARDS_MINIMAL` | `list_dibbs_awards` | uuid, award number, solicitation, NSN, part, awardee CAGE, award date, order total |
@@ -176,6 +176,6 @@ The narrower the shape, the smaller the payload and the faster the response. For
 
 - **Wider shapes** are easier to start with — you don't have to think about which fields you need. But payloads grow quickly, particularly when you ask for nested aggregates (`federal_obligations(*)`, `metrics(*)`, etc.).
 - **Narrower shapes** are leaner over the wire but bake in a dependency on the field list you chose. If the server adds a new field you'd want, you have to update the shape.
-- **Stable typed structs** (e.g. `AgencyRecord`, `ProtestRecord`) deliberately accept any shape — unknown fields go to `extra`, expected fields go to named slots, so a shape change doesn't break the deserialization.
+- **Typed records** (`ContractRecord`, `EntityRecord`, `AgencyRecord`, …) accept any shape: every field the shape vocabulary allows has a named, optional slot, a field the shape leaves out is `None`, and an unknown key or a custom alias (`key::id`) lands in `extra`, so a shape change doesn't break the deserialization.
 
 Pick the narrowest shape that gives you everything you need today, and revisit when the API surface grows.

@@ -11,6 +11,7 @@ The canonical, always-up-to-date reference is the auto-generated rustdoc at **<h
 - `get_*(id, opts)` methods validate `id` non-empty client-side; an empty id returns `Error::Validation` without making an HTTP call.
 - Options builders are `#[derive(Builder)]` from `bon`. Construct with `.builder()...build()`.
 - "Shape-driven" endpoints (most lists, all entity/contract/IDV/vehicle/opportunity/protest details) accept `shape`, `flat`, and `flat_lists` parameters. See [`SHAPES.md`](SHAPES.md).
+- Every shaped resource decodes into a typed record from `tango::models` (`ContractRecord`, `EntityRecord`, …). Its fields are the API's full shape vocabulary for that resource, all optional because a shape can omit any of them, and nested expands are typed records too. Keys a record does not model, such as an alias in a custom shape or a field `flat=true` produces, land in its `extra` map. `Record` (a raw JSON object) remains the return type of the routes without a shape: transactions, metrics, budget flows, budget quarters and recipients, SLED revisions and coverage, version, and API keys.
 - Method paths in the table below assume the resolved base URL (`https://tango.makegov.com` by default).
 - Every `Page<T>` carries `count_type` (`"exact"` or `"approximate"`, from that response's `X-Results-CountType` header; `None` when the endpoint does not send it) and `meta` (the response's `meta` object as sent). Past 1,000 matches the contract, IDV, opportunity and notice lists may report a query-planner estimate as `count`. On an agency-filtered list, each resolved entry of `meta["resolved_filters"][<filter name>]` says how its token matched in `matched_by` (`key`, `code`, `name`, `alias` or `fuzzy`; Tango API 5.9.0+), and an unresolved entry has none.
 - Every `Page<T>` also carries `upstream_warnings` (`Option<Vec<String>>`): the parts of a combined listing the API couldn't include in that page, such as `ebuy: unavailable`, from the response's top-level `upstream_warnings`. It is `None` when the response has none or an empty list. The opportunities list sends it when a request combines SAM and eBuy rows.
@@ -21,10 +22,10 @@ The canonical, always-up-to-date reference is the auto-generated rustdoc at **<h
 
 | Method | Endpoint | Returns |
 | ------ | -------- | ------- |
-| `list_agencies(opts)` | `GET /api/agencies/` | `Page<Record>` |
-| `get_agency(code, opts)` | `GET /api/agencies/{code}/` | **`AgencyRecord`** (typed) |
-| `list_agency_awarding_contracts(code, opts)` / `iterate_*` | `GET /api/agencies/{code}/contracts/awarding/` | `Page<Record>` / `PageStream<Record>` |
-| `list_agency_funding_contracts(code, opts)` / `iterate_*` | `GET /api/agencies/{code}/contracts/funding/` | `Page<Record>` / `PageStream<Record>` |
+| `list_agencies(opts)` | `GET /api/agencies/` | `Page<AgencyRecord>` |
+| `get_agency(code, opts)` | `GET /api/agencies/{code}/` | `AgencyRecord` |
+| `list_agency_awarding_contracts(code, opts)` / `iterate_*` | `GET /api/agencies/{code}/contracts/awarding/` | `Page<ContractRecord>` / `PageStream<ContractRecord>` |
+| `list_agency_funding_contracts(code, opts)` / `iterate_*` | `GET /api/agencies/{code}/contracts/funding/` | `Page<ContractRecord>` / `PageStream<ContractRecord>` |
 
 Options: `ListAgenciesOptions`, `GetAgencyOptions`, `AgencyContractsOptions` (alias: `ListAgencyAwardingContractsOptions`, `ListAgencyFundingContractsOptions`).
 
@@ -32,9 +33,9 @@ Options: `ListAgenciesOptions`, `GetAgencyOptions`, `AgencyContractsOptions` (al
 
 | Method | Endpoint | Returns |
 | ------ | -------- | ------- |
-| `list_contracts(opts)` / `iterate_contracts(opts)` | `GET /api/contracts/` | `Page<Record>` / `PageStream<Record>` |
-| `get_contract(key, opts)` | `GET /api/contracts/{key}/` | `Record` |
-| `list_contract_subawards(key, opts)` | `GET /api/contracts/{key}/subawards/` | `Page<Record>` |
+| `list_contracts(opts)` / `iterate_contracts(opts)` | `GET /api/contracts/` | `Page<ContractRecord>` / `PageStream<ContractRecord>` |
+| `get_contract(key, opts)` | `GET /api/contracts/{key}/` | `ContractRecord` |
+| `list_contract_subawards(key, opts)` | `GET /api/contracts/{key}/subawards/` | `Page<SubawardRecord>` |
 | `list_contract_transactions(key, opts)` | `GET /api/contracts/{key}/transactions/` | `Page<Record>` |
 
 Options: `ListContractsOptions` (list), `ListOptions` (`get_contract`), `EntitySubresourceOptions` (sub-routes; `/transactions/` honours only pagination and `ordering`). SDK-friendly filter aliases (`naics_code`, `psc_code`, `recipient_name`, `recipient_uei`, `set_aside_type`, `keyword`) map onto canonical API names. When both are set, the SDK alias wins (mirrors Node/Python). `sort`+`order` combine into `ordering` with `-` prefix for descending.
@@ -47,12 +48,12 @@ Options: `ListContractsOptions` (list), `ListOptions` (`get_contract`), `EntityS
 
 | Method | Endpoint | Returns |
 | ------ | -------- | ------- |
-| `list_idvs(opts)` / `iterate_idvs(opts)` | `GET /api/idvs/` | `Page<Record>` / `PageStream<Record>` |
-| `get_idv(key, opts)` | `GET /api/idvs/{key}/` | `Record` |
-| `list_idv_awards(key, opts)` / `iterate_*` | `GET /api/idvs/{key}/awards/` | `Page<Record>` / `PageStream<Record>` |
-| `list_idv_child_idvs(key, opts)` / `iterate_*` | `GET /api/idvs/{key}/idvs/` | `Page<Record>` / `PageStream<Record>` |
+| `list_idvs(opts)` / `iterate_idvs(opts)` | `GET /api/idvs/` | `Page<IDVRecord>` / `PageStream<IDVRecord>` |
+| `get_idv(key, opts)` | `GET /api/idvs/{key}/` | `IDVRecord` |
+| `list_idv_awards(key, opts)` / `iterate_*` | `GET /api/idvs/{key}/awards/` | `Page<ContractRecord>` / `PageStream<ContractRecord>` |
+| `list_idv_child_idvs(key, opts)` / `iterate_*` | `GET /api/idvs/{key}/idvs/` | `Page<IDVRecord>` / `PageStream<IDVRecord>` |
 | `list_idv_transactions(key, opts)` / `iterate_*` | `GET /api/idvs/{key}/transactions/` | `Page<Record>` / `PageStream<Record>` |
-| `list_idv_lcats(key, opts)` / `iterate_*` | `GET /api/idvs/{key}/lcats/` | `Page<Record>` / `PageStream<Record>` |
+| `list_idv_lcats(key, opts)` / `iterate_*` | `GET /api/idvs/{key}/lcats/` | `Page<LcatRecord>` / `PageStream<LcatRecord>` |
 
 Options: `ListIDVsOptions`, `GetIDVOptions`, `IdvSubresourceOptions` (shared across the sub-resource list endpoints).
 
@@ -60,14 +61,14 @@ Options: `ListIDVsOptions`, `GetIDVOptions`, `IdvSubresourceOptions` (shared acr
 
 | Method | Endpoint | Returns |
 | ------ | -------- | ------- |
-| `list_entities(opts)` / `iterate_entities(opts)` | `GET /api/entities/` | `Page<Record>` / `PageStream<Record>` |
-| `get_entity(uei, opts)` | `GET /api/entities/{uei}/` | `Record` |
-| `list_entity_contracts(uei, opts)` / `iterate_*` | `GET /api/entities/{uei}/contracts/` | `Page<Record>` / `PageStream<Record>` |
-| `list_entity_idvs(uei, opts)` / `iterate_*` | `GET /api/entities/{uei}/idvs/` | `Page<Record>` / `PageStream<Record>` |
-| `list_entity_otas(uei, opts)` / `iterate_*` | `GET /api/entities/{uei}/otas/` | `Page<Record>` / `PageStream<Record>` |
-| `list_entity_otidvs(uei, opts)` / `iterate_*` | `GET /api/entities/{uei}/otidvs/` | `Page<Record>` / `PageStream<Record>` |
-| `list_entity_subawards(uei, opts)` / `iterate_*` | `GET /api/entities/{uei}/subawards/` | `Page<Record>` / `PageStream<Record>` |
-| `list_entity_lcats(uei, opts)` / `iterate_*` | `GET /api/entities/{uei}/lcats/` | `Page<Record>` / `PageStream<Record>` |
+| `list_entities(opts)` / `iterate_entities(opts)` | `GET /api/entities/` | `Page<EntityRecord>` / `PageStream<EntityRecord>` |
+| `get_entity(uei, opts)` | `GET /api/entities/{uei}/` | `EntityRecord` |
+| `list_entity_contracts(uei, opts)` / `iterate_*` | `GET /api/entities/{uei}/contracts/` | `Page<ContractRecord>` / `PageStream<ContractRecord>` |
+| `list_entity_idvs(uei, opts)` / `iterate_*` | `GET /api/entities/{uei}/idvs/` | `Page<IDVRecord>` / `PageStream<IDVRecord>` |
+| `list_entity_otas(uei, opts)` / `iterate_*` | `GET /api/entities/{uei}/otas/` | `Page<OTARecord>` / `PageStream<OTARecord>` |
+| `list_entity_otidvs(uei, opts)` / `iterate_*` | `GET /api/entities/{uei}/otidvs/` | `Page<OTIDVRecord>` / `PageStream<OTIDVRecord>` |
+| `list_entity_subawards(uei, opts)` / `iterate_*` | `GET /api/entities/{uei}/subawards/` | `Page<SubawardRecord>` / `PageStream<SubawardRecord>` |
+| `list_entity_lcats(uei, opts)` / `iterate_*` | `GET /api/entities/{uei}/lcats/` | `Page<LcatRecord>` / `PageStream<LcatRecord>` |
 | `get_entity_budget_flows(uei, opts)` | `GET /api/entities/{uei}/budget-flows/` | `Page<Record>` |
 | `get_entity_metrics(uei, months, period_grouping)` | `GET /api/entities/{uei}/metrics/{months}/{period_grouping}/` | `Record` |
 
@@ -77,10 +78,10 @@ Options: `ListEntitiesOptions`, `GetEntityOptions`, `EntitySubresourceOptions` (
 
 | Method | Endpoint | Returns |
 | ------ | -------- | ------- |
-| `list_vehicles(opts)` / `iterate_vehicles(opts)` | `GET /api/vehicles/` | `Page<Record>` / `PageStream<Record>` |
-| `get_vehicle(uuid, opts)` | `GET /api/vehicles/{uuid}/` | `Record` |
-| `list_vehicle_awardees(uuid, opts)` / `iterate_*` | `GET /api/vehicles/{uuid}/awardees/` | `Page<Record>` / `PageStream<Record>` |
-| `list_vehicle_orders(uuid, opts)` / `iterate_*` | `GET /api/vehicles/{uuid}/orders/` | `Page<Record>` / `PageStream<Record>` |
+| `list_vehicles(opts)` / `iterate_vehicles(opts)` | `GET /api/vehicles/` | `Page<VehicleRecord>` / `PageStream<VehicleRecord>` |
+| `get_vehicle(uuid, opts)` | `GET /api/vehicles/{uuid}/` | `VehicleRecord` |
+| `list_vehicle_awardees(uuid, opts)` / `iterate_*` | `GET /api/vehicles/{uuid}/awardees/` | `Page<VehicleAwardeeRecord>` / `PageStream<VehicleAwardeeRecord>` |
+| `list_vehicle_orders(uuid, opts)` / `iterate_*` | `GET /api/vehicles/{uuid}/orders/` | `Page<ContractRecord>` / `PageStream<ContractRecord>` |
 
 Options: `ListVehiclesOptions`, `GetVehicleOptions`, `ListVehicleAwardeesOptions` (adds `search`), `ListVehicleOrdersOptions` (adds `ordering` over `award_date`, the default, `obligated` and `total_contract_value`).
 
@@ -91,14 +92,14 @@ Options: `ListVehiclesOptions`, `GetVehicleOptions`, `ListVehicleAwardeesOptions
 
 | Method | Endpoint | Returns |
 | ------ | -------- | ------- |
-| `list_opportunities(opts)` / `iterate_*` | `GET /api/opportunities/` | `Page<Record>` / `PageStream<Record>` |
-| `get_opportunity(opportunity_id, opts)` | `GET /api/opportunities/{opportunity_id}/` | `Record` |
-| `list_notices(opts)` / `iterate_*` | `GET /api/notices/` | `Page<Record>` / `PageStream<Record>` |
-| `get_notice(notice_id, opts)` | `GET /api/notices/{notice_id}/` | `Record` |
-| `list_forecasts(opts)` / `iterate_*` | `GET /api/forecasts/` | `Page<Record>` / `PageStream<Record>` |
-| `get_forecast(id, opts)` | `GET /api/forecasts/{id}/` | `Record` |
-| `list_grants(opts)` / `iterate_*` | `GET /api/grants/` | `Page<Record>` / `PageStream<Record>` |
-| `get_grant(grant_id, opts)` | `GET /api/grants/{grant_id}/` | `Record` |
+| `list_opportunities(opts)` / `iterate_*` | `GET /api/opportunities/` | `Page<OpportunityRecord>` / `PageStream<OpportunityRecord>` |
+| `get_opportunity(opportunity_id, opts)` | `GET /api/opportunities/{opportunity_id}/` | `OpportunityRecord` |
+| `list_notices(opts)` / `iterate_*` | `GET /api/notices/` | `Page<NoticeRecord>` / `PageStream<NoticeRecord>` |
+| `get_notice(notice_id, opts)` | `GET /api/notices/{notice_id}/` | `NoticeRecord` |
+| `list_forecasts(opts)` / `iterate_*` | `GET /api/forecasts/` | `Page<ForecastRecord>` / `PageStream<ForecastRecord>` |
+| `get_forecast(id, opts)` | `GET /api/forecasts/{id}/` | `ForecastRecord` |
+| `list_grants(opts)` / `iterate_*` | `GET /api/grants/` | `Page<GrantRecord>` / `PageStream<GrantRecord>` |
+| `get_grant(grant_id, opts)` | `GET /api/grants/{grant_id}/` | `GrantRecord` |
 
 Options: `ListOpportunitiesOptions`, `ListNoticesOptions`, `ListForecastsOptions`, `ListGrantsOptions`. The singleton `get_*` methods take `Option<ListOptions>`. `ListGrantsOptions` exposes a typed `grant_id` filter; `ListNoticesOptions` still has `notice_id`, `department`, and `office`, but they are deprecated and never sent, because `/api/notices/` has no such filters and the API returns 400 for a query param it doesn't read (filter by organization with `agency`; fetch one notice with `get_notice`); `ListOpportunitiesOptions` adds `opportunity_id`; `ListForecastsOptions` adds `id`.
 
@@ -114,17 +115,17 @@ Options: `ListOpportunitiesOptions`, `ListNoticesOptions`, `ListForecastsOptions
 
 **There is no attachment-search method.** The API retired `/api/opportunities/attachment-search/` (it returns 404 for every query). `list_opportunities` with `search` matches attachment text and returns a `snippet` for the hit.
 
-**eBuy rows.** The request's `domain` picks the listing: `sam` (the default), `ebuy`, or `sam,ebuy`. `domain=ebuy` needs eBuy access (a linked GSA Schedule contract): without it the API returns 403, and where eBuy isn't enabled it returns 400. Rows of the default SAM listing carry no `domain` key and follow `shape` as usual. The eBuy listing ignores `shape`: every eBuy row carries `domain: "ebuy"` and the fields `request_id`, `request_type`, `title`, `description`, `set_aside_type`, `contract_type`, `award_method`, `reference_number`, `buyer_name`, `buyer_department`, `buyer_agency`, `posted_at`, and `closes_at` (ISO 8601 datetimes), any of which can be null. In the combined `sam,ebuy` listing the SAM rows come first and are not shaped either: each carries `domain: "sam"` and the API's plain opportunity fields (`opportunity_id`, `title`, `office`, `response_deadline`, `sam_url`, and so on), with `notice_id` in place of `opportunity_id` on a notice that has no parent opportunity. Every row stays a `Record` exactly as the API sent it; **`models::EbuyOpportunity::from_record`** decodes an eBuy row into the typed `EbuyOpportunity` (datetimes stay ISO 8601 strings, and unrecognized keys land in `extra`), returns `Ok(None)` for any row whose `domain` isn't `"ebuy"`, and returns an error only for an eBuy row with a wrongly typed field. A combined listing can send a null `count` when the total is unknown, which `Page` reports as that page's own row count, as it does for any list without a count. `Page::upstream_warnings` names any part of a combined listing the API couldn't include in that page.
+**eBuy rows.** The request's `domain` picks the listing: `sam` (the default), `ebuy`, or `sam,ebuy`. `domain=ebuy` needs eBuy access (a linked GSA Schedule contract): without it the API returns 403, and where eBuy isn't enabled it returns 400. Rows of the default SAM listing carry no `domain` key and follow `shape` as usual. The eBuy listing ignores `shape`: every eBuy row carries `domain: "ebuy"` and the fields `request_id`, `request_type`, `title`, `description`, `set_aside_type`, `contract_type`, `award_method`, `reference_number`, `buyer_name`, `buyer_department`, `buyer_agency`, `posted_at`, and `closes_at` (ISO 8601 datetimes), any of which can be null. In the combined `sam,ebuy` listing the SAM rows come first and are not shaped either: each carries `domain: "sam"` and the API's plain opportunity fields (`opportunity_id`, `title`, `office`, `response_deadline`, `sam_url`, and so on), with `notice_id` in place of `opportunity_id` on a notice that has no parent opportunity. Every row decodes as an `OpportunityRecord`, with the keys it does not model (`domain`, the eBuy fields, `notice_id`) in its `extra`; **`models::EbuyOpportunity::from_opportunity`** decodes an eBuy row into the typed `EbuyOpportunity` (datetimes stay ISO 8601 strings, and unrecognized keys land in `extra`), returns `Ok(None)` for any row whose `domain` isn't `"ebuy"`, and returns an error only for an eBuy row with a wrongly typed field. A combined listing can send a null `count` when the total is unknown, which `Page` reports as that page's own row count, as it does for any list without a count. `Page::upstream_warnings` names any part of a combined listing the API couldn't include in that page.
 
 ### OTAs / OTIDVs (`otas.rs`)
 
 | Method | Endpoint | Returns |
 | ------ | -------- | ------- |
-| `list_otas(opts)` / `iterate_otas(opts)` | `GET /api/otas/` | `Page<Record>` / `PageStream<Record>` |
-| `get_ota(key, opts)` | `GET /api/otas/{key}/` | `Record` |
-| `list_otidvs(opts)` / `iterate_otidvs(opts)` | `GET /api/otidvs/` | `Page<Record>` / `PageStream<Record>` |
-| `get_otidv(key, opts)` | `GET /api/otidvs/{key}/` | `Record` |
-| `list_otidv_awards(key, opts)` / `iterate_*` | `GET /api/otidvs/{key}/awards/` | `Page<Record>` / `PageStream<Record>` |
+| `list_otas(opts)` / `iterate_otas(opts)` | `GET /api/otas/` | `Page<OTARecord>` / `PageStream<OTARecord>` |
+| `get_ota(key, opts)` | `GET /api/otas/{key}/` | `OTARecord` |
+| `list_otidvs(opts)` / `iterate_otidvs(opts)` | `GET /api/otidvs/` | `Page<OTIDVRecord>` / `PageStream<OTIDVRecord>` |
+| `get_otidv(key, opts)` | `GET /api/otidvs/{key}/` | `OTIDVRecord` |
+| `list_otidv_awards(key, opts)` / `iterate_*` | `GET /api/otidvs/{key}/awards/` | `Page<OTARecord>` / `PageStream<OTARecord>` |
 
 Options: `ListOTAsOptions`, `GetOTAOptions`, `ListOTIDVsOptions`, `GetOTIDVOptions`, `ListOTIDVAwardsOptions`. Like contracts and IDVs, each list options struct carries a `key` filter that accepts `|`-separated award keys.
 
@@ -132,8 +133,8 @@ Options: `ListOTAsOptions`, `GetOTAOptions`, `ListOTIDVsOptions`, `GetOTIDVOptio
 
 | Method | Endpoint | Returns |
 | ------ | -------- | ------- |
-| `list_subawards(opts)` / `iterate_subawards(opts)` | `GET /api/subawards/` | `Page<Record>` / `PageStream<Record>` |
-| `get_subaward(key, opts)` | `GET /api/subawards/{key}/` | `Record` |
+| `list_subawards(opts)` / `iterate_subawards(opts)` | `GET /api/subawards/` | `Page<SubawardRecord>` / `PageStream<SubawardRecord>` |
+| `get_subaward(key, opts)` | `GET /api/subawards/{key}/` | `SubawardRecord` |
 
 Options: `ListSubawardsOptions` (list), `ListOptions` (`get_subaward`). **Note**: the server rejects `id` and `amount` in subaward shapes; use `SHAPE_SUBAWARDS_MINIMAL` or a custom shape that avoids them.
 
@@ -150,14 +151,14 @@ Federal financial-assistance awards from USAspending (Tango API 5.12.0), split i
 
 | Method (grant shown; `loan`, `direct_payment`, `other` match) | Endpoint | Returns |
 | ------ | -------- | ------- |
-| `list_assistance_grants(opts)` / `iterate_assistance_grants(opts)` | `GET /api/assistance/grants/` | `Page<Record>` / `PageStream<Record>` |
-| `get_assistance_grant(key, opts)` | `GET /api/assistance/grants/{key}/` | **`AssistanceAwardRecord`** (typed) |
+| `list_assistance_grants(opts)` / `iterate_assistance_grants(opts)` | `GET /api/assistance/grants/` | `Page<AssistanceAwardRecord>` / `PageStream<AssistanceAwardRecord>` |
+| `get_assistance_grant(key, opts)` | `GET /api/assistance/grants/{key}/` | `AssistanceAwardRecord` |
 | `list_assistance_grant_transactions(key, opts)` | `GET /api/assistance/grants/{key}/transactions/` | **`Page<AssistanceTransaction>`** (typed) |
 | `list_assistance_grant_listings(key, opts)` | `GET /api/assistance/grants/{key}/listings/` | **`Page<AssistanceAwardListing>`** (typed) |
 
 The plural list methods are `list_assistance_loans`, `list_assistance_direct_payments` and `list_assistance_other`; the rest follow the singular group name (`get_assistance_direct_payment`, `list_assistance_loan_listings`, `iterate_assistance_other`, …).
 
-Options: `ListAssistanceAwardsOptions` (lists), `GetAssistanceAwardOptions` (`shape`, `flat`, `flat_lists`, `joiner`), `AssistanceSubresourceOptions` (`page`, `limit`). Shape: `SHAPE_ASSISTANCE_AWARDS_MINIMAL`, the API's default for list and detail, whose fields are exactly those `AssistanceAwardRecord` types; decode a list row with `AssistanceAwardRecord::from_record(&row)`.
+Options: `ListAssistanceAwardsOptions` (lists), `GetAssistanceAwardOptions` (`shape`, `flat`, `flat_lists`, `joiner`), `AssistanceSubresourceOptions` (`page`, `limit`). Shape: `SHAPE_ASSISTANCE_AWARDS_MINIMAL`, the API's default for list and detail.
 
 Filters, each under the API's own name: `key`, `fain`, `uri`, `funding_opportunity_number`, `uei`, `recipient`, `awarding_agency`, `funding_agency`, `cfda_number`, `assistance_type`, `record_type`, `business_funds_indicator`, `disaster_emergency_fund_code`, `award_date` / `_gte` / `_lte`, `fiscal_year` / `_gte` / `_lte`, `pop_start_date_gte` / `_lte`, `pop_end_date_gte` / `_lte`, `pop_state`, `pop_country`, `pop_zip`, `obligated_gte` / `_lte`, `search`. Ordering: `award_date` (the default is `-award_date`), `obligated`, `pragmatic_obligations`. Pass `exact=true` through `extra` for an exact `count`.
 
@@ -172,8 +173,8 @@ Filters, each under the API's own name: `key`, `fain`, `uri`, `funding_opportuni
 
 | Method | Endpoint | Returns |
 | ------ | -------- | ------- |
-| `list_budget_accounts(opts)` / `iterate_budget_accounts(opts)` | `GET /api/budget/accounts/` | `Page<Record>` / `PageStream<Record>` |
-| `get_budget_account(id, opts)` | `GET /api/budget/accounts/{id}/` | `Record` |
+| `list_budget_accounts(opts)` / `iterate_budget_accounts(opts)` | `GET /api/budget/accounts/` | `Page<BudgetAccountRecord>` / `PageStream<BudgetAccountRecord>` |
+| `get_budget_account(id, opts)` | `GET /api/budget/accounts/{id}/` | `BudgetAccountRecord` |
 | `get_budget_account_quarters(id, opts)` | `GET /api/budget/accounts/{id}/quarters/` | `Page<Record>` |
 | `get_budget_account_recipients(id, opts)` | `GET /api/budget/accounts/{id}/recipients/` | `Page<Record>` |
 
@@ -195,8 +196,8 @@ Options: `ListBudgetAccountsOptions` (list), `ListOptions` (`get_budget_account`
 
 | Method | Endpoint | Returns |
 | ------ | -------- | ------- |
-| `list_gsa_elibrary_contracts(opts)` / `iterate_*` | `GET /api/gsa_elibrary_contracts/` | `Page<Record>` / `PageStream<Record>` |
-| `get_gsa_elibrary_contract(uuid, opts)` | `GET /api/gsa_elibrary_contracts/{uuid}/` | `Record` |
+| `list_gsa_elibrary_contracts(opts)` / `iterate_*` | `GET /api/gsa_elibrary_contracts/` | `Page<GsaElibraryContractRecord>` / `PageStream<GsaElibraryContractRecord>` |
+| `get_gsa_elibrary_contract(uuid, opts)` | `GET /api/gsa_elibrary_contracts/{uuid}/` | `GsaElibraryContractRecord` |
 
 Options: `ListGsaElibraryContractsOptions`, `GetGsaElibraryContractOptions`.
 
@@ -204,8 +205,8 @@ Options: `ListGsaElibraryContractsOptions`, `GetGsaElibraryContractOptions`.
 
 | Method | Endpoint | Returns |
 | ------ | -------- | ------- |
-| `list_protests(opts)` / `iterate_protests(opts)` | `GET /api/protests/` | `Page<Record>` / `PageStream<Record>` |
-| `get_protest(case_id, opts)` | `GET /api/protests/{case_id}/` | **`ProtestRecord`** (typed) |
+| `list_protests(opts)` / `iterate_protests(opts)` | `GET /api/protests/` | `Page<ProtestRecord>` / `PageStream<ProtestRecord>` |
+| `get_protest(case_id, opts)` | `GET /api/protests/{case_id}/` | `ProtestRecord` |
 
 Records come from GAO, the U.S. Court of Federal Claims and the SBA Office of Hearings and Appeals. `source_system` is returned lowercase (`gao`, `cofc`, `sba_oha`) and `outcome` title-case (`Denied`, `Dismissed`, `Withdrawn`, `Sustained`; SBA OHA adds `Granted`, `Remanded`, `Reversed`, `Vacated`). Both filters are case-insensitive, but compare returned values in the API's casing. `naics_code` matches the NAICS code at issue in an SBA OHA size or NAICS appeal; GAO and COFC records carry none.
 
@@ -217,8 +218,8 @@ Contract Disputes Act appeal decisions from the Civilian Board of Contract Appea
 
 | Method | Endpoint | Returns |
 | ------ | -------- | ------- |
-| `list_contract_appeals(opts)` / `iterate_contract_appeals(opts)` | `GET /api/contract_appeals/` | `Page<Record>` / `PageStream<Record>` |
-| `get_contract_appeal(uuid, opts)` | `GET /api/contract_appeals/{uuid}/` | **`ContractAppealRecord`** (typed) |
+| `list_contract_appeals(opts)` / `iterate_contract_appeals(opts)` | `GET /api/contract_appeals/` | `Page<ContractAppealRecord>` / `PageStream<ContractAppealRecord>` |
+| `get_contract_appeal(uuid, opts)` | `GET /api/contract_appeals/{uuid}/` | `ContractAppealRecord` |
 
 Options: `ListContractAppealsOptions`, `GetContractAppealOptions`. Shape: `SHAPE_CONTRACT_APPEALS_MINIMAL`.
 
@@ -238,12 +239,12 @@ Defense Logistics Agency solicitations and awards from DIBBS.
 
 | Method | Endpoint | Returns |
 | ------ | -------- | ------- |
-| `list_dibbs_rfqs(opts)` / `iterate_dibbs_rfqs(opts)` | `GET /api/dibbs/rfqs/` | `Page<Record>` / `PageStream<Record>` |
-| `get_dibbs_rfq(uuid, opts)` | `GET /api/dibbs/rfqs/{uuid}/` | `Record` |
-| `list_dibbs_rfps(opts)` / `iterate_dibbs_rfps(opts)` | `GET /api/dibbs/rfps/` | `Page<Record>` / `PageStream<Record>` |
-| `get_dibbs_rfp(uuid, opts)` | `GET /api/dibbs/rfps/{uuid}/` | `Record` |
-| `list_dibbs_awards(opts)` / `iterate_dibbs_awards(opts)` | `GET /api/dibbs/awards/` | `Page<Record>` / `PageStream<Record>` |
-| `get_dibbs_award(uuid, opts)` | `GET /api/dibbs/awards/{uuid}/` | `Record` |
+| `list_dibbs_rfqs(opts)` / `iterate_dibbs_rfqs(opts)` | `GET /api/dibbs/rfqs/` | `Page<DibbsRfqRecord>` / `PageStream<DibbsRfqRecord>` |
+| `get_dibbs_rfq(uuid, opts)` | `GET /api/dibbs/rfqs/{uuid}/` | `DibbsRfqRecord` |
+| `list_dibbs_rfps(opts)` / `iterate_dibbs_rfps(opts)` | `GET /api/dibbs/rfps/` | `Page<DibbsRfpRecord>` / `PageStream<DibbsRfpRecord>` |
+| `get_dibbs_rfp(uuid, opts)` | `GET /api/dibbs/rfps/{uuid}/` | `DibbsRfpRecord` |
+| `list_dibbs_awards(opts)` / `iterate_dibbs_awards(opts)` | `GET /api/dibbs/awards/` | `Page<DibbsAwardRecord>` / `PageStream<DibbsAwardRecord>` |
+| `get_dibbs_award(uuid, opts)` | `GET /api/dibbs/awards/{uuid}/` | `DibbsAwardRecord` |
 
 Options: `ListDibbsRfqsOptions`, `ListDibbsRfpsOptions`, `ListDibbsAwardsOptions`, `GetDibbsOptions`. Shapes: `SHAPE_DIBBS_RFQS_MINIMAL`, `SHAPE_DIBBS_RFPS_MINIMAL`, `SHAPE_DIBBS_AWARDS_MINIMAL`.
 
@@ -255,8 +256,8 @@ Options: `ListDibbsRfqsOptions`, `ListDibbsRfpsOptions`, `ListDibbsAwardsOptions
 
 | Method | Endpoint | Returns |
 | ------ | -------- | ------- |
-| `list_ebuy_requests(opts)` / `iterate_ebuy_requests(opts)` | `GET /api/ebuy/requests/` | `Page<Record>` / `PageStream<Record>` |
-| `get_ebuy_request(rfq_id, opts)` | `GET /api/ebuy/requests/{rfq_id}/` | `Record` |
+| `list_ebuy_requests(opts)` / `iterate_ebuy_requests(opts)` | `GET /api/ebuy/requests/` | `Page<EbuyRequestRecord>` / `PageStream<EbuyRequestRecord>` |
+| `get_ebuy_request(rfq_id, opts)` | `GET /api/ebuy/requests/{rfq_id}/` | `EbuyRequestRecord` |
 | `get_ebuy_attachment_url(rfq_id, doc_seq_num)` | `GET /api/ebuy/requests/{rfq_id}/attachments/{doc_seq_num}/download/` | `String` (the redirect target) |
 | `get_ebuy_access()` | `GET /api/ebuy/access/` | **`EbuyAccess`** (typed) |
 
@@ -276,8 +277,8 @@ Rules, proposed rules, notices and presidential documents published in the Feder
 
 | Method | Endpoint | Returns |
 | ------ | -------- | ------- |
-| `list_federal_register_documents(opts)` / `iterate_federal_register_documents(opts)` | `GET /api/federal_register/` | `Page<Record>` / `PageStream<Record>` |
-| `get_federal_register_document(uuid, opts)` | `GET /api/federal_register/{uuid}/` | `Record` |
+| `list_federal_register_documents(opts)` / `iterate_federal_register_documents(opts)` | `GET /api/federal_register/` | `Page<FederalRegisterDocumentRecord>` / `PageStream<FederalRegisterDocumentRecord>` |
+| `get_federal_register_document(uuid, opts)` | `GET /api/federal_register/{uuid}/` | `FederalRegisterDocumentRecord` |
 
 Options: `ListFederalRegisterDocumentsOptions` (`search`, `document_number`, `r#type`, `agency`, `fr_agency`, `publication_date_after` / `_before`, `effective_on_after` / `_before`, `comments_close_on_after` / `_before`, `comments_open`, `cfr_title`, `cfr_part`, `significant`, `rin`, `executive_order_number`, and `ordering` over `publication_date`, `effective_on`, `comments_close_on`, `document_number` and `rank`), `GetFederalRegisterDocumentOptions`. Shapes: `SHAPE_FEDERAL_REGISTER_MINIMAL` and `SHAPE_FEDERAL_REGISTER_COMPREHENSIVE`, which mirror the API's list and detail defaults.
 
@@ -293,8 +294,8 @@ Federal award announcements from two sources, named on every row by `source` (Ta
 
 | Method | Endpoint | Returns |
 | ------ | -------- | ------- |
-| `list_award_announcements(opts)` / `iterate_award_announcements(opts)` | `GET /api/news/award_announcements/` | `Page<Record>` / `PageStream<Record>` |
-| `get_award_announcement(uuid, opts)` | `GET /api/news/award_announcements/{uuid}/` | `Record` |
+| `list_award_announcements(opts)` / `iterate_award_announcements(opts)` | `GET /api/news/award_announcements/` | `Page<AwardAnnouncementRecord>` / `PageStream<AwardAnnouncementRecord>` |
+| `get_award_announcement(uuid, opts)` | `GET /api/news/award_announcements/{uuid}/` | `AwardAnnouncementRecord` |
 
 Options: `ListAwardAnnouncementsOptions` (`search`, `source`, `agency`, `component`, `published_date_after` / `_before`, `award_date_after` / `_before`, `amount_min`, `amount_max`, `piid`, `awardee`, `uei`, `action_type`, `announcement_type`, `civilian`, `small_business`, `is_modification`, `is_multiple_award`, `include_withdrawn`, and `ordering` over `published_date`, `amount` and `rank`), `GetAwardAnnouncementOptions`. Shapes: `SHAPE_AWARD_ANNOUNCEMENTS_MINIMAL` and `SHAPE_AWARD_ANNOUNCEMENTS_COMPREHENSIVE`, which mirror the API's list and detail defaults.
 
@@ -313,8 +314,8 @@ SAM.gov exclusions: debarments, suspensions and other ineligibility records.
 
 | Method | Endpoint | Returns |
 | ------ | -------- | ------- |
-| `list_exclusions(opts)` / `iterate_exclusions(opts)` | `GET /api/exclusions/` | `Page<Record>` / `PageStream<Record>` |
-| `get_exclusion(exclusion_key, opts)` | `GET /api/exclusions/{exclusion_key}/` | `Record` |
+| `list_exclusions(opts)` / `iterate_exclusions(opts)` | `GET /api/exclusions/` | `Page<ExclusionRecord>` / `PageStream<ExclusionRecord>` |
+| `get_exclusion(exclusion_key, opts)` | `GET /api/exclusions/{exclusion_key}/` | `ExclusionRecord` |
 
 Options: `ListExclusionsOptions`, `GetExclusionOptions`. Shape: `SHAPE_EXCLUSIONS_MINIMAL`.
 
@@ -329,10 +330,10 @@ SBIR/STTR topics and DoD DSIP solicitation cycles.
 
 | Method | Endpoint | Returns |
 | ------ | -------- | ------- |
-| `list_sbir_topics(opts)` / `iterate_sbir_topics(opts)` | `GET /api/sbir/topics/` | `Page<Record>` / `PageStream<Record>` |
-| `get_sbir_topic(topic_id, opts)` | `GET /api/sbir/topics/{topic_id}/` | `Record` |
-| `list_sbir_solicitations(opts)` / `iterate_sbir_solicitations(opts)` | `GET /api/sbir/solicitations/` | `Page<Record>` / `PageStream<Record>` |
-| `get_sbir_solicitation(solicitation_id, opts)` | `GET /api/sbir/solicitations/{solicitation_id}/` | `Record` |
+| `list_sbir_topics(opts)` / `iterate_sbir_topics(opts)` | `GET /api/sbir/topics/` | `Page<SbirTopicRecord>` / `PageStream<SbirTopicRecord>` |
+| `get_sbir_topic(topic_id, opts)` | `GET /api/sbir/topics/{topic_id}/` | `SbirTopicRecord` |
+| `list_sbir_solicitations(opts)` / `iterate_sbir_solicitations(opts)` | `GET /api/sbir/solicitations/` | `Page<SbirSolicitationRecord>` / `PageStream<SbirSolicitationRecord>` |
+| `get_sbir_solicitation(solicitation_id, opts)` | `GET /api/sbir/solicitations/{solicitation_id}/` | `SbirSolicitationRecord` |
 
 Options: `ListSbirTopicsOptions`, `ListSbirSolicitationsOptions`, `GetSbirOptions`. Shapes: `SHAPE_SBIR_TOPICS_MINIMAL`, `SHAPE_SBIR_SOLICITATIONS_MINIMAL`.
 
@@ -347,12 +348,12 @@ State, local and education procurement: solicitations that never appear on SAM.g
 
 | Method | Endpoint | Returns |
 | ------ | -------- | ------- |
-| `list_sled_opportunities(opts)` / `iterate_sled_opportunities(opts)` | `GET /api/sled/opportunities/` | `Page<Record>` / `PageStream<Record>` |
-| `get_sled_opportunity(id, opts)` | `GET /api/sled/opportunities/{opportunity_id}/` | `Record` |
+| `list_sled_opportunities(opts)` / `iterate_sled_opportunities(opts)` | `GET /api/sled/opportunities/` | `Page<SledOpportunityRecord>` / `PageStream<SledOpportunityRecord>` |
+| `get_sled_opportunity(id, opts)` | `GET /api/sled/opportunities/{opportunity_id}/` | `SledOpportunityRecord` |
 | `list_sled_opportunity_revisions(id, opts)` | `GET /api/sled/opportunities/{opportunity_id}/revisions/` | `Page<Record>` |
 | `get_sled_coverage()` | `GET /api/sled/opportunities/coverage/` | `Record` |
-| `list_sled_forecasts(opts)` / `iterate_sled_forecasts(opts)` | `GET /api/sled/forecasts/` | `Page<Record>` / `PageStream<Record>` |
-| `get_sled_forecast(id, opts)` | `GET /api/sled/forecasts/{forecast_id}/` | `Record` |
+| `list_sled_forecasts(opts)` / `iterate_sled_forecasts(opts)` | `GET /api/sled/forecasts/` | `Page<SledForecastRecord>` / `PageStream<SledForecastRecord>` |
+| `get_sled_forecast(id, opts)` | `GET /api/sled/forecasts/{forecast_id}/` | `SledForecastRecord` |
 
 Options: `ListSledOpportunitiesOptions`, `ListSledOpportunityRevisionsOptions`, `ListSledForecastsOptions`, `GetSledOptions`. Shapes: `SHAPE_SLED_OPPORTUNITIES_MINIMAL` / `_COMPREHENSIVE`, `SHAPE_SLED_REVISIONS_MINIMAL`, `SHAPE_SLED_FORECASTS_MINIMAL` / `_COMPREHENSIVE`. `ListSledOpportunitiesOptions::verbose` adds `description` and `contact` to each list row; `description` is otherwise detail-only because its longest values run past 120,000 characters.
 
@@ -378,8 +379,8 @@ Forecasts carry **no liveness at all**: no deadline to have passed, so no `statu
 
 | Method | Endpoint | Returns |
 | ------ | -------- | ------- |
-| `list_itdashboard(opts)` / `iterate_itdashboard(opts)` | `GET /api/itdashboard/` | `Page<Record>` / `PageStream<Record>` |
-| `get_itdashboard(uii, opts)` | `GET /api/itdashboard/{uii}/` | `Record` |
+| `list_itdashboard(opts)` / `iterate_itdashboard(opts)` | `GET /api/itdashboard/` | `Page<ITDashboardInvestmentRecord>` / `PageStream<ITDashboardInvestmentRecord>` |
+| `get_itdashboard(uii, opts)` | `GET /api/itdashboard/{uii}/` | `ITDashboardInvestmentRecord` |
 
 Options: `ListItdashboardOptions`, `GetItdashboardOptions`. `previous_uii` finds the investment(s) that superseded a retired UII. `agency` (Tango API 5.3.0) matches the investment's resolved organization, including every sub-agency and office beneath it, falling back to a partial `agency_name` match.
 
@@ -389,22 +390,22 @@ Some filters are tier-gated by the server: `search`, `agency_name`, `agency` and
 
 | Method | Endpoint | Returns |
 | ------ | -------- | ------- |
-| `list_lcats(opts)` / `iterate_lcats(opts)` | dispatched | `Page<Record>` / `PageStream<Record>` |
+| `list_lcats(opts)` / `iterate_lcats(opts)` | dispatched | `Page<LcatRecord>` / `PageStream<LcatRecord>` |
 
 `ListLcatsOptions` requires exactly one of `uei` or `idv_key`. The method dispatches to `list_entity_lcats` / `list_idv_lcats` (or the iterate equivalents). Neither set → `Error::Validation`.
 
 ### Lookups (`lookups.rs`)
 
-| Resource | List | Get |
-| -------- | ---- | --- |
-| Organizations | `list_organizations` / `iterate_organizations` | `get_organization` |
-| NAICS | `list_naics` / `iterate_naics` | `get_naics` |
-| PSC | `list_psc` / `iterate_psc` | `get_psc` |
-| MAS SINs | `list_mas_sins` | `get_mas_sin` |
-| Assistance listings | `list_assistance_listings` | `get_assistance_listing` |
-| Business types | `list_business_types` | `get_business_type` |
-| Offices | `list_offices` | `get_office` |
-| Departments | `list_departments` | `get_department` |
+| Resource | List | Get | Record |
+| -------- | ---- | --- | ------ |
+| Organizations | `list_organizations` / `iterate_organizations` | `get_organization` | `OrganizationRecord` |
+| NAICS | `list_naics` / `iterate_naics` | `get_naics` | `NaicsRecord` |
+| PSC | `list_psc` / `iterate_psc` | `get_psc` | `PscRecord` |
+| MAS SINs | `list_mas_sins` | `get_mas_sin` | `MasSinRecord` |
+| Assistance listings | `list_assistance_listings` | `get_assistance_listing` | `AssistanceListingRecord` |
+| Business types | `list_business_types` | `get_business_type` | `BusinessTypeRecord` |
+| Offices | `list_offices` | `get_office` | `OfficeRecord` |
+| Departments | `list_departments` | `get_department` | `DepartmentRecord` |
 
 Paths: `/api/organizations/`, `/api/naics/`, `/api/psc/`, `/api/mas_sins/`, `/api/assistance_listings/`, `/api/business_types/`, `/api/offices/`, `/api/departments/`. (The underscore/hyphen split is the server's; the SDK matches it.)
 
@@ -412,7 +413,7 @@ Options: `ListOrganizationsOptions`, `ListNaicsOptions`, `ListPscOptions` (`has_
 
 `search` works on organizations, NAICS, MAS SINs, and offices. On `ListPscOptions`, `ListAssistanceListingsOptions`, `ListBusinessTypesOptions`, and `ListDepartmentsOptions` it is deprecated and never sent: those endpoints have no search, and the API returns 400 for a query param it doesn't read. For departments, use `list_organizations` with `search` and `level = "1"`.
 
-A department's `code` is an integer (`97` for DoD), returned as a JSON number; `get_department` takes it as a string (`"97"`). An agency's own `code` is a string (`"9700"`), and its nested `department.code` is the department's integer.
+A department's `code` is an integer (`97` for DoD), returned as a JSON number; `get_department` takes it as a string (`"97"`), and `DepartmentRecord::code` holds it as one. An agency's own `code` is a string (`"9700"`), and its nested `department.code` is the department's code.
 
 ### Metrics (`metrics.rs`)
 

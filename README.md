@@ -18,7 +18,8 @@ The sibling SDKs are `tango-python`, `tango-node` and `tango-go`. This Rust port
 - **Smart retries** — automatic backoff on 5xx / 408 / 429 / transport errors, honoring the server's `Retry-After` header.
 - **Compile-time-checked client builder** — via [`bon`](https://docs.rs/bon). Missing `api_key`? Won't compile.
 - **Async pagination** — `PageStream<T>` implements `futures::Stream`. Yields one item at a time, fetches successive pages automatically.
-- **Forward-compatible models** — every typed model carries `#[serde(flatten)] extra: HashMap<String, Value>` so a server-side schema addition surfaces in `record.extra["new_field"]` rather than being silently dropped.
+- **Typed records** — every shaped resource decodes into a record from [`tango::models`](https://docs.rs/makegov-tango/latest/tango/models/index.html) (`ContractRecord`, `EntityRecord`, `OpportunityRecord`, …) with every shape field typed and optional, nested expands included.
+- **Forward-compatible models** — every typed model carries `#[serde(flatten)] extra: HashMap<String, Value>`, so a server-side schema addition or an alias in a custom shape surfaces in `record.extra["new_field"]` rather than being silently dropped.
 - **Webhook signing** — in the separate [`makegov-tango-webhooks`](https://docs.rs/makegov-tango-webhooks) crate: zero transport deps, HMAC-SHA256 verification, constant-time via `subtle`.
 
 ## Installation
@@ -53,8 +54,8 @@ async fn main() -> tango::Result<()> {
             .limit(25u32)
             .build(),
     ).await?;
-    for record in page.results {
-        println!("{:?}", record.get("piid"));
+    for contract in page.results {
+        println!("{:?}", contract.piid);
     }
 
     // Walk every page as a stream
@@ -64,8 +65,8 @@ async fn main() -> tango::Result<()> {
             .fiscal_year("2025")
             .build(),
     );
-    while let Some(record) = stream.try_next().await? {
-        println!("{:?}", record.get("piid"));
+    while let Some(contract) = stream.try_next().await? {
+        println!("{:?}", contract.piid);
     }
 
     Ok(())
@@ -275,7 +276,7 @@ The SDK exposes a method on `Client` for every public endpoint the sibling SDKs 
 
 | Resource | List | Get | Iterate |
 | ---- | ---- | ---- | ---- |
-| Agencies | `list_agencies` | `get_agency` *(typed: `AgencyRecord`)* | — |
+| Agencies | `list_agencies` | `get_agency` | — |
 | Contracts | `list_contracts` | `get_contract` | `iterate_contracts` |
 | Entities | `list_entities` | `get_entity` | `iterate_entities` |
 | IDVs | `list_idvs` | `get_idv` | `iterate_idvs` |
@@ -287,9 +288,9 @@ The SDK exposes a method on `Client` for every public endpoint the sibling SDKs 
 | Notices | `list_notices` | `get_notice` | `iterate_notices` |
 | Forecasts | `list_forecasts` | `get_forecast` | `iterate_forecasts` |
 | Grants | `list_grants` | `get_grant` | `iterate_grants` |
-| Protests | `list_protests` | `get_protest` *(typed: `ProtestRecord`)* | `iterate_protests` |
-| Assistance awards | `list_assistance_grants` / `_loans` / `_direct_payments` / `_other` | `get_assistance_grant` / `_loan` / `_direct_payment` / `_other` _(typed: `AssistanceAwardRecord`)_ | `iterate_assistance_*` |
-| Contract appeals | `list_contract_appeals` | `get_contract_appeal` *(typed: `ContractAppealRecord`)* | `iterate_contract_appeals` |
+| Protests | `list_protests` | `get_protest` | `iterate_protests` |
+| Assistance awards | `list_assistance_grants` / `_loans` / `_direct_payments` / `_other` | `get_assistance_grant` / `_loan` / `_direct_payment` / `_other` | `iterate_assistance_*` |
+| Contract appeals | `list_contract_appeals` | `get_contract_appeal` | `iterate_contract_appeals` |
 | DIBBS (DLA) | `list_dibbs_rfqs` / `list_dibbs_rfps` / `list_dibbs_awards` | `get_dibbs_rfq` / `get_dibbs_rfp` / `get_dibbs_award` | `iterate_dibbs_*` |
 | GSA eBuy | `list_ebuy_requests` | `get_ebuy_request` | `iterate_ebuy_requests` |
 | Exclusions | `list_exclusions` | `get_exclusion` | `iterate_exclusions` |
@@ -304,7 +305,9 @@ The SDK exposes a method on `Client` for every public endpoint the sibling SDKs 
 
 Sub-resources and lookups: `list_contract_subawards` / `_transactions`, `list_assistance_grant_transactions` / `_listings` (and the loan, direct-payment and other equivalents), `list_entity_contracts` / `_idvs` / `_otas` / `_otidvs` / `_subawards` / `_lcats` / `get_entity_metrics` / `get_entity_budget_flows`, `get_budget_account_quarters` / `_recipients`, `list_sled_opportunity_revisions` / `get_sled_coverage`, `get_ebuy_attachment_url` / `get_ebuy_access`, `list_idv_awards` / `_child_idvs` / `_transactions` / `_lcats`, `list_agency_awarding_contracts` / `_funding_contracts`, `list_vehicle_awardees` / `_orders`, `list_otidv_awards`, `list_gsa_elibrary_contracts`, `list_business_types`, `list_offices`, `list_departments`, `list_mas_sins`, `list_assistance_listings`, `list_lcats` (dispatcher). Meta: `resolve`, `validate`, `get_version`, `list_api_keys`. `list_opportunities` with `search` also matches attachment text. Metrics dispatcher: `list_metrics`.
 
-**eBuy rows on the opportunities list.** `list_opportunities` and `iterate_opportunities` return every row as a `Record`. Rows from the eBuy listing (a `domain` of `ebuy` or `sam,ebuy`) carry `domain: "ebuy"` and a fixed set of fields whatever `shape` asks for; `tango::models::EbuyOpportunity::from_record` decodes one into the typed `EbuyOpportunity`, and returns `Ok(None)` for a row that isn't an eBuy row. When the combined listing returns SAM rows, the API doesn't apply `shape` to them, so they come back as the plain record the API sent, with `domain: "sam"`.
+Each shaped resource's methods return its record type from `tango::models`: `ContractRecord` for every contract list (an agency's, an entity's, an IDV's awards, and a vehicle's orders), `IDVRecord`, `EntityRecord`, and so on; [`docs/API_REFERENCE.md`](docs/API_REFERENCE.md) names the type each method returns. Routes without a shape (transactions, metrics, budget flows, and version) return a raw `Record`.
+
+**eBuy rows on the opportunities list.** `list_opportunities` and `iterate_opportunities` return every row as an `OpportunityRecord`. Rows from the eBuy listing (a `domain` of `ebuy` or `sam,ebuy`) carry `domain: "ebuy"` and a fixed set of fields whatever `shape` asks for, which land in the record's `extra`; `tango::models::EbuyOpportunity::from_opportunity` decodes one into the typed `EbuyOpportunity`, and returns `Ok(None)` for a row that isn't an eBuy row. When the combined listing returns SAM rows, the API doesn't apply `shape` to them, so they come back with `domain: "sam"` in `extra`.
 
 ```rust,no_run
 # use tango::{Client, ListOpportunitiesOptions};
@@ -314,9 +317,9 @@ Sub-resources and lookups: `list_contract_subawards` / `_transactions`, `list_as
 # let opts = ListOpportunitiesOptions::builder().build();
 let page = client.list_opportunities(opts).await?;
 for row in &page.results {
-    match EbuyOpportunity::from_record(row)? {
+    match EbuyOpportunity::from_opportunity(row)? {
         Some(ebuy) => println!("eBuy {:?} closes {:?}", ebuy.request_id, ebuy.closes_at),
-        None => println!("SAM {:?}", row.get("title")),
+        None => println!("SAM {:?}", row.title),
     }
 }
 # Ok(()) }
