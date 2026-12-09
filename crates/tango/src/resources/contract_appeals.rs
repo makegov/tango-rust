@@ -6,7 +6,7 @@
 
 use crate::client::Client;
 use crate::error::{Error, Result};
-use crate::internal::{apply_extra, apply_pagination, push_opt, push_opt_bool};
+use crate::internal::{apply_extra, apply_pagination, push_opt, push_opt_bool, shape_options};
 use crate::models::ContractAppealRecord;
 use crate::pagination::{FetchFn, Page, PageStream};
 use crate::resources::agencies::urlencoding;
@@ -40,6 +40,9 @@ pub struct ListContractAppealsOptions {
     /// When [`flat`](Self::flat) is also true, flatten list-valued fields.
     #[builder(default)]
     pub flat_lists: bool,
+    /// Separator between flattened keys, sent only with [`flat`](Self::flat); the API defaults to `.`.
+    #[builder(into)]
+    pub joiner: Option<String>,
 
     /// Full-text search over the decision.
     /// Required for `ordering = "rank"`, which is otherwise meaningless.
@@ -98,6 +101,9 @@ impl ListContractAppealsOptions {
             self.flat,
             self.flat_lists,
         );
+        if self.flat {
+            push_opt(&mut q, "joiner", self.joiner.as_deref());
+        }
         push_opt(&mut q, "search", self.search.as_deref());
         push_opt(&mut q, "board", self.board.as_deref());
         push_opt(&mut q, "docket", self.docket.as_deref());
@@ -122,35 +128,11 @@ impl ListContractAppealsOptions {
     }
 }
 
-/// Options for [`Client::get_contract_appeal`].
-/// The detail endpoint returns a typed [`ContractAppealRecord`]; `shape` lets callers override the server's default.
-#[derive(Debug, Clone, Default, Builder, PartialEq, Eq)]
-#[non_exhaustive]
-pub struct GetContractAppealOptions {
-    /// Shape selector. When empty, the server returns its default detail shape.
-    #[builder(into)]
-    pub shape: Option<String>,
-    /// Flatten nested objects into dot-separated keys.
-    #[builder(default)]
-    pub flat: bool,
-    /// When `flat=true`, also flatten list-valued nested fields.
-    #[builder(default)]
-    pub flat_lists: bool,
-}
-
-impl GetContractAppealOptions {
-    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
-        push_opt(&mut q, "shape", self.shape.as_deref());
-        if self.flat {
-            q.push(("flat".into(), "true".into()));
-        }
-        if self.flat_lists {
-            q.push(("flat_lists".into(), "true".into()));
-        }
-        q
-    }
-}
+shape_options!(
+    /// Options for [`Client::get_contract_appeal`].
+    /// The detail endpoint returns a typed [`ContractAppealRecord`]; `shape` lets callers override the server's default.
+    GetContractAppealOptions
+);
 
 impl Client {
     /// `GET /api/contract_appeals/` — one page of board-of-contract-appeals decisions.
@@ -180,7 +162,7 @@ impl Client {
                 response: None,
             });
         }
-        let q = opts.unwrap_or_default().to_query();
+        let q = opts.unwrap_or_default().to_query(None);
         let path = format!("/api/contract_appeals/{}/", urlencoding(uuid));
         self.get_json::<ContractAppealRecord>(&path, &q).await
     }
@@ -304,7 +286,7 @@ mod tests {
             .flat(true)
             .flat_lists(true)
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query(None);
         assert_eq!(get_q(&q, "shape").as_deref(), Some("uuid,decision_text"));
         assert_eq!(get_q(&q, "flat").as_deref(), Some("true"));
         assert_eq!(get_q(&q, "flat_lists").as_deref(), Some("true"));

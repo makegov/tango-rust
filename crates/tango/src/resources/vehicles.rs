@@ -3,7 +3,7 @@
 
 use crate::client::Client;
 use crate::error::{Error, Result};
-use crate::internal::{apply_extra, apply_pagination, push_opt, push_opt_u32};
+use crate::internal::{apply_extra, apply_pagination, push_opt, push_opt_u32, push_shaping};
 use crate::pagination::{FetchFn, Page, PageStream};
 use crate::resources::agencies::urlencoding;
 use crate::Record;
@@ -194,18 +194,22 @@ pub struct GetVehicleOptions {
     /// When [`flat`](Self::flat) is also true, flatten list-valued fields.
     #[builder(default)]
     pub flat_lists: bool,
+    /// Separator between flattened keys, sent only with [`flat`](Self::flat); the API defaults to `.`.
+    #[builder(into)]
+    pub joiner: Option<String>,
 }
 
 impl GetVehicleOptions {
     fn to_query(&self) -> Vec<(String, String)> {
         let mut q = Vec::new();
-        push_opt(&mut q, "shape", self.shape.as_deref());
-        if self.flat {
-            q.push(("flat".into(), "true".into()));
-        }
-        if self.flat_lists {
-            q.push(("flat_lists".into(), "true".into()));
-        }
+        push_shaping(
+            &mut q,
+            self.shape.as_deref(),
+            None,
+            self.flat,
+            self.flat_lists,
+            self.joiner.as_deref(),
+        );
         q
     }
 }

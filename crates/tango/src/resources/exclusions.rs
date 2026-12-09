@@ -5,7 +5,7 @@
 
 use crate::client::Client;
 use crate::error::{Error, Result};
-use crate::internal::{apply_extra, apply_pagination, push_opt, push_opt_bool};
+use crate::internal::{apply_extra, apply_pagination, push_opt, push_opt_bool, shape_options};
 use crate::pagination::{FetchFn, Page, PageStream};
 use crate::resources::agencies::urlencoding;
 use crate::Record;
@@ -35,6 +35,9 @@ pub struct ListExclusionsOptions {
     /// When [`flat`](Self::flat) is also true, flatten list-valued fields.
     #[builder(default)]
     pub flat_lists: bool,
+    /// Separator between flattened keys, sent only with [`flat`](Self::flat); the API defaults to `.`.
+    #[builder(into)]
+    pub joiner: Option<String>,
 
     /// Whether the exclusion is in force as of today: not delisted, already activated, and not yet terminated. Derived at query time. `Some(false)` reaches the server as a filter value.
     pub active: Option<bool>,
@@ -112,6 +115,9 @@ impl ListExclusionsOptions {
             self.flat,
             self.flat_lists,
         );
+        if self.flat {
+            push_opt(&mut q, "joiner", self.joiner.as_deref());
+        }
         push_opt_bool(&mut q, "active", self.active);
         push_opt_bool(&mut q, "delisted", self.delisted);
         push_opt(
@@ -177,34 +183,10 @@ impl ListExclusionsOptions {
     }
 }
 
-/// Options for [`Client::get_exclusion`].
-#[derive(Debug, Clone, Default, Builder, PartialEq, Eq)]
-#[non_exhaustive]
-pub struct GetExclusionOptions {
-    /// Shape selector. When empty, the server returns its default detail shape.
-    #[builder(into)]
-    pub shape: Option<String>,
-    /// Flatten nested objects into dot-separated keys.
-    #[builder(default)]
-    pub flat: bool,
-    /// When `flat=true`, also flatten list-valued nested fields.
-    #[builder(default)]
-    pub flat_lists: bool,
-}
-
-impl GetExclusionOptions {
-    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
-        push_opt(&mut q, "shape", self.shape.as_deref());
-        if self.flat {
-            q.push(("flat".into(), "true".into()));
-        }
-        if self.flat_lists {
-            q.push(("flat_lists".into(), "true".into()));
-        }
-        q
-    }
-}
+shape_options!(
+    /// Options for [`Client::get_exclusion`].
+    GetExclusionOptions
+);
 
 impl Client {
     /// `GET /api/exclusions/` — one page of exclusion records.
@@ -225,7 +207,7 @@ impl Client {
                 response: None,
             });
         }
-        let q = opts.unwrap_or_default().to_query();
+        let q = opts.unwrap_or_default().to_query(None);
         let path = format!("/api/exclusions/{}/", urlencoding(exclusion_key));
         self.get_json::<Record>(&path, &q).await
     }
@@ -390,7 +372,7 @@ mod tests {
             .flat(true)
             .flat_lists(true)
             .build()
-            .to_query();
+            .to_query(None);
         assert_eq!(get_q(&q, "shape").as_deref(), Some("a,b"));
         assert_eq!(get_q(&q, "flat").as_deref(), Some("true"));
         assert_eq!(get_q(&q, "flat_lists").as_deref(), Some("true"));

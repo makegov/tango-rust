@@ -3,7 +3,7 @@
 
 use crate::client::Client;
 use crate::error::{Error, Result};
-use crate::internal::{apply_extra, apply_pagination, push_opt};
+use crate::internal::{apply_extra, apply_pagination, push_opt, shape_options};
 use crate::pagination::{FetchFn, Page, PageStream};
 use crate::resources::agencies::urlencoding;
 use crate::Record;
@@ -173,35 +173,11 @@ impl ListOTAsOptions {
     }
 }
 
-/// Options for [`Client::get_ota`].
-#[allow(clippy::upper_case_acronyms)]
-#[derive(Debug, Clone, Default, Builder, PartialEq, Eq)]
-#[non_exhaustive]
-pub struct GetOTAOptions {
-    /// Shape selector. When empty, the server returns its comprehensive default.
-    #[builder(into)]
-    pub shape: Option<String>,
-    /// Flatten nested objects into dot-separated keys.
-    #[builder(default)]
-    pub flat: bool,
-    /// When `flat=true`, also flatten list-valued nested fields.
-    #[builder(default)]
-    pub flat_lists: bool,
-}
-
-impl GetOTAOptions {
-    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
-        push_opt(&mut q, "shape", self.shape.as_deref());
-        if self.flat {
-            q.push(("flat".into(), "true".into()));
-        }
-        if self.flat_lists {
-            q.push(("flat_lists".into(), "true".into()));
-        }
-        q
-    }
-}
+shape_options!(
+    /// Options for [`Client::get_ota`].
+    #[allow(clippy::upper_case_acronyms)]
+    GetOTAOptions
+);
 
 // ============================================================================
 // OTIDVs (/api/otidvs/)
@@ -359,35 +335,11 @@ impl ListOTIDVsOptions {
     }
 }
 
-/// Options for [`Client::get_otidv`].
-#[allow(clippy::upper_case_acronyms)]
-#[derive(Debug, Clone, Default, Builder, PartialEq, Eq)]
-#[non_exhaustive]
-pub struct GetOTIDVOptions {
-    /// Shape selector. When empty, the server returns its comprehensive default.
-    #[builder(into)]
-    pub shape: Option<String>,
-    /// Flatten nested objects into dot-separated keys.
-    #[builder(default)]
-    pub flat: bool,
-    /// When `flat=true`, also flatten list-valued nested fields.
-    #[builder(default)]
-    pub flat_lists: bool,
-}
-
-impl GetOTIDVOptions {
-    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
-        push_opt(&mut q, "shape", self.shape.as_deref());
-        if self.flat {
-            q.push(("flat".into(), "true".into()));
-        }
-        if self.flat_lists {
-            q.push(("flat_lists".into(), "true".into()));
-        }
-        q
-    }
-}
+shape_options!(
+    /// Options for [`Client::get_otidv`].
+    #[allow(clippy::upper_case_acronyms)]
+    GetOTIDVOptions
+);
 
 // ============================================================================
 // OTIDV awards (/api/otidvs/{key}/awards/)
@@ -563,7 +515,7 @@ impl Client {
                 response: None,
             });
         }
-        let q = opts.unwrap_or_default().to_query();
+        let q = opts.unwrap_or_default().to_query(None);
         let path = format!("/api/otas/{}/", urlencoding(key));
         self.get_json::<Record>(&path, &q).await
     }
@@ -594,7 +546,7 @@ impl Client {
                 response: None,
             });
         }
-        let q = opts.unwrap_or_default().to_query();
+        let q = opts.unwrap_or_default().to_query(None);
         let path = format!("/api/otidvs/{}/", urlencoding(key));
         self.get_json::<Record>(&path, &q).await
     }

@@ -2,7 +2,7 @@
 
 use crate::client::Client;
 use crate::error::{Error, Result};
-use crate::internal::{apply_pagination, push_opt, push_page};
+use crate::internal::{apply_pagination, push_opt, push_page, shape_options};
 use crate::models::AgencyRecord;
 use crate::pagination::{FetchFn, Page, PageStream};
 use crate::Record;
@@ -97,34 +97,10 @@ pub type ListAgencyAwardingContractsOptions = AgencyContractsOptions;
 /// Alias matching the plan's `R-01` naming — same as [`AgencyContractsOptions`].
 pub type ListAgencyFundingContractsOptions = AgencyContractsOptions;
 
-/// Per-agency get options.
-#[derive(Debug, Clone, Default, Builder, PartialEq, Eq)]
-#[non_exhaustive]
-pub struct GetAgencyOptions {
-    /// Shape selector.
-    #[builder(into)]
-    pub shape: Option<String>,
-    /// Flatten nested objects into dot-separated keys.
-    #[builder(default)]
-    pub flat: bool,
-    /// When `flat=true`, also flatten list-valued nested fields.
-    #[builder(default)]
-    pub flat_lists: bool,
-}
-
-impl GetAgencyOptions {
-    fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
-        push_opt(&mut q, "shape", self.shape.as_deref());
-        if self.flat {
-            q.push(("flat".into(), "true".into()));
-        }
-        if self.flat_lists {
-            q.push(("flat_lists".into(), "true".into()));
-        }
-        q
-    }
-}
+shape_options!(
+    /// Per-agency get options.
+    GetAgencyOptions
+);
 
 impl Client {
     /// `GET /api/agencies/` — list federal agencies.
@@ -149,7 +125,7 @@ impl Client {
                 response: None,
             });
         }
-        let q = opts.unwrap_or_default().to_query();
+        let q = opts.unwrap_or_default().to_query(None);
         let path = format!("/api/agencies/{}/", urlencoding(code));
         self.get_json::<AgencyRecord>(&path, &q).await
     }

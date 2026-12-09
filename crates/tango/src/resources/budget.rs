@@ -49,6 +49,9 @@ pub struct ListBudgetAccountsOptions {
     /// When [`flat`](Self::flat) is also true, flatten list-valued fields.
     #[builder(default)]
     pub flat_lists: bool,
+    /// Separator between flattened keys, sent only with [`flat`](Self::flat); the API defaults to `.`.
+    #[builder(into)]
+    pub joiner: Option<String>,
 
     // ----- Resource filters -----
     /// Federal account symbol filter (exact, e.g. `"097-0100"`).
@@ -128,6 +131,9 @@ impl ListBudgetAccountsOptions {
             self.flat,
             self.flat_lists,
         );
+        if self.flat {
+            push_opt(&mut q, "joiner", self.joiner.as_deref());
+        }
         push_opt(
             &mut q,
             "federal_account_symbol",

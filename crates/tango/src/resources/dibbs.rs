@@ -5,7 +5,7 @@
 
 use crate::client::Client;
 use crate::error::{Error, Result};
-use crate::internal::{apply_extra, apply_pagination, push_opt, push_opt_bool};
+use crate::internal::{apply_extra, apply_pagination, push_opt, push_opt_bool, shape_options};
 use crate::pagination::{FetchFn, Page, PageStream};
 use crate::resources::agencies::urlencoding;
 use crate::Record;
@@ -35,6 +35,9 @@ pub struct ListDibbsRfqsOptions {
     /// When [`flat`](Self::flat) is also true, flatten list-valued fields.
     #[builder(default)]
     pub flat_lists: bool,
+    /// Separator between flattened keys, sent only with [`flat`](Self::flat); the API defaults to `.`.
+    #[builder(into)]
+    pub joiner: Option<String>,
 
     /// Whether the RFQ is still accepting quotes as of today (its `return_by_date` has not passed). Derived at query time; there is no stored flag. `Some(false)` reaches the server as a filter value.
     pub open: Option<bool>,
@@ -104,6 +107,9 @@ impl ListDibbsRfqsOptions {
             self.flat,
             self.flat_lists,
         );
+        if self.flat {
+            push_opt(&mut q, "joiner", self.joiner.as_deref());
+        }
         push_opt_bool(&mut q, "open", self.open);
         push_opt(&mut q, "nsn", self.nsn.as_deref());
         push_opt(&mut q, "fsc", self.fsc.as_deref());
@@ -160,6 +166,9 @@ pub struct ListDibbsRfpsOptions {
     /// When [`flat`](Self::flat) is also true, flatten list-valued fields.
     #[builder(default)]
     pub flat_lists: bool,
+    /// Separator between flattened keys, sent only with [`flat`](Self::flat); the API defaults to `.`.
+    #[builder(into)]
+    pub joiner: Option<String>,
 
     /// Whether the solicitation is still accepting offers as of today (its `closes_date` has not passed). Derived at query time; there is no stored flag. `Some(false)` reaches the server as a filter value.
     pub open: Option<bool>,
@@ -217,6 +226,9 @@ impl ListDibbsRfpsOptions {
             self.flat,
             self.flat_lists,
         );
+        if self.flat {
+            push_opt(&mut q, "joiner", self.joiner.as_deref());
+        }
         push_opt_bool(&mut q, "open", self.open);
         push_opt(&mut q, "nsn", self.nsn.as_deref());
         push_opt(&mut q, "fsc", self.fsc.as_deref());
@@ -275,6 +287,9 @@ pub struct ListDibbsAwardsOptions {
     /// When [`flat`](Self::flat) is also true, flatten list-valued fields.
     #[builder(default)]
     pub flat_lists: bool,
+    /// Separator between flattened keys, sent only with [`flat`](Self::flat); the API defaults to `.`.
+    #[builder(into)]
+    pub joiner: Option<String>,
 
     /// National Stock Number. Supports OR via `|`.
     #[builder(into)]
@@ -348,6 +363,9 @@ impl ListDibbsAwardsOptions {
             self.flat,
             self.flat_lists,
         );
+        if self.flat {
+            push_opt(&mut q, "joiner", self.joiner.as_deref());
+        }
         push_opt(&mut q, "nsn", self.nsn.as_deref());
         push_opt(&mut q, "fsc", self.fsc.as_deref());
         push_opt(&mut q, "part_number", self.part_number.as_deref());
@@ -395,34 +413,10 @@ impl ListDibbsAwardsOptions {
     }
 }
 
-/// Options for [`Client::get_dibbs_rfq`], [`Client::get_dibbs_rfp`], [`Client::get_dibbs_award`].
-#[derive(Debug, Clone, Default, Builder, PartialEq, Eq)]
-#[non_exhaustive]
-pub struct GetDibbsOptions {
-    /// Shape selector. When empty, the server returns its default detail shape.
-    #[builder(into)]
-    pub shape: Option<String>,
-    /// Flatten nested objects into dot-separated keys.
-    #[builder(default)]
-    pub flat: bool,
-    /// When `flat=true`, also flatten list-valued nested fields.
-    #[builder(default)]
-    pub flat_lists: bool,
-}
-
-impl GetDibbsOptions {
-    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
-        push_opt(&mut q, "shape", self.shape.as_deref());
-        if self.flat {
-            q.push(("flat".into(), "true".into()));
-        }
-        if self.flat_lists {
-            q.push(("flat_lists".into(), "true".into()));
-        }
-        q
-    }
-}
+shape_options!(
+    /// Options for [`Client::get_dibbs_rfq`], [`Client::get_dibbs_rfp`], [`Client::get_dibbs_award`].
+    GetDibbsOptions
+);
 
 impl Client {
     /// `GET /api/dibbs/rfqs/` — one page of DIBBS request-for-quote line records.
@@ -439,7 +433,7 @@ impl Client {
                 response: None,
             });
         }
-        let q = opts.unwrap_or_default().to_query();
+        let q = opts.unwrap_or_default().to_query(None);
         let path = format!("/api/dibbs/rfqs/{}/", urlencoding(uuid));
         self.get_json::<Record>(&path, &q).await
     }
@@ -470,7 +464,7 @@ impl Client {
                 response: None,
             });
         }
-        let q = opts.unwrap_or_default().to_query();
+        let q = opts.unwrap_or_default().to_query(None);
         let path = format!("/api/dibbs/rfps/{}/", urlencoding(uuid));
         self.get_json::<Record>(&path, &q).await
     }
@@ -505,7 +499,7 @@ impl Client {
                 response: None,
             });
         }
-        let q = opts.unwrap_or_default().to_query();
+        let q = opts.unwrap_or_default().to_query(None);
         let path = format!("/api/dibbs/awards/{}/", urlencoding(uuid));
         self.get_json::<Record>(&path, &q).await
     }
@@ -862,7 +856,7 @@ mod tests {
             .flat(true)
             .flat_lists(true)
             .build()
-            .to_query();
+            .to_query(None);
         assert_eq!(get_q(&q, "shape").as_deref(), Some("a,b"));
         assert_eq!(get_q(&q, "flat").as_deref(), Some("true"));
         assert_eq!(get_q(&q, "flat_lists").as_deref(), Some("true"));

@@ -54,6 +54,9 @@ pub struct ListLcatsOptions {
     /// When [`flat`](Self::flat) is also true, flatten list-valued fields.
     #[builder(default)]
     pub flat_lists: bool,
+    /// Separator between flattened keys, sent only with [`flat`](Self::flat); the API defaults to `.`.
+    #[builder(into)]
+    pub joiner: Option<String>,
 
     // ----- Sub-resource filters -----
     /// Free-text search filter (labor category title, description).
@@ -101,7 +104,7 @@ impl ListLcatsOptions {
             shape: self.shape.clone(),
             flat: self.flat,
             flat_lists: self.flat_lists,
-            joiner: None,
+            joiner: self.joiner.clone(),
             ordering: self.ordering.clone(),
             search: self.search.clone(),
             extra: self.extra.clone(),
@@ -117,7 +120,7 @@ impl ListLcatsOptions {
             shape: self.shape.clone(),
             flat: self.flat,
             flat_lists: self.flat_lists,
-            joiner: None,
+            joiner: self.joiner.clone(),
             ordering: self.ordering.clone(),
             search: self.search.clone(),
             extra: self.extra.clone(),
@@ -138,6 +141,9 @@ impl ListLcatsOptions {
             self.flat,
             self.flat_lists,
         );
+        if self.flat {
+            push_opt(&mut q, "joiner", self.joiner.as_deref());
+        }
         push_opt(&mut q, "search", self.search.as_deref());
         push_opt(&mut q, "ordering", self.ordering.as_deref());
         apply_extra(&mut q, &self.extra);

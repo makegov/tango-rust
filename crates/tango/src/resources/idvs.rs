@@ -2,7 +2,7 @@
 
 use crate::client::Client;
 use crate::error::{Error, Result};
-use crate::internal::{apply_extra, apply_pagination, push_opt};
+use crate::internal::{apply_extra, apply_pagination, push_opt, shape_options};
 use crate::pagination::{FetchFn, Page, PageStream};
 use crate::resources::agencies::urlencoding;
 use crate::Record;
@@ -38,6 +38,9 @@ pub struct ListIDVsOptions {
     /// When [`flat`](Self::flat) is also true, flatten list-valued fields.
     #[builder(default)]
     pub flat_lists: bool,
+    /// Separator between flattened keys, sent only with [`flat`](Self::flat); the API defaults to `.`.
+    #[builder(into)]
+    pub joiner: Option<String>,
 
     // ----- Resource filters -----
     /// Single-day `award_date` filter (ISO `YYYY-MM-DD`).
@@ -137,6 +140,9 @@ impl ListIDVsOptions {
             self.flat,
             self.flat_lists,
         );
+        if self.flat {
+            push_opt(&mut q, "joiner", self.joiner.as_deref());
+        }
 
         push_opt(&mut q, "award_date", self.award_date.as_deref());
         push_opt(&mut q, "award_date_gte", self.award_date_gte.as_deref());
@@ -194,35 +200,11 @@ impl ListIDVsOptions {
     }
 }
 
-/// Options for [`Client::get_idv`].
-#[allow(clippy::upper_case_acronyms)]
-#[derive(Debug, Clone, Default, Builder, PartialEq, Eq)]
-#[non_exhaustive]
-pub struct GetIDVOptions {
-    /// Shape selector. When empty, the server returns its comprehensive default.
-    #[builder(into)]
-    pub shape: Option<String>,
-    /// Flatten nested objects into dot-separated keys.
-    #[builder(default)]
-    pub flat: bool,
-    /// When `flat=true`, also flatten list-valued nested fields.
-    #[builder(default)]
-    pub flat_lists: bool,
-}
-
-impl GetIDVOptions {
-    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
-        push_opt(&mut q, "shape", self.shape.as_deref());
-        if self.flat {
-            q.push(("flat".into(), "true".into()));
-        }
-        if self.flat_lists {
-            q.push(("flat_lists".into(), "true".into()));
-        }
-        q
-    }
-}
+shape_options!(
+    /// Options for [`Client::get_idv`].
+    #[allow(clippy::upper_case_acronyms)]
+    GetIDVOptions
+);
 
 impl Client {
     /// `GET /api/idvs/` — one page of Indefinite Delivery Vehicle records.
@@ -242,7 +224,7 @@ impl Client {
                 response: None,
             });
         }
-        let q = opts.unwrap_or_default().to_query();
+        let q = opts.unwrap_or_default().to_query(None);
         let path = format!("/api/idvs/{}/", urlencoding(key));
         self.get_json::<Record>(&path, &q).await
     }
@@ -339,7 +321,7 @@ mod tests {
             .flat(true)
             .flat_lists(true)
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query(None);
         assert!(q.contains(&("shape".into(), "idvs(minimal)".into())));
         assert!(q.contains(&("flat".into(), "true".into())));
         assert!(q.contains(&("flat_lists".into(), "true".into())));

@@ -42,6 +42,9 @@ pub struct ListOrganizationsOptions {
     /// When [`flat`](Self::flat) is also true, flatten list-valued fields.
     #[builder(default)]
     pub flat_lists: bool,
+    /// Separator between flattened keys, sent only with [`flat`](Self::flat); the API defaults to `.`.
+    #[builder(into)]
+    pub joiner: Option<String>,
 
     /// Free-text search filter.
     #[builder(into)]
@@ -79,6 +82,9 @@ impl ListOrganizationsOptions {
             self.flat,
             self.flat_lists,
         );
+        if self.flat {
+            push_opt(&mut q, "joiner", self.joiner.as_deref());
+        }
         push_opt(&mut q, "search", self.search.as_deref());
         for t in self.r#type.iter().filter(|t| !t.is_empty()) {
             q.push(("type".into(), t.clone()));
@@ -118,6 +124,9 @@ pub struct ListNaicsOptions {
     /// When [`flat`](Self::flat) is also true, flatten list-valued fields.
     #[builder(default)]
     pub flat_lists: bool,
+    /// Separator between flattened keys, sent only with [`flat`](Self::flat); the API defaults to `.`.
+    #[builder(into)]
+    pub joiner: Option<String>,
 
     /// Free-text search filter.
     #[builder(into)]
@@ -158,6 +167,9 @@ impl ListNaicsOptions {
             self.flat,
             self.flat_lists,
         );
+        if self.flat {
+            push_opt(&mut q, "joiner", self.joiner.as_deref());
+        }
         push_opt(&mut q, "search", self.search.as_deref());
         push_opt(&mut q, "revenue_limit", self.revenue_limit.as_deref());
         push_opt(&mut q, "employee_limit", self.employee_limit.as_deref());
@@ -212,6 +224,9 @@ pub struct ListPscOptions {
     /// When [`flat`](Self::flat) is also true, flatten list-valued fields.
     #[builder(default)]
     pub flat_lists: bool,
+    /// Separator between flattened keys, sent only with [`flat`](Self::flat); the API defaults to `.`.
+    #[builder(into)]
+    pub joiner: Option<String>,
 
     /// Not sent: `/api/psc/` has no search, and the API returns 400 for a query param it doesn't read. Page through the list and match client-side.
     #[deprecated(
@@ -241,6 +256,9 @@ impl ListPscOptions {
             self.flat,
             self.flat_lists,
         );
+        if self.flat {
+            push_opt(&mut q, "joiner", self.joiner.as_deref());
+        }
         push_opt_bool(&mut q, "has_awards", self.has_awards);
         apply_extra(&mut q, &self.extra);
         q
@@ -273,6 +291,9 @@ pub struct ListMasSinsOptions {
     /// When [`flat`](Self::flat) is also true, flatten list-valued fields.
     #[builder(default)]
     pub flat_lists: bool,
+    /// Separator between flattened keys, sent only with [`flat`](Self::flat); the API defaults to `.`.
+    #[builder(into)]
+    pub joiner: Option<String>,
 
     /// Free-text search filter (SIN number, title, description).
     #[builder(into)]
@@ -295,6 +316,9 @@ impl ListMasSinsOptions {
             self.flat,
             self.flat_lists,
         );
+        if self.flat {
+            push_opt(&mut q, "joiner", self.joiner.as_deref());
+        }
         push_opt(&mut q, "search", self.search.as_deref());
         apply_extra(&mut q, &self.extra);
         q
@@ -327,6 +351,9 @@ pub struct ListAssistanceListingsOptions {
     /// When [`flat`](Self::flat) is also true, flatten list-valued fields.
     #[builder(default)]
     pub flat_lists: bool,
+    /// Separator between flattened keys, sent only with [`flat`](Self::flat); the API defaults to `.`.
+    #[builder(into)]
+    pub joiner: Option<String>,
 
     /// Not sent: `/api/assistance_listings/` has no search, and the API returns 400 for a query param it doesn't read. Page through the list and match client-side.
     #[deprecated(
@@ -354,6 +381,9 @@ impl ListAssistanceListingsOptions {
             self.flat,
             self.flat_lists,
         );
+        if self.flat {
+            push_opt(&mut q, "joiner", self.joiner.as_deref());
+        }
         apply_extra(&mut q, &self.extra);
         q
     }
@@ -385,6 +415,9 @@ pub struct ListBusinessTypesOptions {
     /// When [`flat`](Self::flat) is also true, flatten list-valued fields.
     #[builder(default)]
     pub flat_lists: bool,
+    /// Separator between flattened keys, sent only with [`flat`](Self::flat); the API defaults to `.`.
+    #[builder(into)]
+    pub joiner: Option<String>,
 
     /// Not sent: `/api/business_types/` has no search, and the API returns 400 for a query param it doesn't read. Page through the list and match client-side.
     #[deprecated(
@@ -412,6 +445,9 @@ impl ListBusinessTypesOptions {
             self.flat,
             self.flat_lists,
         );
+        if self.flat {
+            push_opt(&mut q, "joiner", self.joiner.as_deref());
+        }
         apply_extra(&mut q, &self.extra);
         q
     }
@@ -443,6 +479,9 @@ pub struct ListOfficesOptions {
     /// When [`flat`](Self::flat) is also true, flatten list-valued fields.
     #[builder(default)]
     pub flat_lists: bool,
+    /// Separator between flattened keys, sent only with [`flat`](Self::flat); the API defaults to `.`.
+    #[builder(into)]
+    pub joiner: Option<String>,
 
     /// Free-text search filter (office name, code).
     #[builder(into)]
@@ -465,6 +504,9 @@ impl ListOfficesOptions {
             self.flat,
             self.flat_lists,
         );
+        if self.flat {
+            push_opt(&mut q, "joiner", self.joiner.as_deref());
+        }
         push_opt(&mut q, "search", self.search.as_deref());
         apply_extra(&mut q, &self.extra);
         q
@@ -501,6 +543,9 @@ pub struct ListDepartmentsOptions {
     /// When [`flat`](Self::flat) is also true, flatten list-valued fields.
     #[builder(default)]
     pub flat_lists: bool,
+    /// Separator between flattened keys, sent only with [`flat`](Self::flat); the API defaults to `.`.
+    #[builder(into)]
+    pub joiner: Option<String>,
 
     /// Not sent: `/api/departments/` has no search, and the API returns 400 for a query param it doesn't read. Use [`ListOrganizationsOptions`] with `search` and `level = "1"`.
     #[deprecated(
@@ -528,6 +573,9 @@ impl ListDepartmentsOptions {
             self.flat,
             self.flat_lists,
         );
+        if self.flat {
+            push_opt(&mut q, "joiner", self.joiner.as_deref());
+        }
         apply_extra(&mut q, &self.extra);
         q
     }

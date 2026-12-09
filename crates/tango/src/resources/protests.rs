@@ -2,7 +2,7 @@
 
 use crate::client::Client;
 use crate::error::{Error, Result};
-use crate::internal::{apply_extra, apply_pagination, push_opt};
+use crate::internal::{apply_extra, apply_pagination, push_opt, shape_options};
 use crate::models::ProtestRecord;
 use crate::pagination::{FetchFn, Page, PageStream};
 use crate::resources::agencies::urlencoding;
@@ -39,6 +39,9 @@ pub struct ListProtestsOptions {
     /// When [`flat`](Self::flat) is also true, flatten list-valued fields.
     #[builder(default)]
     pub flat_lists: bool,
+    /// Separator between flattened keys, sent only with [`flat`](Self::flat); the API defaults to `.`.
+    #[builder(into)]
+    pub joiner: Option<String>,
 
     /// Source system filter: `"gao"`, `"cofc"` or `"sba_oha"`.
     ///
@@ -102,6 +105,9 @@ impl ListProtestsOptions {
             self.flat,
             self.flat_lists,
         );
+        if self.flat {
+            push_opt(&mut q, "joiner", self.joiner.as_deref());
+        }
         push_opt(&mut q, "source_system", self.source_system.as_deref());
         push_opt(&mut q, "outcome", self.outcome.as_deref());
         push_opt(&mut q, "case_type", self.case_type.as_deref());
@@ -136,35 +142,11 @@ impl ListProtestsOptions {
     }
 }
 
-/// Options for [`Client::get_protest`]. The detail endpoint returns a typed
-/// [`ProtestRecord`]; `shape` lets callers override the server's default.
-#[derive(Debug, Clone, Default, Builder, PartialEq, Eq)]
-#[non_exhaustive]
-pub struct GetProtestOptions {
-    /// Shape selector. When empty, the server returns its default detail shape.
-    #[builder(into)]
-    pub shape: Option<String>,
-    /// Flatten nested objects into dot-separated keys.
-    #[builder(default)]
-    pub flat: bool,
-    /// When `flat=true`, also flatten list-valued nested fields.
-    #[builder(default)]
-    pub flat_lists: bool,
-}
-
-impl GetProtestOptions {
-    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
-        push_opt(&mut q, "shape", self.shape.as_deref());
-        if self.flat {
-            q.push(("flat".into(), "true".into()));
-        }
-        if self.flat_lists {
-            q.push(("flat_lists".into(), "true".into()));
-        }
-        q
-    }
-}
+shape_options!(
+    /// Options for [`Client::get_protest`]. The detail endpoint returns a typed
+    /// [`ProtestRecord`]; `shape` lets callers override the server's default.
+    GetProtestOptions
+);
 
 impl Client {
     /// `GET /api/protests/` — one page of bid-protest records.
@@ -188,7 +170,7 @@ impl Client {
                 response: None,
             });
         }
-        let q = opts.unwrap_or_default().to_query();
+        let q = opts.unwrap_or_default().to_query(None);
         let path = format!("/api/protests/{}/", urlencoding(case_id));
         self.get_json::<ProtestRecord>(&path, &q).await
     }
@@ -309,7 +291,7 @@ mod tests {
             .flat(true)
             .flat_lists(true)
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query(None);
         assert_eq!(get_q(&q, "shape").as_deref(), Some("docket(*)"));
         assert_eq!(get_q(&q, "flat").as_deref(), Some("true"));
         assert_eq!(get_q(&q, "flat_lists").as_deref(), Some("true"));

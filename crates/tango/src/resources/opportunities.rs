@@ -43,6 +43,9 @@ pub struct ListOpportunitiesOptions {
     /// When [`flat`](Self::flat) is also true, flatten list-valued fields.
     #[builder(default)]
     pub flat_lists: bool,
+    /// Separator between flattened keys, sent only with [`flat`](Self::flat); the API defaults to `.`.
+    #[builder(into)]
+    pub joiner: Option<String>,
 
     // ----- Filters -----
     /// Tri-state: `Some(true)`/`Some(false)` to filter; `None` to omit.
@@ -123,6 +126,9 @@ impl ListOpportunitiesOptions {
             self.flat,
             self.flat_lists,
         );
+        if self.flat {
+            push_opt(&mut q, "joiner", self.joiner.as_deref());
+        }
         push_opt_bool(&mut q, "active", self.active);
         push_opt_bool(&mut q, "awarded", self.awarded);
         push_opt(&mut q, "awardee_uei", self.awardee_uei.as_deref());
@@ -209,6 +215,9 @@ pub struct ListNoticesOptions {
     /// When [`flat`](Self::flat) is also true, flatten list-valued fields.
     #[builder(default)]
     pub flat_lists: bool,
+    /// Separator between flattened keys, sent only with [`flat`](Self::flat); the API defaults to `.`.
+    #[builder(into)]
+    pub joiner: Option<String>,
 
     /// Tri-state active/inactive filter.
     #[builder(into)]
@@ -289,6 +298,9 @@ impl ListNoticesOptions {
             self.flat,
             self.flat_lists,
         );
+        if self.flat {
+            push_opt(&mut q, "joiner", self.joiner.as_deref());
+        }
         push_opt_bool(&mut q, "active", self.active);
         push_opt(&mut q, "agency", self.agency.as_deref());
         push_opt(&mut q, "naics", self.naics.as_deref());
@@ -353,6 +365,9 @@ pub struct ListForecastsOptions {
     /// When [`flat`](Self::flat) is also true, flatten list-valued fields.
     #[builder(default)]
     pub flat_lists: bool,
+    /// Separator between flattened keys, sent only with [`flat`](Self::flat); the API defaults to `.`.
+    #[builder(into)]
+    pub joiner: Option<String>,
 
     /// Awarding agency CGAC code.
     #[builder(into)]
@@ -418,6 +433,9 @@ impl ListForecastsOptions {
             self.flat,
             self.flat_lists,
         );
+        if self.flat {
+            push_opt(&mut q, "joiner", self.joiner.as_deref());
+        }
         push_opt(&mut q, "agency", self.agency.as_deref());
         push_opt(&mut q, "award_date_after", self.award_date_after.as_deref());
         push_opt(
@@ -473,6 +491,9 @@ pub struct ListGrantsOptions {
     /// When [`flat`](Self::flat) is also true, flatten list-valued fields.
     #[builder(default)]
     pub flat_lists: bool,
+    /// Separator between flattened keys, sent only with [`flat`](Self::flat); the API defaults to `.`.
+    #[builder(into)]
+    pub joiner: Option<String>,
 
     /// Awarding agency filter.
     #[builder(into)]
@@ -534,6 +555,9 @@ impl ListGrantsOptions {
             self.flat,
             self.flat_lists,
         );
+        if self.flat {
+            push_opt(&mut q, "joiner", self.joiner.as_deref());
+        }
         push_opt(&mut q, "agency", self.agency.as_deref());
         push_opt(&mut q, "applicant_types", self.applicant_types.as_deref());
         push_opt(&mut q, "cfda_number", self.cfda_number.as_deref());

@@ -13,7 +13,7 @@
 
 use crate::client::Client;
 use crate::error::{Error, Result};
-use crate::internal::{apply_extra, apply_pagination, push_opt};
+use crate::internal::{apply_extra, apply_pagination, push_opt, shape_options};
 use crate::models::EbuyAccess;
 use crate::pagination::{FetchFn, Page, PageStream};
 use crate::resources::agencies::urlencoding;
@@ -46,6 +46,9 @@ pub struct ListEbuyRequestsOptions {
     /// When [`flat`](Self::flat) is also true, flatten list-valued fields.
     #[builder(default)]
     pub flat_lists: bool,
+    /// Separator between flattened keys, sent only with [`flat`](Self::flat); the API defaults to `.`.
+    #[builder(into)]
+    pub joiner: Option<String>,
 
     /// Full-text search over title, description, reference number, request id and attachment text. Results rank by relevance unless [`ordering`](Self::ordering) is set, and a title, description or identifier hit always ranks above an attachment-text-only hit.
     #[builder(into)]
@@ -112,6 +115,9 @@ impl ListEbuyRequestsOptions {
             self.flat,
             self.flat_lists,
         );
+        if self.flat {
+            push_opt(&mut q, "joiner", self.joiner.as_deref());
+        }
         push_opt(&mut q, "search", self.search.as_deref());
         push_opt(&mut q, "rfq_id", self.rfq_id.as_deref());
         push_opt(&mut q, "reference_number", self.reference_number.as_deref());
@@ -140,34 +146,10 @@ impl ListEbuyRequestsOptions {
     }
 }
 
-/// Options for [`Client::get_ebuy_request`].
-#[derive(Debug, Clone, Default, Builder, PartialEq, Eq)]
-#[non_exhaustive]
-pub struct GetEbuyRequestOptions {
-    /// Shape selector. When empty, the server returns every field plus `organization(*)` and `attachments(*)`. Neither that default nor `attachments(*)` carries a document's text: name `attachments(extracted_text)` for that.
-    #[builder(into)]
-    pub shape: Option<String>,
-    /// Flatten nested objects into dot-separated keys.
-    #[builder(default)]
-    pub flat: bool,
-    /// When `flat=true`, also flatten list-valued nested fields.
-    #[builder(default)]
-    pub flat_lists: bool,
-}
-
-impl GetEbuyRequestOptions {
-    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
-        push_opt(&mut q, "shape", self.shape.as_deref());
-        if self.flat {
-            q.push(("flat".into(), "true".into()));
-        }
-        if self.flat_lists {
-            q.push(("flat_lists".into(), "true".into()));
-        }
-        q
-    }
-}
+shape_options!(
+    /// Options for [`Client::get_ebuy_request`].
+    GetEbuyRequestOptions
+);
 
 impl Client {
     /// `GET /api/ebuy/requests/` — one page of the eBuy requests visible to your account.
@@ -201,7 +183,7 @@ impl Client {
                 response: None,
             });
         }
-        let q = opts.unwrap_or_default().to_query();
+        let q = opts.unwrap_or_default().to_query(None);
         let path = format!("/api/ebuy/requests/{}/", urlencoding(rfq_id));
         self.get_json::<Record>(&path, &q).await
     }
@@ -330,7 +312,7 @@ mod tests {
             .shape("rfq_id,attachments(*)")
             .flat(true)
             .build()
-            .to_query();
+            .to_query(None);
         assert_eq!(get_q(&q, "shape").as_deref(), Some("rfq_id,attachments(*)"));
         assert_eq!(get_q(&q, "flat").as_deref(), Some("true"));
         assert_eq!(get_q(&q, "flat_lists"), None);

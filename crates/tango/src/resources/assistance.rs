@@ -15,7 +15,7 @@
 
 use crate::client::Client;
 use crate::error::{Error, Result};
-use crate::internal::{apply_extra, apply_pagination, push_opt};
+use crate::internal::{apply_extra, apply_pagination, push_opt, shape_options};
 use crate::models::{AssistanceAwardListing, AssistanceAwardRecord, AssistanceTransaction};
 use crate::pagination::{FetchFn, Page, PageStream};
 use crate::resources::agencies::urlencoding;
@@ -219,42 +219,10 @@ impl ListAssistanceAwardsOptions {
     }
 }
 
-/// Options for [`Client::get_assistance_grant`], [`Client::get_assistance_loan`], [`Client::get_assistance_direct_payment`] and [`Client::get_assistance_other`].
-#[derive(Debug, Clone, Default, Builder, PartialEq, Eq)]
-#[non_exhaustive]
-pub struct GetAssistanceAwardOptions {
-    /// Shape selector. Unset, the server returns [`SHAPE_ASSISTANCE_AWARDS_MINIMAL`](crate::SHAPE_ASSISTANCE_AWARDS_MINIMAL).
-    #[builder(into)]
-    pub shape: Option<String>,
-    /// Flatten nested objects into dot-separated keys. Flattened keys do not match [`AssistanceAwardRecord`]'s fields and land in its `extra`.
-    #[builder(default)]
-    pub flat: bool,
-    /// When `flat=true`, also flatten list-valued nested fields.
-    #[builder(default)]
-    pub flat_lists: bool,
-    /// Joiner for flattened keys (only sent when `flat=true`).
-    #[builder(into)]
-    pub joiner: Option<String>,
-}
-
-impl GetAssistanceAwardOptions {
-    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
-        apply_pagination(
-            &mut q,
-            None,
-            None,
-            None,
-            self.shape.as_deref(),
-            self.flat,
-            self.flat_lists,
-        );
-        if self.flat {
-            push_opt(&mut q, "joiner", self.joiner.as_deref());
-        }
-        q
-    }
-}
+shape_options!(
+    /// Options for [`Client::get_assistance_grant`], [`Client::get_assistance_loan`], [`Client::get_assistance_direct_payment`] and [`Client::get_assistance_other`].
+    GetAssistanceAwardOptions
+);
 
 /// Options for an assistance award's `/transactions/` and `/listings/` sub-routes.
 ///
@@ -322,7 +290,7 @@ impl Client {
         opts: Option<GetAssistanceAwardOptions>,
     ) -> Result<AssistanceAwardRecord> {
         require_key(method, key)?;
-        let q = opts.unwrap_or_default().to_query();
+        let q = opts.unwrap_or_default().to_query(None);
         let path = format!("/api/assistance/{group}/{}/", urlencoding(key));
         self.get_json::<AssistanceAwardRecord>(&path, &q).await
     }
@@ -742,13 +710,13 @@ mod tests {
             .flat(true)
             .joiner("__")
             .build()
-            .to_query();
+            .to_query(None);
         assert_eq!(get_q(&q, "shape").as_deref(), Some("key,listings(*)"));
         assert_eq!(get_q(&q, "flat").as_deref(), Some("true"));
         assert_eq!(get_q(&q, "joiner").as_deref(), Some("__"));
         assert!(GetAssistanceAwardOptions::builder()
             .build()
-            .to_query()
+            .to_query(None)
             .is_empty());
     }
 

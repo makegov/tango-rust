@@ -1729,3 +1729,132 @@ async fn organizations_type_sends_one_key_per_value() {
         .expect("organizations");
     m.assert_async().await;
 }
+
+#[tokio::test]
+async fn joiner_goes_out_with_flat_on_every_shaped_route() {
+    let server = MockServer::start_async().await;
+    let m = server
+        .mock_async(|when, then| {
+            when.method(GET)
+                .query_param("flat", "true")
+                .query_param("joiner", "__");
+            then.status(200).json_body(page(json!([])));
+        })
+        .await;
+    let c = make_client(&server);
+    macro_rules! list {
+        ($method:ident, $ty:ty) => {
+            c.$method(<$ty>::builder().flat(true).joiner("__").build())
+                .await
+                .expect(stringify!($method));
+        };
+    }
+    macro_rules! get {
+        ($method:ident, $id:expr, $ty:ty) => {
+            c.$method($id, Some(<$ty>::builder().flat(true).joiner("__").build()))
+                .await
+                .expect(stringify!($method));
+        };
+    }
+    list!(
+        list_award_announcements,
+        tango::ListAwardAnnouncementsOptions
+    );
+    list!(list_budget_accounts, tango::ListBudgetAccountsOptions);
+    list!(list_contract_appeals, tango::ListContractAppealsOptions);
+    list!(list_contracts, tango::ListContractsOptions);
+    list!(list_dibbs_rfqs, tango::ListDibbsRfqsOptions);
+    list!(list_dibbs_rfps, tango::ListDibbsRfpsOptions);
+    list!(list_dibbs_awards, tango::ListDibbsAwardsOptions);
+    list!(list_ebuy_requests, tango::ListEbuyRequestsOptions);
+    list!(list_entities, tango::ListEntitiesOptions);
+    list!(list_exclusions, tango::ListExclusionsOptions);
+    list!(
+        list_federal_register_documents,
+        tango::ListFederalRegisterDocumentsOptions
+    );
+    list!(
+        list_gsa_elibrary_contracts,
+        tango::ListGsaElibraryContractsOptions
+    );
+    list!(list_idvs, tango::ListIDVsOptions);
+    list!(list_itdashboard, tango::ListItdashboardOptions);
+    list!(list_organizations, tango::ListOrganizationsOptions);
+    list!(list_naics, tango::ListNaicsOptions);
+    list!(list_psc, tango::ListPscOptions);
+    list!(list_mas_sins, tango::ListMasSinsOptions);
+    list!(
+        list_assistance_listings,
+        tango::ListAssistanceListingsOptions
+    );
+    list!(list_business_types, tango::ListBusinessTypesOptions);
+    list!(list_offices, tango::ListOfficesOptions);
+    list!(list_departments, tango::ListDepartmentsOptions);
+    list!(list_opportunities, tango::ListOpportunitiesOptions);
+    list!(list_notices, tango::ListNoticesOptions);
+    list!(list_forecasts, tango::ListForecastsOptions);
+    list!(list_grants, tango::ListGrantsOptions);
+    list!(list_protests, tango::ListProtestsOptions);
+    list!(list_sbir_topics, tango::ListSbirTopicsOptions);
+    list!(list_sbir_solicitations, tango::ListSbirSolicitationsOptions);
+    list!(list_sled_opportunities, tango::ListSledOpportunitiesOptions);
+    list!(list_sled_forecasts, tango::ListSledForecastsOptions);
+    c.list_vehicle_awardees(
+        "V1",
+        tango::ListVehicleAwardeesOptions::builder()
+            .flat(true)
+            .joiner("__")
+            .build(),
+    )
+    .await
+    .expect("awardees");
+    c.list_vehicle_orders(
+        "V1",
+        tango::ListVehicleOrdersOptions::builder()
+            .flat(true)
+            .joiner("__")
+            .build(),
+    )
+    .await
+    .expect("orders");
+    c.list_lcats(
+        tango::ListLcatsOptions::builder()
+            .uei("UEI123456789")
+            .flat(true)
+            .joiner("__")
+            .build(),
+    )
+    .await
+    .expect("lcats");
+    get!(get_agency, "9700", tango::GetAgencyOptions);
+    get!(get_assistance_grant, "G1", tango::GetAssistanceAwardOptions);
+    get!(
+        get_award_announcement,
+        "A1",
+        tango::GetAwardAnnouncementOptions
+    );
+    get!(get_contract_appeal, "U1", tango::GetContractAppealOptions);
+    get!(get_dibbs_rfq, "R1", tango::GetDibbsOptions);
+    get!(get_ebuy_request, "RFQ1", tango::GetEbuyRequestOptions);
+    get!(get_entity, "UEI123456789", tango::GetEntityOptions);
+    get!(get_exclusion, "E1", tango::GetExclusionOptions);
+    get!(
+        get_federal_register_document,
+        "2026-00001",
+        tango::GetFederalRegisterDocumentOptions
+    );
+    get!(
+        get_gsa_elibrary_contract,
+        "GS1",
+        tango::GetGsaElibraryContractOptions
+    );
+    get!(get_idv, "I1", tango::GetIDVOptions);
+    get!(get_itdashboard, "UII1", tango::GetItdashboardOptions);
+    get!(get_ota, "O1", tango::GetOTAOptions);
+    get!(get_otidv, "OI1", tango::GetOTIDVOptions);
+    get!(get_protest, "P1", tango::GetProtestOptions);
+    get!(get_sbir_topic, "T1", tango::GetSbirOptions);
+    get!(get_sled_opportunity, "S1", tango::GetSledOptions);
+    get!(get_vehicle, "V1", tango::GetVehicleOptions);
+    m.assert_hits_async(52).await;
+}

@@ -35,6 +35,9 @@ pub struct ListVehicleAwardeesOptions {
     /// When [`flat`](Self::flat) is also true, flatten list-valued fields.
     #[builder(default)]
     pub flat_lists: bool,
+    /// Separator between flattened keys, sent only with [`flat`](Self::flat); the API defaults to `.`.
+    #[builder(into)]
+    pub joiner: Option<String>,
     /// Entity-aware full-text search across the awardees' IDV fields.
     #[builder(into)]
     pub search: Option<String>,
@@ -52,6 +55,9 @@ impl ListVehicleAwardeesOptions {
             self.flat,
             self.flat_lists,
         );
+        if self.flat {
+            push_opt(&mut q, "joiner", self.joiner.as_deref());
+        }
         push_opt(&mut q, "search", self.search.as_deref());
         q
     }
@@ -80,6 +86,9 @@ pub struct ListVehicleOrdersOptions {
     /// When [`flat`](Self::flat) is also true, flatten list-valued fields.
     #[builder(default)]
     pub flat_lists: bool,
+    /// Separator between flattened keys, sent only with [`flat`](Self::flat); the API defaults to `.`.
+    #[builder(into)]
+    pub joiner: Option<String>,
     /// Server-side sort: `award_date` (the default, as `-award_date`), `obligated` or `total_contract_value`, prefixed with `-` for descending.
     #[builder(into)]
     pub ordering: Option<String>,
@@ -97,6 +106,9 @@ impl ListVehicleOrdersOptions {
             self.flat,
             self.flat_lists,
         );
+        if self.flat {
+            push_opt(&mut q, "joiner", self.joiner.as_deref());
+        }
         push_opt(&mut q, "ordering", self.ordering.as_deref());
         q
     }

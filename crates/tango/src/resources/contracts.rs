@@ -42,6 +42,9 @@ pub struct ListContractsOptions {
     /// When [`flat`](Self::flat) is also true, flatten list-valued fields.
     #[builder(default)]
     pub flat_lists: bool,
+    /// Separator between flattened keys, sent only with [`flat`](Self::flat); the API defaults to `.`.
+    #[builder(into)]
+    pub joiner: Option<String>,
 
     // ----- Resource filters -----
     /// Single-day `award_date` filter (ISO `YYYY-MM-DD`).
@@ -178,6 +181,9 @@ impl ListContractsOptions {
             self.flat,
             self.flat_lists,
         );
+        if self.flat {
+            push_opt(&mut q, "joiner", self.joiner.as_deref());
+        }
 
         push_opt(&mut q, "award_date", self.award_date.as_deref());
         push_opt(&mut q, "award_date_gte", self.award_date_gte.as_deref());
