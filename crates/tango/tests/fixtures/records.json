@@ -3470,7 +3470,7 @@
     "organization": {
      "agency_code": "097",
      "agency_name": "Sample agency name",
-     "department_code": "097",
+     "department_code": "12",
      "department_name": "Sample department name",
      "office_code": "097",
      "office_name": "Sample office name",
@@ -3549,7 +3549,7 @@
     "organization": {
      "agency_code": "097",
      "agency_name": "Sample agency name",
-     "department_code": "097",
+     "department_code": 12,
      "department_name": "Sample department name",
      "office_code": "097",
      "office_name": "Sample office name",
@@ -6421,38 +6421,6 @@
    }
   }
  },
- "ITDashboardInvestmentFunding": {
-  "full": {
-   "decoded": {
-    "fy2020_contribution": 1250.75,
-    "fy2020_internal_funding": 1250.75,
-    "fy2021_contribution": 1250.75,
-    "fy2021_internal_funding": 1250.75,
-    "fy2022_contribution": 1250.75,
-    "fy2022_internal_funding": 1250.75,
-    "fy2023_contribution": 1250.75,
-    "fy2023_internal_funding": 1250.75,
-    "fy2024_contribution": 1250.75,
-    "fy2024_internal_funding": 1250.75,
-    "fy2025_contribution": 1250.75,
-    "fy2025_internal_funding": 1250.75
-   },
-   "sent": {
-    "fy2020_contribution": 1250.75,
-    "fy2020_internal_funding": 1250.75,
-    "fy2021_contribution": 1250.75,
-    "fy2021_internal_funding": 1250.75,
-    "fy2022_contribution": 1250.75,
-    "fy2022_internal_funding": 1250.75,
-    "fy2023_contribution": 1250.75,
-    "fy2023_internal_funding": 1250.75,
-    "fy2024_contribution": 1250.75,
-    "fy2024_internal_funding": 1250.75,
-    "fy2025_contribution": 1250.75,
-    "fy2025_internal_funding": 1250.75
-   }
-  }
- },
  "ITDashboardInvestmentRecord": {
   "default": {
    "decoded": {
@@ -6532,18 +6500,8 @@
      "shared_services_identifier": "Sample shared services identifier"
     },
     "funding": {
-     "fy2020_contribution": 1250.75,
-     "fy2020_internal_funding": 1250.75,
-     "fy2021_contribution": 1250.75,
-     "fy2021_internal_funding": 1250.75,
-     "fy2022_contribution": 1250.75,
-     "fy2022_internal_funding": 1250.75,
-     "fy2023_contribution": 1250.75,
-     "fy2023_internal_funding": 1250.75,
-     "fy2024_contribution": 1250.75,
-     "fy2024_internal_funding": 1250.75,
      "fy2025_contribution": 1250.75,
-     "fy2025_internal_funding": 1250.75
+     "fy2025_internal_funding": 12.0
     },
     "funding_sources": [
      {
@@ -6624,18 +6582,8 @@
      "shared_services_identifier": "Sample shared services identifier"
     },
     "funding": {
-     "fy2020_contribution": 1250.75,
-     "fy2020_internal_funding": 1250.75,
-     "fy2021_contribution": 1250.75,
-     "fy2021_internal_funding": 1250.75,
-     "fy2022_contribution": 1250.75,
-     "fy2022_internal_funding": 1250.75,
-     "fy2023_contribution": 1250.75,
-     "fy2023_internal_funding": 1250.75,
-     "fy2024_contribution": 1250.75,
-     "fy2024_internal_funding": 1250.75,
      "fy2025_contribution": 1250.75,
-     "fy2025_internal_funding": 1250.75
+     "fy2025_internal_funding": 12
     },
     "funding_sources": [
      {
@@ -11414,7 +11362,8 @@
      "department_code": "036",
      "department_name": "VETERANS AFFAIRS, DEPARTMENT OF",
      "office_code": "36C255",
-     "office_name": "NETWORK CONTRACT OFFICE 15"
+     "office_name": "NETWORK CONTRACT OFFICE 15",
+     "organization_id": "4c3a9f1e-6b2d-4f0a-9c1e-2d7b8a5e3f10"
     },
     "funding_office": {
      "agency_code": "3600",
@@ -11426,8 +11375,8 @@
     }
    },
    "sent": {
-    "awarding_office": "{\"agency_code\": \"3600\", \"agency_name\": \"VETERANS AFFAIRS, DEPARTMENT OF\", \"office_code\": \"36C255\", \"office_name\": \"NETWORK CONTRACT OFFICE 15\", \"department_code\": \"036\", \"department_name\": \"VETERANS AFFAIRS, DEPARTMENT OF\"}",
-    "funding_office": "{\"agency_code\": \"3600\", \"agency_name\": \"VETERANS AFFAIRS, DEPARTMENT OF\", \"office_code\": \"36C255\", \"office_name\": \"NETWORK CONTRACT OFFICE 15\", \"department_code\": \"036\", \"department_name\": \"VETERANS AFFAIRS, DEPARTMENT OF\"}"
+    "awarding_office": "{\"agency_code\": \"3600\", \"agency_name\": \"VETERANS AFFAIRS, DEPARTMENT OF\", \"department_code\": \"036\", \"department_name\": \"VETERANS AFFAIRS, DEPARTMENT OF\", \"office_code\": \"36C255\", \"office_name\": \"NETWORK CONTRACT OFFICE 15\", \"organization_id\": \"4c3a9f1e-6b2d-4f0a-9c1e-2d7b8a5e3f10\"}",
+    "funding_office": "{\"agency_code\": \"3600\", \"agency_name\": \"VETERANS AFFAIRS, DEPARTMENT OF\", \"department_code\": \"036\", \"department_name\": \"VETERANS AFFAIRS, DEPARTMENT OF\", \"office_code\": \"36C255\", \"office_name\": \"NETWORK CONTRACT OFFICE 15\"}"
    }
   }
  },
@@ -11468,7 +11417,7 @@
     "awarding_office": {
      "agency_code": "097",
      "agency_name": "Sample agency name",
-     "department_code": "097",
+     "department_code": "12",
      "department_name": "Sample department name",
      "office_code": "097",
      "office_name": "Sample office name",
@@ -11519,7 +11468,7 @@
     "funding_office": {
      "agency_code": "097",
      "agency_name": "Sample agency name",
-     "department_code": "097",
+     "department_code": "12",
      "department_name": "Sample department name",
      "office_code": "097",
      "office_name": "Sample office name",
@@ -11627,7 +11576,7 @@
       "awarding_office": {
        "agency_code": "097",
        "agency_name": "Sample agency name",
-       "department_code": "097",
+       "department_code": "12",
        "department_name": "Sample department name",
        "office_code": "097",
        "office_name": "Sample office name",
@@ -11711,7 +11660,7 @@
       "funding_office": {
        "agency_code": "097",
        "agency_name": "Sample agency name",
-       "department_code": "097",
+       "department_code": "12",
        "department_name": "Sample department name",
        "office_code": "097",
        "office_name": "Sample office name",
@@ -11973,7 +11922,7 @@
     "awarding_office": {
      "agency_code": "097",
      "agency_name": "Sample agency name",
-     "department_code": "097",
+     "department_code": 12,
      "department_name": "Sample department name",
      "office_code": "097",
      "office_name": "Sample office name",
@@ -12024,7 +11973,7 @@
     "funding_office": {
      "agency_code": "097",
      "agency_name": "Sample agency name",
-     "department_code": "097",
+     "department_code": 12,
      "department_name": "Sample department name",
      "office_code": "097",
      "office_name": "Sample office name",
@@ -12132,7 +12081,7 @@
       "awarding_office": {
        "agency_code": "097",
        "agency_name": "Sample agency name",
-       "department_code": "097",
+       "department_code": 12,
        "department_name": "Sample department name",
        "office_code": "097",
        "office_name": "Sample office name",
@@ -12216,7 +12165,7 @@
       "funding_office": {
        "agency_code": "097",
        "agency_name": "Sample agency name",
-       "department_code": "097",
+       "department_code": 12,
        "department_name": "Sample department name",
        "office_code": "097",
        "office_name": "Sample office name",
@@ -12695,7 +12644,8 @@
       "department_code": "036",
       "department_name": "VETERANS AFFAIRS, DEPARTMENT OF",
       "office_code": "36C255",
-      "office_name": "NETWORK CONTRACT OFFICE 15"
+      "office_name": "NETWORK CONTRACT OFFICE 15",
+      "organization_id": "4c3a9f1e-6b2d-4f0a-9c1e-2d7b8a5e3f10"
      },
      "funding_office": {
       "agency_code": "3600",
@@ -13453,8 +13403,8 @@
    },
    "sent": {
     "agency_details": {
-     "awarding_office": "{\"agency_code\": \"3600\", \"agency_name\": \"VETERANS AFFAIRS, DEPARTMENT OF\", \"office_code\": \"36C255\", \"office_name\": \"NETWORK CONTRACT OFFICE 15\", \"department_code\": \"036\", \"department_name\": \"VETERANS AFFAIRS, DEPARTMENT OF\"}",
-     "funding_office": "{\"agency_code\": \"3600\", \"agency_name\": \"VETERANS AFFAIRS, DEPARTMENT OF\", \"office_code\": \"36C255\", \"office_name\": \"NETWORK CONTRACT OFFICE 15\", \"department_code\": \"036\", \"department_name\": \"VETERANS AFFAIRS, DEPARTMENT OF\"}"
+     "awarding_office": "{\"agency_code\": \"3600\", \"agency_name\": \"VETERANS AFFAIRS, DEPARTMENT OF\", \"department_code\": \"036\", \"department_name\": \"VETERANS AFFAIRS, DEPARTMENT OF\", \"office_code\": \"36C255\", \"office_name\": \"NETWORK CONTRACT OFFICE 15\", \"organization_id\": \"4c3a9f1e-6b2d-4f0a-9c1e-2d7b8a5e3f10\"}",
+     "funding_office": "{\"agency_code\": \"3600\", \"agency_name\": \"VETERANS AFFAIRS, DEPARTMENT OF\", \"department_code\": \"036\", \"department_name\": \"VETERANS AFFAIRS, DEPARTMENT OF\", \"office_code\": \"36C255\", \"office_name\": \"NETWORK CONTRACT OFFICE 15\"}"
     },
     "agency_id": "Sample agency id",
     "award_date": "2024-03-31",

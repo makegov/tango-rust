@@ -315,15 +315,12 @@ TYPES[("ForecastDisplay", "anticipated_award_date")] = "date"
 TYPES[("ForecastDisplay", "fiscal_year")] = "int"
 TYPES[("ForecastRecord", "primary_contact")] = "rust:ForecastContact"
 TYPES[("ForecastDisplay", "primary_contact")] = "rust:ForecastContact"
-# IT Dashboard `details` and `funding` are subsets of JSON columns: text fields and dollar amounts, per the data dictionary.
+# IT Dashboard `details` is a subset of a JSON column: text fields, per the data dictionary.
 for f in ("business_case_url", "change_in_status", "current_uii", "investment_description",
           "it_infrastructure_and_management_type", "mission_delivery_and_management_support_area",
           "mission_support_investment_categories", "national_security_system_identifier", "previous_uii", "public_urls",
           "shared_services_category", "shared_services_identifier"):
     TYPES[("ITDashboardInvestmentDetails", f)] = "str"
-for y in range(2020, 2026):
-    for k in ("contribution", "internal_funding"):
-        TYPES[("ITDashboardInvestmentFunding", f"fy{y}_{k}")] = "float"
 # JSON columns that hold a list of scalars.
 for m, f in (("EntityRecord", "naics_small_codes"), ("EntityRecord", "psc_codes"),
              ("FederalRegisterDocumentRecord", "corrections"), ("FederalRegisterDocumentRecord", "docket_ids"),
@@ -622,6 +619,7 @@ FILE_DOCS = {
     "vehicle.rs": "`VehicleRecord` and `VehicleAwardeeRecord`: contract vehicles at `/api/vehicles/`.",
 }
 FIELD_DOCS.update({
+    ("ITDashboardInvestmentRecord", "funding"): "Dollar amounts keyed as the source names them, one per fiscal year and kind (`fy2025_contribution`, `fy2025_internal_funding`, …).",
     ("FiscalYearObligation", "fiscal_year"): "The federal fiscal year, e.g. `2025` for October 2024 through September 2025.",
     ("FiscalYearObligation", "obligated"): "Net obligations in that fiscal year, in dollars, rounded to cents.",
     **{("AssistanceTransaction", f): d for f, d in {
@@ -683,11 +681,6 @@ KINDS[("PscRecord", "current")] = "object"
 UNLISTED_FIELDS = {("ProtestDocket", "base_case_number"): "str"}
 FIELD_DOCS[("ProtestDocket", "base_case_number")] = "The case number every docket of the protest shares (e.g. `b-421000`)."
 
-# Leaves the API sends as JSON text holding an object, with the keys that object carries; the record decodes the text or the object.
-JSON_TEXT = {
-    ("VehicleAgencyDetails", f): ("agency_code", "agency_name", "office_code", "office_name", "department_code", "department_name")
-    for f in ("awarding_office", "funding_office")
-}
 
 TYPES[("OpportunityRecord", "awarded")] = "bool"
 # The notice serializer renders `last_updated` from `modified` as a timestamp; prod sends it null today.
@@ -716,8 +709,6 @@ OBSERVED_ROUTES = {
     **{f"assistance-{g}_transactions": "AssistanceTransaction" for g in ("grants", "loans", "direct_payments", "other")},
     **{f"assistance-{g}_listings": "AssistanceAwardListing" for g in ("grants", "loans", "direct_payments", "other")},
 }
-# Timestamps prod sends with an hours-only offset (`2026-12-09T02:31:09.085+00`), which `observed-types.json` counts as `other` text; the timestamp decoder reads the form.
-HOUR_OFFSET_TIMESTAMPS = {("NoticeHistoryEntry", "posted_date")}
 # Codes whose names don't say so: IT Dashboard enumerations prod sends as integers.
 CODES = {("ITDashboardInvestmentDetails", f) for f in ("it_infrastructure_and_management_type", "mission_delivery_and_management_support_area")}
 # Flags prod sends as `Y`/`N` text and nothing else, each a single-byte indicator in tango; `observed-types.json` carries no values, so the text-flag fields are named here.

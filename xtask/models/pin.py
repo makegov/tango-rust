@@ -1,5 +1,6 @@
-"""Pin the shared `observed-types.json` into `inputs/`, types only: every path's `examples` (sampled prod values) is dropped.
+"""Pin the shared `observed-types.pinned.json` into `inputs/observed-types.json`, byte for byte.
 
+The four SDKs pin the same bytes, so this copies the file as it is; it refuses one that still carries sampled values (`examples`), since the pinned file holds types only.
 Run it through `cargo xtask pin-observed <path>`, then `cargo xtask models` to regenerate from the new pin.
 """
 
@@ -12,15 +13,16 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 def main():
     if len(sys.argv) != 2:
-        sys.exit("usage: pin.py <observed-types.json>")
-    with open(sys.argv[1], encoding="utf-8") as f:
-        data = json.load(f)
-    for paths in data["resources"].values():
-        for info in paths.values():
-            info.pop("examples", None)
+        sys.exit("usage: pin.py <observed-types.pinned.json>")
+    with open(sys.argv[1], "rb") as f:
+        raw = f.read()
+    data = json.loads(raw)
+    sampled = [f"{r}:{p}" for r, paths in data["resources"].items() for p, info in paths.items() if "examples" in info]
+    if sampled:
+        sys.exit(f"{sys.argv[1]} carries sampled values (`examples` at {sampled[0]} and {len(sampled) - 1} more); pin the types-only file")
     out = os.path.join(HERE, "inputs", "observed-types.json")
-    with open(out, "w", encoding="utf-8", newline="\n") as f:
-        f.write(json.dumps(data, indent=1) + "\n")
+    with open(out, "wb") as f:
+        f.write(raw)
     print(os.path.relpath(out, os.path.dirname(os.path.dirname(HERE))))
 
 

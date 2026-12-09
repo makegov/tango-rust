@@ -252,7 +252,6 @@ records! {
     grant_grantor_contact: GrantGrantorContact,
     grant_important_dates: GrantImportantDates,
     it_dashboard_investment_details: ITDashboardInvestmentDetails,
-    it_dashboard_investment_funding: ITDashboardInvestmentFunding,
     award_announcement_awardee: AwardAnnouncementAwardee,
     dibbs_awardee: DibbsAwardee,
     ebuy_attachment: EbuyAttachment,

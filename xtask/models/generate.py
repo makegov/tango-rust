@@ -265,9 +265,24 @@ add_unlisted_fields()
 
 
 def apply_observed():
-    """Settle every scalar field's kind from what prod sends for it (`observed.py`); stop where a spec override disagrees or a record can't decode what prod sends."""
+    """Settle every scalar field's kind from what prod sends for it (`observed.py`); stop where a spec override disagrees or a record can't decode what prod sends.
+
+    A field prod sends as an object keyed by data becomes a map, and the record its keys made is dropped.
+    """
     seen, unmodeled = observed.gather(MODELS)
     problems = [f"prod sends {p}, which no record field models" for p in unmodeled]
+    replaced = set()
+    for (name, key), values in seen.items():
+        if not key.endswith(".*"):
+            continue
+        f = MODELS[name].fields[key[:-2]]
+        if f.kind in ("object", "list") and f.model != "Value":
+            replaced.add(f.model)
+        f.kind, f.scalar, f.model = "scalar", observed.map_kind(values), None
+        f.sources.append((name, "observed"))
+    still_held = {f.model for mm in MODELS.values() for f in mm.fields.values() if f.kind in ("object", "list")}
+    for gone in replaced - still_held:
+        del MODELS[gone]
     for name, mm in MODELS.items():
         for f in mm.fields.values():
             if f.kind != "scalar" or f.scalar.startswith("rust:"):
@@ -291,6 +306,8 @@ def apply_observed():
 
 
 SEEN = apply_observed()
+# Fields prod sends as JSON text holding an object on some rows, with that object's keys.
+JSON_TEXT = {key: observed.json_text_keys(s) for key, s in SEEN.items() if s.json_text}
 
 
 def assign_files():
@@ -338,6 +355,7 @@ RUST_SCALAR = {
     "list_str": ("Vec<String>", "crate::models::de::string_list"),
     "list_json": ("Vec<Value>", None),
     "map_int": ("HashMap<String, i64>", None),
+    "map_float": ("HashMap<String, f64>", "crate::models::de::float_map"),
 }
 
 FORMAT_SUFFIX = {"date": "ISO 8601 date", "datetime": "ISO 8601 timestamp, read as UTC when it carries no offset"}
@@ -366,7 +384,7 @@ def field_doc(m, f):
         doc += " Some rows send it in the compact `YYYYMMDD` form, which decodes the same."
     if f.scalar == "datetime" and seen.tz & {"naive", "mixed"} and "no offset" not in doc:
         doc += " The API sends it with no UTC offset, so it is read as UTC."
-    if (m.name, f.name) in spec.HOUR_OFFSET_TIMESTAMPS:
+    if f.scalar == "datetime" and seen.hours_only:
         doc += " The API sends it with an hours-only offset (`+00`), which decodes the same."
     return doc
 
@@ -397,7 +415,7 @@ SCALAR_TARGETS = set()
 def emit_field(m, f):
     lines = [f"    /// {dl}".rstrip() for dl in field_doc(m, f).split("\n")]
     attrs = ["default"]
-    if (m.name, f.name) in spec.JSON_TEXT:
+    if (m.name, f.name) in JSON_TEXT:
         attrs.append('deserialize_with = "crate::models::de::object_or_json_text"')
         ty = f"Option<{f.scalar[5:] if f.kind == 'scalar' else f.model}>"
     elif f.kind == "scalar" and f.scalar.startswith("rust:"):
@@ -438,7 +456,7 @@ def cannot_derive_eq(name, seen=None):
     seen.add(name)
     for f in MODELS[name].fields.values():
         if f.kind == "scalar":
-            if f.scalar == "float":
+            if f.scalar in ("float", "map_float"):
                 return True
             if f.scalar.startswith("rust:") and any(cannot_derive_eq(t, seen) for t in re.findall(r"[A-Z]\w+", f.scalar[5:]) if t != "Vec"):
                 return True

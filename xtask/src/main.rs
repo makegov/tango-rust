@@ -1,7 +1,7 @@
 //! Repository tasks, run as `cargo xtask <task>`.
 //!
 //! `models` regenerates the typed records under `crates/tango/src/models/generated/`, the decode fixtures in `crates/tango/tests/fixtures/records.json`, and `crates/tango/tests/records.rs` from the pinned inputs in `xtask/models/inputs/`, then formats them with rustfmt.
-//! `pin-observed <path>` copies the shared `observed-types.json` (what prod sends for every field) into those inputs, without its sampled values.
+//! `pin-observed <path>` copies the shared `observed-types.pinned.json` (the JSON types prod sends for every field) into those inputs, byte for byte.
 //! Both run Python scripts under `xtask/models/`, so the tasks need `python3` (3.9 or later) on `PATH`.
 
 use std::path::{Path, PathBuf};
@@ -13,7 +13,7 @@ fn main() -> ExitCode {
         ["models"] => models(),
         ["pin-observed", path] => pin_observed(path),
         _ => Err(
-            "usage: cargo xtask models | cargo xtask pin-observed <observed-types.json>"
+            "usage: cargo xtask models | cargo xtask pin-observed <observed-types.pinned.json>"
                 .to_string(),
         ),
     };
