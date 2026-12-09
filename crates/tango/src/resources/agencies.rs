@@ -2,7 +2,7 @@
 
 use crate::client::Client;
 use crate::error::{Error, Result};
-use crate::internal::{apply_pagination, push_opt, push_opt_u32};
+use crate::internal::{apply_pagination, push_opt, push_page};
 use crate::models::AgencyRecord;
 use crate::pagination::{FetchFn, Page, PageStream};
 use crate::Record;
@@ -16,7 +16,7 @@ pub struct ListAgenciesOptions {
     /// 1-based page number.
     #[builder(into)]
     pub page: Option<u32>,
-    /// Page size (server caps at 100).
+    /// Page size, sent as given; the API caps it at 100.
     #[builder(into)]
     pub limit: Option<u32>,
     /// Free-text search filter.
@@ -27,10 +27,7 @@ pub struct ListAgenciesOptions {
 impl ListAgenciesOptions {
     fn to_query(&self) -> Vec<(String, String)> {
         let mut q = Vec::new();
-        push_opt_u32(&mut q, "page", self.page);
-        if let Some(limit) = self.limit.filter(|n| *n > 0) {
-            q.push(("limit".into(), limit.min(100).to_string()));
-        }
+        push_page(&mut q, self.page, self.limit, None);
         push_opt(&mut q, "search", self.search.as_deref());
         q
     }
@@ -253,14 +250,14 @@ mod tests {
     use super::*;
 
     #[test]
-    fn list_agencies_caps_limit_at_100() {
+    fn list_agencies_sends_limit_uncapped() {
         let opts = ListAgenciesOptions::builder().limit(500u32).build();
         let q = opts.to_query();
         assert_eq!(
             q.iter()
                 .find(|(k, _)| k == "limit")
                 .map(|(_, v)| v.as_str()),
-            Some("100")
+            Some("500")
         );
     }
 
