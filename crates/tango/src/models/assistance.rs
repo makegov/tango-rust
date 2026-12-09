@@ -6,7 +6,6 @@ use crate::models::{
     AwardOfficers, CodeDescription, FiscalYearObligation, OrganizationOfficePayload,
     PeriodOfPerformance,
 };
-use crate::Record;
 use serde::Serialize;
 use serde_json::Value;
 use std::collections::HashMap;
@@ -750,13 +749,6 @@ pub struct AssistanceRecipientAddress {
     pub extra: HashMap<String, Value>,
 }
 
-impl AssistanceAwardRecord {
-    /// Decode a raw row, such as one from a response the SDK has no method for.
-    pub fn from_record(record: &Record) -> serde_json::Result<Self> {
-        serde_json::from_value(Value::Object(record.clone()))
-    }
-}
-
 /// The `highest_owner` of an [`AssistanceRecipient`].
 #[derive(Debug, Clone, Default, Serialize, ShapedRecord, PartialEq)]
 pub struct AssistanceRecipientOwner {
@@ -1119,13 +1111,6 @@ mod tests {
         .expect("decode");
         assert_eq!(rec.recipient, None);
         assert_eq!(rec.assistance_type, None);
-    }
-
-    #[test]
-    fn from_record_decodes_a_list_row() {
-        let row = default_shape_award().as_object().cloned().expect("object");
-        let rec = AssistanceAwardRecord::from_record(&row).expect("decode");
-        assert_eq!(rec.key.as_deref(), Some("ASST_NON_693JF72640002_069"));
     }
 
     #[test]

@@ -20,13 +20,6 @@ pub struct AgencyRecord {
     )]
     pub abbreviation: Option<String>,
 
-    /// Always `None`: the API's agency payload has no such field. Use [`code`](Self::code).
-    #[deprecated(
-        note = "the API never sends it, so it is always None; use `code`. Removed in the next major version."
-    )]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub agency_id: Option<String>,
-
     /// FPDS 4-digit agency code (primary key for the legacy endpoint).
     #[serde(
         default,
