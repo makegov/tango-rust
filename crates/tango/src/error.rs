@@ -19,9 +19,11 @@ use std::time::Duration;
 /// - `{"detail": "..."}` (DRF envelope)
 /// - `{"message": "..."}` or `{"error": "..."}` (generic envelope)
 /// - `{"<field>": ["..."]}` (DRF field-error array)
+/// - `{"error": "...", "code": "...", "issues": [...]}` (a rejected parameter or shape path)
 ///
 /// The raw decoded JSON is preserved in [`ErrorBody::raw`] for callers that need to inspect a custom shape.
 /// [`ErrorBody::message`] is the server's own explanation: the first non-empty string among the envelope keys `error`, `message` and `detail`, then the same keys inside a `detail` object (a plan gate's structured 403).
+/// [`detail`](ErrorBody::detail), [`code`](ErrorBody::code), and [`issues`](ErrorBody::issues) read the API's structured fields out of `raw`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ErrorBody {
     /// The human-readable message the SDK extracted from the body, when one
@@ -31,6 +33,81 @@ pub struct ErrorBody {
     /// The raw decoded JSON value as a string (re-serialized to be stable).
     /// `None` when the response had no body or the body was not JSON.
     pub raw: Option<serde_json::Value>,
+}
+
+impl ErrorBody {
+    /// The body's `detail` when it is a string: the API's explanation, naming the offending parameter or field.
+    #[must_use]
+    pub fn detail(&self) -> Option<&str> {
+        self.raw.as_ref()?.get("detail")?.as_str()
+    }
+
+    /// The API's machine-readable error code, e.g. `unknown_query_param`, `invalid_shape`, or `tier_required`.
+    ///
+    /// An integer code (some errors send the HTTP status there) comes back as its decimal string.
+    #[must_use]
+    pub fn code(&self) -> Option<String> {
+        match self.raw.as_ref()?.get("code")? {
+            serde_json::Value::String(s) if !s.is_empty() => Some(s.clone()),
+            serde_json::Value::Number(n) => Some(n.to_string()),
+            _ => None,
+        }
+    }
+
+    /// One entry per rejected parameter or shape path; empty when the body carried none.
+    #[must_use]
+    pub fn issues(&self) -> Vec<ErrorIssue> {
+        self.raw
+            .as_ref()
+            .and_then(|v| v.get("issues"))
+            .and_then(serde_json::Value::as_array)
+            .map(|items| {
+                items
+                    .iter()
+                    .filter_map(serde_json::Value::as_object)
+                    .map(ErrorIssue::from_map)
+                    .collect()
+            })
+            .unwrap_or_default()
+    }
+}
+
+/// One structured issue from an error body's `issues` list.
+///
+/// Every field is optional: the API always names `path` and `reason`, and adds the rest when it has them, e.g. `{"path": "awarding_agnecy", "location": "query", "reason": "unknown_query_param", "suggestion": "awarding_agency"}`.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct ErrorIssue {
+    /// The rejected parameter name or shape path (`$` for the whole shape).
+    pub path: Option<String>,
+    /// Where the rejected input was: `query`, `shape`, or `body`.
+    pub location: Option<String>,
+    /// Why it was rejected, e.g. `unknown_field` or `unknown_query_param`.
+    pub reason: Option<String>,
+    /// What the API expected there.
+    pub expected: Option<String>,
+    /// What the request sent.
+    pub received: Option<String>,
+    /// The closest accepted name, when the API has one.
+    pub suggestion: Option<String>,
+}
+
+impl ErrorIssue {
+    fn from_map(map: &serde_json::Map<String, serde_json::Value>) -> Self {
+        let field = |key: &str| match map.get(key) {
+            None | Some(serde_json::Value::Null) => None,
+            Some(serde_json::Value::String(s)) => Some(s.clone()),
+            Some(other) => Some(other.to_string()),
+        };
+        Self {
+            path: field("path"),
+            location: field("location"),
+            reason: field("reason"),
+            expected: field("expected"),
+            received: field("received"),
+            suggestion: field("suggestion"),
+        }
+    }
 }
 
 /// The error type returned by all fallible SDK calls.
@@ -194,6 +271,53 @@ pub type Result<T> = std::result::Result<T, Error>;
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn error_body_reads_detail_code_and_issues() {
+        let raw = serde_json::json!({
+            "detail": "Unknown query parameter: awarding_agnecy",
+            "code": "unknown_query_param",
+            "issues": [
+                {"path": "awarding_agnecy", "location": "query", "reason": "unknown_query_param", "suggestion": "awarding_agency"},
+                {"path": "$", "reason": "too_many_fields (70>64)", "expected": 64, "received": null},
+                "not an object"
+            ]
+        });
+        let body = ErrorBody {
+            message: "m".into(),
+            raw: Some(raw),
+        };
+        assert_eq!(
+            body.detail(),
+            Some("Unknown query parameter: awarding_agnecy")
+        );
+        assert_eq!(body.code().as_deref(), Some("unknown_query_param"));
+        let issues = body.issues();
+        assert_eq!(issues.len(), 2);
+        assert_eq!(issues[0].suggestion.as_deref(), Some("awarding_agency"));
+        assert_eq!(issues[0].location.as_deref(), Some("query"));
+        assert_eq!(issues[1].expected.as_deref(), Some("64"));
+        assert_eq!(issues[1].received, None);
+    }
+
+    #[test]
+    fn error_body_integer_code_and_missing_fields() {
+        let body = ErrorBody {
+            message: String::new(),
+            raw: Some(
+                serde_json::json!({"error": "NotFound", "code": 404, "detail": {"error": "x"}}),
+            ),
+        };
+        assert_eq!(body.code().as_deref(), Some("404"));
+        assert_eq!(body.detail(), None);
+        assert!(body.issues().is_empty());
+        let empty = ErrorBody {
+            message: String::new(),
+            raw: None,
+        };
+        assert_eq!(empty.code(), None);
+        assert!(empty.issues().is_empty());
+    }
 
     #[test]
     fn status_codes() {

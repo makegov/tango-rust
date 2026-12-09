@@ -115,7 +115,7 @@ pub mod shapes;
 // ---------- Public surface ----------
 
 pub use client::{Client, DEFAULT_RETRIES, DEFAULT_RETRY_BACKOFF, DEFAULT_TIMEOUT};
-pub use error::{Error, ErrorBody, Result};
+pub use error::{Error, ErrorBody, ErrorIssue, Result};
 pub use internal::ListOptions;
 pub use pagination::{Page, PageStream};
 pub use shapes::{

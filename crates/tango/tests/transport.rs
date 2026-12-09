@@ -565,3 +565,36 @@ async fn premium_daily_limit_type() {
         other => panic!("expected RateLimit, got {other:?}"),
     }
 }
+
+#[tokio::test]
+async fn validation_error_carries_detail_code_and_issues() {
+    let server = MockServer::start_async().await;
+    let _m = server
+        .mock_async(|when, then| {
+            when.method(GET).path("/api/version/");
+            then.status(400).json_body(serde_json::json!({
+                "detail": "Unknown query parameter: awarding_agnecy",
+                "code": "unknown_query_param",
+                "issues": [{"path": "awarding_agnecy", "location": "query", "reason": "unknown_query_param", "suggestion": "awarding_agency"}]
+            }));
+        })
+        .await;
+
+    match make_client(&server).get_version().await {
+        Err(Error::Validation {
+            response: Some(body),
+            ..
+        }) => {
+            assert_eq!(
+                body.detail(),
+                Some("Unknown query parameter: awarding_agnecy")
+            );
+            assert_eq!(body.code().as_deref(), Some("unknown_query_param"));
+            let issues = body.issues();
+            assert_eq!(issues.len(), 1);
+            assert_eq!(issues[0].path.as_deref(), Some("awarding_agnecy"));
+            assert_eq!(issues[0].suggestion.as_deref(), Some("awarding_agency"));
+        }
+        other => panic!("expected Validation with a body, got {other:?}"),
+    }
+}
