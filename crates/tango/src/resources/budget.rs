@@ -533,6 +533,23 @@ impl Client {
         self.get_page(&path, &q).await
     }
 
+    /// Stream every (TAS, quarter) row of one account-year, following the server's `page`.
+    pub fn iterate_budget_account_quarters(
+        &self,
+        id: &str,
+        opts: Option<BudgetAccountQuartersOptions>,
+    ) -> PageStream<Record> {
+        let opts = Arc::new(opts.unwrap_or_default());
+        let id = Arc::new(id.to_string());
+        let fetch: FetchFn<Record> = Box::new(move |client, page, _cursor| {
+            let mut next = (*opts).clone();
+            next.page = page;
+            let id = id.clone();
+            Box::pin(async move { client.get_budget_account_quarters(&id, Some(next)).await })
+        });
+        PageStream::new(self.clone(), fetch, Paging::Page)
+    }
+
     /// `GET /api/budget/accounts/{id}/recipients/` — funding-office x recipient contract flows for a single account-year, largest `contract_obligated` first.
     ///
     /// Contract flows only. Each row carries the resolved `funding_office` and `recipient`, plus a capped `contracts` list; a row that hits the cap sets `contracts_truncated`.
@@ -551,6 +568,23 @@ impl Client {
         let q = opts.unwrap_or_default().to_query();
         let path = format!("/api/budget/accounts/{}/recipients/", urlencoding(id));
         self.get_page(&path, &q).await
+    }
+
+    /// Stream every funding-office x recipient row of one account-year, following the server's `page`.
+    pub fn iterate_budget_account_recipients(
+        &self,
+        id: &str,
+        opts: Option<BudgetAccountRecipientsOptions>,
+    ) -> PageStream<Record> {
+        let opts = Arc::new(opts.unwrap_or_default());
+        let id = Arc::new(id.to_string());
+        let fetch: FetchFn<Record> = Box::new(move |client, page, _cursor| {
+            let mut next = (*opts).clone();
+            next.page = page;
+            let id = id.clone();
+            Box::pin(async move { client.get_budget_account_recipients(&id, Some(next)).await })
+        });
+        PageStream::new(self.clone(), fetch, Paging::Page)
     }
 }
 

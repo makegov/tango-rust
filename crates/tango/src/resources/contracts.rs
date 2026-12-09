@@ -347,6 +347,23 @@ impl Client {
         self.get_page(&path, &q).await
     }
 
+    /// Stream every subaward reported against one prime contract, following the server's `page`.
+    pub fn iterate_contract_subawards(
+        &self,
+        key: &str,
+        opts: Option<ListSubawardsOptions>,
+    ) -> PageStream<Record> {
+        let opts = Arc::new(opts.unwrap_or_default());
+        let key = Arc::new(key.to_string());
+        let fetch: FetchFn<Record> = Box::new(move |client, page, _cursor| {
+            let mut next = (*opts).clone();
+            next.page = page;
+            let key = key.clone();
+            Box::pin(async move { client.list_contract_subawards(&key, Some(next)).await })
+        });
+        PageStream::new(self.clone(), fetch, Paging::Page)
+    }
+
     /// `GET /api/contracts/{key}/transactions/` — raw transaction history
     /// backing a single contract. The route takes only `page` and `limit`.
     pub async fn list_contract_transactions(
@@ -363,6 +380,23 @@ impl Client {
         let q = opts.unwrap_or_default().to_query();
         let path = format!("/api/contracts/{}/transactions/", urlencoding(key));
         self.get_page(&path, &q).await
+    }
+
+    /// Stream every transaction backing one contract, following the server's `page`.
+    pub fn iterate_contract_transactions(
+        &self,
+        key: &str,
+        opts: Option<ListTransactionsOptions>,
+    ) -> PageStream<Record> {
+        let opts = Arc::new(opts.unwrap_or_default());
+        let key = Arc::new(key.to_string());
+        let fetch: FetchFn<Record> = Box::new(move |client, page, _cursor| {
+            let mut next = (*opts).clone();
+            next.page = page;
+            let key = key.clone();
+            Box::pin(async move { client.list_contract_transactions(&key, Some(next)).await })
+        });
+        PageStream::new(self.clone(), fetch, Paging::Page)
     }
 
     /// Stream every federal contract record matching `opts`. The stream follows

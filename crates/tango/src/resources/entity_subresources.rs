@@ -249,6 +249,23 @@ impl Client {
         self.get_page(&path, &q).await
     }
 
+    /// Stream every federal account that paid `uei`, following the server's `page`.
+    pub fn iterate_entity_budget_flows(
+        &self,
+        uei: &str,
+        opts: Option<EntityBudgetFlowsOptions>,
+    ) -> PageStream<Record> {
+        let opts = Arc::new(opts.unwrap_or_default());
+        let uei = Arc::new(uei.to_string());
+        let fetch: FetchFn<Record> = Box::new(move |client, page, _cursor| {
+            let mut next = (*opts).clone();
+            next.page = page;
+            let uei = uei.clone();
+            Box::pin(async move { client.get_entity_budget_flows(&uei, Some(next)).await })
+        });
+        PageStream::new(self.clone(), fetch, Paging::Page)
+    }
+
     /// `GET /api/entities/{uei}/metrics/{months}/{period_grouping}/` — rolling
     /// windowed metrics for this entity. Mirrors the signature of the sibling
     /// SDKs (Node / Python / Go).

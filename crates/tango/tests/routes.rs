@@ -2225,3 +2225,121 @@ async fn each_list_sends_only_its_own_paging_param() {
     keyset.assert_hits_async(5).await;
     paged.assert_hits_async(5).await;
 }
+
+fn has_no_page(req: &HttpMockRequest) -> bool {
+    !query_of(req).iter().any(|(k, _)| k == "page")
+}
+
+#[tokio::test]
+async fn new_iterators_walk_every_page() {
+    let server = MockServer::start_async().await;
+    let paths = [
+        "/api/agencies/",
+        "/api/assistance/grants/G1/transactions/",
+        "/api/assistance/loans/L1/listings/",
+        "/api/budget/accounts/7/quarters/",
+        "/api/budget/accounts/7/recipients/",
+        "/api/contracts/K1/subawards/",
+        "/api/contracts/K1/transactions/",
+        "/api/entities/UEI123456789/budget-flows/",
+        "/api/sled/opportunities/S1/revisions/",
+        "/api/webhooks/endpoints/",
+        "/api/webhooks/alerts/",
+    ];
+    let mut mocks = Vec::new();
+    for path in paths {
+        let next = format!("{}{path}?page=2", server.base_url());
+        mocks.push(
+            server
+                .mock_async(|when, then| {
+                    when.method(GET).path(path).query_param("page", "2");
+                    then.status(200)
+                        .json_body(json!({"count": 2, "next": null, "results": [{"n": 2}]}));
+                })
+                .await,
+        );
+        mocks.push(
+            server
+                .mock_async(|when, then| {
+                    when.method(GET).path(path).matches(has_no_page);
+                    then.status(200)
+                        .json_body(json!({"count": 2, "next": next, "results": [{"n": 1}]}));
+                })
+                .await,
+        );
+    }
+    let c = make_client(&server);
+    macro_rules! walks {
+        ($stream:expr) => {
+            assert_eq!(
+                $stream
+                    .collect_all()
+                    .await
+                    .expect(stringify!($stream))
+                    .len(),
+                2,
+                stringify!($stream)
+            );
+        };
+    }
+    walks!(c.iterate_agencies(tango::ListAgenciesOptions::default()));
+    walks!(c.iterate_assistance_grant_transactions("G1", None));
+    walks!(c.iterate_assistance_loan_listings("L1", None));
+    walks!(c.iterate_budget_account_quarters("7", None));
+    walks!(c.iterate_budget_account_recipients("7", None));
+    walks!(c.iterate_contract_subawards("K1", None));
+    walks!(c.iterate_contract_transactions("K1", None));
+    walks!(c.iterate_entity_budget_flows("UEI123456789", None));
+    walks!(c.iterate_sled_opportunity_revisions(
+        "S1",
+        tango::ListSledOpportunityRevisionsOptions::default()
+    ));
+    walks!(c.iterate_webhook_endpoints(tango::ListWebhookEndpointsOptions::default()));
+    walks!(c.iterate_webhook_alerts(
+        tango::ListWebhookAlertsOptions::builder()
+            .page_size(1u32)
+            .build()
+    ));
+    for m in &mocks {
+        m.assert_hits_async(1).await;
+    }
+}
+
+#[tokio::test]
+async fn webhook_alerts_iterator_keeps_page_size_on_every_page() {
+    let server = MockServer::start_async().await;
+    let second = server
+        .mock_async(|when, then| {
+            when.method(GET)
+                .path("/api/webhooks/alerts/")
+                .matches(|req| query_is(req, &[("page", "2"), ("page_size", "1")]));
+            then.status(200)
+                .json_body(json!({"count": 2, "next": null, "results": [{"alert_id": "a2"}]}));
+        })
+        .await;
+    let next = format!(
+        "{}/api/webhooks/alerts/?page=2&page_size=1",
+        server.base_url()
+    );
+    let first = server
+        .mock_async(|when, then| {
+            when.method(GET)
+                .path("/api/webhooks/alerts/")
+                .matches(|req| query_is(req, &[("page_size", "1")]));
+            then.status(200)
+                .json_body(json!({"count": 2, "next": next, "results": [{"alert_id": "a1"}]}));
+        })
+        .await;
+    let alerts = make_client(&server)
+        .iterate_webhook_alerts(
+            tango::ListWebhookAlertsOptions::builder()
+                .page_size(1u32)
+                .build(),
+        )
+        .collect_all()
+        .await
+        .expect("alerts");
+    assert_eq!(alerts.len(), 2);
+    first.assert_async().await;
+    second.assert_async().await;
+}

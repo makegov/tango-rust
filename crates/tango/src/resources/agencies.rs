@@ -112,6 +112,17 @@ impl Client {
         self.get_page("/api/agencies/", &q).await
     }
 
+    /// Stream every agency matching `opts`, following the server's `page`.
+    pub fn iterate_agencies(&self, opts: ListAgenciesOptions) -> PageStream<Record> {
+        let opts = Arc::new(opts);
+        let fetch: FetchFn<Record> = Box::new(move |client, page, _cursor| {
+            let mut next = (*opts).clone();
+            next.page = page;
+            Box::pin(async move { client.list_agencies(next).await })
+        });
+        PageStream::new(self.clone(), fetch, Paging::Page)
+    }
+
     /// `GET /api/agencies/{code}/` — fetch a single agency.
     ///
     /// `code` is typically a CGAC code (e.g. `"9700"` for the Department of

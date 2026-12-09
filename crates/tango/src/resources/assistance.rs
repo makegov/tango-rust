@@ -314,6 +314,32 @@ impl Client {
         self.get_page(&path, &q).await
     }
 
+    fn iterate_assistance_award_subresource<T>(
+        &self,
+        method: &'static str,
+        group: &'static str,
+        key: &str,
+        sub: &'static str,
+        opts: Option<AssistanceSubresourceOptions>,
+    ) -> PageStream<T>
+    where
+        T: serde::de::DeserializeOwned + Send + 'static,
+    {
+        let opts = Arc::new(opts.unwrap_or_default());
+        let key = Arc::new(key.to_string());
+        let fetch: FetchFn<T> = Box::new(move |client, page, _cursor| {
+            let mut next = (*opts).clone();
+            next.page = page;
+            let key = key.clone();
+            Box::pin(async move {
+                client
+                    .list_assistance_award_subresource(method, group, &key, sub, Some(next))
+                    .await
+            })
+        });
+        PageStream::new(self.clone(), fetch, Paging::Page)
+    }
+
     // ----- Grants and cooperative agreements -----
 
     /// `GET /api/assistance/grants/` — one page of grant and cooperative-agreement awards (`F001`, `F002`).
@@ -376,6 +402,21 @@ impl Client {
         .await
     }
 
+    /// Stream every transaction of a grant award, following the server's `page`.
+    pub fn iterate_assistance_grant_transactions(
+        &self,
+        key: &str,
+        opts: Option<AssistanceSubresourceOptions>,
+    ) -> PageStream<AssistanceTransaction> {
+        self.iterate_assistance_award_subresource(
+            "iterate_assistance_grant_transactions",
+            GRANTS,
+            key,
+            "transactions",
+            opts,
+        )
+    }
+
     /// `GET /api/assistance/grants/{key}/listings/` — a grant award's money by assistance listing (CFDA), primary first; empty when the key names no award in the group.
     pub async fn list_assistance_grant_listings(
         &self,
@@ -390,6 +431,21 @@ impl Client {
             opts,
         )
         .await
+    }
+
+    /// Stream every assistance-listing row of a grant award, following the server's `page`.
+    pub fn iterate_assistance_grant_listings(
+        &self,
+        key: &str,
+        opts: Option<AssistanceSubresourceOptions>,
+    ) -> PageStream<AssistanceAwardListing> {
+        self.iterate_assistance_award_subresource(
+            "iterate_assistance_grant_listings",
+            GRANTS,
+            key,
+            "listings",
+            opts,
+        )
     }
 
     // ----- Loans -----
@@ -438,6 +494,21 @@ impl Client {
         .await
     }
 
+    /// Stream every transaction of a loan award, following the server's `page`.
+    pub fn iterate_assistance_loan_transactions(
+        &self,
+        key: &str,
+        opts: Option<AssistanceSubresourceOptions>,
+    ) -> PageStream<AssistanceTransaction> {
+        self.iterate_assistance_award_subresource(
+            "iterate_assistance_loan_transactions",
+            LOANS,
+            key,
+            "transactions",
+            opts,
+        )
+    }
+
     /// `GET /api/assistance/loans/{key}/listings/` — a loan award's money by assistance listing (CFDA), primary first; empty when the key names no award in the group.
     pub async fn list_assistance_loan_listings(
         &self,
@@ -452,6 +523,21 @@ impl Client {
             opts,
         )
         .await
+    }
+
+    /// Stream every assistance-listing row of a loan award, following the server's `page`.
+    pub fn iterate_assistance_loan_listings(
+        &self,
+        key: &str,
+        opts: Option<AssistanceSubresourceOptions>,
+    ) -> PageStream<AssistanceAwardListing> {
+        self.iterate_assistance_award_subresource(
+            "iterate_assistance_loan_listings",
+            LOANS,
+            key,
+            "listings",
+            opts,
+        )
     }
 
     // ----- Direct payments -----
@@ -498,6 +584,21 @@ impl Client {
         .await
     }
 
+    /// Stream every transaction of a direct-payment award, following the server's `page`.
+    pub fn iterate_assistance_direct_payment_transactions(
+        &self,
+        key: &str,
+        opts: Option<AssistanceSubresourceOptions>,
+    ) -> PageStream<AssistanceTransaction> {
+        self.iterate_assistance_award_subresource(
+            "iterate_assistance_direct_payment_transactions",
+            DIRECT_PAYMENTS,
+            key,
+            "transactions",
+            opts,
+        )
+    }
+
     /// `GET /api/assistance/direct_payments/{key}/listings/` — a direct-payment award's money by assistance listing (CFDA), primary first; empty when the key names no award in the group.
     pub async fn list_assistance_direct_payment_listings(
         &self,
@@ -512,6 +613,21 @@ impl Client {
             opts,
         )
         .await
+    }
+
+    /// Stream every assistance-listing row of a direct-payment award, following the server's `page`.
+    pub fn iterate_assistance_direct_payment_listings(
+        &self,
+        key: &str,
+        opts: Option<AssistanceSubresourceOptions>,
+    ) -> PageStream<AssistanceAwardListing> {
+        self.iterate_assistance_award_subresource(
+            "iterate_assistance_direct_payment_listings",
+            DIRECT_PAYMENTS,
+            key,
+            "listings",
+            opts,
+        )
     }
 
     // ----- Other assistance -----
@@ -558,6 +674,21 @@ impl Client {
         .await
     }
 
+    /// Stream every transaction of a other-assistance award, following the server's `page`.
+    pub fn iterate_assistance_other_transactions(
+        &self,
+        key: &str,
+        opts: Option<AssistanceSubresourceOptions>,
+    ) -> PageStream<AssistanceTransaction> {
+        self.iterate_assistance_award_subresource(
+            "iterate_assistance_other_transactions",
+            OTHER,
+            key,
+            "transactions",
+            opts,
+        )
+    }
+
     /// `GET /api/assistance/other/{key}/listings/` — an other-assistance award's money by assistance listing (CFDA), primary first; empty when the key names no award in the group.
     pub async fn list_assistance_other_listings(
         &self,
@@ -572,6 +703,21 @@ impl Client {
             opts,
         )
         .await
+    }
+
+    /// Stream every assistance-listing row of a other-assistance award, following the server's `page`.
+    pub fn iterate_assistance_other_listings(
+        &self,
+        key: &str,
+        opts: Option<AssistanceSubresourceOptions>,
+    ) -> PageStream<AssistanceAwardListing> {
+        self.iterate_assistance_award_subresource(
+            "iterate_assistance_other_listings",
+            OTHER,
+            key,
+            "listings",
+            opts,
+        )
     }
 }
 

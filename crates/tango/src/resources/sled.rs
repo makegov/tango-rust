@@ -576,6 +576,23 @@ impl Client {
         self.get_page(&path, &q).await
     }
 
+    /// Stream every revision of one SLED solicitation, following the server's `page`.
+    pub fn iterate_sled_opportunity_revisions(
+        &self,
+        opportunity_id: &str,
+        opts: ListSledOpportunityRevisionsOptions,
+    ) -> PageStream<Record> {
+        let opts = Arc::new(opts);
+        let id = Arc::new(opportunity_id.to_string());
+        let fetch: FetchFn<Record> = Box::new(move |client, page, _cursor| {
+            let mut next = (*opts).clone();
+            next.page = page;
+            let id = id.clone();
+            Box::pin(async move { client.list_sled_opportunity_revisions(&id, next).await })
+        });
+        PageStream::new(self.clone(), fetch, Paging::Page)
+    }
+
     /// `GET /api/sled/opportunities/coverage/` — the per-state coverage rollup.
     ///
     /// Returns corpus totals plus one row per jurisdiction: the total, the count
