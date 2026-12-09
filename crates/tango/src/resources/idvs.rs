@@ -3,8 +3,7 @@
 use crate::client::Client;
 use crate::error::{Error, Result};
 use crate::internal::{
-    apply_extra, deprecated_ignored_setters, push_cursor, push_opt, push_shaping, shape_options,
-    Paging, Query, DEFAULT_LIMIT,
+    apply_extra, push_cursor, push_opt, push_shaping, shape_options, Paging, Query, DEFAULT_LIMIT,
 };
 use crate::models::IDVRecord;
 use crate::pagination::{FetchFn, Page, PageStream};
@@ -22,12 +21,6 @@ use std::sync::Arc;
 #[non_exhaustive]
 pub struct ListIDVsOptions {
     // ----- Pagination + shape -----
-    /// Not sent: the route is keyset-paginated, so a page number is ignored. Use [`cursor`](Self::cursor).
-    #[deprecated(
-        note = "ignored and never sent; the route is keyset-paginated. Removed in the next major version."
-    )]
-    #[builder(into, setters(vis = "", name = page_internal))]
-    pub page: Option<u32>,
     /// Page size (server caps at 100 on most endpoints).
     /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
     #[builder(into)]
@@ -138,8 +131,6 @@ pub struct ListIDVsOptions {
     #[builder(default)]
     pub extra: BTreeMap<String, String>,
 }
-
-deprecated_ignored_setters!(ListIDVsOptionsBuilder, list_i_d_vs_options_builder::SetPage, Page, page / maybe_page => page_internal / maybe_page_internal, impl Into<u32>, "ignored and never sent: the route is keyset-paginated. Removed in the next major version.");
 
 impl ListIDVsOptions {
     pub(crate) fn to_query(&self) -> Query {
@@ -323,15 +314,10 @@ mod tests {
     }
 
     #[test]
-    #[allow(deprecated)]
-    fn list_idvs_cursor_is_sent_and_page_is_not() {
-        let opts = ListIDVsOptions::builder()
-            .page(3u32)
-            .cursor("abc".to_string())
-            .build();
+    fn list_idvs_sends_cursor() {
+        let opts = ListIDVsOptions::builder().cursor("abc".to_string()).build();
         let q = opts.to_query();
         assert_eq!(get_q(&q, "cursor").as_deref(), Some("abc"));
-        assert_eq!(get_q(&q, "page"), None);
     }
 
     #[test]

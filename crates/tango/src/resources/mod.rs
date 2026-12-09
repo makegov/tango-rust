@@ -58,10 +58,10 @@ pub use federal_register::{
     GetFederalRegisterDocumentOptions, ListFederalRegisterDocumentsOptions,
 };
 pub use gsa::{GetGsaElibraryContractOptions, ListGsaElibraryContractsOptions};
-pub use idv_subresources::{IdvSubresourceOptions, ListIdvAwardsOptions, ListIdvChildIdvsOptions};
+pub use idv_subresources::{ListIdvAwardsOptions, ListIdvChildIdvsOptions};
 pub use idvs::{GetIDVOptions, ListIDVsOptions};
 pub use itdashboard::{GetItdashboardOptions, ListItdashboardOptions};
-pub use lcats::ListLcatsOptions;
+pub use lcats::{LcatSubresourceOptions, ListLcatsOptions};
 pub use lookups::{
     GetAssistanceListingOptions, GetBusinessTypeOptions, GetMasSinOptions, GetNaicsOptions,
     GetOrganizationOptions, GetPscOptions, ListAssistanceListingsOptions, ListBusinessTypesOptions,

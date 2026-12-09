@@ -14,8 +14,7 @@
 use crate::client::Client;
 use crate::error::{Error, Result};
 use crate::internal::{
-    apply_extra, deprecated_ignored_setters, push_opt, push_page, push_shaping, shape_options,
-    Paging, Query, DEFAULT_LIMIT,
+    apply_extra, push_opt, push_page, push_shaping, shape_options, Paging, Query, DEFAULT_LIMIT,
 };
 use crate::models::{EbuyAccess, EbuyRequestRecord};
 use crate::pagination::{FetchFn, Page, PageStream};
@@ -37,12 +36,6 @@ pub struct ListEbuyRequestsOptions {
     /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
     #[builder(into)]
     pub limit: Option<u32>,
-    /// Not sent: the route is page-numbered, so a cursor is ignored. Use [`page`](Self::page).
-    #[deprecated(
-        note = "ignored and never sent; the route is page-numbered. Removed in the next major version."
-    )]
-    #[builder(into, setters(vis = "", name = cursor_internal))]
-    pub cursor: Option<String>,
     /// Comma-separated field selector. Use [`SHAPE_EBUY_REQUESTS_MINIMAL`](crate::SHAPE_EBUY_REQUESTS_MINIMAL) or roll your own; `organization(*)` and `attachments(*)` are the expands. `attachments(*)` does not carry a document's text: name `attachments(extracted_text)` for that.
     /// Unset sends [`SHAPE_EBUY_REQUESTS_MINIMAL`](crate::SHAPE_EBUY_REQUESTS_MINIMAL); an empty string sends no `shape`, so the API applies its own default.
     #[builder(into)]
@@ -109,8 +102,6 @@ pub struct ListEbuyRequestsOptions {
     #[builder(default)]
     pub extra: BTreeMap<String, String>,
 }
-
-deprecated_ignored_setters!(ListEbuyRequestsOptionsBuilder, list_ebuy_requests_options_builder::SetCursor, Cursor, cursor / maybe_cursor => cursor_internal / maybe_cursor_internal, "ignored and never sent: the route is page-numbered. Removed in the next major version.");
 
 impl ListEbuyRequestsOptions {
     pub(crate) fn to_query(&self) -> Query {

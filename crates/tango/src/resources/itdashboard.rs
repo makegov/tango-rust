@@ -4,8 +4,7 @@
 use crate::client::Client;
 use crate::error::{Error, Result};
 use crate::internal::{
-    apply_extra, deprecated_ignored_setters, push_opt, push_page, push_shaping, shape_options,
-    Paging, Query, DEFAULT_LIMIT,
+    apply_extra, push_opt, push_page, push_shaping, shape_options, Paging, Query, DEFAULT_LIMIT,
 };
 use crate::models::ITDashboardInvestmentRecord;
 use crate::pagination::{FetchFn, Page, PageStream};
@@ -33,12 +32,6 @@ pub struct ListItdashboardOptions {
     /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
     #[builder(into)]
     pub limit: Option<u32>,
-    /// Not sent: the route is page-numbered, so a cursor is ignored. Use [`page`](Self::page).
-    #[deprecated(
-        note = "ignored and never sent; the route is page-numbered. Removed in the next major version."
-    )]
-    #[builder(into, setters(vis = "", name = cursor_internal))]
-    pub cursor: Option<String>,
     /// Comma-separated field selector. Use
     /// [`SHAPE_ITDASHBOARD_INVESTMENTS_MINIMAL`](crate::SHAPE_ITDASHBOARD_INVESTMENTS_MINIMAL)
     /// or roll your own.
@@ -98,8 +91,6 @@ pub struct ListItdashboardOptions {
     #[builder(default)]
     pub extra: BTreeMap<String, String>,
 }
-
-deprecated_ignored_setters!(ListItdashboardOptionsBuilder, list_itdashboard_options_builder::SetCursor, Cursor, cursor / maybe_cursor => cursor_internal / maybe_cursor_internal, "ignored and never sent: the route is page-numbered. Removed in the next major version.");
 
 impl ListItdashboardOptions {
     pub(crate) fn to_query(&self) -> Query {
@@ -260,15 +251,10 @@ mod tests {
     }
 
     #[test]
-    #[allow(deprecated)]
-    fn list_itdashboard_page_is_sent_and_cursor_is_not() {
-        let opts = ListItdashboardOptions::builder()
-            .page(3u32)
-            .cursor("c0".to_string())
-            .build();
+    fn list_itdashboard_sends_page() {
+        let opts = ListItdashboardOptions::builder().page(3u32).build();
         let q = opts.to_query();
         assert_eq!(get_q(&q, "page").as_deref(), Some("3"));
-        assert_eq!(get_q(&q, "cursor"), None);
     }
 
     #[test]

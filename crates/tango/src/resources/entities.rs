@@ -3,8 +3,7 @@
 use crate::client::Client;
 use crate::error::{Error, Result};
 use crate::internal::{
-    apply_extra, deprecated_ignored_setters, push_opt, push_page, push_shaping, shape_options,
-    Paging, Query, DEFAULT_LIMIT,
+    apply_extra, push_opt, push_page, push_shaping, shape_options, Paging, Query, DEFAULT_LIMIT,
 };
 use crate::models::EntityRecord;
 use crate::pagination::{FetchFn, Page, PageStream};
@@ -27,12 +26,6 @@ pub struct ListEntitiesOptions {
     /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
     #[builder(into)]
     pub limit: Option<u32>,
-    /// Not sent: the route is page-numbered, so a cursor is ignored. Use [`page`](Self::page).
-    #[deprecated(
-        note = "ignored and never sent; the route is page-numbered. Removed in the next major version."
-    )]
-    #[builder(into, setters(vis = "", name = cursor_internal))]
-    pub cursor: Option<String>,
     /// Comma-separated field selector.
     /// Unset sends [`SHAPE_ENTITIES_MINIMAL`](crate::SHAPE_ENTITIES_MINIMAL); an empty string sends no `shape`, so the API applies its own default.
     #[builder(into)]
@@ -93,8 +86,6 @@ pub struct ListEntitiesOptions {
     #[builder(default)]
     pub extra: BTreeMap<String, String>,
 }
-
-deprecated_ignored_setters!(ListEntitiesOptionsBuilder, list_entities_options_builder::SetCursor, Cursor, cursor / maybe_cursor => cursor_internal / maybe_cursor_internal, "ignored and never sent: the route is page-numbered. Removed in the next major version.");
 
 impl ListEntitiesOptions {
     pub(crate) fn to_query(&self) -> Query {

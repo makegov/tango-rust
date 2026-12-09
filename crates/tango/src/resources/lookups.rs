@@ -7,8 +7,8 @@
 use crate::client::Client;
 use crate::error::{Error, Result};
 use crate::internal::{
-    apply_extra, deprecated_ignored_setters, push_opt, push_opt_bool, push_page, push_shaping,
-    shape_options, Paging, Query, DEFAULT_LIMIT,
+    apply_extra, push_opt, push_opt_bool, push_page, push_shaping, shape_options, Paging, Query,
+    DEFAULT_LIMIT,
 };
 use crate::models::{
     AssistanceListingRecord, BusinessTypeRecord, DepartmentRecord, MasSinRecord, NaicsRecord,
@@ -35,12 +35,6 @@ pub struct ListOrganizationsOptions {
     /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
     #[builder(into)]
     pub limit: Option<u32>,
-    /// Not sent: the route is page-numbered, so a cursor is ignored. Use [`page`](Self::page).
-    #[deprecated(
-        note = "ignored and never sent; the route is page-numbered. Removed in the next major version."
-    )]
-    #[builder(into, setters(vis = "", name = cursor_internal))]
-    pub cursor: Option<String>,
     /// Comma-separated field selector.
     /// Unset sends [`SHAPE_ORGANIZATIONS_MINIMAL`](crate::SHAPE_ORGANIZATIONS_MINIMAL); an empty string sends no `shape`, so the API applies its own default.
     #[builder(into)]
@@ -78,8 +72,6 @@ pub struct ListOrganizationsOptions {
     #[builder(default)]
     pub extra: BTreeMap<String, String>,
 }
-
-deprecated_ignored_setters!(ListOrganizationsOptionsBuilder, list_organizations_options_builder::SetCursor, Cursor, cursor / maybe_cursor => cursor_internal / maybe_cursor_internal, "ignored and never sent: the route is page-numbered. Removed in the next major version.");
 
 impl ListOrganizationsOptions {
     fn to_query(&self) -> Query {
@@ -121,12 +113,6 @@ pub struct ListNaicsOptions {
     /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
     #[builder(into)]
     pub limit: Option<u32>,
-    /// Not sent: the route is page-numbered, so a cursor is ignored. Use [`page`](Self::page).
-    #[deprecated(
-        note = "ignored and never sent; the route is page-numbered. Removed in the next major version."
-    )]
-    #[builder(into, setters(vis = "", name = cursor_internal))]
-    pub cursor: Option<String>,
     /// Comma-separated field selector.
     #[builder(into)]
     pub shape: Option<String>,
@@ -166,8 +152,6 @@ pub struct ListNaicsOptions {
     #[builder(default)]
     pub extra: BTreeMap<String, String>,
 }
-
-deprecated_ignored_setters!(ListNaicsOptionsBuilder, list_naics_options_builder::SetCursor, Cursor, cursor / maybe_cursor => cursor_internal / maybe_cursor_internal, "ignored and never sent: the route is page-numbered. Removed in the next major version.");
 
 impl ListNaicsOptions {
     fn to_query(&self) -> Query {
@@ -224,12 +208,6 @@ pub struct ListPscOptions {
     /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
     #[builder(into)]
     pub limit: Option<u32>,
-    /// Not sent: the route is page-numbered, so a cursor is ignored. Use [`page`](Self::page).
-    #[deprecated(
-        note = "ignored and never sent; the route is page-numbered. Removed in the next major version."
-    )]
-    #[builder(into, setters(vis = "", name = cursor_internal))]
-    pub cursor: Option<String>,
     /// Comma-separated field selector.
     #[builder(into)]
     pub shape: Option<String>,
@@ -243,12 +221,6 @@ pub struct ListPscOptions {
     #[builder(into)]
     pub joiner: Option<String>,
 
-    /// Not sent: `/api/psc/` has no search, and the API returns 400 for a query param it doesn't read. Page through the list and match client-side.
-    #[deprecated(
-        note = "ignored and never sent; the endpoint has no search. Removed in the next major version."
-    )]
-    #[builder(into, setters(vis = "", name = search_internal))]
-    pub search: Option<String>,
     /// `Some(true)` returns only codes with contract award history. `Some(false)` is the same as unset: the server applies no filter.
     pub has_awards: Option<bool>,
 
@@ -256,10 +228,6 @@ pub struct ListPscOptions {
     #[builder(default)]
     pub extra: BTreeMap<String, String>,
 }
-
-deprecated_ignored_setters!(ListPscOptionsBuilder, list_psc_options_builder::SetCursor, Cursor, cursor / maybe_cursor => cursor_internal / maybe_cursor_internal, "ignored and never sent: the route is page-numbered. Removed in the next major version.");
-
-deprecated_ignored_setters!(ListPscOptionsBuilder, list_psc_options_builder::SetSearch, Search, search / maybe_search => search_internal / maybe_search_internal, "ignored and never sent: /api/psc/ has no search. Removed in the next major version.");
 
 impl ListPscOptions {
     fn to_query(&self) -> Query {
@@ -294,12 +262,6 @@ pub struct ListMasSinsOptions {
     /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
     #[builder(into)]
     pub limit: Option<u32>,
-    /// Not sent: the route is page-numbered, so a cursor is ignored. Use [`page`](Self::page).
-    #[deprecated(
-        note = "ignored and never sent; the route is page-numbered. Removed in the next major version."
-    )]
-    #[builder(into, setters(vis = "", name = cursor_internal))]
-    pub cursor: Option<String>,
     /// Comma-separated field selector.
     #[builder(into)]
     pub shape: Option<String>,
@@ -321,8 +283,6 @@ pub struct ListMasSinsOptions {
     #[builder(default)]
     pub extra: BTreeMap<String, String>,
 }
-
-deprecated_ignored_setters!(ListMasSinsOptionsBuilder, list_mas_sins_options_builder::SetCursor, Cursor, cursor / maybe_cursor => cursor_internal / maybe_cursor_internal, "ignored and never sent: the route is page-numbered. Removed in the next major version.");
 
 impl ListMasSinsOptions {
     fn to_query(&self) -> Query {
@@ -357,12 +317,6 @@ pub struct ListAssistanceListingsOptions {
     /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
     #[builder(into)]
     pub limit: Option<u32>,
-    /// Not sent: the route is page-numbered, so a cursor is ignored. Use [`page`](Self::page).
-    #[deprecated(
-        note = "ignored and never sent; the route is page-numbered. Removed in the next major version."
-    )]
-    #[builder(into, setters(vis = "", name = cursor_internal))]
-    pub cursor: Option<String>,
     /// Comma-separated field selector.
     #[builder(into)]
     pub shape: Option<String>,
@@ -376,21 +330,10 @@ pub struct ListAssistanceListingsOptions {
     #[builder(into)]
     pub joiner: Option<String>,
 
-    /// Not sent: `/api/assistance_listings/` has no search, and the API returns 400 for a query param it doesn't read. Page through the list and match client-side.
-    #[deprecated(
-        note = "ignored and never sent; the endpoint has no search. Removed in the next major version."
-    )]
-    #[builder(into, setters(vis = "", name = search_internal))]
-    pub search: Option<String>,
-
     /// Escape hatch for filter keys not first-classed here.
     #[builder(default)]
     pub extra: BTreeMap<String, String>,
 }
-
-deprecated_ignored_setters!(ListAssistanceListingsOptionsBuilder, list_assistance_listings_options_builder::SetCursor, Cursor, cursor / maybe_cursor => cursor_internal / maybe_cursor_internal, "ignored and never sent: the route is page-numbered. Removed in the next major version.");
-
-deprecated_ignored_setters!(ListAssistanceListingsOptionsBuilder, list_assistance_listings_options_builder::SetSearch, Search, search / maybe_search => search_internal / maybe_search_internal, "ignored and never sent: /api/assistance_listings/ has no search. Removed in the next major version.");
 
 impl ListAssistanceListingsOptions {
     fn to_query(&self) -> Query {
@@ -424,12 +367,6 @@ pub struct ListBusinessTypesOptions {
     /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
     #[builder(into)]
     pub limit: Option<u32>,
-    /// Not sent: the route is page-numbered, so a cursor is ignored. Use [`page`](Self::page).
-    #[deprecated(
-        note = "ignored and never sent; the route is page-numbered. Removed in the next major version."
-    )]
-    #[builder(into, setters(vis = "", name = cursor_internal))]
-    pub cursor: Option<String>,
     /// Comma-separated field selector.
     #[builder(into)]
     pub shape: Option<String>,
@@ -443,21 +380,10 @@ pub struct ListBusinessTypesOptions {
     #[builder(into)]
     pub joiner: Option<String>,
 
-    /// Not sent: `/api/business_types/` has no search, and the API returns 400 for a query param it doesn't read. Page through the list and match client-side.
-    #[deprecated(
-        note = "ignored and never sent; the endpoint has no search. Removed in the next major version."
-    )]
-    #[builder(into, setters(vis = "", name = search_internal))]
-    pub search: Option<String>,
-
     /// Escape hatch for filter keys not first-classed here.
     #[builder(default)]
     pub extra: BTreeMap<String, String>,
 }
-
-deprecated_ignored_setters!(ListBusinessTypesOptionsBuilder, list_business_types_options_builder::SetCursor, Cursor, cursor / maybe_cursor => cursor_internal / maybe_cursor_internal, "ignored and never sent: the route is page-numbered. Removed in the next major version.");
-
-deprecated_ignored_setters!(ListBusinessTypesOptionsBuilder, list_business_types_options_builder::SetSearch, Search, search / maybe_search => search_internal / maybe_search_internal, "ignored and never sent: /api/business_types/ has no search. Removed in the next major version.");
 
 impl ListBusinessTypesOptions {
     fn to_query(&self) -> Query {
@@ -491,12 +417,6 @@ pub struct ListOfficesOptions {
     /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
     #[builder(into)]
     pub limit: Option<u32>,
-    /// Not sent: the route is page-numbered, so a cursor is ignored. Use [`page`](Self::page).
-    #[deprecated(
-        note = "ignored and never sent; the route is page-numbered. Removed in the next major version."
-    )]
-    #[builder(into, setters(vis = "", name = cursor_internal))]
-    pub cursor: Option<String>,
     /// Comma-separated field selector.
     #[builder(into)]
     pub shape: Option<String>,
@@ -518,8 +438,6 @@ pub struct ListOfficesOptions {
     #[builder(default)]
     pub extra: BTreeMap<String, String>,
 }
-
-deprecated_ignored_setters!(ListOfficesOptionsBuilder, list_offices_options_builder::SetCursor, Cursor, cursor / maybe_cursor => cursor_internal / maybe_cursor_internal, "ignored and never sent: the route is page-numbered. Removed in the next major version.");
 
 impl ListOfficesOptions {
     fn to_query(&self) -> Query {
@@ -558,12 +476,6 @@ pub struct ListDepartmentsOptions {
     /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
     #[builder(into)]
     pub limit: Option<u32>,
-    /// Not sent: the route is page-numbered, so a cursor is ignored. Use [`page`](Self::page).
-    #[deprecated(
-        note = "ignored and never sent; the route is page-numbered. Removed in the next major version."
-    )]
-    #[builder(into, setters(vis = "", name = cursor_internal))]
-    pub cursor: Option<String>,
     /// Comma-separated field selector.
     #[builder(into)]
     pub shape: Option<String>,
@@ -577,21 +489,10 @@ pub struct ListDepartmentsOptions {
     #[builder(into)]
     pub joiner: Option<String>,
 
-    /// Not sent: `/api/departments/` has no search, and the API returns 400 for a query param it doesn't read. Use [`ListOrganizationsOptions`] with `search` and `level = "1"`.
-    #[deprecated(
-        note = "ignored and never sent; use `list_organizations` with `search` and `level = \"1\"`. Removed in the next major version."
-    )]
-    #[builder(into, setters(vis = "", name = search_internal))]
-    pub search: Option<String>,
-
     /// Escape hatch for filter keys not first-classed here.
     #[builder(default)]
     pub extra: BTreeMap<String, String>,
 }
-
-deprecated_ignored_setters!(ListDepartmentsOptionsBuilder, list_departments_options_builder::SetCursor, Cursor, cursor / maybe_cursor => cursor_internal / maybe_cursor_internal, "ignored and never sent: the route is page-numbered. Removed in the next major version.");
-
-deprecated_ignored_setters!(ListDepartmentsOptionsBuilder, list_departments_options_builder::SetSearch, Search, search / maybe_search => search_internal / maybe_search_internal, "ignored and never sent: /api/departments/ has no search; use `list_organizations` with `search` and `level = \"1\"`. Removed in the next major version.");
 
 impl ListDepartmentsOptions {
     fn to_query(&self) -> Query {
@@ -1037,36 +938,6 @@ mod tests {
 
     // ----- PSC -----
 
-    #[test]
-    #[allow(deprecated)]
-    fn lookups_without_search_never_send_it() {
-        let only_limit = vec![("limit".to_string(), "5".to_string())];
-        let q = ListPscOptions::builder()
-            .limit(5u32)
-            .search("services")
-            .build()
-            .to_query();
-        assert_eq!(q, only_limit);
-        let q = ListAssistanceListingsOptions::builder()
-            .limit(5u32)
-            .search("10.001")
-            .build()
-            .to_query();
-        assert_eq!(q, only_limit);
-        let q = ListBusinessTypesOptions::builder()
-            .limit(5u32)
-            .search("8(a)")
-            .build()
-            .to_query();
-        assert_eq!(q, only_limit);
-        let q = ListDepartmentsOptions::builder()
-            .limit(5u32)
-            .search("Defense")
-            .build()
-            .to_query();
-        assert_eq!(q, only_limit);
-    }
-
     #[tokio::test]
     async fn get_psc_empty_code_is_validation() {
         let c = Client::builder().api_key("k").build().expect("client");
@@ -1148,16 +1019,6 @@ mod tests {
     }
 
     // ----- Departments -----
-
-    #[test]
-    #[allow(deprecated)]
-    fn departments_never_sends_cursor() {
-        let opts = ListDepartmentsOptions::builder()
-            .cursor("abc".to_string())
-            .build();
-        let q = opts.to_query();
-        assert_eq!(get_q(&q, "cursor"), None);
-    }
 
     #[tokio::test]
     async fn get_department_empty_is_validation() {

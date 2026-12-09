@@ -12,7 +12,7 @@ The canonical, always-up-to-date reference is the auto-generated rustdoc at **<h
 - Options builders are `#[derive(Builder)]` from `bon`. Construct with `.builder()...build()`.
 - "Shape-driven" endpoints (most lists, all entity/contract/IDV/vehicle/opportunity/protest details) accept `shape`, `flat`, `flat_lists`, and `joiner` (sent only with `flat`). When `shape` is unset the method sends its route's `SHAPE_*` preset, the same default tango-python sends, unless the client says otherwise (see [Default shapes](#default-shapes)); an empty `shape` (`.shape("")`) sends none, so the API applies its own default. Routes with no preset (agencies, lookups, LCATs) send no shape. See [`SHAPES.md`](SHAPES.md).
 - Every paged list sends `limit = 25` when `limit` is unset: 100 on the contract, IDV, and assistance transaction lists, and 10 on the assistance award listings. `list_webhook_alerts` pages with `page_size` and sends no default. `limit = 0` sends no `limit`, so the API applies its own default.
-- Keyset lists (contracts, IDVs, OTAs, OT IDVs, their agency, entity, and IDV sub-lists, and the four assistance award lists) page with `cursor`; every other paged list pages with `page`. Each options type sends only its route's param: a `page` on a keyset list's options, or a `cursor` on a page-numbered list's, is deprecated and never sent. `iterate_*` follows the matching param from the server's `next` and stops when `next` is null.
+- Keyset lists (contracts, IDVs, OTAs, OT IDVs, their agency, entity, and IDV sub-lists, and the four assistance award lists) page with `cursor`; every other paged list pages with `page`. Each options type carries only its route's param: a keyset list's options have no `page`, and a page-numbered list's have no `cursor`. `iterate_*` follows the matching param from the server's `next` and stops when `next` is null.
 - An `extra` entry replaces a typed param of the same name instead of sending the key twice.
 - Every shaped resource decodes into a typed record from `tango::models` (`ContractRecord`, `EntityRecord`, …). Its fields are the API's full shape vocabulary for that resource, all optional because a shape can omit any of them, and nested expands are typed records too. Keys a record does not model, such as an alias in a custom shape or a field `flat=true` produces, land in its `extra` map. `Record` (a raw JSON object) remains the return type of the routes without a shape: transactions, metrics, budget flows, budget quarters and recipients, SLED revisions and coverage, version, and API keys.
 - Method paths in the table below assume the resolved base URL (`https://tango.makegov.com` by default).
@@ -74,7 +74,7 @@ Options: `ListContractsOptions` (list; `exact` asks for a real `count` past 1,00
 | `list_idv_transactions(key, opts)` / `iterate_*` | `GET /api/idvs/{key}/transactions/` | `Page<Record>` / `PageStream<Record>` |
 | `list_idv_lcats(key, opts)` / `iterate_*` | `GET /api/idvs/{key}/lcats/` | `Page<LcatRecord>` / `PageStream<LcatRecord>` |
 
-Options: `ListIDVsOptions` (adds `exact`), `GetIDVOptions`, `ListIdvAwardsOptions` (`/awards/`: the contract filters), `ListIdvChildIdvsOptions` (`/idvs/`: the IDV filters), `ListTransactionsOptions` (`/transactions/`: `page` and `limit`), `IdvSubresourceOptions` (`/lcats/`).
+Options: `ListIDVsOptions` (adds `exact`), `GetIDVOptions`, `ListIdvAwardsOptions` (`/awards/`: the contract filters), `ListIdvChildIdvsOptions` (`/idvs/`: the IDV filters), `ListTransactionsOptions` (`/transactions/`: `page` and `limit`), `LcatSubresourceOptions` (`/lcats/`).
 
 ### Entities (`entities.rs`, `entity_subresources.rs`)
 
@@ -91,7 +91,7 @@ Options: `ListIDVsOptions` (adds `exact`), `GetIDVOptions`, `ListIdvAwardsOption
 | `get_entity_budget_flows(uei, opts)` / `iterate_entity_budget_flows(uei, opts)` | `GET /api/entities/{uei}/budget-flows/` | `Page<Record>` / `PageStream<Record>` |
 | `get_entity_metrics(uei, months, period_grouping, opts)` | `GET /api/entities/{uei}/metrics/{months}/{period_grouping}/` | `Record` |
 
-Options: `ListEntitiesOptions`, `GetEntityOptions`, `EntitySubresourceOptions` (contracts, IDVs, OTAs, OT IDVs, and LCATs: the first four page with `cursor`, LCATs with `page`), `ListSubawardsOptions` (`/subawards/`; the route has no `search`), `EntityBudgetFlowsOptions` (`get_entity_budget_flows`: pagination plus `fiscal_year`). `ListEntitiesOptions` exposes `cage` as an alias for `cage_code`; the server rejects a request that sets both. Budget flows are contract flows only: grant and assistance flows are not in that index.
+Options: `ListEntitiesOptions`, `GetEntityOptions`, `EntitySubresourceOptions` (contracts, IDVs, OTAs, and OT IDVs, paged with `cursor`), `LcatSubresourceOptions` (`/lcats/`, paged with `page`), `ListSubawardsOptions` (`/subawards/`; the route has no `search`), `EntityBudgetFlowsOptions` (`get_entity_budget_flows`: pagination plus `fiscal_year`). `ListEntitiesOptions` exposes `cage` as an alias for `cage_code`; the server rejects a request that sets both. Budget flows are contract flows only: grant and assistance flows are not in that index.
 
 ### Vehicles (`vehicles.rs`, `vehicle_subresources.rs`)
 
@@ -120,7 +120,7 @@ Options: `ListVehiclesOptions`, `GetVehicleOptions`, `ListVehicleAwardeesOptions
 | `list_grants(opts)` / `iterate_*` | `GET /api/grants/` | `Page<GrantRecord>` / `PageStream<GrantRecord>` |
 | `get_grant(grant_id, opts)` | `GET /api/grants/{grant_id}/` | `GrantRecord` |
 
-Options: `ListOpportunitiesOptions`, `ListNoticesOptions`, `ListForecastsOptions`, `ListGrantsOptions`; the opportunity and notice lists add `exact`. The singleton `get_*` methods take `GetOpportunityOptions`, `GetNoticeOptions`, `GetForecastOptions`, and `GetGrantOptions` (`shape`, `flat`, `flat_lists`, `joiner`). `ListGrantsOptions` exposes a typed `grant_id` filter; `ListNoticesOptions` still has `notice_id`, `department`, and `office`, but they are deprecated and never sent, because `/api/notices/` has no such filters and the API returns 400 for a query param it doesn't read (filter by organization with `agency`; fetch one notice with `get_notice`); `ListOpportunitiesOptions` adds `opportunity_id`; `ListForecastsOptions` adds `id`.
+Options: `ListOpportunitiesOptions`, `ListNoticesOptions`, `ListForecastsOptions`, `ListGrantsOptions`; the opportunity and notice lists add `exact`. The singleton `get_*` methods take `GetOpportunityOptions`, `GetNoticeOptions`, `GetForecastOptions`, and `GetGrantOptions` (`shape`, `flat`, `flat_lists`, `joiner`). `ListGrantsOptions` exposes a typed `grant_id` filter; `ListNoticesOptions` has no `notice_id`, `department`, or `office`, because `/api/notices/` has no such filters (filter by organization with `agency`; fetch one notice with `get_notice`); `ListOpportunitiesOptions` adds `opportunity_id`; `ListForecastsOptions` adds `id`.
 
 `ListOpportunitiesOptions` also takes `awarded` (`Option<bool>`) and `awardee_uei` (case-insensitive, `|` for several), Tango API 5.5.0. Both search every opportunity rather than only active ones, so set `active` too to narrow to open opportunities.
 
@@ -394,7 +394,7 @@ State, local and education procurement: solicitations that never appear on SAM.g
 | `list_sled_forecasts(opts)` / `iterate_sled_forecasts(opts)` | `GET /api/sled/forecasts/` | `Page<SledForecastRecord>` / `PageStream<SledForecastRecord>` |
 | `get_sled_forecast(id, opts)` | `GET /api/sled/forecasts/{forecast_id}/` | `SledForecastRecord` |
 
-Options: `ListSledOpportunitiesOptions`, `ListSledOpportunityRevisionsOptions`, `ListSledForecastsOptions`, `GetSledOptions`. Shapes: `SHAPE_SLED_OPPORTUNITIES_MINIMAL` / `_COMPREHENSIVE`, `SHAPE_SLED_FORECASTS_MINIMAL` / `_COMPREHENSIVE`. The revisions route is unshaped and page-numbered: it takes `page`, `limit`, `kind`, `source_declared`, `observed_after`, and `observed_before`, so its `cursor`, `shape`, `flat`, and `flat_lists` and `SHAPE_SLED_REVISIONS_MINIMAL` are deprecated and never sent. `ListSledOpportunitiesOptions::verbose` adds `description` and `contact` to each list row; `description` is otherwise detail-only because its longest values run past 120,000 characters.
+Options: `ListSledOpportunitiesOptions`, `ListSledOpportunityRevisionsOptions`, `ListSledForecastsOptions`, `GetSledOptions`. Shapes: `SHAPE_SLED_OPPORTUNITIES_MINIMAL` / `_COMPREHENSIVE`, `SHAPE_SLED_FORECASTS_MINIMAL` / `_COMPREHENSIVE`. The revisions route is unshaped and page-numbered: its options are `page`, `limit`, `kind`, `source_declared`, `observed_after`, and `observed_before`, and `SHAPE_SLED_REVISIONS_MINIMAL` is deprecated. `ListSledOpportunitiesOptions::verbose` adds `description` and `contact` to each list row; `description` is otherwise detail-only because its longest values run past 120,000 characters.
 
 **This data does not join to the federal data.** No UEI, no PIID, no agency-hierarchy key and no NAICS/PSC crosswalk; the `organization(*)` expand here is three strings, not the federal 7-key office payload.
 
@@ -454,7 +454,7 @@ The `get_*` methods above take `GetOrganizationOptions`, `GetNaicsOptions`, `Get
 
 Options: `ListOrganizationsOptions`, `ListNaicsOptions`, `ListPscOptions` (`has_awards = Some(true)` keeps only codes with contract award history), `ListMasSinsOptions`, `ListAssistanceListingsOptions`, `ListBusinessTypesOptions`, `ListOfficesOptions`, `ListDepartmentsOptions`.
 
-`search` works on organizations, NAICS, MAS SINs, and offices. On `ListPscOptions`, `ListAssistanceListingsOptions`, `ListBusinessTypesOptions`, and `ListDepartmentsOptions` it is deprecated and never sent: those endpoints have no search, and the API returns 400 for a query param it doesn't read. For departments, use `list_organizations` with `search` and `level = "1"`.
+`search` works on organizations, NAICS, MAS SINs, and offices. `ListPscOptions`, `ListAssistanceListingsOptions`, `ListBusinessTypesOptions`, and `ListDepartmentsOptions` have no `search`: those endpoints don't read one. For departments, use `list_organizations` with `search` and `level = "1"`.
 
 A department's `code` is an integer (`97` for DoD), returned as a JSON number; `get_department` takes it as a string (`"97"`), and `DepartmentRecord::code` holds it as one. An agency's own `code` is a string (`"9700"`), and its nested `department.code` is the department's code.
 

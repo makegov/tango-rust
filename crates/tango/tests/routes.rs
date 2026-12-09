@@ -1645,8 +1645,7 @@ async fn webhook_lists_send_only_their_paging_params() {
 }
 
 #[tokio::test]
-#[allow(deprecated)]
-async fn sled_revisions_send_no_shaping_or_cursor() {
+async fn sled_revisions_send_page_limit_and_filters() {
     let server = MockServer::start_async().await;
     let m = server
         .mock_async(|when, then| {
@@ -1672,10 +1671,6 @@ async fn sled_revisions_send_no_shaping_or_cursor() {
             tango::ListSledOpportunityRevisionsOptions::builder()
                 .page(2u32)
                 .limit(50u32)
-                .cursor("abc")
-                .shape(tango::SHAPE_SLED_REVISIONS_MINIMAL)
-                .flat(true)
-                .flat_lists(true)
                 .kind("enrichment")
                 .observed_after("2026-09-01")
                 .build(),
@@ -2158,7 +2153,6 @@ async fn get_vehicle_sends_search_for_the_awardees_expand() {
 }
 
 #[tokio::test]
-#[allow(deprecated)]
 async fn each_list_sends_only_its_own_paging_param() {
     let server = MockServer::start_async().await;
     let keyset = server
@@ -2203,7 +2197,6 @@ async fn each_list_sends_only_its_own_paging_param() {
     }
     list!(c.list_contracts(
         tango::ListContractsOptions::builder()
-            .page(2u32)
             .cursor("abc")
             .limit(10u32)
             .shape("")
@@ -2211,7 +2204,6 @@ async fn each_list_sends_only_its_own_paging_param() {
     ));
     list!(c.list_idvs(
         tango::ListIDVsOptions::builder()
-            .page(2u32)
             .cursor("abc")
             .limit(10u32)
             .shape("")
@@ -2219,7 +2211,6 @@ async fn each_list_sends_only_its_own_paging_param() {
     ));
     list!(c.list_otas(
         tango::ListOTAsOptions::builder()
-            .page(2u32)
             .cursor("abc")
             .limit(10u32)
             .shape("")
@@ -2228,7 +2219,6 @@ async fn each_list_sends_only_its_own_paging_param() {
     list!(c.list_agency_awarding_contracts(
         "9700",
         tango::AgencyContractsOptions::builder()
-            .page(2u32)
             .cursor("abc")
             .limit(10u32)
             .shape("")
@@ -2237,7 +2227,6 @@ async fn each_list_sends_only_its_own_paging_param() {
     list!(c.list_entity_contracts(
         "UEI123456789",
         tango::EntitySubresourceOptions::builder()
-            .page(2u32)
             .cursor("abc")
             .limit(10u32)
             .shape("")
@@ -2246,7 +2235,6 @@ async fn each_list_sends_only_its_own_paging_param() {
     list!(c.list_entities(
         tango::ListEntitiesOptions::builder()
             .page(2u32)
-            .cursor("abc")
             .limit(10u32)
             .shape("")
             .build()
@@ -2254,7 +2242,6 @@ async fn each_list_sends_only_its_own_paging_param() {
     list!(c.list_opportunities(
         tango::ListOpportunitiesOptions::builder()
             .page(2u32)
-            .cursor("abc")
             .limit(10u32)
             .shape("")
             .build()
@@ -2262,25 +2249,22 @@ async fn each_list_sends_only_its_own_paging_param() {
     list!(c.list_subawards(
         tango::ListSubawardsOptions::builder()
             .page(2u32)
-            .cursor("abc")
             .limit(10u32)
             .shape("")
             .build()
     ));
     list!(c.list_entity_lcats(
         "UEI123456789",
-        tango::EntitySubresourceOptions::builder()
+        tango::LcatSubresourceOptions::builder()
             .page(2u32)
-            .cursor("abc")
             .limit(10u32)
             .shape("")
             .build()
     ));
     list!(c.list_idv_lcats(
         "I1",
-        tango::IdvSubresourceOptions::builder()
+        tango::LcatSubresourceOptions::builder()
             .page(2u32)
-            .cursor("abc")
             .limit(10u32)
             .shape("")
             .build()

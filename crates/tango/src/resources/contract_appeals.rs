@@ -7,8 +7,8 @@
 use crate::client::Client;
 use crate::error::{Error, Result};
 use crate::internal::{
-    apply_extra, deprecated_ignored_setters, push_opt, push_opt_bool, push_page, push_shaping,
-    shape_options, Paging, Query, DEFAULT_LIMIT,
+    apply_extra, push_opt, push_opt_bool, push_page, push_shaping, shape_options, Paging, Query,
+    DEFAULT_LIMIT,
 };
 use crate::models::ContractAppealRecord;
 use crate::pagination::{FetchFn, Page, PageStream};
@@ -30,12 +30,6 @@ pub struct ListContractAppealsOptions {
     /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
     #[builder(into)]
     pub limit: Option<u32>,
-    /// Not sent: the route is page-numbered, so a cursor is ignored. Use [`page`](Self::page).
-    #[deprecated(
-        note = "ignored and never sent; the route is page-numbered. Removed in the next major version."
-    )]
-    #[builder(into, setters(vis = "", name = cursor_internal))]
-    pub cursor: Option<String>,
     /// Comma-separated field selector. Use
     /// [`SHAPE_CONTRACT_APPEALS_MINIMAL`](crate::SHAPE_CONTRACT_APPEALS_MINIMAL) or roll your own.
     /// Unset sends [`SHAPE_CONTRACT_APPEALS_MINIMAL`](crate::SHAPE_CONTRACT_APPEALS_MINIMAL); an empty string sends no `shape`, so the API applies its own default.
@@ -95,8 +89,6 @@ pub struct ListContractAppealsOptions {
     #[builder(default)]
     pub extra: BTreeMap<String, String>,
 }
-
-deprecated_ignored_setters!(ListContractAppealsOptionsBuilder, list_contract_appeals_options_builder::SetCursor, Cursor, cursor / maybe_cursor => cursor_internal / maybe_cursor_internal, "ignored and never sent: the route is page-numbered. Removed in the next major version.");
 
 impl ListContractAppealsOptions {
     pub(crate) fn to_query(&self) -> Query {
@@ -257,15 +249,10 @@ mod tests {
     }
 
     #[test]
-    #[allow(deprecated)]
-    fn list_contract_appeals_page_is_sent_and_cursor_is_not() {
-        let opts = ListContractAppealsOptions::builder()
-            .page(2u32)
-            .cursor("xyz".to_string())
-            .build();
+    fn list_contract_appeals_sends_page() {
+        let opts = ListContractAppealsOptions::builder().page(2u32).build();
         let q = opts.to_query();
         assert_eq!(get_q(&q, "page").as_deref(), Some("2"));
-        assert_eq!(get_q(&q, "cursor"), None);
     }
 
     #[test]

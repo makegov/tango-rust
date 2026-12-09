@@ -4,8 +4,8 @@
 use crate::client::Client;
 use crate::error::{Error, Result};
 use crate::internal::{
-    apply_extra, deprecated_ignored_setters, push_opt, push_opt_bool, push_page, push_shaping,
-    shape_options, Paging, Query, DEFAULT_LIMIT,
+    apply_extra, push_opt, push_opt_bool, push_page, push_shaping, shape_options, Paging, Query,
+    DEFAULT_LIMIT,
 };
 use crate::models::{ForecastRecord, GrantRecord, NoticeRecord, OpportunityRecord};
 use crate::pagination::{FetchFn, Page, PageStream};
@@ -32,12 +32,6 @@ pub struct ListOpportunitiesOptions {
     /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
     #[builder(into)]
     pub limit: Option<u32>,
-    /// Not sent: the route is page-numbered, so a cursor is ignored. Use [`page`](Self::page).
-    #[deprecated(
-        note = "ignored and never sent; the route is page-numbered. Removed in the next major version."
-    )]
-    #[builder(into, setters(vis = "", name = cursor_internal))]
-    pub cursor: Option<String>,
     /// Comma-separated field selector.
     /// Unset sends [`SHAPE_OPPORTUNITIES_MINIMAL`](crate::SHAPE_OPPORTUNITIES_MINIMAL); an empty string sends no `shape`, so the API applies its own default.
     #[builder(into)]
@@ -121,8 +115,6 @@ pub struct ListOpportunitiesOptions {
     #[builder(default)]
     pub extra: BTreeMap<String, String>,
 }
-
-deprecated_ignored_setters!(ListOpportunitiesOptionsBuilder, list_opportunities_options_builder::SetCursor, Cursor, cursor / maybe_cursor => cursor_internal / maybe_cursor_internal, "ignored and never sent: the route is page-numbered. Removed in the next major version.");
 
 impl ListOpportunitiesOptions {
     fn to_query(&self) -> Query {
@@ -214,12 +206,6 @@ pub struct ListNoticesOptions {
     /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
     #[builder(into)]
     pub limit: Option<u32>,
-    /// Not sent: the route is page-numbered, so a cursor is ignored. Use [`page`](Self::page).
-    #[deprecated(
-        note = "ignored and never sent; the route is page-numbered. Removed in the next major version."
-    )]
-    #[builder(into, setters(vis = "", name = cursor_internal))]
-    pub cursor: Option<String>,
     /// Comma-separated field selector.
     /// Unset sends [`SHAPE_NOTICES_MINIMAL`](crate::SHAPE_NOTICES_MINIMAL); an empty string sends no `shape`, so the API applies its own default.
     #[builder(into)]
@@ -274,37 +260,10 @@ pub struct ListNoticesOptions {
     #[builder(into)]
     pub solicitation_number: Option<String>,
 
-    /// Not sent: `/api/notices/` has no `notice_id` filter, and the API returns 400 for a query param it doesn't read. Fetch one notice with [`Client::get_notice`].
-    #[deprecated(
-        note = "ignored and never sent; use `Client::get_notice`. Removed in the next major version."
-    )]
-    #[builder(into, setters(vis = "", name = notice_id_internal))]
-    pub notice_id: Option<String>,
-
-    /// Not sent: `/api/notices/` has no `department` filter, and the API returns 400 for a query param it doesn't read. Use [`agency`](Self::agency), which resolves a department's name, code, or abbreviation.
-    #[deprecated(
-        note = "ignored and never sent; use `agency`. Removed in the next major version."
-    )]
-    #[builder(into, setters(vis = "", name = department_internal))]
-    pub department: Option<String>,
-
-    /// Not sent: `/api/notices/` has no `office` filter, and the API returns 400 for a query param it doesn't read. Use [`agency`](Self::agency) with the office's organization UUID.
-    #[deprecated(
-        note = "ignored and never sent; use `agency` with the office's organization UUID. Removed in the next major version."
-    )]
-    #[builder(into, setters(vis = "", name = office_internal))]
-    pub office: Option<String>,
-
     /// Escape hatch for filter keys not yet first-classed on this struct.
     #[builder(default)]
     pub extra: BTreeMap<String, String>,
 }
-
-deprecated_ignored_setters!(ListNoticesOptionsBuilder, list_notices_options_builder::SetCursor, Cursor, cursor / maybe_cursor => cursor_internal / maybe_cursor_internal, "ignored and never sent: the route is page-numbered. Removed in the next major version.");
-
-deprecated_ignored_setters!(ListNoticesOptionsBuilder, list_notices_options_builder::SetNoticeId, NoticeId, notice_id / maybe_notice_id => notice_id_internal / maybe_notice_id_internal, "ignored and never sent: /api/notices/ has no notice_id filter; use `Client::get_notice`. Removed in the next major version.");
-deprecated_ignored_setters!(ListNoticesOptionsBuilder, list_notices_options_builder::SetDepartment, Department, department / maybe_department => department_internal / maybe_department_internal, "ignored and never sent: /api/notices/ has no department filter; use `agency`. Removed in the next major version.");
-deprecated_ignored_setters!(ListNoticesOptionsBuilder, list_notices_options_builder::SetOffice, Office, office / maybe_office => office_internal / maybe_office_internal, "ignored and never sent: /api/notices/ has no office filter; use `agency` with the office's organization UUID. Removed in the next major version.");
 
 impl ListNoticesOptions {
     fn to_query(&self) -> Query {
@@ -374,12 +333,6 @@ pub struct ListForecastsOptions {
     /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
     #[builder(into)]
     pub limit: Option<u32>,
-    /// Not sent: the route is page-numbered, so a cursor is ignored. Use [`page`](Self::page).
-    #[deprecated(
-        note = "ignored and never sent; the route is page-numbered. Removed in the next major version."
-    )]
-    #[builder(into, setters(vis = "", name = cursor_internal))]
-    pub cursor: Option<String>,
     /// Comma-separated field selector.
     /// Unset sends [`SHAPE_FORECASTS_MINIMAL`](crate::SHAPE_FORECASTS_MINIMAL); an empty string sends no `shape`, so the API applies its own default.
     #[builder(into)]
@@ -446,8 +399,6 @@ pub struct ListForecastsOptions {
     pub extra: BTreeMap<String, String>,
 }
 
-deprecated_ignored_setters!(ListForecastsOptionsBuilder, list_forecasts_options_builder::SetCursor, Cursor, cursor / maybe_cursor => cursor_internal / maybe_cursor_internal, "ignored and never sent: the route is page-numbered. Removed in the next major version.");
-
 impl ListForecastsOptions {
     fn to_query(&self) -> Query {
         let mut q = Query::default();
@@ -504,12 +455,6 @@ pub struct ListGrantsOptions {
     /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
     #[builder(into)]
     pub limit: Option<u32>,
-    /// Not sent: the route is page-numbered, so a cursor is ignored. Use [`page`](Self::page).
-    #[deprecated(
-        note = "ignored and never sent; the route is page-numbered. Removed in the next major version."
-    )]
-    #[builder(into, setters(vis = "", name = cursor_internal))]
-    pub cursor: Option<String>,
     /// Comma-separated field selector.
     /// Unset sends [`SHAPE_GRANTS_MINIMAL`](crate::SHAPE_GRANTS_MINIMAL); an empty string sends no `shape`, so the API applies its own default.
     #[builder(into)]
@@ -571,8 +516,6 @@ pub struct ListGrantsOptions {
     #[builder(default)]
     pub extra: BTreeMap<String, String>,
 }
-
-deprecated_ignored_setters!(ListGrantsOptionsBuilder, list_grants_options_builder::SetCursor, Cursor, cursor / maybe_cursor => cursor_internal / maybe_cursor_internal, "ignored and never sent: the route is page-numbered. Removed in the next major version.");
 
 impl ListGrantsOptions {
     fn to_query(&self) -> Query {
@@ -1050,26 +993,6 @@ mod tests {
             Error::Validation { message, .. } => assert!(message.contains("notice_id")),
             other => panic!("expected Validation, got {other:?}"),
         }
-    }
-
-    #[test]
-    #[allow(deprecated)]
-    fn notices_never_send_deprecated_identifier_and_org_filters() {
-        let q = ListNoticesOptions::builder()
-            .agency("DOD")
-            .notice_id("n1")
-            .department("DOD")
-            .office("W912")
-            .build()
-            .to_query();
-        assert_eq!(q.default_shape(), Some(crate::SHAPE_NOTICES_MINIMAL));
-        assert_eq!(
-            q,
-            vec![
-                ("limit".to_string(), "25".to_string()),
-                ("agency".to_string(), "DOD".to_string())
-            ]
-        );
     }
 
     #[test]

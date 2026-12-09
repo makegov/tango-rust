@@ -6,8 +6,8 @@
 use crate::client::Client;
 use crate::error::{Error, Result};
 use crate::internal::{
-    apply_extra, deprecated_ignored_setters, push_opt, push_opt_bool, push_page, push_shaping,
-    shape_options, Paging, Query, DEFAULT_LIMIT,
+    apply_extra, push_opt, push_opt_bool, push_page, push_shaping, shape_options, Paging, Query,
+    DEFAULT_LIMIT,
 };
 use crate::models::{DibbsAwardRecord, DibbsRfpRecord, DibbsRfqRecord};
 use crate::pagination::{FetchFn, Page, PageStream};
@@ -27,12 +27,6 @@ pub struct ListDibbsRfqsOptions {
     /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
     #[builder(into)]
     pub limit: Option<u32>,
-    /// Not sent: the route is page-numbered, so a cursor is ignored. Use [`page`](Self::page).
-    #[deprecated(
-        note = "ignored and never sent; the route is page-numbered. Removed in the next major version."
-    )]
-    #[builder(into, setters(vis = "", name = cursor_internal))]
-    pub cursor: Option<String>,
     /// Comma-separated field selector. Use [`SHAPE_DIBBS_RFQS_MINIMAL`](crate::SHAPE_DIBBS_RFQS_MINIMAL) or roll your own.
     /// Unset sends [`SHAPE_DIBBS_RFQS_MINIMAL`](crate::SHAPE_DIBBS_RFQS_MINIMAL); an empty string sends no `shape`, so the API applies its own default.
     #[builder(into)]
@@ -103,8 +97,6 @@ pub struct ListDibbsRfqsOptions {
     pub extra: BTreeMap<String, String>,
 }
 
-deprecated_ignored_setters!(ListDibbsRfqsOptionsBuilder, list_dibbs_rfqs_options_builder::SetCursor, Cursor, cursor / maybe_cursor => cursor_internal / maybe_cursor_internal, "ignored and never sent: the route is page-numbered. Removed in the next major version.");
-
 impl ListDibbsRfqsOptions {
     pub(crate) fn to_query(&self) -> Query {
         let mut q = Query::default();
@@ -162,12 +154,6 @@ pub struct ListDibbsRfpsOptions {
     /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
     #[builder(into)]
     pub limit: Option<u32>,
-    /// Not sent: the route is page-numbered, so a cursor is ignored. Use [`page`](Self::page).
-    #[deprecated(
-        note = "ignored and never sent; the route is page-numbered. Removed in the next major version."
-    )]
-    #[builder(into, setters(vis = "", name = cursor_internal))]
-    pub cursor: Option<String>,
     /// Comma-separated field selector. Use [`SHAPE_DIBBS_RFPS_MINIMAL`](crate::SHAPE_DIBBS_RFPS_MINIMAL) or roll your own.
     /// Unset sends [`SHAPE_DIBBS_RFPS_MINIMAL`](crate::SHAPE_DIBBS_RFPS_MINIMAL); an empty string sends no `shape`, so the API applies its own default.
     #[builder(into)]
@@ -225,8 +211,6 @@ pub struct ListDibbsRfpsOptions {
     #[builder(default)]
     pub extra: BTreeMap<String, String>,
 }
-
-deprecated_ignored_setters!(ListDibbsRfpsOptionsBuilder, list_dibbs_rfps_options_builder::SetCursor, Cursor, cursor / maybe_cursor => cursor_internal / maybe_cursor_internal, "ignored and never sent: the route is page-numbered. Removed in the next major version.");
 
 impl ListDibbsRfpsOptions {
     pub(crate) fn to_query(&self) -> Query {
@@ -287,12 +271,6 @@ pub struct ListDibbsAwardsOptions {
     /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
     #[builder(into)]
     pub limit: Option<u32>,
-    /// Not sent: the route is page-numbered, so a cursor is ignored. Use [`page`](Self::page).
-    #[deprecated(
-        note = "ignored and never sent; the route is page-numbered. Removed in the next major version."
-    )]
-    #[builder(into, setters(vis = "", name = cursor_internal))]
-    pub cursor: Option<String>,
     /// Comma-separated field selector. Use [`SHAPE_DIBBS_AWARDS_MINIMAL`](crate::SHAPE_DIBBS_AWARDS_MINIMAL) or roll your own.
     /// Unset sends [`SHAPE_DIBBS_AWARDS_MINIMAL`](crate::SHAPE_DIBBS_AWARDS_MINIMAL); an empty string sends no `shape`, so the API applies its own default.
     #[builder(into)]
@@ -366,8 +344,6 @@ pub struct ListDibbsAwardsOptions {
     #[builder(default)]
     pub extra: BTreeMap<String, String>,
 }
-
-deprecated_ignored_setters!(ListDibbsAwardsOptionsBuilder, list_dibbs_awards_options_builder::SetCursor, Cursor, cursor / maybe_cursor => cursor_internal / maybe_cursor_internal, "ignored and never sent: the route is page-numbered. Removed in the next major version.");
 
 impl ListDibbsAwardsOptions {
     pub(crate) fn to_query(&self) -> Query {
@@ -640,16 +616,13 @@ mod tests {
     }
 
     #[test]
-    #[allow(deprecated)]
-    fn list_dibbs_rfqs_page_is_sent_and_cursor_is_not_and_shape_emits() {
+    fn list_dibbs_rfqs_sends_page_and_shape_emits() {
         let opts = ListDibbsRfqsOptions::builder()
             .page(3u32)
-            .cursor("c0".to_string())
             .shape(crate::SHAPE_DIBBS_RFQS_MINIMAL)
             .build();
         let q = opts.to_query();
         assert_eq!(get_q(&q, "page").as_deref(), Some("3"));
-        assert_eq!(get_q(&q, "cursor"), None);
         assert_eq!(
             get_q(&q, "shape").as_deref(),
             Some(crate::SHAPE_DIBBS_RFQS_MINIMAL)
@@ -739,16 +712,13 @@ mod tests {
     }
 
     #[test]
-    #[allow(deprecated)]
-    fn list_dibbs_rfps_page_is_sent_and_cursor_is_not_and_shape_emits() {
+    fn list_dibbs_rfps_sends_page_and_shape_emits() {
         let opts = ListDibbsRfpsOptions::builder()
             .page(3u32)
-            .cursor("c0".to_string())
             .shape(crate::SHAPE_DIBBS_RFPS_MINIMAL)
             .build();
         let q = opts.to_query();
         assert_eq!(get_q(&q, "page").as_deref(), Some("3"));
-        assert_eq!(get_q(&q, "cursor"), None);
         assert_eq!(
             get_q(&q, "shape").as_deref(),
             Some(crate::SHAPE_DIBBS_RFPS_MINIMAL)
@@ -854,16 +824,13 @@ mod tests {
     }
 
     #[test]
-    #[allow(deprecated)]
-    fn list_dibbs_awards_page_is_sent_and_cursor_is_not_and_shape_emits() {
+    fn list_dibbs_awards_sends_page_and_shape_emits() {
         let opts = ListDibbsAwardsOptions::builder()
             .page(3u32)
-            .cursor("c0".to_string())
             .shape(crate::SHAPE_DIBBS_AWARDS_MINIMAL)
             .build();
         let q = opts.to_query();
         assert_eq!(get_q(&q, "page").as_deref(), Some("3"));
-        assert_eq!(get_q(&q, "cursor"), None);
         assert_eq!(
             get_q(&q, "shape").as_deref(),
             Some(crate::SHAPE_DIBBS_AWARDS_MINIMAL)

@@ -4,8 +4,7 @@
 use crate::client::Client;
 use crate::error::{Error, Result};
 use crate::internal::{
-    apply_extra, deprecated_ignored_setters, push_opt, push_opt_u32, push_page, push_shaping,
-    Paging, Query, DEFAULT_LIMIT,
+    apply_extra, push_opt, push_opt_u32, push_page, push_shaping, Paging, Query, DEFAULT_LIMIT,
 };
 use crate::models::VehicleRecord;
 use crate::pagination::{FetchFn, Page, PageStream};
@@ -29,12 +28,6 @@ pub struct ListVehiclesOptions {
     /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
     #[builder(into)]
     pub limit: Option<u32>,
-    /// Not sent: the route is page-numbered, so a cursor is ignored. Use [`page`](Self::page).
-    #[deprecated(
-        note = "ignored and never sent; the route is page-numbered. Removed in the next major version."
-    )]
-    #[builder(into, setters(vis = "", name = cursor_internal))]
-    pub cursor: Option<String>,
     /// Comma-separated field selector. Use a [`SHAPE_*`](crate::shapes)
     /// constant or roll your own.
     /// Unset sends [`SHAPE_VEHICLES_MINIMAL`](crate::SHAPE_VEHICLES_MINIMAL); an empty string sends no `shape`, so the API applies its own default.
@@ -125,8 +118,6 @@ pub struct ListVehiclesOptions {
     #[builder(default)]
     pub extra: BTreeMap<String, String>,
 }
-
-deprecated_ignored_setters!(ListVehiclesOptionsBuilder, list_vehicles_options_builder::SetCursor, Cursor, cursor / maybe_cursor => cursor_internal / maybe_cursor_internal, "ignored and never sent: the route is page-numbered. Removed in the next major version.");
 
 impl ListVehiclesOptions {
     fn to_query(&self) -> Query {

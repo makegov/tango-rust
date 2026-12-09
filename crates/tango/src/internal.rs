@@ -1,4 +1,4 @@
-//! Internal helpers shared across resource modules: per-route paging and shaping params, `extra` passthrough, and the deprecated-setter and shape-options macros.
+//! Internal helpers shared across resource modules: per-route paging and shaping params, `extra` passthrough, and the shape-options macro.
 
 use crate::shapes::DefaultShapeMode;
 use std::collections::BTreeMap;
@@ -250,39 +250,6 @@ pub(crate) fn push_opt_u32(q: &mut Vec<(String, String)>, key: &str, value: Opti
 pub(crate) fn first_non_empty<'a>(values: &[Option<&'a str>]) -> Option<&'a str> {
     values.iter().copied().flatten().find(|s| !s.is_empty())
 }
-
-/// Public, `#[deprecated]` setters for a builder member that is never sent.
-///
-/// `bon` doesn't carry a field's `#[deprecated]` onto its setters, so the member hides them (`setters(vis = "", name = <field>_internal)`) and this re-exposes them warned.
-///
-/// The argument type defaults to `impl Into<String>`; pass another (`impl Into<u32>`, `bool`) before the note.
-macro_rules! deprecated_ignored_setters {
-    ($builder:ident, $state:ident :: $set:ident, $member:ident, $name:ident / $maybe:ident => $internal:ident / $maybe_internal:ident, $note:literal) => {
-        $crate::internal::deprecated_ignored_setters!($builder, $state::$set, $member, $name / $maybe => $internal / $maybe_internal, impl Into<String>, $note);
-    };
-    ($builder:ident, $state:ident :: $set:ident, $member:ident, $name:ident / $maybe:ident => $internal:ident / $maybe_internal:ident, $ty:ty, $note:literal) => {
-        impl<S: $state::State> $builder<S> {
-            #[doc = concat!("Deprecated: ", $note)]
-            #[deprecated(note = $note)]
-            pub fn $name(self, value: $ty) -> $builder<$state::$set<S>>
-            where
-                S::$member: $state::IsUnset,
-            {
-                self.$internal(value)
-            }
-
-            #[doc = concat!("Deprecated: ", $note)]
-            #[deprecated(note = $note)]
-            pub fn $maybe(self, value: Option<$ty>) -> $builder<$state::$set<S>>
-            where
-                S::$member: $state::IsUnset,
-            {
-                self.$maybe_internal(value)
-            }
-        }
-    };
-}
-pub(crate) use deprecated_ignored_setters;
 
 #[cfg(test)]
 mod tests {

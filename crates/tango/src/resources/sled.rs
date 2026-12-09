@@ -14,8 +14,8 @@
 use crate::client::Client;
 use crate::error::{Error, Result};
 use crate::internal::{
-    apply_extra, deprecated_ignored_setters, push_opt, push_opt_bool, push_page, push_shaping,
-    shape_options, Paging, Query, DEFAULT_LIMIT,
+    apply_extra, push_opt, push_opt_bool, push_page, push_shaping, shape_options, Paging, Query,
+    DEFAULT_LIMIT,
 };
 use crate::models::{SledForecastRecord, SledOpportunityRecord};
 use crate::pagination::{FetchFn, Page, PageStream};
@@ -51,12 +51,6 @@ pub struct ListSledOpportunitiesOptions {
     /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
     #[builder(into)]
     pub limit: Option<u32>,
-    /// Not sent: the route is page-numbered, so a cursor is ignored. Use [`page`](Self::page).
-    #[deprecated(
-        note = "ignored and never sent; the route is page-numbered. Removed in the next major version."
-    )]
-    #[builder(into, setters(vis = "", name = cursor_internal))]
-    pub cursor: Option<String>,
     /// Comma-separated field selector. Use
     /// [`SHAPE_SLED_OPPORTUNITIES_MINIMAL`](crate::SHAPE_SLED_OPPORTUNITIES_MINIMAL)
     /// or roll your own.
@@ -199,8 +193,6 @@ pub struct ListSledOpportunitiesOptions {
     pub extra: BTreeMap<String, String>,
 }
 
-deprecated_ignored_setters!(ListSledOpportunitiesOptionsBuilder, list_sled_opportunities_options_builder::SetCursor, Cursor, cursor / maybe_cursor => cursor_internal / maybe_cursor_internal, "ignored and never sent: the route is page-numbered. Removed in the next major version.");
-
 impl ListSledOpportunitiesOptions {
     pub(crate) fn to_query(&self) -> Query {
         let mut q = Query::default();
@@ -285,30 +277,6 @@ pub struct ListSledOpportunityRevisionsOptions {
     /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
     #[builder(into)]
     pub limit: Option<u32>,
-    /// Not sent: the route is page-numbered, so a cursor is ignored.
-    #[deprecated(
-        note = "ignored and never sent; the route is page-numbered. Removed in the next major version."
-    )]
-    #[builder(into, setters(vis = "", name = cursor_internal))]
-    pub cursor: Option<String>,
-    /// Not sent: the route is unshaped and returns every revision field.
-    #[deprecated(
-        note = "ignored and never sent; the route is unshaped. Removed in the next major version."
-    )]
-    #[builder(into, setters(vis = "", name = shape_internal))]
-    pub shape: Option<String>,
-    /// Not sent: the route is unshaped.
-    #[deprecated(
-        note = "ignored and never sent; the route is unshaped. Removed in the next major version."
-    )]
-    #[builder(default, setters(vis = "", name = flat_internal))]
-    pub flat: bool,
-    /// Not sent: the route is unshaped.
-    #[deprecated(
-        note = "ignored and never sent; the route is unshaped. Removed in the next major version."
-    )]
-    #[builder(default, setters(vis = "", name = flat_lists_internal))]
-    pub flat_lists: bool,
 
     /// A revision kind, plus `"enrichment"` — which the `revisions(*)` expand
     /// excludes and this route serves. Multi-value: use `|`.
@@ -330,11 +298,6 @@ pub struct ListSledOpportunityRevisionsOptions {
     #[builder(default)]
     pub extra: BTreeMap<String, String>,
 }
-
-deprecated_ignored_setters!(ListSledOpportunityRevisionsOptionsBuilder, list_sled_opportunity_revisions_options_builder::SetCursor, Cursor, cursor / maybe_cursor => cursor_internal / maybe_cursor_internal, "ignored and never sent: the revisions route is page-numbered. Removed in the next major version.");
-deprecated_ignored_setters!(ListSledOpportunityRevisionsOptionsBuilder, list_sled_opportunity_revisions_options_builder::SetShape, Shape, shape / maybe_shape => shape_internal / maybe_shape_internal, "ignored and never sent: the revisions route is unshaped. Removed in the next major version.");
-deprecated_ignored_setters!(ListSledOpportunityRevisionsOptionsBuilder, list_sled_opportunity_revisions_options_builder::SetFlat, Flat, flat / maybe_flat => flat_internal / maybe_flat_internal, bool, "ignored and never sent: the revisions route is unshaped. Removed in the next major version.");
-deprecated_ignored_setters!(ListSledOpportunityRevisionsOptionsBuilder, list_sled_opportunity_revisions_options_builder::SetFlatLists, FlatLists, flat_lists / maybe_flat_lists => flat_lists_internal / maybe_flat_lists_internal, bool, "ignored and never sent: the revisions route is unshaped. Removed in the next major version.");
 
 impl ListSledOpportunityRevisionsOptions {
     pub(crate) fn to_query(&self) -> Query {
@@ -366,12 +329,6 @@ pub struct ListSledForecastsOptions {
     /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
     #[builder(into)]
     pub limit: Option<u32>,
-    /// Not sent: the route is page-numbered, so a cursor is ignored. Use [`page`](Self::page).
-    #[deprecated(
-        note = "ignored and never sent; the route is page-numbered. Removed in the next major version."
-    )]
-    #[builder(into, setters(vis = "", name = cursor_internal))]
-    pub cursor: Option<String>,
     /// Comma-separated field selector. Use
     /// [`SHAPE_SLED_FORECASTS_MINIMAL`](crate::SHAPE_SLED_FORECASTS_MINIMAL)
     /// or roll your own.
@@ -441,8 +398,6 @@ pub struct ListSledForecastsOptions {
     #[builder(default)]
     pub extra: BTreeMap<String, String>,
 }
-
-deprecated_ignored_setters!(ListSledForecastsOptionsBuilder, list_sled_forecasts_options_builder::SetCursor, Cursor, cursor / maybe_cursor => cursor_internal / maybe_cursor_internal, "ignored and never sent: the route is page-numbered. Removed in the next major version.");
 
 impl ListSledForecastsOptions {
     pub(crate) fn to_query(&self) -> Query {
@@ -949,15 +904,10 @@ mod tests {
     }
 
     #[test]
-    #[allow(deprecated)]
-    fn page_is_sent_and_cursor_is_not() {
-        let opts = ListSledOpportunitiesOptions::builder()
-            .page(2u32)
-            .cursor("xyz".to_string())
-            .build();
+    fn sends_page() {
+        let opts = ListSledOpportunitiesOptions::builder().page(2u32).build();
         let q = opts.to_query();
         assert_eq!(get_q(&q, "page").as_deref(), Some("2"));
-        assert_eq!(get_q(&q, "cursor"), None);
     }
 
     #[tokio::test]

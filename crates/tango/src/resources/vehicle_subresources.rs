@@ -4,9 +4,7 @@
 
 use crate::client::Client;
 use crate::error::{Error, Result};
-use crate::internal::{
-    deprecated_ignored_setters, push_opt, push_page, push_shaping, Paging, Query, DEFAULT_LIMIT,
-};
+use crate::internal::{push_opt, push_page, push_shaping, Paging, Query, DEFAULT_LIMIT};
 use crate::models::{ContractRecord, VehicleAwardeeRecord};
 use crate::pagination::{FetchFn, Page, PageStream};
 use crate::resources::agencies::urlencoding;
@@ -25,12 +23,6 @@ pub struct ListVehicleAwardeesOptions {
     /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
     #[builder(into)]
     pub limit: Option<u32>,
-    /// Not sent: the route is page-numbered, so a cursor is ignored. Use [`page`](Self::page).
-    #[deprecated(
-        note = "ignored and never sent; the route is page-numbered. Removed in the next major version."
-    )]
-    #[builder(into, setters(vis = "", name = cursor_internal))]
-    pub cursor: Option<String>,
     /// Comma-separated field selector. Use a [`SHAPE_*`](crate::shapes)
     /// constant or roll your own.
     /// Unset sends [`SHAPE_VEHICLE_AWARDEES_MINIMAL`](crate::SHAPE_VEHICLE_AWARDEES_MINIMAL); an empty string sends no `shape`, so the API applies its own default.
@@ -49,8 +41,6 @@ pub struct ListVehicleAwardeesOptions {
     #[builder(into)]
     pub search: Option<String>,
 }
-
-deprecated_ignored_setters!(ListVehicleAwardeesOptionsBuilder, list_vehicle_awardees_options_builder::SetCursor, Cursor, cursor / maybe_cursor => cursor_internal / maybe_cursor_internal, "ignored and never sent: the route is page-numbered. Removed in the next major version.");
 
 impl ListVehicleAwardeesOptions {
     fn to_query(&self) -> Query {
@@ -81,12 +71,6 @@ pub struct ListVehicleOrdersOptions {
     /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
     #[builder(into)]
     pub limit: Option<u32>,
-    /// Not sent: the route is page-numbered, so a cursor is ignored. Use [`page`](Self::page).
-    #[deprecated(
-        note = "ignored and never sent; the route is page-numbered. Removed in the next major version."
-    )]
-    #[builder(into, setters(vis = "", name = cursor_internal))]
-    pub cursor: Option<String>,
     /// Comma-separated field selector.
     /// Unset sends [`SHAPE_VEHICLE_ORDERS_MINIMAL`](crate::SHAPE_VEHICLE_ORDERS_MINIMAL); an empty string sends no `shape`, so the API applies its own default.
     #[builder(into)]
@@ -104,8 +88,6 @@ pub struct ListVehicleOrdersOptions {
     #[builder(into)]
     pub ordering: Option<String>,
 }
-
-deprecated_ignored_setters!(ListVehicleOrdersOptionsBuilder, list_vehicle_orders_options_builder::SetCursor, Cursor, cursor / maybe_cursor => cursor_internal / maybe_cursor_internal, "ignored and never sent: the route is page-numbered. Removed in the next major version.");
 
 impl ListVehicleOrdersOptions {
     fn to_query(&self) -> Query {

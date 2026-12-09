@@ -3,8 +3,7 @@
 use crate::client::Client;
 use crate::error::{Error, Result};
 use crate::internal::{
-    deprecated_ignored_setters, push_cursor, push_opt, push_page, push_shaping, shape_options,
-    Paging, Query, DEFAULT_LIMIT,
+    push_cursor, push_opt, push_page, push_shaping, shape_options, Paging, Query, DEFAULT_LIMIT,
 };
 use crate::models::{AgencyRecord, ContractRecord};
 use crate::pagination::{FetchFn, Page, PageStream};
@@ -43,12 +42,6 @@ impl ListAgenciesOptions {
 #[derive(Debug, Clone, Default, Builder, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct AgencyContractsOptions {
-    /// Not sent: the route is keyset-paginated, so a page number is ignored. Use [`cursor`](Self::cursor).
-    #[deprecated(
-        note = "ignored and never sent; the route is keyset-paginated. Removed in the next major version."
-    )]
-    #[builder(into, setters(vis = "", name = page_internal))]
-    pub page: Option<u32>,
     /// Page size (server caps at 100).
     /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
     #[builder(into)]
@@ -76,8 +69,6 @@ pub struct AgencyContractsOptions {
     #[builder(into)]
     pub search: Option<String>,
 }
-
-deprecated_ignored_setters!(AgencyContractsOptionsBuilder, agency_contracts_options_builder::SetPage, Page, page / maybe_page => page_internal / maybe_page_internal, impl Into<u32>, "ignored and never sent: the route is keyset-paginated. Removed in the next major version.");
 
 impl AgencyContractsOptions {
     fn to_query(&self) -> Query {

@@ -5,8 +5,8 @@
 use crate::client::Client;
 use crate::error::{Error, Result};
 use crate::internal::{
-    apply_extra, deprecated_ignored_setters, push_opt, push_opt_bool, push_page, push_shaping,
-    shape_options, Paging, Query, DEFAULT_LIMIT,
+    apply_extra, push_opt, push_opt_bool, push_page, push_shaping, shape_options, Paging, Query,
+    DEFAULT_LIMIT,
 };
 use crate::models::{SbirSolicitationRecord, SbirTopicRecord};
 use crate::pagination::{FetchFn, Page, PageStream};
@@ -26,12 +26,6 @@ pub struct ListSbirTopicsOptions {
     /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
     #[builder(into)]
     pub limit: Option<u32>,
-    /// Not sent: the route is page-numbered, so a cursor is ignored. Use [`page`](Self::page).
-    #[deprecated(
-        note = "ignored and never sent; the route is page-numbered. Removed in the next major version."
-    )]
-    #[builder(into, setters(vis = "", name = cursor_internal))]
-    pub cursor: Option<String>,
     /// Comma-separated field selector. Use [`SHAPE_SBIR_TOPICS_MINIMAL`](crate::SHAPE_SBIR_TOPICS_MINIMAL) or roll your own.
     /// Unset sends [`SHAPE_SBIR_TOPICS_MINIMAL`](crate::SHAPE_SBIR_TOPICS_MINIMAL); an empty string sends no `shape`, so the API applies its own default.
     #[builder(into)]
@@ -97,8 +91,6 @@ pub struct ListSbirTopicsOptions {
     pub extra: BTreeMap<String, String>,
 }
 
-deprecated_ignored_setters!(ListSbirTopicsOptionsBuilder, list_sbir_topics_options_builder::SetCursor, Cursor, cursor / maybe_cursor => cursor_internal / maybe_cursor_internal, "ignored and never sent: the route is page-numbered. Removed in the next major version.");
-
 impl ListSbirTopicsOptions {
     pub(crate) fn to_query(&self) -> Query {
         let mut q = Query::default();
@@ -158,12 +150,6 @@ pub struct ListSbirSolicitationsOptions {
     /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
     #[builder(into)]
     pub limit: Option<u32>,
-    /// Not sent: the route is page-numbered, so a cursor is ignored. Use [`page`](Self::page).
-    #[deprecated(
-        note = "ignored and never sent; the route is page-numbered. Removed in the next major version."
-    )]
-    #[builder(into, setters(vis = "", name = cursor_internal))]
-    pub cursor: Option<String>,
     /// Comma-separated field selector. Use [`SHAPE_SBIR_SOLICITATIONS_MINIMAL`](crate::SHAPE_SBIR_SOLICITATIONS_MINIMAL) or roll your own.
     /// Unset sends [`SHAPE_SBIR_SOLICITATIONS_MINIMAL`](crate::SHAPE_SBIR_SOLICITATIONS_MINIMAL); an empty string sends no `shape`, so the API applies its own default.
     #[builder(into)]
@@ -221,8 +207,6 @@ pub struct ListSbirSolicitationsOptions {
     #[builder(default)]
     pub extra: BTreeMap<String, String>,
 }
-
-deprecated_ignored_setters!(ListSbirSolicitationsOptionsBuilder, list_sbir_solicitations_options_builder::SetCursor, Cursor, cursor / maybe_cursor => cursor_internal / maybe_cursor_internal, "ignored and never sent: the route is page-numbered. Removed in the next major version.");
 
 impl ListSbirSolicitationsOptions {
     pub(crate) fn to_query(&self) -> Query {
@@ -431,16 +415,13 @@ mod tests {
     }
 
     #[test]
-    #[allow(deprecated)]
-    fn list_sbir_topics_page_is_sent_and_cursor_is_not_and_shape_emits() {
+    fn list_sbir_topics_sends_page_and_shape_emits() {
         let opts = ListSbirTopicsOptions::builder()
             .page(3u32)
-            .cursor("c0".to_string())
             .shape(crate::SHAPE_SBIR_TOPICS_MINIMAL)
             .build();
         let q = opts.to_query();
         assert_eq!(get_q(&q, "page").as_deref(), Some("3"));
-        assert_eq!(get_q(&q, "cursor"), None);
         assert_eq!(
             get_q(&q, "shape").as_deref(),
             Some(crate::SHAPE_SBIR_TOPICS_MINIMAL)
@@ -544,16 +525,13 @@ mod tests {
     }
 
     #[test]
-    #[allow(deprecated)]
-    fn list_sbir_solicitations_page_is_sent_and_cursor_is_not_and_shape_emits() {
+    fn list_sbir_solicitations_sends_page_and_shape_emits() {
         let opts = ListSbirSolicitationsOptions::builder()
             .page(3u32)
-            .cursor("c0".to_string())
             .shape(crate::SHAPE_SBIR_SOLICITATIONS_MINIMAL)
             .build();
         let q = opts.to_query();
         assert_eq!(get_q(&q, "page").as_deref(), Some("3"));
-        assert_eq!(get_q(&q, "cursor"), None);
         assert_eq!(
             get_q(&q, "shape").as_deref(),
             Some(crate::SHAPE_SBIR_SOLICITATIONS_MINIMAL)

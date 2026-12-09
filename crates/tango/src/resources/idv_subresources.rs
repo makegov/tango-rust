@@ -1,17 +1,17 @@
 //! IDV sub-resources: awards, child IDVs, transactions, LCATs.
 //!
-//! Awards take [`ListIdvAwardsOptions`], child IDVs [`ListIdvChildIdvsOptions`], transactions [`ListTransactionsOptions`], and LCATs [`IdvSubresourceOptions`].
+//! Awards take [`ListIdvAwardsOptions`], child IDVs [`ListIdvChildIdvsOptions`], transactions [`ListTransactionsOptions`], and LCATs [`LcatSubresourceOptions`](crate::LcatSubresourceOptions).
 
 use crate::client::Client;
 use crate::error::{Error, Result};
 use crate::internal::{
-    apply_extra, deprecated_ignored_setters, push_cursor, push_opt, push_page, push_shaping,
-    Paging, Query, DEFAULT_LIMIT,
+    apply_extra, push_cursor, push_opt, push_shaping, Paging, Query, DEFAULT_LIMIT,
 };
 use crate::models::{ContractRecord, IDVRecord, LcatRecord};
 use crate::pagination::{FetchFn, Page, PageStream};
 use crate::resources::agencies::urlencoding;
 use crate::resources::contracts::ListTransactionsOptions;
+use crate::resources::lcats::LcatSubresourceOptions;
 use crate::Record;
 use bon::Builder;
 use serde::de::DeserializeOwned;
@@ -368,70 +368,6 @@ impl ListIdvChildIdvsOptions {
     }
 }
 
-/// Options for [`Client::list_idv_lcats`] and [`Client::iterate_idv_lcats`].
-///
-/// Carries pagination + shape + ordering + search + joiner. Use the `extra`
-/// field to forward filters not yet first-classed on this struct.
-#[derive(Debug, Clone, Default, Builder, PartialEq, Eq)]
-#[non_exhaustive]
-pub struct IdvSubresourceOptions {
-    /// 1-based page number.
-    #[builder(into)]
-    pub page: Option<u32>,
-    /// Page size.
-    /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
-    #[builder(into)]
-    pub limit: Option<u32>,
-    /// Not sent: the route is page-numbered, so a cursor is ignored. Use [`page`](Self::page).
-    #[deprecated(
-        note = "ignored and never sent; the route is page-numbered. Removed in the next major version."
-    )]
-    #[builder(into, setters(vis = "", name = cursor_internal))]
-    pub cursor: Option<String>,
-    /// Comma-separated field selector.
-    #[builder(into)]
-    pub shape: Option<String>,
-    /// Collapse nested objects into dot-separated keys.
-    #[builder(default)]
-    pub flat: bool,
-    /// When [`flat`](Self::flat) is also true, flatten list-valued fields.
-    #[builder(default)]
-    pub flat_lists: bool,
-    /// Joiner for flattened keys (only sent when `flat=true`).
-    #[builder(into)]
-    pub joiner: Option<String>,
-    /// Server-side sort spec (prefix `-` for descending).
-    #[builder(into)]
-    pub ordering: Option<String>,
-    /// Free-text search filter.
-    #[builder(into)]
-    pub search: Option<String>,
-    /// Escape hatch for filter keys not yet first-classed.
-    #[builder(default)]
-    pub extra: BTreeMap<String, String>,
-}
-
-deprecated_ignored_setters!(IdvSubresourceOptionsBuilder, idv_subresource_options_builder::SetCursor, Cursor, cursor / maybe_cursor => cursor_internal / maybe_cursor_internal, "ignored and never sent: the route is page-numbered. Removed in the next major version.");
-
-impl IdvSubresourceOptions {
-    pub(crate) fn to_query(&self) -> Query {
-        let mut q = Query::default();
-        push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
-        push_shaping(
-            &mut q,
-            self.shape.as_deref(),
-            None,
-            self.flat,
-            self.flat_lists,
-            self.joiner.as_deref(),
-        );
-        push_opt(&mut q, "ordering", self.ordering.as_deref());
-        push_opt(&mut q, "search", self.search.as_deref());
-        apply_extra(&mut q, &self.extra);
-        q
-    }
-}
-
 impl Client {
     /// `GET /api/idvs/{key}/awards/` — task-order awards under a parent IDV.
     pub async fn list_idv_awards(
@@ -524,7 +460,7 @@ impl Client {
     pub async fn list_idv_lcats(
         &self,
         key: &str,
-        opts: IdvSubresourceOptions,
+        opts: LcatSubresourceOptions,
     ) -> Result<Page<LcatRecord>> {
         list_idv_subresource(self, key, "lcats", opts).await
     }
@@ -533,7 +469,7 @@ impl Client {
     pub fn iterate_idv_lcats(
         &self,
         key: &str,
-        opts: IdvSubresourceOptions,
+        opts: LcatSubresourceOptions,
     ) -> PageStream<LcatRecord> {
         iterate_idv_subresource(self, key.to_string(), "lcats", opts)
     }
@@ -543,7 +479,7 @@ async fn list_idv_subresource<T: DeserializeOwned + Send + 'static>(
     client: &Client,
     key: &str,
     segment: &str,
-    opts: IdvSubresourceOptions,
+    opts: LcatSubresourceOptions,
 ) -> Result<Page<T>> {
     list_idv_child(client, key, segment, opts.to_query()).await
 }
@@ -568,7 +504,7 @@ fn iterate_idv_subresource<T: DeserializeOwned + Send + 'static>(
     client: &Client,
     key: String,
     segment: &'static str,
-    opts: IdvSubresourceOptions,
+    opts: LcatSubresourceOptions,
 ) -> PageStream<T> {
     let opts = Arc::new(opts);
     let key = Arc::new(key);
@@ -589,44 +525,6 @@ mod tests {
         q.iter().find(|(kk, _)| kk == k).map(|(_, v)| v.clone())
     }
 
-    #[test]
-    fn options_emit_pagination_and_search() {
-        let opts = IdvSubresourceOptions::builder()
-            .limit(10u32)
-            .ordering("-award_date")
-            .search("software")
-            .build();
-        let q = opts.to_query();
-        assert_eq!(get_q(&q, "limit").as_deref(), Some("10"));
-        assert_eq!(get_q(&q, "ordering").as_deref(), Some("-award_date"));
-        assert_eq!(get_q(&q, "search").as_deref(), Some("software"));
-    }
-
-    #[test]
-    fn joiner_only_when_flat() {
-        let opts = IdvSubresourceOptions::builder()
-            .joiner("__".to_string())
-            .build();
-        let q = opts.to_query();
-        assert!(!q.iter().any(|(k, _)| k == "joiner"));
-
-        let opts = IdvSubresourceOptions::builder()
-            .flat(true)
-            .joiner("__".to_string())
-            .build();
-        let q = opts.to_query();
-        assert!(q.contains(&("joiner".into(), "__".into())));
-    }
-
-    #[test]
-    fn extra_forwards_arbitrary_params() {
-        let mut extra = BTreeMap::new();
-        extra.insert("region".to_string(), "west".to_string());
-        let opts = IdvSubresourceOptions::builder().extra(extra).build();
-        let q = opts.to_query();
-        assert!(q.contains(&("region".into(), "west".into())));
-    }
-
     #[tokio::test]
     async fn list_idv_awards_empty_key_returns_validation() {
         let client = Client::builder().api_key("x").build().expect("build");
@@ -644,7 +542,7 @@ mod tests {
     async fn list_idv_lcats_empty_key_returns_validation() {
         let client = Client::builder().api_key("x").build().expect("build");
         let err = client
-            .list_idv_lcats("", IdvSubresourceOptions::default())
+            .list_idv_lcats("", LcatSubresourceOptions::default())
             .await
             .expect_err("must error");
         match err {
