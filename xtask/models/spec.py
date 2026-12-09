@@ -718,3 +718,176 @@ OBSERVED_ROUTES = {
 CODES = {("ITDashboardInvestmentDetails", f) for f in ("it_infrastructure_and_management_type", "mission_delivery_and_management_support_area")}
 # Flags prod sends as `Y`/`N` or `true`/`false` text and nothing else; `observed-types.json` carries no values, so the text-flag fields are named here.
 FLAG_TEXT = set()
+
+# Records for the routes that take no `shape`, each typed from the tango view or serializer that builds its rows; `ROUTE_RECORDS` get decode tests of their own, since no shaped row holds them.
+_OFFICE_PAYLOAD = "rust:OrganizationOfficePayload"
+_BUDGET_FLOW = {
+    "contract_obligated": _MONEY, "contract_outlayed": _MONEY, "n_contracts": "int", "funding_organization_id": "str", "funding_office": _OFFICE_PAYLOAD,
+    "contracts": "rust:Vec<BudgetFlowContract>", "contracts_truncated": "bool", "piids": "list_str",
+}
+_BUDGET_FLOW_DOCS = {
+    "contract_obligated": "Contract obligations in the bucket, in dollars.",
+    "contract_outlayed": "Contract outlays in the bucket, in dollars.",
+    "n_contracts": "Number of contracts in the bucket.",
+    "funding_organization_id": "Tango organization UUID of the funding office, resolvable through `get_organization`.",
+    "funding_office": "The funding office, resolved from `funding_organization_id`; null when it doesn't resolve.",
+    "contracts": "The bucket's contracts, largest obligation first, capped at ten.",
+    "contracts_truncated": "Whether `contracts` was cut at the cap; `piids` then lists every PIID.",
+    "piids": "Every PIID in the bucket, sent only when `contracts_truncated` is true.",
+}
+LEAF_RECORDS.update({
+    "BudgetAccountQuarter": {
+        "file": "budget_account.rs",
+        "doc": "One Treasury Account Symbol's obligations and outlays for one quarter of a budget account's fiscal year (FY2021 on).\n\nReturned in pages by [`Client::get_budget_account_quarters`](crate::Client::get_budget_account_quarters), ordered by TAS, then quarter.",
+        "fields": {"tas": "str", "quarter": "int", "period": "str", "obligated_quarterly": _MONEY, "outlayed_quarterly": _MONEY,
+                   "obligated_cumulative": _MONEY, "outlayed_cumulative": _MONEY, "quarterly_source": "str"},
+        "docs": {
+            "tas": "The Treasury Account Symbol.",
+            "quarter": "Fiscal quarter, 1 to 4.",
+            "period": "The reporting period the quarter's figures come from.",
+            "obligated_quarterly": "Obligations in the quarter, in dollars.",
+            "outlayed_quarterly": "Outlays in the quarter, in dollars.",
+            "obligated_cumulative": "Obligations through the quarter, in dollars.",
+            "outlayed_cumulative": "Outlays through the quarter, in dollars.",
+            "quarterly_source": "Where the quarterly figures come from.",
+        },
+    },
+    "BudgetAccountRecipient": {
+        "file": "budget_account.rs",
+        "doc": "One funding office and recipient pair under a budget account-year: the contract flows from that office to that recipient.\n\nReturned in pages by [`Client::get_budget_account_recipients`](crate::Client::get_budget_account_recipients), largest `contract_obligated` first.",
+        "fields": {"recipient_id": "str", "recipient": "rust:BudgetFlowRecipient", **_BUDGET_FLOW},
+        "docs": {"recipient_id": "The recipient's UEI, resolvable through `get_entity`.", "recipient": "The recipient entity, resolved from `recipient_id`; null when it doesn't resolve.", **_BUDGET_FLOW_DOCS},
+    },
+    "EntityBudgetFlow": {
+        "file": "budget_account.rs",
+        "doc": "One budget account-year and funding office that paid an entity through contracts, with the account's budget context.\n\nReturned in pages by [`Client::get_entity_budget_flows`](crate::Client::get_entity_budget_flows), largest `contract_obligated` first.",
+        "fields": {"federal_account_symbol": "str", "fiscal_year": "int", "account": "rust:BudgetFlowAccount", **_BUDGET_FLOW},
+        "docs": {"federal_account_symbol": "The federal account symbol.", "fiscal_year": "The account's fiscal year.", "account": "The budget account's context; null when the account-year has no budget account row.", **_BUDGET_FLOW_DOCS},
+    },
+    "BudgetFlowAccount": {
+        "file": "budget_account.rs",
+        "doc": "The budget account behind an [`EntityBudgetFlow`].",
+        "fields": {"account_title": "str", "agency_code": "str", "agency_name": "str", "bureau_name": "str", "bea_category": "str",
+                   "enacted_ba": _MONEY, "obligated_total": _MONEY, "contract_share_of_obligated_capped": _MONEY},
+        "docs": {
+            "account_title": "The account's title.",
+            "agency_code": "The agency's code.",
+            "agency_name": "The agency's name.",
+            "bureau_name": "The bureau's name.",
+            "bea_category": "The account's BEA category.",
+            "enacted_ba": "Enacted budget authority, in dollars.",
+            "obligated_total": "Total obligations, in dollars.",
+            "contract_share_of_obligated_capped": "Contract obligations as a share of total obligations, capped at 1.",
+        },
+    },
+    "BudgetFlowRecipient": {
+        "file": "budget_account.rs",
+        "doc": "The recipient entity of a [`BudgetAccountRecipient`].",
+        "fields": {"uei": "str", "legal_business_name": "str", "dba_name": "str"},
+        "docs": {"uei": "The entity's UEI.", "legal_business_name": "The entity's legal business name.", "dba_name": "The entity's doing-business-as name."},
+    },
+    "BudgetFlowContract": {
+        "file": "budget_account.rs",
+        "doc": "One contract behind a [`BudgetAccountRecipient`] or [`EntityBudgetFlow`], in the minimal contract shape.",
+        "fields": {"key": "str", "piid": "str", "award_date": "date", "naics_code": "str", "psc_code": "str", "obligated": _MONEY,
+                   "period_of_performance": "rust:PeriodOfPerformance"},
+        "docs": {
+            "key": "The contract's key.",
+            "piid": "The contract's PIID.",
+            "award_date": "Award date (ISO 8601 date).",
+            "naics_code": "NAICS code.",
+            "psc_code": "PSC code.",
+            "obligated": "The contract's obligations, in dollars.",
+            "period_of_performance": "The contract's start, current end, and ultimate completion dates.",
+        },
+    },
+    "MetricsResponse": {
+        "file": "metrics.rs",
+        "doc": "Rolling-window award totals for one NAICS code, PSC code, or entity.\n\nReturned by [`Client::get_naics_metrics`](crate::Client::get_naics_metrics), [`Client::get_psc_metrics`](crate::Client::get_psc_metrics), [`Client::get_entity_metrics`](crate::Client::get_entity_metrics), and [`Client::list_metrics`](crate::Client::list_metrics).\nOne of `naics_code`, `psc_code`, and `recipient` names the owner.",
+        "fields": {"count": "int", "description": "str", "warning": "str", "naics_code": "rust:CodeDescription", "psc_code": "rust:CodeDescription",
+                   "recipient": "rust:AwardRecipient", "results": "rust:Vec<MetricsRow>"},
+        "docs": {
+            "count": "Number of rows in `results`.",
+            "description": "What was aggregated: the owner, window, grouping, and granularity.",
+            "warning": "Set when the API skipped part of the request, as it does rolling averages with `group_by`.",
+            "naics_code": "The NAICS code, for NAICS metrics.",
+            "psc_code": "The PSC code, for PSC metrics.",
+            "recipient": "The entity, for entity metrics.",
+            "results": "One row per period, and per `group_by` value when set, latest first.",
+        },
+    },
+    "MetricsRow": {
+        "file": "metrics.rs",
+        "doc": "One period of a [`MetricsResponse`]: `year`, plus `quarter` or `month` at those granularities, and `agency` or `department` when grouped by them.",
+        "fields": {"year": "int", "quarter": "int", "month": "int", "agency": "str", "department": "str", "awards_obligated": _MONEY, "awards_count": "int",
+                   "subawards_obligated": _MONEY, "subawards_count": "int", "rolling_avg": _MONEY},
+        "docs": {
+            "year": "Calendar year, or fiscal year with `fiscal_year`.",
+            "quarter": "Quarter, 1 to 4, at quarterly granularity.",
+            "month": "Month, 1 to 12, at monthly granularity.",
+            "agency": "Agency code, when grouped by `agency`.",
+            "department": "Department code, when grouped by `department`.",
+            "awards_obligated": "Award obligations in the period, in dollars.",
+            "awards_count": "Number of awards in the period.",
+            "subawards_obligated": "Subaward obligations in the period, in dollars; entity metrics only.",
+            "subawards_count": "Number of subawards in the period; entity metrics only.",
+            "rolling_avg": "Mean of this period's and the previous period's `awards_obligated`, with `rolling`.",
+        },
+    },
+    "VersionInfo": {
+        "file": "meta.rs",
+        "doc": "The API's version, returned by [`Client::get_version`](crate::Client::get_version).",
+        "fields": {"version": "str", "date": "str"},
+        "docs": {"version": "The API contract version, e.g. `5.20.0`.", "date": "The date of the deployed build."},
+    },
+    "ApiKey": {
+        "file": "meta.rs",
+        "doc": "One of the caller's API keys, returned by [`Client::list_api_keys`](crate::Client::list_api_keys).",
+        "fields": {"name": "str", "key": "str", "created": "datetime", "is_active": "bool"},
+        "docs": {"name": "The key's name.", "key": "The key itself.", "created": "When the key was created (ISO 8601 timestamp; UTC when it carries no offset).", "is_active": "Whether the key is active."},
+    },
+    "SledCoverage": {
+        "file": "sled.rs",
+        "doc": "How many SLED solicitations Tango holds, overall and per state, returned by [`Client::get_sled_coverage`](crate::Client::get_sled_coverage).",
+        "fields": {"generated_at": "datetime", "totals": "rust:SledCoverageTotals", "states": "rust:Vec<SledStateCoverage>"},
+        "docs": {"generated_at": "When the counts were computed (ISO 8601 timestamp).", "totals": "Counts across every state.", "states": "One entry per state, alphabetical."},
+    },
+    "SledCoverageTotals": {
+        "file": "sled.rs",
+        "doc": "The corpus-wide counts in a [`SledCoverage`].",
+        "fields": {"opportunities": "int", "forecasts": "int", "jurisdictions_covered": "int", "by_status": "map_int"},
+        "docs": {
+            "opportunities": "Number of SLED solicitations.",
+            "forecasts": "Number of SLED forecasts.",
+            "jurisdictions_covered": "Number of states with at least one solicitation.",
+            "by_status": "Solicitations per status, every status included.",
+        },
+    },
+    "SledStateCoverage": {
+        "file": "sled.rs",
+        "doc": "One state's entry in a [`SledCoverage`].",
+        "fields": {"state": "str", "total_count": "int", "by_status": "map_int", "jurisdictions": "list_str", "last_change_observed_at": "datetime"},
+        "docs": {
+            "state": "Two-letter state or territory code.",
+            "total_count": "Number of the state's solicitations.",
+            "by_status": "The state's solicitations per status, every status included.",
+            "jurisdictions": "The jurisdiction levels the state's solicitations come from.",
+            "last_change_observed_at": "The latest scrape that saw a change in the state (ISO 8601 timestamp); a scrape date, not an amendment date.",
+        },
+    },
+})
+ROUTE_RECORDS = ["BudgetAccountQuarter", "BudgetAccountRecipient", "EntityBudgetFlow", "MetricsResponse", "VersionInfo", "ApiKey", "SledCoverage"]
+MODEL_DOCS.update({name: LEAF_RECORDS[name]["doc"] for name in ROUTE_RECORDS})
+MODEL_DOCS.update({name: LEAF_RECORDS[name]["doc"] for name in ("BudgetFlowAccount", "BudgetFlowRecipient", "BudgetFlowContract", "MetricsRow", "SledCoverageTotals", "SledStateCoverage")})
+FILE_DOCS.update({
+    "budget_account.rs": "`BudgetAccountRecord`: budget accounts at `/api/budget/accounts/`, their quarters and recipients, and an entity's budget flows.",
+    "meta.rs": "`VersionInfo` and `ApiKey`: `/api/version/` and `/api/api-keys/`.",
+    "metrics.rs": "`MetricsResponse`: the NAICS, PSC, and entity metrics routes.",
+    "sled.rs": "State and local (SLED) records: solicitations, forecasts, and coverage under `/api/sled/`.",
+})
+OBSERVED_ROUTES.update({
+    "contracts_transactions": "AwardTransaction", "idvs_transactions": "AwardTransaction",
+    "budget-accounts_quarters": "BudgetAccountQuarter", "budget-accounts_recipients": "BudgetAccountRecipient", "entities_budget_flows": "EntityBudgetFlow",
+    "naics_metrics": "MetricsRow", "psc_metrics": "MetricsRow", "entities_metrics": "MetricsRow",
+    "sled-opportunities_revisions": "SledRevision",
+})

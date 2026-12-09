@@ -9,7 +9,8 @@ use crate::internal::{
     apply_extra, push_cursor, push_opt, push_page, push_shaping, Query, DEFAULT_LIMIT,
 };
 use crate::models::{
-    ContractRecord, IDVRecord, LcatRecord, OTARecord, OTIDVRecord, SubawardRecord,
+    ContractRecord, EntityBudgetFlow, IDVRecord, LcatRecord, MetricsResponse, OTARecord,
+    OTIDVRecord, SubawardRecord,
 };
 use crate::pagination::{paged, Page, PageStream};
 use crate::params::Comma;
@@ -17,7 +18,6 @@ use crate::resources::agencies::urlencoding;
 use crate::resources::lcats::LcatSubresourceOptions;
 use crate::resources::metrics::MetricsOptions;
 use crate::resources::subawards::ListSubawardsOptions;
-use crate::Record;
 use bon::Builder;
 use serde::de::DeserializeOwned;
 use std::collections::BTreeMap;
@@ -294,7 +294,7 @@ impl Client {
         &self,
         uei: &str,
         opts: Option<EntityBudgetFlowsOptions>,
-    ) -> Result<Page<Record>> {
+    ) -> Result<Page<EntityBudgetFlow>> {
         if uei.is_empty() {
             return Err(Error::Validation {
                 message: "get_entity_budget_flows: uei is required".into(),
@@ -311,7 +311,7 @@ impl Client {
         &self,
         uei: &str,
         opts: Option<EntityBudgetFlowsOptions>,
-    ) -> PageStream<Record> {
+    ) -> PageStream<EntityBudgetFlow> {
         let uei = uei.to_string();
         PageStream::over(self, opts.unwrap_or_default(), move |client, next| {
             let uei = uei.clone();
@@ -331,7 +331,7 @@ impl Client {
         months: u32,
         period_grouping: &str,
         opts: Option<MetricsOptions>,
-    ) -> Result<Record> {
+    ) -> Result<MetricsResponse> {
         if uei.is_empty() {
             return Err(Error::Validation {
                 message: "get_entity_metrics: uei is required".into(),
@@ -357,7 +357,7 @@ impl Client {
             urlencoding(period_grouping),
         );
         let q = opts.unwrap_or_default().to_query();
-        self.get_json::<Record>(&path, &q).await
+        self.get_json::<MetricsResponse>(&path, &q).await
     }
 }
 

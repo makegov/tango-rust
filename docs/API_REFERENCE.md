@@ -16,7 +16,7 @@ The canonical, always-up-to-date reference is the auto-generated rustdoc at **<h
 - A filter the API ORs is typed `Option<tango::Pipe>`: pass one string, sent as written, or a list (`.uei(["A", "B"])`), sent joined with `|`. `ordering`, the budget-account `*_in` filters, and the opportunities `domain` are `Option<tango::Comma>`, joined with `,`. `ListOrganizationsOptions::r#type` sends one `type=` key per value. Every other filter takes one value. Each list is encoded where the option is set; the request builder never rewrites a value by its key's name.
 - `extra` values are strings, sent as written; build a joined value with `Pipe::from([..]).into()` or `Comma::from([..]).into()`.
 - An `extra` entry replaces a typed param of the same name instead of sending the key twice. An `extra` entry naming the route's paging param (`page` or `cursor`, and `limit`) is an `Error::Validation` that names the typed option to set instead, so it can't pin an `iterate_*` stream to one page.
-- Every shaped resource decodes into a typed record from `tango::models` (`ContractRecord`, `EntityRecord`, …). Its fields are the API's full shape vocabulary for that resource, all optional because a shape can omit any of them, and nested expands are typed records too. Keys a record does not model, such as an alias in a custom shape or a field `flat=true` produces, land in its `extra` map. `Record` (a raw JSON object) remains the return type of the routes without a shape: transactions, metrics, budget flows, budget quarters and recipients, SLED revisions and coverage, version, and API keys.
+- Every shaped resource decodes into a typed record from `tango::models` (`ContractRecord`, `EntityRecord`, …). Its fields are the API's full shape vocabulary for that resource, all optional because a shape can omit any of them, and nested expands are typed records too. Keys a record does not model, such as an alias in a custom shape or a field `flat=true` produces, land in its `extra` map. The routes without a shape return typed records as well, named in the tables below.
 - Method paths in the table below assume the resolved base URL (`https://tango.makegov.com` by default).
 - Every `Page<T>` carries `count_type` (`"exact"` or `"approximate"`, from that response's `X-Results-CountType` header; `None` when the endpoint does not send it) and `meta` (the response's `meta` object as sent). Past 1,000 matches the contract, IDV, opportunity and notice lists may report a query-planner estimate as `count`. On an agency-filtered list, each resolved entry of `meta["resolved_filters"][<filter name>]` says how its token matched in `matched_by` (`key`, `code`, `name`, `alias` or `fuzzy`; Tango API 5.9.0+), and an unresolved entry has none.
 - Every `Page<T>` also carries `upstream_warnings` (`Option<Vec<String>>`): the parts of a combined listing the API couldn't include in that page, such as `ebuy: unavailable`, from the response's top-level `upstream_warnings`. It is `None` when the response has none or an empty list. The opportunities list sends it when a request combines SAM and eBuy rows.
@@ -57,7 +57,7 @@ Options: `ListAgenciesOptions` (`shape`, `flat`, `flat_lists`, `joiner`; no defa
 | `list_contracts(opts)` / `iterate_contracts(opts)` | `GET /api/contracts/` | `Page<ContractRecord>` / `PageStream<ContractRecord>` |
 | `get_contract(key, opts)` | `GET /api/contracts/{key}/` | `ContractRecord` |
 | `list_contract_subawards(key, opts)` / `iterate_*` | `GET /api/contracts/{key}/subawards/` | `Page<SubawardRecord>` / `PageStream<SubawardRecord>` |
-| `list_contract_transactions(key, opts)` / `iterate_*` | `GET /api/contracts/{key}/transactions/` | `Page<Record>` / `PageStream<Record>` |
+| `list_contract_transactions(key, opts)` / `iterate_*` | `GET /api/contracts/{key}/transactions/` | `Page<AwardTransaction>` / `PageStream<AwardTransaction>` |
 
 Options: `ListContractsOptions` (list; `exact` asks for a real `count` past 1,000 matches), `GetContractOptions` (`get_contract`: `shape`, `flat`, `flat_lists`, `joiner`), `ListSubawardsOptions` (`/subawards/`; the route has no `search`), `ListTransactionsOptions` (`/transactions/`: `page` and `limit` only, since `shape` and `ordering` are 400s there). SDK-friendly filter aliases (`naics_code`, `psc_code`, `recipient_name`, `recipient_uei`, `set_aside_type`, `keyword`) map onto canonical API names. When both are set, the SDK alias wins (mirrors Node/Python). `sort`+`order` combine into `ordering` with `-` prefix for descending.
 
@@ -73,7 +73,7 @@ Options: `ListContractsOptions` (list; `exact` asks for a real `count` past 1,00
 | `get_idv(key, opts)` | `GET /api/idvs/{key}/` | `IDVRecord` |
 | `list_idv_awards(key, opts)` / `iterate_*` | `GET /api/idvs/{key}/awards/` | `Page<ContractRecord>` / `PageStream<ContractRecord>` |
 | `list_idv_child_idvs(key, opts)` / `iterate_*` | `GET /api/idvs/{key}/idvs/` | `Page<IDVRecord>` / `PageStream<IDVRecord>` |
-| `list_idv_transactions(key, opts)` / `iterate_*` | `GET /api/idvs/{key}/transactions/` | `Page<Record>` / `PageStream<Record>` |
+| `list_idv_transactions(key, opts)` / `iterate_*` | `GET /api/idvs/{key}/transactions/` | `Page<AwardTransaction>` / `PageStream<AwardTransaction>` |
 | `list_idv_lcats(key, opts)` / `iterate_*` | `GET /api/idvs/{key}/lcats/` | `Page<LcatRecord>` / `PageStream<LcatRecord>` |
 
 Options: `ListIDVsOptions` (adds `exact`), `GetIDVOptions`, `ListIdvAwardsOptions` (`/awards/`: the contract filters), `ListIdvChildIdvsOptions` (`/idvs/`: the IDV filters), `ListTransactionsOptions` (`/transactions/`: `page` and `limit`), `LcatSubresourceOptions` (`/lcats/`).
@@ -90,8 +90,8 @@ Options: `ListIDVsOptions` (adds `exact`), `GetIDVOptions`, `ListIdvAwardsOption
 | `list_entity_otidvs(uei, opts)` / `iterate_*` | `GET /api/entities/{uei}/otidvs/` | `Page<OTIDVRecord>` / `PageStream<OTIDVRecord>` |
 | `list_entity_subawards(uei, opts)` / `iterate_*` | `GET /api/entities/{uei}/subawards/` | `Page<SubawardRecord>` / `PageStream<SubawardRecord>` |
 | `list_entity_lcats(uei, opts)` / `iterate_*` | `GET /api/entities/{uei}/lcats/` | `Page<LcatRecord>` / `PageStream<LcatRecord>` |
-| `get_entity_budget_flows(uei, opts)` / `iterate_entity_budget_flows(uei, opts)` | `GET /api/entities/{uei}/budget-flows/` | `Page<Record>` / `PageStream<Record>` |
-| `get_entity_metrics(uei, months, period_grouping, opts)` | `GET /api/entities/{uei}/metrics/{months}/{period_grouping}/` | `Record` |
+| `get_entity_budget_flows(uei, opts)` / `iterate_entity_budget_flows(uei, opts)` | `GET /api/entities/{uei}/budget-flows/` | `Page<EntityBudgetFlow>` / `PageStream<EntityBudgetFlow>` |
+| `get_entity_metrics(uei, months, period_grouping, opts)` | `GET /api/entities/{uei}/metrics/{months}/{period_grouping}/` | `MetricsResponse` |
 
 Options: `ListEntitiesOptions`, `GetEntityOptions`, `EntitySubresourceOptions` (contracts, IDVs, OTAs, and OT IDVs, paged with `cursor`), `LcatSubresourceOptions` (`/lcats/`, paged with `page`), `ListSubawardsOptions` (`/subawards/`; the route has no `search`), `EntityBudgetFlowsOptions` (`get_entity_budget_flows`: pagination plus `fiscal_year`). `ListEntitiesOptions` exposes `cage` as an alias for `cage_code`; the server rejects a request that sets both. Budget flows are contract flows only: grant and assistance flows are not in that index.
 
@@ -216,8 +216,8 @@ Options: `ListSubgrantsOptions` (`assistance_listing`, `award_key`, `fain`, `fis
 | ------ | -------- | ------- |
 | `list_budget_accounts(opts)` / `iterate_budget_accounts(opts)` | `GET /api/budget/accounts/` | `Page<BudgetAccountRecord>` / `PageStream<BudgetAccountRecord>` |
 | `get_budget_account(id, opts)` | `GET /api/budget/accounts/{id}/` | `BudgetAccountRecord` |
-| `get_budget_account_quarters(id, opts)` / `iterate_budget_account_quarters(id, opts)` | `GET /api/budget/accounts/{id}/quarters/` | `Page<Record>` / `PageStream<Record>` |
-| `get_budget_account_recipients(id, opts)` / `iterate_budget_account_recipients(id, opts)` | `GET /api/budget/accounts/{id}/recipients/` | `Page<Record>` / `PageStream<Record>` |
+| `get_budget_account_quarters(id, opts)` / `iterate_budget_account_quarters(id, opts)` | `GET /api/budget/accounts/{id}/quarters/` | `Page<BudgetAccountQuarter>` / `PageStream<BudgetAccountQuarter>` |
+| `get_budget_account_recipients(id, opts)` / `iterate_budget_account_recipients(id, opts)` | `GET /api/budget/accounts/{id}/recipients/` | `Page<BudgetAccountRecipient>` / `PageStream<BudgetAccountRecipient>` |
 
 One row per federal account and fiscal year, covering the budget lifecycle (requested, enacted, apportioned, obligated, outlayed) with pre-computed ratios, trends and the contract / assistance breakdown.
 
@@ -391,8 +391,8 @@ State, local and education procurement: solicitations that never appear on SAM.g
 | ------ | -------- | ------- |
 | `list_sled_opportunities(opts)` / `iterate_sled_opportunities(opts)` | `GET /api/sled/opportunities/` | `Page<SledOpportunityRecord>` / `PageStream<SledOpportunityRecord>` |
 | `get_sled_opportunity(id, opts)` | `GET /api/sled/opportunities/{opportunity_id}/` | `SledOpportunityRecord` |
-| `list_sled_opportunity_revisions(id, opts)` / `iterate_sled_opportunity_revisions(id, opts)` | `GET /api/sled/opportunities/{opportunity_id}/revisions/` | `Page<Record>` / `PageStream<Record>` |
-| `get_sled_coverage()` | `GET /api/sled/opportunities/coverage/` | `Record` |
+| `list_sled_opportunity_revisions(id, opts)` / `iterate_sled_opportunity_revisions(id, opts)` | `GET /api/sled/opportunities/{opportunity_id}/revisions/` | `Page<SledRevision>` / `PageStream<SledRevision>` |
+| `get_sled_coverage()` | `GET /api/sled/opportunities/coverage/` | `SledCoverage` |
 | `list_sled_forecasts(opts)` / `iterate_sled_forecasts(opts)` | `GET /api/sled/forecasts/` | `Page<SledForecastRecord>` / `PageStream<SledForecastRecord>` |
 | `get_sled_forecast(id, opts)` | `GET /api/sled/forecasts/{forecast_id}/` | `SledForecastRecord` |
 
@@ -464,9 +464,9 @@ A department's `code` is an integer (`97` for DoD), returned as a JSON number; `
 
 | Method | Endpoint | Returns |
 | ------ | -------- | ------- |
-| `get_naics_metrics(code, months, period_grouping, opts)` | `GET /api/naics/{code}/metrics/{months}/{period_grouping}/` | `Record` |
-| `get_psc_metrics(code, months, period_grouping, opts)` | `GET /api/psc/{code}/metrics/{months}/{period_grouping}/` | `Record` |
-| `list_metrics(opts)` | dispatched | `Record` |
+| `get_naics_metrics(code, months, period_grouping, opts)` | `GET /api/naics/{code}/metrics/{months}/{period_grouping}/` | `MetricsResponse` |
+| `get_psc_metrics(code, months, period_grouping, opts)` | `GET /api/psc/{code}/metrics/{months}/{period_grouping}/` | `MetricsResponse` |
+| `list_metrics(opts)` | dispatched | `MetricsResponse` |
 
 Constants: `METRICS_OWNER_NAICS`, `METRICS_OWNER_PSC`, `METRICS_OWNER_ENTITY` for `ListMetricsOptions.owner_type`.
 
@@ -519,8 +519,8 @@ For HMAC-SHA256 signing/verification on incoming deliveries, use the separate [`
 
 | Method | Endpoint | Returns |
 | ------ | -------- | ------- |
-| `get_version()` | `GET /api/version/` | `Record` |
-| `list_api_keys()` | `GET /api/api-keys/` | `Vec<Record>` (a bare array of `{name, key, created, is_active}`, not paginated) |
+| `get_version()` | `GET /api/version/` | `VersionInfo` |
+| `list_api_keys()` | `GET /api/api-keys/` | `Vec<ApiKey>` (a bare array, not paginated) |
 
 ## Observability (on `Client`)
 

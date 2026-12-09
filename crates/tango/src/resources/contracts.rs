@@ -5,13 +5,12 @@ use crate::error::{Error, Result};
 use crate::internal::{
     apply_extra, push_opt, push_page, replace_opt, shape_options, Query, TRANSACTIONS_DEFAULT_LIMIT,
 };
-use crate::models::{ContractRecord, SubawardRecord};
+use crate::models::{AwardTransaction, ContractRecord, SubawardRecord};
 use crate::pagination::{paged, Page, PageStream};
 use crate::params::{Comma, Pipe};
 use crate::resources::agencies::urlencoding;
 use crate::resources::award_filters::award_list_options;
 use crate::resources::subawards::ListSubawardsOptions;
-use crate::Record;
 use bon::Builder;
 
 award_list_options!(
@@ -188,13 +187,12 @@ impl Client {
         })
     }
 
-    /// `GET /api/contracts/{key}/transactions/` — raw transaction history
-    /// backing a single contract. The route takes only `page` and `limit`.
+    /// `GET /api/contracts/{key}/transactions/` — the actions on one contract, latest first, each with its `action_type` as `{code, description}`. The route takes only `page` and `limit`.
     pub async fn list_contract_transactions(
         &self,
         key: &str,
         opts: Option<ListTransactionsOptions>,
-    ) -> Result<Page<Record>> {
+    ) -> Result<Page<AwardTransaction>> {
         if key.is_empty() {
             return Err(Error::Validation {
                 message: "list_contract_transactions: key is required".into(),
@@ -211,7 +209,7 @@ impl Client {
         &self,
         key: &str,
         opts: Option<ListTransactionsOptions>,
-    ) -> PageStream<Record> {
+    ) -> PageStream<AwardTransaction> {
         let key = key.to_string();
         PageStream::over(self, opts.unwrap_or_default(), move |client, next| {
             let key = key.clone();

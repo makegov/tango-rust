@@ -17,11 +17,10 @@ use crate::internal::{
     apply_extra, push_opt, push_opt_bool, push_page, push_shaping, shape_options, Query,
     DEFAULT_LIMIT,
 };
-use crate::models::{SledForecastRecord, SledOpportunityRecord};
+use crate::models::{SledCoverage, SledForecastRecord, SledOpportunityRecord, SledRevision};
 use crate::pagination::{paged, Page, PageStream};
 use crate::params::{Comma, Pipe};
 use crate::resources::agencies::urlencoding;
-use crate::Record;
 use bon::Builder;
 use std::collections::BTreeMap;
 
@@ -528,7 +527,7 @@ impl Client {
         &self,
         opportunity_id: &str,
         opts: ListSledOpportunityRevisionsOptions,
-    ) -> Result<Page<Record>> {
+    ) -> Result<Page<SledRevision>> {
         if opportunity_id.is_empty() {
             return Err(Error::Validation {
                 message: "list_sled_opportunity_revisions: opportunity_id is required".into(),
@@ -548,7 +547,7 @@ impl Client {
         &self,
         opportunity_id: &str,
         opts: ListSledOpportunityRevisionsOptions,
-    ) -> PageStream<Record> {
+    ) -> PageStream<SledRevision> {
         let id = opportunity_id.to_string();
         PageStream::over(self, opts, move |client, next| {
             let id = id.clone();
@@ -566,8 +565,8 @@ impl Client {
     /// Every state row carries all five status buckets whether or not they have
     /// rows, so a total and two buckets never invite subtraction. Takes no
     /// parameters and is neither shaped nor paginated.
-    pub async fn get_sled_coverage(&self) -> Result<Record> {
-        self.get_json::<Record>("/api/sled/opportunities/coverage/", &Query::default())
+    pub async fn get_sled_coverage(&self) -> Result<SledCoverage> {
+        self.get_json::<SledCoverage>("/api/sled/opportunities/coverage/", &Query::default())
             .await
     }
 

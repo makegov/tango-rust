@@ -20,6 +20,8 @@ pub mod gsa;
 pub mod idv;
 pub mod itdashboard;
 pub mod lcat;
+pub mod meta;
+pub mod metrics;
 pub mod opportunity;
 pub mod organization;
 pub mod ota;
@@ -41,8 +43,10 @@ pub use award_announcement::{
     AwardAnnouncementAwardee, AwardAnnouncementCorrection, AwardAnnouncementRecord,
 };
 pub use budget_account::{
-    BudgetAccountAppendix, BudgetAccountNarrative, BudgetAccountRecord, BudgetAccountRequest,
-    BudgetSourceAnomaly, BudgetSourceAnomalyRow, BudgetSourceAnomalySource,
+    BudgetAccountAppendix, BudgetAccountNarrative, BudgetAccountQuarter, BudgetAccountRecipient,
+    BudgetAccountRecord, BudgetAccountRequest, BudgetFlowAccount, BudgetFlowContract,
+    BudgetFlowRecipient, BudgetSourceAnomaly, BudgetSourceAnomalyRow, BudgetSourceAnomalySource,
+    EntityBudgetFlow,
 };
 pub use common::{
     AwardCompetition, AwardOfficers, AwardPlaceOfPerformance, AwardRecipient, AwardTransaction,
@@ -73,6 +77,8 @@ pub use itdashboard::{
     ITDashboardInvestmentDetails, ITDashboardInvestmentFunding, ITDashboardInvestmentRecord,
 };
 pub use lcat::{LcatIdv, LcatRecord};
+pub use meta::{ApiKey, VersionInfo};
+pub use metrics::{MetricsResponse, MetricsRow};
 pub use opportunity::{
     LatestNotice, NoticeAddress, NoticeArchive, NoticeHistoryEntry, NoticeOpportunity,
     NoticeRecord, NoticeType, OpportunityAttachment, OpportunityAward, OpportunityContact,
@@ -97,8 +103,9 @@ pub use sbir::{
     SbirTopicOpportunity, SbirTopicRecord, SbirTopicSolicitation,
 };
 pub use sled::{
-    SledAttachment, SledCategoryCode, SledContact, SledEstimatedValue, SledForecastOrganization,
-    SledForecastRecord, SledMeta, SledOpportunityOrganization, SledOpportunityRecord, SledRevision,
+    SledAttachment, SledCategoryCode, SledContact, SledCoverage, SledCoverageTotals,
+    SledEstimatedValue, SledForecastOrganization, SledForecastRecord, SledMeta,
+    SledOpportunityOrganization, SledOpportunityRecord, SledRevision, SledStateCoverage,
 };
 pub use subaward::{SubawardDetails, SubawardRecord};
 pub use subgrant::{SubgrantDetails, SubgrantRecord};

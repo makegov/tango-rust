@@ -337,6 +337,7 @@ RUST_SCALAR = {
     "json": ("Value", None),
     "list_str": ("Vec<String>", "crate::models::de::string_list"),
     "list_json": ("Vec<Value>", None),
+    "map_int": ("HashMap<String, i64>", None),
 }
 
 FORMAT_SUFFIX = {"date": "ISO 8601 date", "datetime": "ISO 8601 timestamp; UTC when it carries no offset"}

@@ -13,8 +13,8 @@
 use crate::client::Client;
 use crate::error::{Error, Result};
 use crate::internal::{push_opt_bool, Query};
+use crate::models::MetricsResponse;
 use crate::resources::agencies::urlencoding;
-use crate::Record;
 use bon::Builder;
 
 /// Owner-type discriminant for [`ListMetricsOptions::owner_type`].
@@ -114,7 +114,7 @@ impl Client {
         months: u32,
         period_grouping: &str,
         opts: Option<MetricsOptions>,
-    ) -> Result<Record> {
+    ) -> Result<MetricsResponse> {
         if code.is_empty() {
             return Err(Error::Validation {
                 message: "get_naics_metrics: NAICS code is required".into(),
@@ -140,7 +140,7 @@ impl Client {
             urlencoding(period_grouping),
         );
         let q = opts.unwrap_or_default().to_query();
-        self.get_json::<Record>(&path, &q).await
+        self.get_json::<MetricsResponse>(&path, &q).await
     }
 
     /// `GET /api/psc/{code}/metrics/{months}/{period_grouping}/`
@@ -152,7 +152,7 @@ impl Client {
         months: u32,
         period_grouping: &str,
         opts: Option<MetricsOptions>,
-    ) -> Result<Record> {
+    ) -> Result<MetricsResponse> {
         if code.is_empty() {
             return Err(Error::Validation {
                 message: "get_psc_metrics: PSC code is required".into(),
@@ -178,7 +178,7 @@ impl Client {
             urlencoding(period_grouping),
         );
         let q = opts.unwrap_or_default().to_query();
-        self.get_json::<Record>(&path, &q).await
+        self.get_json::<MetricsResponse>(&path, &q).await
     }
 
     /// Convenience dispatcher: route to NAICS / PSC / entity metrics based
@@ -189,7 +189,7 @@ impl Client {
     /// - `months == 0`,
     /// - `period_grouping` is empty, or
     /// - `owner_type` isn't one of the three known discriminants.
-    pub async fn list_metrics(&self, opts: ListMetricsOptions) -> Result<Record> {
+    pub async fn list_metrics(&self, opts: ListMetricsOptions) -> Result<MetricsResponse> {
         if opts.owner_id.is_empty() {
             return Err(Error::Validation {
                 message: "list_metrics: owner_id is required".into(),
@@ -225,7 +225,7 @@ impl Client {
             opts.months,
             urlencoding(&opts.period_grouping),
         );
-        self.get_json::<Record>(&path, &opts.metrics.to_query())
+        self.get_json::<MetricsResponse>(&path, &opts.metrics.to_query())
             .await
     }
 }

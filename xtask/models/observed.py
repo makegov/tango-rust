@@ -87,7 +87,7 @@ def kind_for(record, name, base, seen):
 
     Raises `Conflict` where no kind decodes every form prod sent.
     """
-    if base in ("json", "list_json"):
+    if base in ("json", "list_json", "map_int"):
         return base
     if base == "list_str":
         return base
@@ -163,6 +163,8 @@ def check_structure(models, seen):
                 allowed = {"object"} | (SCALAR_TYPES if bare else set())
         elif f.scalar in ("list_str", "list_json"):
             allowed = {"array"}
+        elif f.scalar == "map_int":
+            allowed = {"object"}
         else:
             continue
         if not s.types <= allowed:

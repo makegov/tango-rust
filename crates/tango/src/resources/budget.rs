@@ -4,7 +4,7 @@
 //! budget lifecycle (requested → enacted → apportioned → obligated →
 //! outlayed), pre-computed ratios + trends, the contract/assistance/unlinked
 //! breakdown, and request-vs-actual contract spend.
-//! Accounts decode into [`BudgetAccountRecord`](crate::models::BudgetAccountRecord); the quarters and recipients sub-routes return raw [`Record`]s.
+//! Accounts decode into [`BudgetAccountRecord`](crate::models::BudgetAccountRecord), the quarters sub-route's rows into [`BudgetAccountQuarter`](crate::models::BudgetAccountQuarter), and the recipients sub-route's into [`BudgetAccountRecipient`](crate::models::BudgetAccountRecipient).
 
 use crate::client::Client;
 use crate::error::{Error, Result};
@@ -12,11 +12,10 @@ use crate::internal::{
     apply_extra, push_opt, push_opt_bool, push_page, push_shaping, shape_options, Query,
     DEFAULT_LIMIT,
 };
-use crate::models::BudgetAccountRecord;
+use crate::models::{BudgetAccountQuarter, BudgetAccountRecipient, BudgetAccountRecord};
 use crate::pagination::{paged, Page, PageStream};
 use crate::params::{Comma, Pipe};
 use crate::resources::agencies::urlencoding;
-use crate::Record;
 use bon::Builder;
 use std::collections::BTreeMap;
 
@@ -519,7 +518,7 @@ impl Client {
         &self,
         id: &str,
         opts: Option<BudgetAccountQuartersOptions>,
-    ) -> Result<Page<Record>> {
+    ) -> Result<Page<BudgetAccountQuarter>> {
         if id.is_empty() {
             return Err(Error::Validation {
                 message: "get_budget_account_quarters: id is required".into(),
@@ -536,7 +535,7 @@ impl Client {
         &self,
         id: &str,
         opts: Option<BudgetAccountQuartersOptions>,
-    ) -> PageStream<Record> {
+    ) -> PageStream<BudgetAccountQuarter> {
         let id = id.to_string();
         PageStream::over(self, opts.unwrap_or_default(), move |client, next| {
             let id = id.clone();
@@ -552,7 +551,7 @@ impl Client {
         &self,
         id: &str,
         opts: Option<BudgetAccountRecipientsOptions>,
-    ) -> Result<Page<Record>> {
+    ) -> Result<Page<BudgetAccountRecipient>> {
         if id.is_empty() {
             return Err(Error::Validation {
                 message: "get_budget_account_recipients: id is required".into(),
@@ -569,7 +568,7 @@ impl Client {
         &self,
         id: &str,
         opts: Option<BudgetAccountRecipientsOptions>,
-    ) -> PageStream<Record> {
+    ) -> PageStream<BudgetAccountRecipient> {
         let id = id.to_string();
         PageStream::over(self, opts.unwrap_or_default(), move |client, next| {
             let id = id.clone();

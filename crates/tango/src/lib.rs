@@ -145,8 +145,3 @@ pub use version::VERSION;
 // Re-export the resource option types so callers can `use tango::Foo;`
 // without diving into module paths.
 pub use resources::*;
-
-/// A raw JSON object, returned by the routes with no fixed record type: transactions, metrics, budget flows, budget quarters and recipients, and the like.
-///
-/// `Record` is just a [`serde_json::Map`]. Use `record.get("field_name")` to pull a field, or `serde_json::from_value(Value::Object(record))` to deserialize into your own typed struct.
-pub type Record = serde_json::Map<String, serde_json::Value>;

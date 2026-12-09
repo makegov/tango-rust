@@ -5,14 +5,13 @@
 use crate::client::Client;
 use crate::error::{Error, Result};
 use crate::internal::{apply_extra, Query};
-use crate::models::{ContractRecord, IDVRecord, LcatRecord};
+use crate::models::{AwardTransaction, ContractRecord, IDVRecord, LcatRecord};
 use crate::pagination::{paged, Page, PageStream};
 use crate::params::{Comma, Pipe};
 use crate::resources::agencies::urlencoding;
 use crate::resources::award_filters::award_list_options;
 use crate::resources::contracts::ListTransactionsOptions;
 use crate::resources::lcats::LcatSubresourceOptions;
-use crate::Record;
 use serde::de::DeserializeOwned;
 
 award_list_options!(
@@ -98,13 +97,12 @@ impl Client {
         })
     }
 
-    /// `GET /api/idvs/{key}/transactions/` — raw transaction history backing
-    /// an IDV. The route takes only `page` and `limit`.
+    /// `GET /api/idvs/{key}/transactions/` — the actions on one IDV, latest first, each with its `action_type` as `{code, description}`. The route takes only `page` and `limit`.
     pub async fn list_idv_transactions(
         &self,
         key: &str,
         opts: ListTransactionsOptions,
-    ) -> Result<Page<Record>> {
+    ) -> Result<Page<AwardTransaction>> {
         if key.is_empty() {
             return Err(Error::Validation {
                 message: "list_idv_transactions: key is required".into(),
@@ -121,7 +119,7 @@ impl Client {
         &self,
         key: &str,
         opts: ListTransactionsOptions,
-    ) -> PageStream<Record> {
+    ) -> PageStream<AwardTransaction> {
         let key = key.to_string();
         PageStream::over(self, opts, move |client, next| {
             let key = key.clone();

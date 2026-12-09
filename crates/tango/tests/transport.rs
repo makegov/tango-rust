@@ -35,7 +35,7 @@ async fn ok_response_decodes() {
 
     let client = make_client(&server);
     let v = client.get_version().await.expect("ok");
-    assert_eq!(v.get("version").and_then(|x| x.as_str()), Some("1.2.3"));
+    assert_eq!(v.version.as_deref(), Some("1.2.3"));
 }
 
 #[tokio::test]

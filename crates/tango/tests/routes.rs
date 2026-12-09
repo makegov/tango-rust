@@ -451,6 +451,73 @@ async fn contract_sub_routes() {
 }
 
 #[tokio::test]
+async fn transaction_routes_and_the_expand_decode_action_type_into_one_type() {
+    let server = MockServer::start_async().await;
+    let _txns = server
+        .mock_async(|when, then| {
+            when.method(GET).path("/api/contracts/K1/transactions/");
+            then.status(200).json_body(page(json!([{
+                "modification_number": "P00001",
+                "transaction_date": "2024-03-31",
+                "obligated": "1250.75",
+                "description": "FUNDING ACTION",
+                "action_type": {"code": "M", "description": "Other Administrative Action"}
+            }])));
+        })
+        .await;
+    let got = make_client(&server)
+        .list_contract_transactions("K1", None)
+        .await
+        .expect("txns");
+    let tx = &got.results[0];
+    let action = tx.action_type.as_ref().expect("action_type");
+    assert_eq!(action.code.as_deref(), Some("M"));
+    assert_eq!(
+        action.description.as_deref(),
+        Some("Other Administrative Action")
+    );
+    assert_eq!(tx.obligated, Some(1250.75));
+    assert!(tx.extra.is_empty());
+
+    let rec: tango::models::ContractRecord =
+        serde_json::from_value(json!({"transactions": [{"action_type": "M"}]})).expect("decode");
+    let expanded = rec.transactions.expect("transactions");
+    let bare = expanded[0].action_type.as_ref().expect("action_type");
+    assert_eq!(bare.code.as_deref(), Some("M"));
+    assert_eq!(bare.description, None);
+}
+
+#[tokio::test]
+async fn metrics_decode_the_owner_and_rows() {
+    let server = MockServer::start_async().await;
+    let _m = server
+        .mock_async(|when, then| {
+            when.method(GET).path("/api/naics/541512/metrics/12/month/");
+            then.status(200).json_body(json!({
+                "count": 1,
+                "description": "Aggregated award totals for NAICS code 541512",
+                "naics_code": {"code": 541_512, "description": "Computer Systems Design Services"},
+                "results": [{"year": 2024, "month": 3, "department": 97, "awards_obligated": 1250, "awards_count": "4"}]
+            }));
+        })
+        .await;
+    let got = make_client(&server)
+        .get_naics_metrics("541512", 12, "month", None)
+        .await
+        .expect("metrics");
+    assert_eq!(
+        got.naics_code.as_ref().and_then(|c| c.code.as_deref()),
+        Some("541512")
+    );
+    let row = &got.results.as_ref().expect("results")[0];
+    assert_eq!((row.year, row.month), (Some(2024), Some(3)));
+    assert_eq!(row.department.as_deref(), Some("97"));
+    assert_eq!(row.awards_obligated, Some(1250.0));
+    assert_eq!(row.awards_count, Some(4));
+    assert!(got.extra.is_empty() && row.extra.is_empty());
+}
+
+#[tokio::test]
 async fn ebuy_routes() {
     let server = MockServer::start_async().await;
     let list = server
@@ -1326,7 +1393,9 @@ async fn list_api_keys_decodes_the_bare_array() {
     let keys = make_client(&server).list_api_keys().await.expect("decode");
     m.assert_async().await;
     assert_eq!(keys.len(), 2);
-    assert_eq!(keys[1].get("is_active"), Some(&json!(false)));
+    assert_eq!(keys[1].name.as_deref(), Some("ci"));
+    assert_eq!(keys[1].is_active, Some(false));
+    assert_eq!(keys[1].created.as_deref(), Some("2026-02-03T04:05:06Z"));
 }
 
 #[tokio::test]
