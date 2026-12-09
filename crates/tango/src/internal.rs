@@ -190,6 +190,14 @@ pub(crate) fn apply_extra(q: &mut Query, extra: &BTreeMap<String, String>) -> Re
     Ok(())
 }
 
+/// Replace any `key` pair with `(key, value)` when `value` is `Some` and non-empty.
+pub(crate) fn replace_opt(q: &mut Vec<(String, String)>, key: &str, value: Option<&str>) {
+    if let Some(v) = value.filter(|v| !v.is_empty()) {
+        q.retain(|(k, _)| k != key);
+        q.push((key.into(), v.into()));
+    }
+}
+
 /// Push a `(key, value)` pair when `value` is `Some` and non-empty.
 pub(crate) fn push_opt(q: &mut Vec<(String, String)>, key: &str, value: Option<&str>) {
     if let Some(v) = value.filter(|v| !v.is_empty()) {
@@ -209,11 +217,6 @@ pub(crate) fn push_opt_u32(q: &mut Vec<(String, String)>, key: &str, value: Opti
     if let Some(v) = value.filter(|n| *n > 0) {
         q.push((key.into(), v.to_string()));
     }
-}
-
-/// Pick the first non-empty string from a slice of optional borrows.
-pub(crate) fn first_non_empty<'a>(values: &[Option<&'a str>]) -> Option<&'a str> {
-    values.iter().copied().flatten().find(|s| !s.is_empty())
 }
 
 #[cfg(test)]
@@ -356,15 +359,5 @@ mod tests {
 
     fn get<'a>(q: &'a Query, key: &str) -> Option<&'a str> {
         q.iter().find(|(k, _)| k == key).map(|(_, v)| v.as_str())
-    }
-
-    #[test]
-    fn first_non_empty_skips_empties() {
-        assert_eq!(
-            first_non_empty(&[Some(""), Some("a"), Some("b")]),
-            Some("a")
-        );
-        assert_eq!(first_non_empty(&[None, None]), None);
-        assert_eq!(first_non_empty(&[Some("")]), None);
     }
 }

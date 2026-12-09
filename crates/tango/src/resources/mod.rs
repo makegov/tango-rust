@@ -4,6 +4,7 @@
 pub(crate) mod agencies;
 pub(crate) mod assistance;
 pub(crate) mod award_announcements;
+mod award_filters;
 pub(crate) mod budget;
 pub(crate) mod contract_appeals;
 pub(crate) mod contracts;

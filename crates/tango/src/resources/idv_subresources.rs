@@ -4,363 +4,48 @@
 
 use crate::client::Client;
 use crate::error::{Error, Result};
-use crate::internal::{apply_extra, push_cursor, push_opt, push_shaping, Query, DEFAULT_LIMIT};
+use crate::internal::{apply_extra, Query};
 use crate::models::{ContractRecord, IDVRecord, LcatRecord};
 use crate::pagination::{paged, Page, PageStream};
 use crate::params::Pipe;
 use crate::resources::agencies::urlencoding;
+use crate::resources::award_filters::award_list_options;
 use crate::resources::contracts::ListTransactionsOptions;
 use crate::resources::lcats::LcatSubresourceOptions;
 use crate::Record;
-use bon::Builder;
 use serde::de::DeserializeOwned;
-use std::collections::BTreeMap;
 
-/// Options for [`Client::list_idv_awards`] and [`Client::iterate_idv_awards`]: the awards (task and delivery orders) under one IDV, filtered like [`Client::list_contracts`].
-///
-/// The route is keyset-paginated, so it pages with `cursor`, never `page`.
-#[derive(Debug, Clone, Default, Builder, PartialEq, Eq)]
-#[non_exhaustive]
-pub struct ListIdvAwardsOptions {
-    /// Page size.
-    /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
-    #[builder(into)]
-    pub limit: Option<u32>,
-    /// Keyset cursor: pass the `cursor` from the previous [`Page`](crate::Page).
-    #[builder(into)]
-    pub cursor: Option<String>,
-    /// Comma-separated field selector.
-    /// Unset sends [`SHAPE_CONTRACTS_MINIMAL`](crate::SHAPE_CONTRACTS_MINIMAL); an empty string sends no `shape`, so the API applies its own default.
-    #[builder(into)]
-    pub shape: Option<String>,
-    /// Collapse nested objects into dot-separated keys.
-    #[builder(default)]
-    pub flat: bool,
-    /// When [`flat`](Self::flat) is also true, flatten list-valued fields.
-    #[builder(default)]
-    pub flat_lists: bool,
-    /// Separator between flattened keys, sent only with [`flat`](Self::flat); the API defaults to `.`.
-    #[builder(into)]
-    pub joiner: Option<String>,
-
-    /// Single-day `award_date` filter (ISO `YYYY-MM-DD`).
-    #[builder(into)]
-    pub award_date: Option<String>,
-    /// Lower bound for `award_date` (inclusive).
-    #[builder(into)]
-    pub award_date_gte: Option<String>,
-    /// Upper bound for `award_date` (inclusive).
-    #[builder(into)]
-    pub award_date_lte: Option<String>,
-    /// `award_type` filter (e.g. `"BPA Call"`).
-    #[builder(into)]
-    pub award_type: Option<String>,
-    /// Awarding agency (name, abbreviation, or code).
-    #[builder(into)]
-    pub awarding_agency: Option<String>,
-    /// Funding agency (name, abbreviation, or code).
-    #[builder(into)]
-    pub funding_agency: Option<String>,
-    /// FPDS commercial item acquisition procedures code (`A` through `E`); OR several with `|`.
-    #[builder(into)]
-    pub commercial_item_acquisition_procedures: Option<Pipe>,
-    /// Lower bound for the expiration date.
-    #[builder(into)]
-    pub expiring_gte: Option<String>,
-    /// Upper bound for the expiration date.
-    #[builder(into)]
-    pub expiring_lte: Option<String>,
-    /// `fiscal_year` filter.
-    #[builder(into)]
-    pub fiscal_year: Option<String>,
-    /// Lower bound for `fiscal_year`.
-    #[builder(into)]
-    pub fiscal_year_gte: Option<String>,
-    /// Upper bound for `fiscal_year`.
-    #[builder(into)]
-    pub fiscal_year_lte: Option<String>,
-    /// Tango award key; OR several with `|`.
-    #[builder(into)]
-    pub key: Option<Pipe>,
-    /// NAICS code.
-    #[builder(into)]
-    pub naics: Option<String>,
-    /// Lower bound for `obligated` (dollars).
-    #[builder(into)]
-    pub obligated_gte: Option<String>,
-    /// Upper bound for `obligated` (dollars).
-    #[builder(into)]
-    pub obligated_lte: Option<String>,
-    /// Procurement Instrument Identifier.
-    #[builder(into)]
-    pub piid: Option<String>,
-    /// Lower bound for the period-of-performance end date.
-    #[builder(into)]
-    pub pop_end_date_gte: Option<String>,
-    /// Upper bound for the period-of-performance end date.
-    #[builder(into)]
-    pub pop_end_date_lte: Option<String>,
-    /// Lower bound for the period-of-performance start date.
-    #[builder(into)]
-    pub pop_start_date_gte: Option<String>,
-    /// Upper bound for the period-of-performance start date.
-    #[builder(into)]
-    pub pop_start_date_lte: Option<String>,
-    /// PSC code.
-    #[builder(into)]
-    pub psc: Option<String>,
-    /// Recipient name.
-    #[builder(into)]
-    pub recipient: Option<String>,
-    /// Set-aside code.
-    #[builder(into)]
-    pub set_aside: Option<String>,
-    /// Recipient UEI; OR several with `|`.
-    #[builder(into)]
-    pub uei: Option<Pipe>,
-    /// Free-text search.
-    #[builder(into)]
-    pub search: Option<String>,
-    /// Server-side sort spec (prefix `-` for descending).
-    #[builder(into)]
-    pub ordering: Option<String>,
-
-    /// Escape hatch for filter keys not yet first-classed on this struct.
-    #[builder(default)]
-    pub extra: BTreeMap<String, String>,
-}
+award_list_options!(
+    contract,
+    /// Options for [`Client::list_idv_awards`] and [`Client::iterate_idv_awards`]: the awards (task and delivery orders) under one IDV, filtered like [`Client::list_contracts`].
+    ///
+    /// The route is keyset-paginated, so it pages with `cursor`, never `page`.
+    ListIdvAwardsOptions,
+    SHAPE_CONTRACTS_MINIMAL {}
+);
 
 impl ListIdvAwardsOptions {
     pub(crate) fn to_query(&self) -> Result<Query> {
         let mut q = Query::default();
-        push_cursor(
-            &mut q,
-            self.cursor.as_deref(),
-            self.limit,
-            Some(DEFAULT_LIMIT),
-        );
-        push_shaping(
-            &mut q,
-            self.shape.as_deref(),
-            Some(crate::SHAPE_CONTRACTS_MINIMAL),
-            self.flat,
-            self.flat_lists,
-            self.joiner.as_deref(),
-        );
-        push_opt(&mut q, "award_date", self.award_date.as_deref());
-        push_opt(&mut q, "award_date_gte", self.award_date_gte.as_deref());
-        push_opt(&mut q, "award_date_lte", self.award_date_lte.as_deref());
-        push_opt(&mut q, "award_type", self.award_type.as_deref());
-        push_opt(&mut q, "awarding_agency", self.awarding_agency.as_deref());
-        push_opt(&mut q, "funding_agency", self.funding_agency.as_deref());
-        push_opt(
-            &mut q,
-            "commercial_item_acquisition_procedures",
-            self.commercial_item_acquisition_procedures.as_deref(),
-        );
-        push_opt(&mut q, "expiring_gte", self.expiring_gte.as_deref());
-        push_opt(&mut q, "expiring_lte", self.expiring_lte.as_deref());
-        push_opt(&mut q, "fiscal_year", self.fiscal_year.as_deref());
-        push_opt(&mut q, "fiscal_year_gte", self.fiscal_year_gte.as_deref());
-        push_opt(&mut q, "fiscal_year_lte", self.fiscal_year_lte.as_deref());
-        push_opt(&mut q, "key", self.key.as_deref());
-        push_opt(&mut q, "naics", self.naics.as_deref());
-        push_opt(&mut q, "obligated_gte", self.obligated_gte.as_deref());
-        push_opt(&mut q, "obligated_lte", self.obligated_lte.as_deref());
-        push_opt(&mut q, "piid", self.piid.as_deref());
-        push_opt(&mut q, "pop_end_date_gte", self.pop_end_date_gte.as_deref());
-        push_opt(&mut q, "pop_end_date_lte", self.pop_end_date_lte.as_deref());
-        push_opt(
-            &mut q,
-            "pop_start_date_gte",
-            self.pop_start_date_gte.as_deref(),
-        );
-        push_opt(
-            &mut q,
-            "pop_start_date_lte",
-            self.pop_start_date_lte.as_deref(),
-        );
-        push_opt(&mut q, "psc", self.psc.as_deref());
-        push_opt(&mut q, "recipient", self.recipient.as_deref());
-        push_opt(&mut q, "set_aside", self.set_aside.as_deref());
-        push_opt(&mut q, "uei", self.uei.as_deref());
-        push_opt(&mut q, "search", self.search.as_deref());
-        push_opt(&mut q, "ordering", self.ordering.as_deref());
+        self.push_award_params(&mut q);
         apply_extra(&mut q, &self.extra)?;
         Ok(q)
     }
 }
 
-/// Options for [`Client::list_idv_child_idvs`] and [`Client::iterate_idv_child_idvs`]: the IDVs nested under one IDV, filtered like [`Client::list_idvs`].
-///
-/// The route is keyset-paginated, so it pages with `cursor`, never `page`.
-#[derive(Debug, Clone, Default, Builder, PartialEq, Eq)]
-#[non_exhaustive]
-pub struct ListIdvChildIdvsOptions {
-    /// Page size.
-    /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
-    #[builder(into)]
-    pub limit: Option<u32>,
-    /// Keyset cursor: pass the `cursor` from the previous [`Page`](crate::Page).
-    #[builder(into)]
-    pub cursor: Option<String>,
-    /// Comma-separated field selector.
-    /// Unset sends [`SHAPE_IDVS_MINIMAL`](crate::SHAPE_IDVS_MINIMAL); an empty string sends no `shape`, so the API applies its own default.
-    #[builder(into)]
-    pub shape: Option<String>,
-    /// Collapse nested objects into dot-separated keys.
-    #[builder(default)]
-    pub flat: bool,
-    /// When [`flat`](Self::flat) is also true, flatten list-valued fields.
-    #[builder(default)]
-    pub flat_lists: bool,
-    /// Separator between flattened keys, sent only with [`flat`](Self::flat); the API defaults to `.`.
-    #[builder(into)]
-    pub joiner: Option<String>,
-
-    /// Single-day `award_date` filter (ISO `YYYY-MM-DD`).
-    #[builder(into)]
-    pub award_date: Option<String>,
-    /// Lower bound for `award_date` (inclusive).
-    #[builder(into)]
-    pub award_date_gte: Option<String>,
-    /// Upper bound for `award_date` (inclusive).
-    #[builder(into)]
-    pub award_date_lte: Option<String>,
-    /// Awarding agency (name, abbreviation, or code).
-    #[builder(into)]
-    pub awarding_agency: Option<String>,
-    /// Funding agency (name, abbreviation, or code).
-    #[builder(into)]
-    pub funding_agency: Option<String>,
-    /// FPDS commercial item acquisition procedures code (`A` through `E`); OR several with `|`.
-    #[builder(into)]
-    pub commercial_item_acquisition_procedures: Option<Pipe>,
-    /// Lower bound for the expiration date.
-    #[builder(into)]
-    pub expiring_gte: Option<String>,
-    /// Upper bound for the expiration date.
-    #[builder(into)]
-    pub expiring_lte: Option<String>,
-    /// `fiscal_year` filter.
-    #[builder(into)]
-    pub fiscal_year: Option<String>,
-    /// Lower bound for `fiscal_year`.
-    #[builder(into)]
-    pub fiscal_year_gte: Option<String>,
-    /// Upper bound for `fiscal_year`.
-    #[builder(into)]
-    pub fiscal_year_lte: Option<String>,
-    /// IDV type code.
-    #[builder(into)]
-    pub idv_type: Option<String>,
-    /// Tango award key; OR several with `|`.
-    #[builder(into)]
-    pub key: Option<Pipe>,
-    /// Lower bound for the last date to order.
-    #[builder(into)]
-    pub last_date_to_order_gte: Option<String>,
-    /// Upper bound for the last date to order.
-    #[builder(into)]
-    pub last_date_to_order_lte: Option<String>,
-    /// NAICS code.
-    #[builder(into)]
-    pub naics: Option<String>,
-    /// Procurement Instrument Identifier.
-    #[builder(into)]
-    pub piid: Option<String>,
-    /// Lower bound for the period-of-performance start date.
-    #[builder(into)]
-    pub pop_start_date_gte: Option<String>,
-    /// Upper bound for the period-of-performance start date.
-    #[builder(into)]
-    pub pop_start_date_lte: Option<String>,
-    /// PSC code.
-    #[builder(into)]
-    pub psc: Option<String>,
-    /// Recipient name.
-    #[builder(into)]
-    pub recipient: Option<String>,
-    /// Set-aside code.
-    #[builder(into)]
-    pub set_aside: Option<String>,
-    /// Recipient UEI; OR several with `|`.
-    #[builder(into)]
-    pub uei: Option<Pipe>,
-    /// Free-text search.
-    #[builder(into)]
-    pub search: Option<String>,
-    /// Server-side sort spec (prefix `-` for descending).
-    #[builder(into)]
-    pub ordering: Option<String>,
-
-    /// Escape hatch for filter keys not yet first-classed on this struct.
-    #[builder(default)]
-    pub extra: BTreeMap<String, String>,
-}
+award_list_options!(
+    idv,
+    /// Options for [`Client::list_idv_child_idvs`] and [`Client::iterate_idv_child_idvs`]: the IDVs nested under one IDV, filtered like [`Client::list_idvs`].
+    ///
+    /// The route is keyset-paginated, so it pages with `cursor`, never `page`.
+    ListIdvChildIdvsOptions,
+    SHAPE_IDVS_MINIMAL {}
+);
 
 impl ListIdvChildIdvsOptions {
     pub(crate) fn to_query(&self) -> Result<Query> {
         let mut q = Query::default();
-        push_cursor(
-            &mut q,
-            self.cursor.as_deref(),
-            self.limit,
-            Some(DEFAULT_LIMIT),
-        );
-        push_shaping(
-            &mut q,
-            self.shape.as_deref(),
-            Some(crate::SHAPE_IDVS_MINIMAL),
-            self.flat,
-            self.flat_lists,
-            self.joiner.as_deref(),
-        );
-        push_opt(&mut q, "award_date", self.award_date.as_deref());
-        push_opt(&mut q, "award_date_gte", self.award_date_gte.as_deref());
-        push_opt(&mut q, "award_date_lte", self.award_date_lte.as_deref());
-        push_opt(&mut q, "awarding_agency", self.awarding_agency.as_deref());
-        push_opt(&mut q, "funding_agency", self.funding_agency.as_deref());
-        push_opt(
-            &mut q,
-            "commercial_item_acquisition_procedures",
-            self.commercial_item_acquisition_procedures.as_deref(),
-        );
-        push_opt(&mut q, "expiring_gte", self.expiring_gte.as_deref());
-        push_opt(&mut q, "expiring_lte", self.expiring_lte.as_deref());
-        push_opt(&mut q, "fiscal_year", self.fiscal_year.as_deref());
-        push_opt(&mut q, "fiscal_year_gte", self.fiscal_year_gte.as_deref());
-        push_opt(&mut q, "fiscal_year_lte", self.fiscal_year_lte.as_deref());
-        push_opt(&mut q, "idv_type", self.idv_type.as_deref());
-        push_opt(&mut q, "key", self.key.as_deref());
-        push_opt(
-            &mut q,
-            "last_date_to_order_gte",
-            self.last_date_to_order_gte.as_deref(),
-        );
-        push_opt(
-            &mut q,
-            "last_date_to_order_lte",
-            self.last_date_to_order_lte.as_deref(),
-        );
-        push_opt(&mut q, "naics", self.naics.as_deref());
-        push_opt(&mut q, "piid", self.piid.as_deref());
-        push_opt(
-            &mut q,
-            "pop_start_date_gte",
-            self.pop_start_date_gte.as_deref(),
-        );
-        push_opt(
-            &mut q,
-            "pop_start_date_lte",
-            self.pop_start_date_lte.as_deref(),
-        );
-        push_opt(&mut q, "psc", self.psc.as_deref());
-        push_opt(&mut q, "recipient", self.recipient.as_deref());
-        push_opt(&mut q, "set_aside", self.set_aside.as_deref());
-        push_opt(&mut q, "uei", self.uei.as_deref());
-        push_opt(&mut q, "search", self.search.as_deref());
-        push_opt(&mut q, "ordering", self.ordering.as_deref());
+        self.push_award_params(&mut q);
         apply_extra(&mut q, &self.extra)?;
         Ok(q)
     }
