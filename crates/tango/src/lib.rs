@@ -102,9 +102,6 @@
 #![warn(missing_docs)]
 #![warn(rust_2018_idioms)]
 #![cfg_attr(docsrs, feature(doc_cfg))]
-// Internal helpers used by Phase 2 resource modules. Suppressed for now so
-// foundation work compiles cleanly before Wave-2 agents fill in the surface.
-#![allow(dead_code)]
 
 mod client;
 mod error;

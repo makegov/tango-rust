@@ -189,10 +189,6 @@ fn iterate_idv_subresource<T: DeserializeOwned + Send + 'static>(
 mod tests {
     use super::*;
 
-    fn get_q(q: &[(String, String)], k: &str) -> Option<String> {
-        q.iter().find(|(kk, _)| kk == k).map(|(_, v)| v.clone())
-    }
-
     #[tokio::test]
     async fn list_idv_awards_empty_key_returns_validation() {
         let client = Client::builder().api_key("x").build().expect("build");

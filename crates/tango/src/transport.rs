@@ -413,18 +413,6 @@ pub(crate) fn decode_json<T: DeserializeOwned>(bytes: &[u8]) -> Result<T> {
     serde_json::from_slice(bytes).map_err(Error::Decode)
 }
 
-/// Decode a JSON byte slice, treating an empty body as a default-constructed
-/// value. Useful for endpoints that legally return `204 No Content`.
-pub(crate) fn decode_json_or_default<T>(bytes: &[u8]) -> Result<T>
-where
-    T: DeserializeOwned + Default,
-{
-    if bytes.is_empty() {
-        return Ok(T::default());
-    }
-    decode_json(bytes)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
