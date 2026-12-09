@@ -16,7 +16,9 @@ pub mod agency;
 pub mod assistance;
 pub mod awards;
 pub mod budget;
+pub mod common;
 pub mod contract_appeal;
+mod de;
 pub mod ebuy;
 pub mod protest;
 pub mod resolve;
@@ -34,6 +36,12 @@ pub use awards::FiscalYearObligation;
 pub use budget::{
     budget_data_through_period, BudgetSourceAnomaly, BudgetSourceAnomalyRow,
     BudgetSourceAnomalySource,
+};
+pub use common::{
+    AwardCompetition, AwardOfficers, AwardPlaceOfPerformance, AwardRecipient, AwardTransaction,
+    CodeDescription, FederalObligations, FsrsDetails, HighlyCompensatedOfficer,
+    LegislativeMandates, OrganizationOfficePayload, ParentAward, PeriodOfPerformance,
+    RecipientSummary, SubawardPlaceOfPerformance, SubawardsSummary,
 };
 pub use contract_appeal::ContractAppealRecord;
 pub use ebuy::{EbuyAccess, EbuyOpportunity};
