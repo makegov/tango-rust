@@ -1703,3 +1703,29 @@ async fn sled_revisions_send_no_shaping_or_cursor() {
         .expect("revisions");
     m.assert_async().await;
 }
+
+#[tokio::test]
+async fn organizations_type_sends_one_key_per_value() {
+    let server = MockServer::start_async().await;
+    let m = server
+        .mock_async(|when, then| {
+            when.method(GET).path("/api/organizations/").matches(|req| {
+                query_is(
+                    req,
+                    &[("type", "AGENCY"), ("type", "OFFICE"), ("level", "2")],
+                )
+            });
+            then.status(200).json_body(page(json!([{"key": "o1"}])));
+        })
+        .await;
+    make_client(&server)
+        .list_organizations(
+            tango::ListOrganizationsOptions::builder()
+                .r#type(["AGENCY", "OFFICE"])
+                .level("2")
+                .build(),
+        )
+        .await
+        .expect("organizations");
+    m.assert_async().await;
+}

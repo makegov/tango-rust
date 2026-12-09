@@ -46,9 +46,9 @@ pub struct ListOrganizationsOptions {
     /// Free-text search filter.
     #[builder(into)]
     pub search: Option<String>,
-    /// Filter by organization type.
-    #[builder(into)]
-    pub r#type: Option<String>,
+    /// Organization types to match, any of them: `DEPARTMENT`, `AGENCY`, `MAJOR COMMAND`, `SUB COMMAND`, or `OFFICE`. Each is sent as its own `type=` key; the API ignores a value it doesn't know, so an unknown type matches nothing rather than failing.
+    #[builder(default, with = |types: impl IntoIterator<Item = impl Into<String>>| types.into_iter().map(Into::into).collect())]
+    pub r#type: Vec<String>,
     /// Filter by hierarchy level (e.g. `"1"` for departments).
     #[builder(into)]
     pub level: Option<String>,
@@ -80,7 +80,9 @@ impl ListOrganizationsOptions {
             self.flat_lists,
         );
         push_opt(&mut q, "search", self.search.as_deref());
-        push_opt(&mut q, "type", self.r#type.as_deref());
+        for t in self.r#type.iter().filter(|t| !t.is_empty()) {
+            q.push(("type".into(), t.clone()));
+        }
         push_opt(&mut q, "level", self.level.as_deref());
         push_opt(&mut q, "cgac", self.cgac.as_deref());
         push_opt(&mut q, "parent", self.parent.as_deref());
@@ -837,7 +839,7 @@ mod tests {
     fn organizations_emits_filters() {
         let opts = ListOrganizationsOptions::builder()
             .search("Defense")
-            .r#type("agency")
+            .r#type(["AGENCY"])
             .level("1")
             .cgac("097")
             .parent("DOD")
@@ -845,7 +847,7 @@ mod tests {
             .build();
         let q = opts.to_query();
         assert_eq!(get_q(&q, "search").as_deref(), Some("Defense"));
-        assert_eq!(get_q(&q, "type").as_deref(), Some("agency"));
+        assert_eq!(get_q(&q, "type").as_deref(), Some("AGENCY"));
         assert_eq!(get_q(&q, "level").as_deref(), Some("1"));
         assert_eq!(get_q(&q, "cgac").as_deref(), Some("097"));
         assert_eq!(get_q(&q, "parent").as_deref(), Some("DOD"));
