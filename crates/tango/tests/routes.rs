@@ -2899,3 +2899,72 @@ async fn iterate_contracts_follows_the_default_shape_mode() {
     preset.assert_hits_async(1).await;
     api_default.assert_hits_async(1).await;
 }
+
+fn contract_row_with_mistyped_fields() -> serde_json::Value {
+    json!({
+        "key": "K2",
+        "piid": "P2",
+        "obligated": {"amount": 5},
+        "awarding_office": ["4732"],
+        "recipient": {"uei": "U2", "display_name": {"name": "Acme"}},
+        "zz_not_in_the_contract": 1,
+    })
+}
+
+fn assert_mistyped_fields_in_extra(rec: &tango::models::ContractRecord) {
+    assert_eq!(rec.piid.as_deref(), Some("P2"));
+    assert_eq!(rec.obligated, None);
+    assert_eq!(rec.extra.get("obligated"), Some(&json!({"amount": 5})));
+    assert_eq!(rec.awarding_office, None);
+    assert_eq!(rec.extra.get("awarding_office"), Some(&json!(["4732"])));
+    assert_eq!(rec.extra.get("zz_not_in_the_contract"), Some(&json!(1)));
+    let recipient = rec.recipient.as_ref().expect("recipient");
+    assert_eq!(recipient.uei.as_deref(), Some("U2"));
+    assert_eq!(recipient.display_name, None);
+    assert_eq!(
+        recipient.extra.get("display_name"),
+        Some(&json!({"name": "Acme"}))
+    );
+}
+
+#[tokio::test]
+async fn list_contracts_keeps_a_row_with_mistyped_fields() {
+    let server = MockServer::start_async().await;
+    server
+        .mock_async(|when, then| {
+            when.method(GET).path("/api/contracts/");
+            then.status(200).json_body(page(json!([
+                {"key": "K1", "piid": "P1", "obligated": 100.5},
+                contract_row_with_mistyped_fields(),
+                {"key": "K3", "piid": "P3", "obligated": "7"},
+            ])));
+        })
+        .await;
+    let page = make_client(&server)
+        .list_contracts(tango::ListContractsOptions::default())
+        .await
+        .expect("list");
+    assert_eq!(page.results.len(), 3);
+    assert_eq!(page.results[0].obligated, Some(100.5));
+    assert!(page.results[0].extra.is_empty());
+    assert_mistyped_fields_in_extra(&page.results[1]);
+    assert_eq!(page.results[2].piid.as_deref(), Some("P3"));
+    assert_eq!(page.results[2].obligated, Some(7.0));
+}
+
+#[tokio::test]
+async fn get_contract_keeps_mistyped_fields_in_extra() {
+    let server = MockServer::start_async().await;
+    server
+        .mock_async(|when, then| {
+            when.method(GET).path("/api/contracts/K2/");
+            then.status(200)
+                .json_body(contract_row_with_mistyped_fields());
+        })
+        .await;
+    let rec = make_client(&server)
+        .get_contract("K2", None)
+        .await
+        .expect("get");
+    assert_mistyped_fields_in_extra(&rec);
+}

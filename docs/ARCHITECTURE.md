@@ -94,10 +94,11 @@ Every shaped resource has a record type in `models/` (`ContractRecord`, `EntityR
 - **Nested expands are records too**, and one record serves every payload the API reuses: `CodeDescription` for every choice-style expand, `OrganizationOfficePayload` for every office expand, `AwardRecipient`, `PeriodOfPerformance`, and so on (`models/common.rs`).
 - **Nothing is lost.** Every record carries `#[serde(flatten)] pub extra: HashMap<String, Value>`, so a key it does not model (a new server field, an alias in a custom shape, a `flat=true` key) lands there, and `serde_json::to_value(&record)` gives the JSON object back.
 - **Decoding is lenient about scalars** (`models/de.rs`): a count sent as `"12"`, a code sent as `97`, or a flag sent as `"Y"` decodes, and a bare leaf such as `set_aside` decodes into the same `CodeDescription` as its expand.
+- **A value of the wrong kind lands in `extra`.** Each record is declared through `shaped_record!` (`models/de.rs`), whose `Deserialize` decodes the object in one pass and, only when that fails, key by key: a key whose value doesn't fit its field (an object where a number belongs, a string where an expand belongs) leaves the field `None` and keeps the raw value in `extra`, so one unexpected value can't fail a page. Nested records decode the same way.
 
 The fixed-schema routes keep their hand-written types (`AssistanceTransaction`, `AssistanceAwardListing`, `EbuyAccess`, `ResolveResult`, `ValidateResult`, and the webhook models), and the routes without a shape (transactions, metrics, budget flows, budget quarters and recipients, SLED revisions and coverage, version, and API keys) return `Record`, an alias for `serde_json::Map<String, Value>`.
 
-`tests/records.rs` decodes a row for every record built from the shape contract (`tests/fixtures/records.json`): a full row with every field, which must round-trip with nothing left in `extra`, and each top-level record's server default shape.
+`tests/records.rs` decodes a row for every record built from the shape contract (`tests/fixtures/records.json`): a full row with every field, which must round-trip with nothing left in `extra`, the same row with each key in turn set to a value of the wrong kind, and each top-level record's server default shape.
 
 A few typed models also decode from a raw `Record`: `EbuyOpportunity::from_record` (and `from_opportunity` for an `OpportunityRecord` row), `FiscalYearObligation::from_record`, `BudgetSourceAnomaly::from_record`, and `AssistanceAwardRecord::from_record`.
 

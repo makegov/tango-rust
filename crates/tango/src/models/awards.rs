@@ -1,33 +1,36 @@
 //! `FiscalYearObligation` — typed view of the `obligations_by_fiscal_year` shape expand on contracts, IDVs, OTAs and OT IDVs.
 
+use crate::models::de::shaped_record;
 use crate::Record;
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use serde_json::Value;
 use std::collections::HashMap;
 
-/// One federal fiscal year of an award's obligations, from the `obligations_by_fiscal_year(fiscal_year,obligated)` shape expand (Tango API 5.11.0).
-///
-/// The expand sums the award's transactions per federal fiscal year (October 1 starts the next fiscal year), oldest year first, each rounded to cents.
-/// A de-obligation nets against its own year, so a year can be zero or negative.
-/// It is returned only when named in `shape`: no default shape includes it.
-/// It is the element type of `obligations_by_fiscal_year` on [`ContractRecord`](crate::models::ContractRecord), [`IDVRecord`](crate::models::IDVRecord), [`OTARecord`](crate::models::OTARecord), and [`OTIDVRecord`](crate::models::OTIDVRecord); [`FiscalYearObligation::from_record`] decodes it from a raw row.
-#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
-pub struct FiscalYearObligation {
-    /// The federal fiscal year, e.g. `2025` for October 2024 through September 2025.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub fiscal_year: Option<i64>,
+shaped_record! {
+    /// One federal fiscal year of an award's obligations, from the `obligations_by_fiscal_year(fiscal_year,obligated)` shape expand (Tango API 5.11.0).
+    ///
+    /// The expand sums the award's transactions per federal fiscal year (October 1 starts the next fiscal year), oldest year first, each rounded to cents.
+    /// A de-obligation nets against its own year, so a year can be zero or negative.
+    /// It is returned only when named in `shape`: no default shape includes it.
+    /// It is the element type of `obligations_by_fiscal_year` on [`ContractRecord`](crate::models::ContractRecord), [`IDVRecord`](crate::models::IDVRecord), [`OTARecord`](crate::models::OTARecord), and [`OTIDVRecord`](crate::models::OTIDVRecord); [`FiscalYearObligation::from_record`] decodes it from a raw row.
+    #[derive(Debug, Clone, Default, Serialize, PartialEq)]
+    pub struct FiscalYearObligation {
+        /// The federal fiscal year, e.g. `2025` for October 2024 through September 2025.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub fiscal_year: Option<i64>,
 
-    /// Net obligations in that fiscal year, in dollars, rounded to cents.
-    #[serde(
-        default,
-        deserialize_with = "crate::models::de::float",
-        skip_serializing_if = "Option::is_none"
-    )]
-    pub obligated: Option<f64>,
+        /// Net obligations in that fiscal year, in dollars, rounded to cents.
+        #[serde(
+            default,
+            deserialize_with = "crate::models::de::float",
+            skip_serializing_if = "Option::is_none"
+        )]
+        pub obligated: Option<f64>,
 
-    /// Forward-compat catch-all for server-side fields the SDK does not yet model.
-    #[serde(flatten, default)]
-    pub extra: HashMap<String, Value>,
+        /// Fields the SDK does not model or whose value doesn't fit the field's type, as the API sent them: a custom `shape` loses nothing.
+        #[serde(flatten, default)]
+        pub extra: HashMap<String, Value>,
+    }
 }
 
 impl FiscalYearObligation {

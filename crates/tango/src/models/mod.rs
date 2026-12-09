@@ -8,6 +8,8 @@
 //!
 //! Every typed model carries `#[serde(flatten)] pub extra: HashMap<String, Value>`, so a key the SDK does not model (a field the API adds, or an alias in a custom `shape` like `key::id`) surfaces as `extra["new_field"]` instead of being dropped.
 //! Round-tripping a model through `serde_json::to_value` re-emits those extras, which is also the way back to a raw JSON object.
+//!
+//! A shaped record also keeps a modeled key there when its value doesn't fit the field's type, leaving the field `None` instead of failing the page.
 
 pub mod agency;
 pub mod assistance;

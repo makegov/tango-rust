@@ -1,11 +1,92 @@
 //! Field decoders for the typed records.
 //!
 //! The API passes many values through as the source data carries them, so a scalar can arrive as another JSON type: a count as `"12"`, a code as `97`.
-//! These decoders accept those forms instead of failing the whole page; a value of the wrong kind (an object where a number belongs) is still an error.
+//!
+//! These decoders accept those forms; a value of the wrong kind (an object where a number belongs) fails, and [`shaped_record`] moves it to `extra`.
 
 use serde::de::{DeserializeOwned, Error as _};
 use serde::{Deserialize, Deserializer};
-use serde_json::Value;
+use serde_json::{Map, Value};
+
+/// A shaped record: its `Deserialize` leaves a field `None` and keeps the raw value in `extra` when the key's value doesn't fit the field's type.
+///
+/// Declare the struct with an `extra` field and no `Deserialize` derive; a private copy derives it from the same `#[serde]` attributes for [`shaped`].
+macro_rules! shaped_record {
+    (
+        $(#[$attr:meta])*
+        $vis:vis struct $name:ident {
+            $(
+                $(#[$field_attr:meta])*
+                $field_vis:vis $field:ident: $ty:ty
+            ),+ $(,)?
+        }
+    ) => {
+        $(#[$attr])*
+        $vis struct $name {
+            $(
+                $(#[$field_attr])*
+                $field_vis $field: $ty,
+            )+
+        }
+
+        const _: () = {
+            #[derive(::serde::Deserialize)]
+            struct Fields {
+                $(
+                    $(#[$field_attr])*
+                    $field: $ty,
+                )+
+            }
+
+            impl<'de> ::serde::Deserialize<'de> for $name {
+                #[allow(deprecated)]
+                fn deserialize<D>(deserializer: D) -> ::core::result::Result<Self, D::Error>
+                where
+                    D: ::serde::Deserializer<'de>,
+                {
+                    let (fields, mismatched) = $crate::models::de::shaped::<D, Fields>(deserializer)?;
+                    let mut record = Self {
+                        $($field: fields.$field,)+
+                    };
+                    record.extra.extend(mismatched);
+                    Ok(record)
+                }
+            }
+        };
+    };
+}
+pub(crate) use shaped_record;
+
+/// Decode an object with `F`, a [`shaped_record`]'s derived copy, and return beside it the entries whose values don't fit their fields.
+///
+/// One pass decodes the object; only if it fails does each key decode alone, so a mistyped value moves to the returned map instead of failing it.
+pub(crate) fn shaped<'de, D, F>(deserializer: D) -> Result<(F, Map<String, Value>), D::Error>
+where
+    D: Deserializer<'de>,
+    F: DeserializeOwned,
+{
+    let mut object = Value::Object(Map::deserialize(deserializer)?);
+    if let Ok(fields) = F::deserialize(&object) {
+        return Ok((fields, Map::new()));
+    }
+    let mut mismatched = Map::new();
+    if let Value::Object(fitting) = &mut object {
+        for entry in std::mem::take(fitting) {
+            let probe = Value::Object([entry].into_iter().collect());
+            let fits = F::deserialize(&probe).is_ok();
+            if let Value::Object(entry) = probe {
+                if fits {
+                    fitting.extend(entry);
+                } else {
+                    mismatched.extend(entry);
+                }
+            }
+        }
+    }
+    F::deserialize(object)
+        .map(|fields| (fields, mismatched))
+        .map_err(D::Error::custom)
+}
 
 /// A record that can stand in for the bare scalar a shape leaf sends where its expand sends an object.
 ///

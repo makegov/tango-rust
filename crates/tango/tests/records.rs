@@ -66,6 +66,26 @@ fn unknown_key_lands_in_extra<T: DeserializeOwned + Serialize + Extra>(model: &s
     );
 }
 
+fn mistyped_values_land_in_extra<T: DeserializeOwned + Serialize + Extra>(model: &str) {
+    let full = row(model, "full");
+    let wrong = json!([[1]]);
+    for key in full.as_object().expect("object").keys() {
+        let mut row = full.clone();
+        row[key] = wrong.clone();
+        let rec: T = decode(model, row);
+        let typed = serde_json::to_value(&rec).expect("encode")[key] == wrong;
+        assert!(
+            typed || rec.extra().get(key) == Some(&wrong),
+            "{model}.{key} dropped a mistyped value"
+        );
+        assert!(
+            rec.extra().keys().all(|k| k == key),
+            "{model}.{key} pushed other keys into extra: {:?}",
+            rec.extra().keys().collect::<Vec<_>>()
+        );
+    }
+}
+
 macro_rules! records {
     ($($module:ident: $ty:ident),* $(,)?) => {$(
         impl Extra for tango::models::$ty {
@@ -78,6 +98,11 @@ macro_rules! records {
             #[test]
             fn full_row_decodes_every_field_typed() {
                 super::full_row_decodes_every_field_typed::<tango::models::$ty>(stringify!($ty));
+            }
+
+            #[test]
+            fn mistyped_values_land_in_extra() {
+                super::mistyped_values_land_in_extra::<tango::models::$ty>(stringify!($ty));
             }
         }
     )*};
@@ -95,6 +120,11 @@ macro_rules! top_records {
             #[test]
             fn full_row_decodes_every_field_typed() {
                 super::full_row_decodes_every_field_typed::<tango::models::$ty>(stringify!($ty));
+            }
+
+            #[test]
+            fn mistyped_values_land_in_extra() {
+                super::mistyped_values_land_in_extra::<tango::models::$ty>(stringify!($ty));
             }
 
             #[test]
