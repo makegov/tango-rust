@@ -34,6 +34,16 @@ pub struct WebhookEndpoint {
     /// Whether the endpoint is enabled.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub is_active: Option<bool>,
+    /// Why the endpoint was disabled, such as an administrator's pause or a maintenance freeze; an empty string while it is active.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub disabled_reason: Option<String>,
+    /// When the endpoint was disabled, automatically or by hand; `None` while it is active.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::datetime",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub disabled_at: Option<DateTime<Utc>>,
     /// When the endpoint was created.
     #[serde(
         default,
@@ -142,6 +152,9 @@ pub struct WebhookSampleDelivery {
         skip_serializing_if = "Option::is_none"
     )]
     pub timestamp: Option<DateTime<Utc>>,
+    /// A fresh UUID for the sample delivery, as a real delivery carries.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub delivery_id: Option<String>,
     /// The events in this batch (each event is a free-form JSON object).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub events: Vec<Value>,
@@ -219,9 +232,6 @@ pub struct WebhookTestDeliveryResult {
     /// Error message, when `success` is false.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub error: Option<String>,
-    /// Response body returned by the destination.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub response_body: Option<String>,
     /// The synthetic body the server delivered.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub test_payload: Option<Value>,
@@ -328,4 +338,58 @@ pub struct WebhookAlertUpdateInput {
     /// Enable / pause.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub is_active: Option<bool>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    fn utc(text: &str) -> Option<DateTime<Utc>> {
+        DateTime::parse_from_rfc3339(text)
+            .ok()
+            .map(|t| t.with_timezone(&Utc))
+    }
+
+    #[test]
+    fn endpoint_reads_every_field_the_api_returns() {
+        let endpoint: WebhookEndpoint = serde_json::from_value(json!({
+            "id": "6f1c2d3e-4b5a-4c7d-8e9f-0a1b2c3d4e5f",
+            "name": "alerts",
+            "callback_url": "https://hooks.example.com/tango",
+            "secret": "a1b2c3",
+            "is_active": false,
+            "disabled_reason": "admin_disabled",
+            "disabled_at": "2026-12-01T08:30:00.123456",
+            "created_at": "2026-11-02T14:30:00",
+            "updated_at": "2026-12-01T08:30:00.123456"
+        }))
+        .expect("decode");
+        assert_eq!(endpoint.disabled_reason.as_deref(), Some("admin_disabled"));
+        assert_eq!(endpoint.disabled_at, utc("2026-12-01T08:30:00.123456Z"));
+        assert_eq!(endpoint.created_at, utc("2026-11-02T14:30:00Z"));
+        assert!(endpoint.extra.is_empty());
+    }
+
+    #[test]
+    fn an_unparseable_endpoint_timestamp_fails_the_decode() {
+        let sent = json!({"id": "x", "created_at": "yesterday"});
+        assert!(serde_json::from_value::<WebhookEndpoint>(sent).is_err());
+    }
+
+    #[test]
+    fn sample_delivery_reads_its_id_and_timestamp() {
+        let delivery: WebhookSampleDelivery = serde_json::from_value(json!({
+            "timestamp": "2026-12-09T12:34:56.789012",
+            "delivery_id": "0b7e3c1a-2f4d-4e6b-9a8c-1d2e3f4a5b6c",
+            "events": [{"event_type": "alerts.contract.match"}]
+        }))
+        .expect("decode");
+        assert_eq!(delivery.timestamp, utc("2026-12-09T12:34:56.789012Z"));
+        assert_eq!(
+            delivery.delivery_id.as_deref(),
+            Some("0b7e3c1a-2f4d-4e6b-9a8c-1d2e3f4a5b6c")
+        );
+        assert!(delivery.extra.is_empty());
+    }
 }

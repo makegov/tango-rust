@@ -44,6 +44,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 - **The unshaped routes return typed records instead of `Record`**: `AwardTransaction` from the contract and IDV transactions, `BudgetAccountQuarter`, `BudgetAccountRecipient`, `EntityBudgetFlow`, `MetricsResponse` from every metrics getter, `SledRevision`, `SledCoverage`, and `VersionInfo`.
 - **Date fields are `chrono::NaiveDate` and timestamp fields `chrono::DateTime<Utc>`**, on every record and model: a date decodes from `YYYY-MM-DD` or compact `YYYYMMDD`, a timestamp with no offset is UTC, and a string that doesn't parse lands in `extra` (see `docs/API_REFERENCE.md`).
 - **`EbuyOpportunity`'s `posted_at` and `closes_at` and the webhook `created_at`, `updated_at`, `last_checked_at`, and sample `timestamp` are `DateTime<Utc>`**, decoded the same way; an unparseable one fails the decode.
+- **`WebhookTestDeliveryResult::response_body` is gone**: the API never returns the destination's response body, so the field was always `None`.
 - **`models::assistance`, `models::awards`, and `models::budget` are gone**: `AssistanceTransaction`, `AssistanceAwardListing`, `AssistanceRecipientOwner`, `FiscalYearObligation`, and the `BudgetSourceAnomaly` records are generated now; import them from `tango::models`.
 
 #### Added
@@ -70,6 +71,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 - **Award announcements** (Tango API 5.14.0). `list_award_announcements`, `iterate_award_announcements` and `get_award_announcement` read `/api/news/award_announcements/`, with `ListAwardAnnouncementsOptions` naming all twenty of the API's filters plus `ordering` (`published_date`, `amount`, `rank`), `GetAwardAnnouncementOptions`, and `SHAPE_AWARD_ANNOUNCEMENTS_MINIMAL` / `SHAPE_AWARD_ANNOUNCEMENTS_COMPREHENSIVE` mirroring the API's list and detail defaults. Every row names its `source`: `official_release` rows are the Department of War's daily contracts release, and `makegov_generated` rows are written by MakeGov from FPDS data with a language model and are not government text.
 - **`award_announcement` alerts** (Tango API 5.14.0). `create_webhook_alert` accepts the `award_announcement` query type, which emits `alerts.award_announcement.match`.
 - **`Page::federal_account_symbol`, `Page::fiscal_year`, and `Page::uei`**: the budget account quarters and recipients and the entity budget flows send these beside `results`, and the page dropped them.
+- **`WebhookEndpoint::disabled_reason` and `disabled_at`, and `WebhookSampleDelivery::delivery_id`**, which the API returns and the models dropped into `extra`.
 - **`tango::chrono`** re-exports the `chrono` the date and timestamp fields use, so callers needn't match its version.
 - **`tango::Pipe` and `tango::Comma`** encode a list for an OR filter or a budget `*_in` filter; `.into()` gives the joined string for an `extra` entry.
 - **`Error::Pagination`** ends an `iterate_*` stream whose server `next` URL lacks the route's paging param, after the rows it fetched.
