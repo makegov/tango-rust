@@ -396,23 +396,15 @@ fn contains_word(text: &str, word: &str) -> bool {
     })
 }
 
-/// The server's own explanation from an error body, e.g. why a 403 refused the request.
-///
-/// The API sends either `{"detail": "..."}` or a structured body such as a tier gate's `{"error": "...", "code": "tier_required", ...}`, sometimes nested under `detail`.
+/// The server's own explanation from an error body, e.g. why a 403 refused the request: its `error`, `message`, or `detail`, whichever is a non-empty string first.
 fn extract_reason(v: &Value) -> Option<String> {
     let Value::Object(map) = v else { return None };
-    let envelope_reason = |map: &serde_json::Map<String, Value>| {
-        ["error", "message", "detail"]
-            .iter()
-            .find_map(|key| match map.get(*key) {
-                Some(Value::String(s)) if !s.is_empty() => Some(s.clone()),
-                _ => None,
-            })
-    };
-    envelope_reason(map).or_else(|| match map.get("detail") {
-        Some(Value::Object(nested)) => envelope_reason(nested),
-        _ => None,
-    })
+    ["error", "message", "detail"]
+        .iter()
+        .find_map(|key| match map.get(*key) {
+            Some(Value::String(s)) if !s.is_empty() => Some(s.clone()),
+            _ => None,
+        })
 }
 
 /// Decode a JSON byte slice into a typed `T`, wrapping decode errors so they
@@ -567,18 +559,33 @@ mod tests {
         h.insert(RETRY_AFTER_HDR, "61080".parse().unwrap());
         assert_eq!(rate_limit_wait_of(&h, b""), 61080);
         assert_eq!(
-            rate_limit_wait_of(&h, br#"{"detail": "x", "wait_in_seconds": 7}"#),
+            rate_limit_wait_of(
+                &h,
+                br#"{"detail": "Rate limit exceeded for burst. Please try again in 7 seconds.", "wait_in_seconds": 7}"#
+            ),
             7
         );
         assert_eq!(
-            rate_limit_wait_of(&HeaderMap::new(), br#"{"wait_in_seconds": 61080}"#),
+            rate_limit_wait_of(
+                &HeaderMap::new(),
+                br#"{"detail": "Rate limit exceeded for daily. Please try again in 16 hours, 58 minutes.", "wait_in_seconds": 61080}"#
+            ),
             61080
         );
         assert_eq!(
-            rate_limit_wait_of(&h, br#"{"wait_in_seconds": null}"#),
+            rate_limit_wait_of(
+                &h,
+                br#"{"detail": "Too many requests.", "wait_in_seconds": null}"#
+            ),
             61080
         );
-        assert_eq!(rate_limit_wait_of(&HeaderMap::new(), b"{}"), 0);
+        assert_eq!(
+            rate_limit_wait_of(
+                &HeaderMap::new(),
+                br#"{"detail": "Too many requests.", "wait_in_seconds": null}"#
+            ),
+            0
+        );
     }
 
     #[test]
@@ -586,10 +593,6 @@ mod tests {
         let h = HeaderMap::new();
         assert_eq!(
             rate_limit_type(&h, br#"{"detail": "Too many requests."}"#),
-            None
-        );
-        assert_eq!(
-            rate_limit_type(&h, br#"{"detail": {"error": "daily"}}"#),
             None
         );
         assert_eq!(rate_limit_type(&h, b"<html>daily burst</html>"), None);
@@ -624,44 +627,92 @@ mod tests {
     }
 
     #[test]
-    fn api_error_carries_the_server_reason() {
-        let body = json!({"detail": "These shape fields are not allowed for your account."});
+    fn tier_required_403_carries_the_server_reason() {
+        let body = json!({
+            "error": "The 'psc' filter requires a Small plan or higher.",
+            "code": "tier_required",
+            "required_tier": "Small",
+            "current_tier": "Free",
+            "filter": "psc",
+            "upgrade_url": "https://docs.makegov.com/getting-started/pricing/"
+        });
         let (status, message, response, display) = api_error(403, body.to_string().as_bytes());
         assert_eq!(status, 403);
-        assert_eq!(
-            message,
-            "These shape fields are not allowed for your account."
-        );
+        assert_eq!(message, "The 'psc' filter requires a Small plan or higher.");
         assert_eq!(
             display,
-            "tango: API error (status 403): These shape fields are not allowed for your account."
+            "tango: API error (status 403): The 'psc' filter requires a Small plan or higher."
         );
         let response = response.unwrap();
         assert_eq!(response.message, message);
+        assert_eq!(response.detail(), Some(message.as_str()));
+        assert_eq!(response.code().as_deref(), Some("tier_required"));
         assert_eq!(response.raw, Some(body));
     }
 
     #[test]
-    fn api_error_tier_gate_reason_flat_or_nested() {
-        let reason = "The 'psc' filter requires a Small plan or higher.";
-        for body in [
-            json!({"error": reason, "code": "tier_required"}),
-            json!({"detail": {"error": reason, "code": "tier_required"}}),
-        ] {
-            let (_, message, response, _) = api_error(403, body.to_string().as_bytes());
-            assert_eq!(message, reason, "body: {body}");
-            assert_eq!(response.unwrap().raw, Some(body));
+    fn unknown_param_400_is_a_validation_error_with_the_reason() {
+        let reason = "Unknown query parameter: 'awarding_agnecy'. Did you mean: 'awarding_agnecy' -> 'awarding_agency'?";
+        let body = json!({ "error": reason });
+        match decode_error(
+            StatusCode::BAD_REQUEST,
+            &HeaderMap::new(),
+            body.to_string().as_bytes(),
+        ) {
+            Error::Validation { message, response } => {
+                assert_eq!(message, format!("invalid request parameters: {reason}"));
+                let response = response.expect("body");
+                assert_eq!(response.detail(), Some(reason));
+                assert!(response.issues().is_empty());
+            }
+            other => panic!("expected Error::Validation, got {other:?}"),
         }
     }
 
     #[test]
-    fn api_error_json_body_without_a_reason_keeps_the_body() {
-        let body = json!({"code": "forbidden"});
-        let (_, message, response, _) = api_error(403, body.to_string().as_bytes());
-        assert_eq!(message, "API request failed with status 403");
-        let response = response.unwrap();
-        assert_eq!(response.message, "");
-        assert_eq!(response.raw, Some(body));
+    fn shape_400_keeps_its_issues() {
+        let body = json!({
+            "error": "Invalid shape",
+            "issues": [{"path": "naem", "reason": "unknown_field"}],
+            "available_fields": {"fields": ["name", "uei"], "expands": {}, "wildcard_fields": false}
+        });
+        match decode_error(
+            StatusCode::BAD_REQUEST,
+            &HeaderMap::new(),
+            body.to_string().as_bytes(),
+        ) {
+            Error::Validation { message, response } => {
+                assert_eq!(message, "invalid request parameters: Invalid shape");
+                let issues = response.expect("body").issues();
+                assert_eq!(issues.len(), 1);
+                assert_eq!(issues[0].path.as_deref(), Some("naem"));
+                assert_eq!(issues[0].reason.as_deref(), Some("unknown_field"));
+            }
+            other => panic!("expected Error::Validation, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn not_found_404_keeps_the_error_body() {
+        let body = json!({"error": "No result found matching your query for contract."});
+        match decode_error(
+            StatusCode::NOT_FOUND,
+            &HeaderMap::new(),
+            body.to_string().as_bytes(),
+        ) {
+            Error::NotFound { response } => {
+                let response = response.expect("body");
+                assert_eq!(
+                    response.message,
+                    "No result found matching your query for contract."
+                );
+                assert_eq!(
+                    response.detail(),
+                    Some("No result found matching your query for contract.")
+                );
+            }
+            other => panic!("expected Error::NotFound, got {other:?}"),
+        }
     }
 
     #[test]

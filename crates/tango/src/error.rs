@@ -14,16 +14,16 @@ use std::time::Duration;
 /// A parsed Tango API error body. Carried on the API-error variants so callers
 /// can introspect the server's structured error response without re-parsing.
 ///
-/// The Tango API surfaces error bodies in a handful of shapes:
+/// What the Tango API sends today:
 ///
-/// - `{"detail": "..."}` (DRF envelope)
-/// - `{"message": "..."}` or `{"error": "..."}` (generic envelope)
-/// - `{"<field>": ["..."]}` (DRF field-error array)
-/// - `{"error": "...", "code": "...", "issues": [...]}` (a rejected parameter or shape path)
+/// - `{"error": "..."}` on a 400 or 404, e.g. an unknown query parameter or a missing record
+/// - `{"error": "Invalid shape", "issues": [{"path": "...", "reason": "..."}], ...}` on a rejected `shape`
+/// - `{"error": "...", "code": "tier_required", ...}` on a plan-gated 403
+/// - `{"detail": "...", "wait_in_seconds": N}` on a 429, and `{"detail": "..."}` on a 401
 ///
+/// A coming API release adds `detail` and `code` to every error and fills `issues` for rejected parameters too; [`detail`](ErrorBody::detail), [`code`](ErrorBody::code), and [`issues`](ErrorBody::issues) read both forms.
 /// The raw decoded JSON is preserved in [`ErrorBody::raw`] for callers that need to inspect a custom shape.
-/// [`ErrorBody::message`] is the server's own explanation: the first non-empty string among the envelope keys `error`, `message` and `detail`, then the same keys inside a `detail` object (a plan gate's structured 403).
-/// [`detail`](ErrorBody::detail), [`code`](ErrorBody::code), and [`issues`](ErrorBody::issues) read the API's structured fields out of `raw`.
+/// [`ErrorBody::message`] is the server's own explanation: the first non-empty string among the envelope keys `error`, `message` and `detail`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ErrorBody {
     /// The human-readable message the SDK extracted from the body, when one
@@ -36,25 +36,27 @@ pub struct ErrorBody {
 }
 
 impl ErrorBody {
-    /// The body's `detail` when it is a string: the API's explanation, naming the offending parameter or field.
+    /// The API's explanation of the error, naming the offending parameter or field: the body's `detail` when it is a string, else its `error`.
     #[must_use]
     pub fn detail(&self) -> Option<&str> {
-        self.raw.as_ref()?.get("detail")?.as_str()
+        let raw = self.raw.as_ref()?;
+        ["detail", "error"]
+            .iter()
+            .find_map(|key| raw.get(*key)?.as_str())
     }
 
-    /// The API's machine-readable error code, e.g. `unknown_query_param`, `invalid_shape`, or `tier_required`.
-    ///
-    /// An integer code (some errors send the HTTP status there) comes back as its decimal string.
+    /// The API's machine-readable error code, e.g. `tier_required`; `None` when the body carries none, which today is every error but a plan gate.
     #[must_use]
     pub fn code(&self) -> Option<String> {
-        match self.raw.as_ref()?.get("code")? {
-            serde_json::Value::String(s) if !s.is_empty() => Some(s.clone()),
-            serde_json::Value::Number(n) => Some(n.to_string()),
-            _ => None,
-        }
+        self.raw
+            .as_ref()?
+            .get("code")?
+            .as_str()
+            .filter(|s| !s.is_empty())
+            .map(str::to_string)
     }
 
-    /// One entry per rejected parameter or shape path; empty when the body carried none.
+    /// One entry per rejected shape path (and, once the API sends them, per rejected parameter); empty when the body carried none.
     #[must_use]
     pub fn issues(&self) -> Vec<ErrorIssue> {
         self.raw
@@ -74,7 +76,7 @@ impl ErrorBody {
 
 /// One structured issue from an error body's `issues` list.
 ///
-/// Every field is optional: the API always names `path` and `reason`, and adds the rest when it has them, e.g. `{"path": "awarding_agnecy", "location": "query", "reason": "unknown_query_param", "suggestion": "awarding_agency"}`.
+/// Every field is optional. Today the API sends issues only for a rejected `shape`, each naming just `path` and `reason`, e.g. `{"path": "naem", "reason": "unknown_field"}`; `location`, `expected`, `received`, and `suggestion` come with the API's structured errors.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct ErrorIssue {
@@ -273,49 +275,118 @@ pub type Result<T> = std::result::Result<T, Error>;
 mod tests {
     use super::*;
 
-    #[test]
-    fn error_body_reads_detail_code_and_issues() {
-        let raw = serde_json::json!({
-            "detail": "Unknown query parameter: awarding_agnecy",
-            "code": "unknown_query_param",
-            "issues": [
-                {"path": "awarding_agnecy", "location": "query", "reason": "unknown_query_param", "suggestion": "awarding_agency"},
-                {"path": "$", "reason": "too_many_fields (70>64)", "expected": 64, "received": null},
-                "not an object"
-            ]
-        });
-        let body = ErrorBody {
-            message: "m".into(),
+    fn body(raw: serde_json::Value) -> ErrorBody {
+        ErrorBody {
+            message: String::new(),
             raw: Some(raw),
-        };
-        assert_eq!(
-            body.detail(),
-            Some("Unknown query parameter: awarding_agnecy")
-        );
-        assert_eq!(body.code().as_deref(), Some("unknown_query_param"));
-        let issues = body.issues();
-        assert_eq!(issues.len(), 2);
-        assert_eq!(issues[0].suggestion.as_deref(), Some("awarding_agency"));
-        assert_eq!(issues[0].location.as_deref(), Some("query"));
-        assert_eq!(issues[1].expected.as_deref(), Some("64"));
-        assert_eq!(issues[1].received, None);
+        }
     }
 
     #[test]
-    fn error_body_integer_code_and_missing_fields() {
-        let body = ErrorBody {
-            message: String::new(),
-            raw: Some(
-                serde_json::json!({"error": "NotFound", "code": 404, "detail": {"error": "x"}}),
-            ),
-        };
-        assert_eq!(body.code().as_deref(), Some("404"));
-        assert_eq!(body.detail(), None);
+    fn unknown_param_400_reads_its_error_as_detail() {
+        let body = body(serde_json::json!({
+            "error": "Unknown query parameter: 'awarding_agnecy'. Did you mean: 'awarding_agnecy' -> 'awarding_agency'?"
+        }));
+        assert_eq!(
+            body.detail(),
+            Some("Unknown query parameter: 'awarding_agnecy'. Did you mean: 'awarding_agnecy' -> 'awarding_agency'?")
+        );
+        assert_eq!(body.code(), None);
         assert!(body.issues().is_empty());
+    }
+
+    #[test]
+    fn shape_400_reads_path_and_reason_issues() {
+        let body = body(serde_json::json!({
+            "error": "Invalid shape",
+            "issues": [{"path": "naem", "reason": "unknown_field"}],
+            "available_fields": {"fields": ["name", "uei"], "expands": {}, "wildcard_fields": false}
+        }));
+        assert_eq!(body.detail(), Some("Invalid shape"));
+        assert_eq!(body.code(), None);
+        assert_eq!(
+            body.issues(),
+            vec![ErrorIssue {
+                path: Some("naem".into()),
+                reason: Some("unknown_field".into()),
+                ..ErrorIssue::default()
+            }]
+        );
+    }
+
+    #[test]
+    fn tier_required_403_reads_error_and_code() {
+        let body = body(serde_json::json!({
+            "error": "The 'psc' filter requires a Small plan or higher.",
+            "code": "tier_required",
+            "required_tier": "Small",
+            "current_tier": "Free",
+            "filter": "psc",
+            "upgrade_url": "https://docs.makegov.com/getting-started/pricing/"
+        }));
+        assert_eq!(
+            body.detail(),
+            Some("The 'psc' filter requires a Small plan or higher.")
+        );
+        assert_eq!(body.code().as_deref(), Some("tier_required"));
+        assert!(body.issues().is_empty());
+    }
+
+    #[test]
+    fn rate_limit_429_reads_its_detail() {
+        let body = body(serde_json::json!({
+            "detail": "Rate limit exceeded for daily. Please try again in 16 hours, 58 minutes.",
+            "wait_in_seconds": 61080
+        }));
+        assert_eq!(
+            body.detail(),
+            Some("Rate limit exceeded for daily. Please try again in 16 hours, 58 minutes.")
+        );
+        assert_eq!(body.code(), None);
+        assert!(body.issues().is_empty());
+    }
+
+    #[test]
+    fn not_found_404_reads_its_error_as_detail() {
+        let body = body(serde_json::json!({
+            "error": "No result found matching your query for contract."
+        }));
+        assert_eq!(
+            body.detail(),
+            Some("No result found matching your query for contract.")
+        );
+        assert_eq!(body.code(), None);
+    }
+
+    #[test]
+    fn structured_400_prefers_detail_and_reads_every_issue_field() {
+        let body = body(serde_json::json!({
+            "detail": "Unknown query parameter: 'awarding_agnecy'. Did you mean: 'awarding_agnecy' -> 'awarding_agency'?",
+            "error": "Unknown query parameter: 'awarding_agnecy'. Did you mean: 'awarding_agnecy' -> 'awarding_agency'?",
+            "code": "unknown_query_param",
+            "issues": [
+                {"path": "awarding_agnecy", "location": "query", "reason": "unknown_query_param", "suggestion": "awarding_agency"},
+                {"path": "limit", "location": "query", "reason": "repeated_param", "expected": "one value"}
+            ]
+        }));
+        assert_eq!(body.code().as_deref(), Some("unknown_query_param"));
+        let issues = body.issues();
+        assert_eq!(issues.len(), 2);
+        assert_eq!(issues[0].location.as_deref(), Some("query"));
+        assert_eq!(issues[0].suggestion.as_deref(), Some("awarding_agency"));
+        assert_eq!(issues[1].expected.as_deref(), Some("one value"));
+        assert!(body
+            .detail()
+            .is_some_and(|d| d.starts_with("Unknown query parameter")));
+    }
+
+    #[test]
+    fn error_body_without_raw_reads_nothing() {
         let empty = ErrorBody {
             message: String::new(),
             raw: None,
         };
+        assert_eq!(empty.detail(), None);
         assert_eq!(empty.code(), None);
         assert!(empty.issues().is_empty());
     }

@@ -180,11 +180,23 @@ Helpers:
 
 The `response` payload on each variant exposes:
 
-- `response.message` — the server's own explanation, extracted from the body: the first non-empty string among the envelope keys `error`, `message` and `detail`, then the same keys inside a `detail` object (a plan gate's structured 403). Empty when the body has none. `Error::Api`'s `message` is this reason, or `API request failed with status <code>` when there is none or the body was not JSON.
+- `response.message` — the server's own explanation, extracted from the body: the first non-empty string among the envelope keys `error`, `message` and `detail`. Empty when the body has none. `Error::Api`'s `message` is this reason, or `API request failed with status <code>` when there is none or the body was not JSON.
 - `response.raw` — the full decoded JSON `Value`, in case you want to introspect a custom shape.
-- `response.detail()` — the body's `detail` when it is a string: the API's explanation, naming the offending parameter or field.
-- `response.code()` — the API's machine-readable error code (`unknown_query_param`, `invalid_shape`, `tier_required`, …); an integer code reads as its decimal string.
-- `response.issues()` — one `ErrorIssue` per rejected parameter or shape path (`path`, `location`, `reason`, `expected`, `received`, `suggestion`, each an `Option<String>`); empty when the body carried none.
+- `response.detail()` — the API's explanation, naming the offending parameter or field: the body's `detail` when it is a string, else its `error`.
+- `response.code()` — the API's machine-readable error code; `None` when the body has none.
+- `response.issues()` — one `ErrorIssue` per rejected shape path or parameter (`path`, `location`, `reason`, `expected`, `received`, `suggestion`, each an `Option<String>`); empty when the body carried none.
+
+What today's API sends: an `error` string on a 400 or 404 (e.g. `{"error": "Unknown query parameter: 'awarding_agnecy'. Did you mean: 'awarding_agnecy' -> 'awarding_agency'?"}`), `issues` only on a rejected `shape`, each with just `path` and `reason`, `code` only on a plan-gated 403 (`tier_required`), and `detail` on a 429 or 401. `detail()` reads the `error` string when there is no `detail`. A `code` on every error, and `issues` for rejected parameters with `location` and `suggestion`, arrive with makegov/tango#4385; until then check `issues()` for emptiness before reading an entry:
+
+```rust
+# fn show(body: &tango::ErrorBody) {
+if let Some(issue) = body.issues().first() {
+    eprintln!("{:?}: {:?}", issue.path, issue.reason);
+} else if let Some(detail) = body.detail() {
+    eprintln!("{detail}");
+}
+# }
+```
 
 `Error::RateLimit` carries `retry_after`, the server's full wait in seconds (never capped), and `limit_type`: `"daily"`, `"burst"`, or `"premium_daily"` (a per-feature daily budget), read from the rate the API names in the 429's `detail`.
 

@@ -626,15 +626,13 @@ async fn premium_daily_limit_type() {
 }
 
 #[tokio::test]
-async fn validation_error_carries_detail_code_and_issues() {
+async fn unknown_param_400_reads_its_error_as_detail() {
     let server = MockServer::start_async().await;
     let _m = server
         .mock_async(|when, then| {
             when.method(GET).path("/api/version/");
             then.status(400).json_body(serde_json::json!({
-                "detail": "Unknown query parameter: awarding_agnecy",
-                "code": "unknown_query_param",
-                "issues": [{"path": "awarding_agnecy", "location": "query", "reason": "unknown_query_param", "suggestion": "awarding_agency"}]
+                "error": "Unknown query parameter: 'awarding_agnecy'. Did you mean: 'awarding_agnecy' -> 'awarding_agency'?"
             }));
         })
         .await;
@@ -646,13 +644,40 @@ async fn validation_error_carries_detail_code_and_issues() {
         }) => {
             assert_eq!(
                 body.detail(),
-                Some("Unknown query parameter: awarding_agnecy")
+                Some("Unknown query parameter: 'awarding_agnecy'. Did you mean: 'awarding_agnecy' -> 'awarding_agency'?")
             );
-            assert_eq!(body.code().as_deref(), Some("unknown_query_param"));
+            assert_eq!(body.code(), None);
+            assert!(body.issues().is_empty());
+        }
+        other => panic!("expected Validation with a body, got {other:?}"),
+    }
+}
+
+#[tokio::test]
+async fn shape_400_carries_its_issues() {
+    let server = MockServer::start_async().await;
+    let _m = server
+        .mock_async(|when, then| {
+            when.method(GET).path("/api/version/");
+            then.status(400).json_body(serde_json::json!({
+                "error": "Invalid shape",
+                "issues": [{"path": "naem", "reason": "unknown_field"}],
+                "available_fields": {"fields": ["name", "uei"], "expands": {}, "wildcard_fields": false}
+            }));
+        })
+        .await;
+
+    match make_client(&server).get_version().await {
+        Err(Error::Validation {
+            response: Some(body),
+            ..
+        }) => {
+            assert_eq!(body.detail(), Some("Invalid shape"));
             let issues = body.issues();
             assert_eq!(issues.len(), 1);
-            assert_eq!(issues[0].path.as_deref(), Some("awarding_agnecy"));
-            assert_eq!(issues[0].suggestion.as_deref(), Some("awarding_agency"));
+            assert_eq!(issues[0].path.as_deref(), Some("naem"));
+            assert_eq!(issues[0].reason.as_deref(), Some("unknown_field"));
+            assert_eq!(issues[0].suggestion, None);
         }
         other => panic!("expected Validation with a body, got {other:?}"),
     }
