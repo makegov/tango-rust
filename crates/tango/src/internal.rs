@@ -1,5 +1,6 @@
 //! Internal helpers shared across resource modules: per-route paging and shaping params, `extra` passthrough, and the deprecated-setter and shape-options macros.
 
+use crate::shapes::DefaultShapeMode;
 use std::collections::BTreeMap;
 
 // The derives on a deprecated struct reference it, so the allow has to cover the module they expand into.
@@ -96,7 +97,12 @@ pub(crate) fn push_cursor(
     push_limit(q, limit, default_limit);
 }
 
-/// Shaping params: `shape` (`default_shape` when unset, nothing when empty), `flat`, `flat_lists`, and `joiner`, which goes only with `flat`.
+/// The query key [`push_shaping`] files a route's SDK default shape under; [`wire_pairs`] sends it as `shape` or drops it, per the client's [`DefaultShapeMode`].
+///
+/// No API param can be named this, so it can't collide with a real key.
+pub(crate) const SDK_DEFAULT_SHAPE_KEY: &str = "\0sdk_default_shape";
+
+/// Shaping params: `shape` (nothing when empty; `default_shape` under [`SDK_DEFAULT_SHAPE_KEY`] when unset), `flat`, `flat_lists`, and `joiner`, which goes only with `flat`.
 pub(crate) fn push_shaping(
     q: &mut Vec<(String, String)>,
     shape: Option<&str>,
@@ -105,7 +111,10 @@ pub(crate) fn push_shaping(
     flat_lists: bool,
     joiner: Option<&str>,
 ) {
-    push_opt(q, "shape", shape.or(default_shape));
+    match shape {
+        Some(s) => push_opt(q, "shape", Some(s)),
+        None => push_opt(q, SDK_DEFAULT_SHAPE_KEY, default_shape),
+    }
     if flat {
         q.push(("flat".into(), "true".into()));
         push_opt(q, "joiner", joiner);
@@ -113,6 +122,23 @@ pub(crate) fn push_shaping(
     if flat_lists {
         q.push(("flat_lists".into(), "true".into()));
     }
+}
+
+/// The pairs a query sends: an [`SDK_DEFAULT_SHAPE_KEY`] pair goes out as `shape` under [`DefaultShapeMode::Minimal`], and is dropped under [`DefaultShapeMode::ApiDefault`] or when the query already names a `shape`.
+pub(crate) fn wire_pairs(
+    q: &[(String, String)],
+    mode: DefaultShapeMode,
+) -> impl Iterator<Item = (&str, &str)> {
+    let send_default = mode == DefaultShapeMode::Minimal && !q.iter().any(|(k, _)| k == "shape");
+    q.iter().filter_map(move |(k, v)| {
+        if k != SDK_DEFAULT_SHAPE_KEY {
+            Some((k.as_str(), v.as_str()))
+        } else if send_default {
+            Some(("shape", v.as_str()))
+        } else {
+            None
+        }
+    })
 }
 
 /// A public options struct for a shaped detail route: `shape`, `flat`, `flat_lists`, and `joiner`, with a `to_query(default_shape)` the method calls.
@@ -123,7 +149,7 @@ macro_rules! shape_options {
         #[allow(missing_debug_implementations)]
         #[non_exhaustive]
         pub struct $name {
-            /// Comma-separated field selector. Unset sends the method's default shape; an empty string sends none, so the API applies its own default.
+            /// Comma-separated field selector. Unset sends the method's default shape, or none under [`DefaultShapeMode::ApiDefault`](crate::DefaultShapeMode::ApiDefault); an empty string sends none, so the API applies its own default.
             #[builder(into)]
             pub shape: Option<String>,
             /// Collapse nested objects into dot-separated keys.
@@ -246,7 +272,10 @@ mod tests {
     fn shaping_default_empty_and_joiner_only_with_flat() {
         let mut q = Vec::new();
         push_shaping(&mut q, None, Some("key"), false, false, Some("__"));
-        assert_eq!(q, vec![("shape".to_string(), "key".to_string())]);
+        assert_eq!(
+            q,
+            vec![(SDK_DEFAULT_SHAPE_KEY.to_string(), "key".to_string())]
+        );
         let mut q = Vec::new();
         push_shaping(&mut q, Some(""), Some("key"), true, true, Some("__"));
         assert_eq!(
@@ -257,6 +286,55 @@ mod tests {
                 ("flat_lists".to_string(), "true".to_string()),
             ]
         );
+    }
+
+    fn wire(q: &[(String, String)], mode: DefaultShapeMode) -> Vec<(String, String)> {
+        wire_pairs(q, mode)
+            .map(|(k, v)| (k.to_string(), v.to_string()))
+            .collect()
+    }
+
+    #[test]
+    fn sdk_default_shape_is_sent_as_shape_only_in_minimal_mode() {
+        let mut q = Vec::new();
+        push_page(&mut q, None, None, Some(25));
+        push_shaping(&mut q, None, Some("key"), false, false, None);
+        assert_eq!(
+            wire(&q, DefaultShapeMode::Minimal),
+            vec![
+                ("limit".to_string(), "25".to_string()),
+                ("shape".to_string(), "key".to_string()),
+            ]
+        );
+        assert_eq!(
+            wire(&q, DefaultShapeMode::ApiDefault),
+            vec![("limit".to_string(), "25".to_string())]
+        );
+    }
+
+    #[test]
+    fn explicit_shape_wins_over_the_sdk_default_in_every_mode() {
+        let mut explicit = Vec::new();
+        push_shaping(&mut explicit, Some("piid"), Some("key"), false, false, None);
+        let mut api_default = Vec::new();
+        push_shaping(&mut api_default, Some(""), Some("key"), false, false, None);
+        let mut extra_shape = Vec::new();
+        push_shaping(&mut extra_shape, None, Some("key"), false, false, None);
+        apply_extra(
+            &mut extra_shape,
+            &BTreeMap::from([("shape".to_string(), "uei".to_string())]),
+        );
+        for mode in [DefaultShapeMode::Minimal, DefaultShapeMode::ApiDefault] {
+            assert_eq!(
+                wire(&explicit, mode),
+                vec![("shape".to_string(), "piid".to_string())]
+            );
+            assert_eq!(wire(&api_default, mode), vec![]);
+            assert_eq!(
+                wire(&extra_shape, mode),
+                vec![("shape".to_string(), "uei".to_string())]
+            );
+        }
     }
 
     #[test]

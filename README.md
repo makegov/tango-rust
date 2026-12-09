@@ -13,7 +13,7 @@ The sibling SDKs are `tango-python`, `tango-node` and `tango-go`. This Rust port
 ## Features
 
 - **Async-first** — built on `tokio` + `reqwest`. One runtime, clean `futures::Stream`-based pagination.
-- **Dynamic response shaping** — request exactly the fields you need via 42 built-in [`SHAPE_*`](https://docs.rs/makegov-tango/latest/tango/#constants) presets or a custom comma-separated field list. A call that names no shape sends its route's preset.
+- **Dynamic response shaping** — request exactly the fields you need via 42 built-in [`SHAPE_*`](https://docs.rs/makegov-tango/latest/tango/#constants) presets or a custom comma-separated field list. A call that names no shape sends its route's preset, or no shape at all when the client is built with `DefaultShapeMode::ApiDefault`.
 - **Typed errors** — single [`Error`](https://docs.rs/makegov-tango/latest/tango/enum.Error.html) enum with rich payload variants (`Auth`, `NotFound`, `Validation`, `RateLimit`, `Timeout`, `Api`, `Transport`, `Decode`, `Build`). Programmatic dispatch via `err.status()` and `err.is_retryable()`.
 - **Smart retries** — GET requests back off and retry on 5xx / 408 / transport errors and on a 429 whose wait is 10 seconds or less; writes are never retried, and a longer rate-limit wait (a daily lockout) is raised at once with the full wait.
 - **Compile-time-checked client builder** — via [`bon`](https://docs.rs/bon). Missing `api_key`? Won't compile.
@@ -117,7 +117,7 @@ let client = Client::builder()
 
 ### Dynamic response shaping
 
-Every shaped list and get endpoint accepts a `shape` parameter selecting which fields the API returns. The SDK ships 42 presets matching the Python and Node SDKs, and a call that leaves `shape` unset sends its route's preset (`SHAPE_CONTRACTS_MINIMAL` on `list_contracts`, for example). Pass `.shape("")` to send no shape, so the API applies its own default:
+Every shaped list and get endpoint accepts a `shape` parameter selecting which fields the API returns. The SDK ships 42 presets matching the Python and Node SDKs, and a call that leaves `shape` unset sends its route's preset (`SHAPE_CONTRACTS_MINIMAL` on `list_contracts`, for example; see [Default shapes](#default-shapes)). Pass `.shape("")` to send no shape, so the API applies its own default:
 
 ```rust,no_run
 # use tango::{Client, ListContractsOptions, SHAPE_CONTRACTS_MINIMAL};
@@ -138,6 +138,30 @@ let page = client.list_contracts(
 ```
 
 See [`docs/SHAPES.md`](docs/SHAPES.md) for the full grammar and the available presets.
+
+### Default shapes
+
+A call that names no `shape` sends its route's MINIMAL preset, a narrow field set such as `SHAPE_CONTRACTS_MINIMAL` on `list_contracts` and `get_contract`. That is the default. To have those calls send no shape instead, so the API applies its own default (usually wider), set the client's default shape mode:
+
+```rust,no_run
+use tango::{Client, DefaultShapeMode};
+# fn run() -> tango::Result<()> {
+let client = Client::builder()
+    .api_key("your-api-key")
+    .default_shape_mode(DefaultShapeMode::ApiDefault)
+    .build()?;
+# Ok(()) }
+```
+
+The mode fills in only a missing shape, on every shaped list, `iterate_*`, and `get_*`. A call's own shape always wins:
+
+| The call passes | `DefaultShapeMode::Minimal` (default) | `DefaultShapeMode::ApiDefault` |
+| --- | --- | --- |
+| no `shape` | the route's `SHAPE_*` preset | no `shape`: the API's default |
+| `.shape("key,piid")` | `key,piid` | `key,piid` |
+| `.shape("")` | no `shape`: the API's default | no `shape`: the API's default |
+
+Either way the response decodes into the same typed record; a field the shape leaves out is `None`.
 
 ### Pagination
 

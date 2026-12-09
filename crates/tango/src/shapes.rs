@@ -10,6 +10,19 @@
 /// The public Tango SaaS endpoint.
 pub const DEFAULT_BASE_URL: &str = "https://tango.makegov.com";
 
+/// What a shaped route sends when the call names no `shape`; set it with `.default_shape_mode(...)` on [`Client::builder`](crate::Client::builder).
+///
+/// A call's own `shape` always wins: a non-empty one is sent as given, and `.shape("")` sends none, whatever the mode.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum DefaultShapeMode {
+    /// Send the route's `SHAPE_*` preset, the narrow field set each method documents. The default.
+    #[default]
+    Minimal,
+    /// Send no `shape`, so the API applies its own default, usually wider than the preset.
+    ApiDefault,
+}
+
 /// Default shape for [`Client::list_contracts`](crate::Client::list_contracts).
 pub const SHAPE_CONTRACTS_MINIMAL: &str =
     "key,piid,award_date,recipient(display_name),description,total_contract_value";

@@ -2694,3 +2694,208 @@ async fn subgrant_iterators_walk_every_page() {
         m.assert_hits_async(1).await;
     }
 }
+
+fn shape_mode_client(server: &MockServer, mode: Option<tango::DefaultShapeMode>) -> Client {
+    Client::builder()
+        .api_key("test-key")
+        .base_url(server.base_url())
+        .retries(0u32)
+        .timeout(Duration::from_secs(5))
+        .maybe_default_shape_mode(mode)
+        .build()
+        .expect("client")
+}
+
+/// The contract row the API serves with its own default shape, wider than `SHAPE_CONTRACTS_MINIMAL`.
+fn contract_api_default_row() -> serde_json::Value {
+    let fixtures: serde_json::Value =
+        serde_json::from_str(include_str!("fixtures/records.json")).expect("fixtures parse");
+    fixtures["ContractRecord"]["default"].clone()
+}
+
+const BOTH_SHAPE_MODES: [tango::DefaultShapeMode; 2] = [
+    tango::DefaultShapeMode::Minimal,
+    tango::DefaultShapeMode::ApiDefault,
+];
+
+#[tokio::test]
+async fn list_contracts_sends_the_preset_or_no_shape_per_default_shape_mode() {
+    let server = MockServer::start_async().await;
+    let preset = server
+        .mock_async(|when, then| {
+            when.method(GET).path("/api/contracts/").matches(|req| {
+                query_is(
+                    req,
+                    &[("limit", "25"), ("shape", tango::SHAPE_CONTRACTS_MINIMAL)],
+                )
+            });
+            then.status(200)
+                .json_body(page(json!([{"key": "K1", "piid": "P1"}])));
+        })
+        .await;
+    let api_default = server
+        .mock_async(|when, then| {
+            when.method(GET)
+                .path("/api/contracts/")
+                .matches(|req| query_is(req, &[("limit", "25")]));
+            then.status(200)
+                .json_body(page(json!([contract_api_default_row()])));
+        })
+        .await;
+    let opts = || tango::ListContractsOptions::builder().build();
+    for mode in [None, Some(tango::DefaultShapeMode::Minimal)] {
+        let page = shape_mode_client(&server, mode)
+            .list_contracts(opts())
+            .await
+            .expect("minimal");
+        assert_eq!(page.results[0].piid.as_deref(), Some("P1"));
+    }
+    let page = shape_mode_client(&server, Some(tango::DefaultShapeMode::ApiDefault))
+        .list_contracts(opts())
+        .await
+        .expect("api default");
+    preset.assert_hits_async(2).await;
+    api_default.assert_hits_async(1).await;
+    assert_eq!(page.results[0].key.as_deref(), Some("key-1"));
+    assert!(page.results[0].extra.is_empty());
+}
+
+#[tokio::test]
+async fn list_contracts_explicit_shape_and_api_default_override_the_mode() {
+    let server = MockServer::start_async().await;
+    let custom = server
+        .mock_async(|when, then| {
+            when.method(GET)
+                .path("/api/contracts/")
+                .matches(|req| query_is(req, &[("limit", "25"), ("shape", "key,piid")]));
+            then.status(200).json_body(page(json!([{"key": "K1"}])));
+        })
+        .await;
+    let none = server
+        .mock_async(|when, then| {
+            when.method(GET)
+                .path("/api/contracts/")
+                .matches(|req| query_is(req, &[("limit", "25")]));
+            then.status(200)
+                .json_body(page(json!([contract_api_default_row()])));
+        })
+        .await;
+    for mode in BOTH_SHAPE_MODES {
+        let client = shape_mode_client(&server, Some(mode));
+        for shape in ["key,piid", ""] {
+            client
+                .list_contracts(tango::ListContractsOptions::builder().shape(shape).build())
+                .await
+                .expect("list");
+        }
+    }
+    custom.assert_hits_async(2).await;
+    none.assert_hits_async(2).await;
+}
+
+#[tokio::test]
+async fn get_contract_sends_the_preset_or_no_shape_per_default_shape_mode() {
+    let server = MockServer::start_async().await;
+    let preset = server
+        .mock_async(|when, then| {
+            when.method(GET)
+                .path("/api/contracts/K1/")
+                .matches(|req| query_is(req, &[("shape", tango::SHAPE_CONTRACTS_MINIMAL)]));
+            then.status(200)
+                .json_body(json!({"key": "K1", "piid": "P1"}));
+        })
+        .await;
+    let api_default = server
+        .mock_async(|when, then| {
+            when.method(GET)
+                .path("/api/contracts/K1/")
+                .matches(|req| query_is(req, &[]));
+            then.status(200).json_body(contract_api_default_row());
+        })
+        .await;
+    for mode in [None, Some(tango::DefaultShapeMode::Minimal)] {
+        let rec = shape_mode_client(&server, mode)
+            .get_contract("K1", None)
+            .await
+            .expect("minimal");
+        assert_eq!(rec.piid.as_deref(), Some("P1"));
+    }
+    let rec = shape_mode_client(&server, Some(tango::DefaultShapeMode::ApiDefault))
+        .get_contract("K1", None)
+        .await
+        .expect("api default");
+    preset.assert_hits_async(2).await;
+    api_default.assert_hits_async(1).await;
+    assert_eq!(rec.key.as_deref(), Some("key-1"));
+    assert!(rec.extra.is_empty());
+}
+
+#[tokio::test]
+async fn get_contract_explicit_shape_and_api_default_override_the_mode() {
+    let server = MockServer::start_async().await;
+    let custom = server
+        .mock_async(|when, then| {
+            when.method(GET)
+                .path("/api/contracts/K1/")
+                .matches(|req| query_is(req, &[("shape", "key,piid")]));
+            then.status(200).json_body(json!({"key": "K1"}));
+        })
+        .await;
+    let none = server
+        .mock_async(|when, then| {
+            when.method(GET)
+                .path("/api/contracts/K1/")
+                .matches(|req| query_is(req, &[]));
+            then.status(200).json_body(contract_api_default_row());
+        })
+        .await;
+    for mode in BOTH_SHAPE_MODES {
+        let client = shape_mode_client(&server, Some(mode));
+        for shape in ["key,piid", ""] {
+            client
+                .get_contract(
+                    "K1",
+                    Some(tango::GetContractOptions::builder().shape(shape).build()),
+                )
+                .await
+                .expect("get");
+        }
+    }
+    custom.assert_hits_async(2).await;
+    none.assert_hits_async(2).await;
+}
+
+#[tokio::test]
+async fn iterate_contracts_follows_the_default_shape_mode() {
+    let server = MockServer::start_async().await;
+    let preset = server
+        .mock_async(|when, then| {
+            when.method(GET).path("/api/contracts/").matches(|req| {
+                query_is(
+                    req,
+                    &[("limit", "25"), ("shape", tango::SHAPE_CONTRACTS_MINIMAL)],
+                )
+            });
+            then.status(200).json_body(page(json!([{"key": "K1"}])));
+        })
+        .await;
+    let api_default = server
+        .mock_async(|when, then| {
+            when.method(GET)
+                .path("/api/contracts/")
+                .matches(|req| query_is(req, &[("limit", "25")]));
+            then.status(200)
+                .json_body(page(json!([contract_api_default_row()])));
+        })
+        .await;
+    for mode in BOTH_SHAPE_MODES {
+        let records: Vec<_> = shape_mode_client(&server, Some(mode))
+            .iterate_contracts(tango::ListContractsOptions::builder().build())
+            .try_collect()
+            .await
+            .expect("iterate");
+        assert_eq!(records.len(), 1);
+    }
+    preset.assert_hits_async(1).await;
+    api_default.assert_hits_async(1).await;
+}

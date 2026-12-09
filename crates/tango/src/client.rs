@@ -5,6 +5,7 @@
 //! called without an `api_key` (or `TANGO_API_KEY` in the environment).
 
 use crate::error::{Error, Result};
+use crate::shapes::DefaultShapeMode;
 use crate::transport::{self, Body, RateLimitInfo};
 use bon::bon;
 use reqwest::header::HeaderMap;
@@ -30,6 +31,7 @@ pub(crate) struct ClientInner {
     pub(crate) retries: u32,
     pub(crate) retry_backoff: Duration,
     pub(crate) user_agent: String,
+    pub(crate) default_shape_mode: DefaultShapeMode,
     rate_limit: RwLock<Option<RateLimitInfo>>,
     last_headers: RwLock<Option<HeaderMap>>,
 }
@@ -42,6 +44,7 @@ impl std::fmt::Debug for ClientInner {
             .field("retries", &self.retries)
             .field("retry_backoff", &self.retry_backoff)
             .field("user_agent", &self.user_agent)
+            .field("default_shape_mode", &self.default_shape_mode)
             .field("api_key", &"<redacted>")
             .finish_non_exhaustive()
     }
@@ -136,6 +139,10 @@ impl Client {
         /// `http_client` when your proxy or TLS setup has to apply to those
         /// calls too.
         no_redirect_http_client: Option<reqwest::Client>,
+        /// What a shaped route sends when the call names no `shape`: its `SHAPE_*` preset ([`DefaultShapeMode::Minimal`], the default) or none, so the API applies its own default ([`DefaultShapeMode::ApiDefault`]).
+        ///
+        /// A call's own `shape` always wins, and `.shape("")` sends none in either mode.
+        default_shape_mode: Option<DefaultShapeMode>,
     ) -> Result<Self> {
         let api_key = match api_key.filter(|s| !s.is_empty()) {
             Some(k) => k,
@@ -178,6 +185,7 @@ impl Client {
                 retries,
                 retry_backoff,
                 user_agent,
+                default_shape_mode: default_shape_mode.unwrap_or_default(),
                 rate_limit: RwLock::new(None),
                 last_headers: RwLock::new(None),
             }),
@@ -230,9 +238,11 @@ impl Client {
         };
         let mut url = reqwest::Url::parse(&format!("{base}{path}"))
             .map_err(|e| Error::Build(format!("parse url {base}{path}: {e}")))?;
-        if !query.is_empty() {
+        let wire: Vec<(&str, &str)> =
+            crate::internal::wire_pairs(query, self.inner.default_shape_mode).collect();
+        if !wire.is_empty() {
             let mut pairs = url.query_pairs_mut();
-            for (k, v) in query {
+            for (k, v) in wire {
                 pairs.append_pair(k, v);
             }
         }
@@ -361,6 +371,45 @@ mod tests {
     fn default_base_url() {
         let c = Client::builder().api_key("x").build().expect("build");
         assert_eq!(c.base_url(), crate::shapes::DEFAULT_BASE_URL);
+    }
+
+    #[test]
+    fn default_shape_mode_defaults_to_minimal() {
+        let c = Client::builder().api_key("x").build().expect("build");
+        assert_eq!(c.inner.default_shape_mode, DefaultShapeMode::Minimal);
+        assert_eq!(DefaultShapeMode::default(), DefaultShapeMode::Minimal);
+    }
+
+    #[test]
+    fn build_url_resolves_the_sdk_default_shape_per_mode() {
+        let query = [
+            ("limit".to_string(), "25".to_string()),
+            (
+                crate::internal::SDK_DEFAULT_SHAPE_KEY.to_string(),
+                "key".to_string(),
+            ),
+        ];
+        let minimal = Client::builder()
+            .api_key("x")
+            .base_url("https://example.test")
+            .build()
+            .expect("build");
+        let url = minimal.build_url("/api/contracts/", &query).expect("url");
+        assert_eq!(url.query(), Some("limit=25&shape=key"));
+        let api_default = Client::builder()
+            .api_key("x")
+            .base_url("https://example.test")
+            .default_shape_mode(DefaultShapeMode::ApiDefault)
+            .build()
+            .expect("build");
+        let url = api_default
+            .build_url("/api/contracts/", &query)
+            .expect("url");
+        assert_eq!(url.query(), Some("limit=25"));
+        let url = api_default
+            .build_url("/api/contracts/", &query[1..])
+            .expect("url");
+        assert_eq!(url.as_str(), "https://example.test/api/contracts/");
     }
 
     #[test]

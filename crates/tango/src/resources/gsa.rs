@@ -199,7 +199,7 @@ mod tests {
             vec![
                 ("limit".to_string(), "25".to_string()),
                 (
-                    "shape".to_string(),
+                    crate::internal::SDK_DEFAULT_SHAPE_KEY.to_string(),
                     crate::SHAPE_GSA_ELIBRARY_CONTRACTS_MINIMAL.to_string()
                 )
             ]

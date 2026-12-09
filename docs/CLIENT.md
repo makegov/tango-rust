@@ -43,6 +43,7 @@ let client = Client::from_env()?;
 | `retry_backoff` | `Option<Duration>` | 250ms | Doubles each attempt, capped at 10s. A 429's wait overrides it. |
 | `user_agent` | `Option<String>` | `tango-rust/<version>` | Set to a service identifier in production. |
 | `http_client` | `Option<reqwest::Client>` | new default `reqwest::Client` | Inject for proxy/tracing/etc. Its built-in timeout is ignored — per-request deadlines are applied here. |
+| `default_shape_mode` | `Option<DefaultShapeMode>` | `DefaultShapeMode::Minimal` | What a shaped call that names no `shape` sends: its route's `SHAPE_*` preset (`Minimal`) or none, so the API applies its own default (`ApiDefault`). A call's own `shape` always wins. See [`SHAPES.md`](SHAPES.md#default-shapes). |
 
 ## Concurrency
 

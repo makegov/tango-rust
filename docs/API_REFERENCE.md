@@ -10,7 +10,7 @@ The canonical, always-up-to-date reference is the auto-generated rustdoc at **<h
 - Methods named `list_*` return `Page<T>` for a single page; methods named `iterate_*` return a `PageStream<T>` for streaming every page.
 - `get_*(id, opts)` methods validate `id` non-empty client-side; an empty id returns `Error::Validation` without making an HTTP call.
 - Options builders are `#[derive(Builder)]` from `bon`. Construct with `.builder()...build()`.
-- "Shape-driven" endpoints (most lists, all entity/contract/IDV/vehicle/opportunity/protest details) accept `shape`, `flat`, `flat_lists`, and `joiner` (sent only with `flat`). When `shape` is unset the method sends its route's `SHAPE_*` preset, the same default tango-python sends; an empty `shape` (`.shape("")`) sends none, so the API applies its own default. Routes with no preset (agencies, lookups, LCATs) send no shape. See [`SHAPES.md`](SHAPES.md).
+- "Shape-driven" endpoints (most lists, all entity/contract/IDV/vehicle/opportunity/protest details) accept `shape`, `flat`, `flat_lists`, and `joiner` (sent only with `flat`). When `shape` is unset the method sends its route's `SHAPE_*` preset, the same default tango-python sends, unless the client says otherwise (see [Default shapes](#default-shapes)); an empty `shape` (`.shape("")`) sends none, so the API applies its own default. Routes with no preset (agencies, lookups, LCATs) send no shape. See [`SHAPES.md`](SHAPES.md).
 - Every paged list sends `limit = 25` when `limit` is unset: 100 on the contract, IDV, and assistance transaction lists, and 10 on the assistance award listings. `list_webhook_alerts` pages with `page_size` and sends no default. `limit = 0` sends no `limit`, so the API applies its own default.
 - Keyset lists (contracts, IDVs, OTAs, OT IDVs, their agency, entity, and IDV sub-lists, and the four assistance award lists) page with `cursor`; every other paged list pages with `page`. Each options type sends only its route's param: a `page` on a keyset list's options, or a `cursor` on a page-numbered list's, is deprecated and never sent. `iterate_*` follows the matching param from the server's `next` and stops when `next` is null.
 - An `extra` entry replaces a typed param of the same name instead of sending the key twice.
@@ -18,6 +18,22 @@ The canonical, always-up-to-date reference is the auto-generated rustdoc at **<h
 - Method paths in the table below assume the resolved base URL (`https://tango.makegov.com` by default).
 - Every `Page<T>` carries `count_type` (`"exact"` or `"approximate"`, from that response's `X-Results-CountType` header; `None` when the endpoint does not send it) and `meta` (the response's `meta` object as sent). Past 1,000 matches the contract, IDV, opportunity and notice lists may report a query-planner estimate as `count`. On an agency-filtered list, each resolved entry of `meta["resolved_filters"][<filter name>]` says how its token matched in `matched_by` (`key`, `code`, `name`, `alias` or `fuzzy`; Tango API 5.9.0+), and an unresolved entry has none.
 - Every `Page<T>` also carries `upstream_warnings` (`Option<Vec<String>>`): the parts of a combined listing the API couldn't include in that page, such as `ebuy: unavailable`, from the response's top-level `upstream_warnings`. It is `None` when the response has none or an empty list. The opportunities list sends it when a request combines SAM and eBuy rows.
+
+## Default shapes
+
+A shaped list, `iterate_*`, or `get_*` that names no `shape` sends its route's MINIMAL preset (`SHAPE_CONTRACTS_MINIMAL` on `list_contracts`, for example). That is the default, `DefaultShapeMode::Minimal`. Build the client with `.default_shape_mode(DefaultShapeMode::ApiDefault)` to send no shape on those calls instead, so the API applies its own default:
+
+```rust
+use tango::{Client, DefaultShapeMode};
+# fn run() -> tango::Result<()> {
+let client = Client::builder()
+    .api_key("your-api-key")
+    .default_shape_mode(DefaultShapeMode::ApiDefault)
+    .build()?;
+# Ok(()) }
+```
+
+A call's own shape overrides the mode: `.shape("key,piid")` sends `key,piid`, and `.shape("")` sends no shape, in either mode. The response decodes into the same typed record either way. The preset each method sends is in [`SHAPES.md`](SHAPES.md#shape-preset-constants).
 
 ## Resources
 

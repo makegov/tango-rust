@@ -76,7 +76,29 @@ let page = client.list_contracts(
 
 ## Default shapes
 
-When you leave `shape` unset, the method sends its route's preset, the same default tango-python and tango-node send, so the call returns the preset's fields rather than the API's own (usually wider) default. The table below names the preset each method sends. To get the API's own default instead, pass an empty shape: `.shape("")` sends no `shape` parameter at all. Routes with no preset (agencies, the lookups other than organizations, LCATs, transactions, and the assistance transactions and listings sub-routes) send no shape.
+When you leave `shape` unset, the method sends its route's MINIMAL preset, the same default tango-python, tango-node, and tango-go send, so the call returns the preset's fields rather than the API's own (usually wider) default. The table below names the preset each method sends. Routes with no preset (agencies, the lookups other than organizations, LCATs, transactions, and the assistance transactions and listings sub-routes) send no shape.
+
+Sending the preset is the default. To have every call that names no shape send none instead, so the API applies its own default, build the client with `DefaultShapeMode::ApiDefault`:
+
+```rust
+use tango::{Client, DefaultShapeMode};
+# fn run() -> tango::Result<()> {
+let client = Client::builder()
+    .api_key("your-api-key")
+    .default_shape_mode(DefaultShapeMode::ApiDefault)
+    .build()?;
+# Ok(()) }
+```
+
+`DefaultShapeMode::Minimal` is the default. The mode applies to every shaped list, `iterate_*`, and `get_*`, and only when the call names no shape. A call's own `shape` overrides it:
+
+| The call passes | `DefaultShapeMode::Minimal` (default) | `DefaultShapeMode::ApiDefault` |
+| --- | --- | --- |
+| no `shape` | the route's preset, from the table below | no `shape`: the API's default |
+| `.shape("key,piid")` | `key,piid` | `key,piid` |
+| `.shape("")` | no `shape`: the API's default | no `shape`: the API's default |
+
+The response decodes into the same typed record in either mode; a field the shape leaves out is `None`.
 
 ## Shape preset constants
 

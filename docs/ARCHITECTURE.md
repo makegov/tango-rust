@@ -199,7 +199,7 @@ let opts = ListContractsOptions::builder()
     .build();
 ```
 
-Top-level pagination and shaping fields (`page` or `cursor`, `limit`, `shape`, `flat`, `flat_lists`, `joiner`) sit directly on each list-options builder. Each `to_query` calls `internal::push_page` or `internal::push_cursor` for its route's paging (with the route's default `limit`) and `internal::push_shaping` with the route's default `SHAPE_*`; `internal::apply_extra` appends `extra` last, replacing any typed param of the same key. Detail routes share the `shape_options!` macro, whose `to_query(default_shape)` the method calls.
+Top-level pagination and shaping fields (`page` or `cursor`, `limit`, `shape`, `flat`, `flat_lists`, `joiner`) sit directly on each list-options builder. Each `to_query` calls `internal::push_page` or `internal::push_cursor` for its route's paging (with the route's default `limit`) and `internal::push_shaping` with the route's default `SHAPE_*`; `internal::apply_extra` appends `extra` last, replacing any typed param of the same key. Detail routes share the `shape_options!` macro, whose `to_query(default_shape)` the method calls. An unset `shape` puts the route's default under the internal `SDK_DEFAULT_SHAPE_KEY` rather than `shape`, and `Client::build_url` resolves it through `internal::wire_pairs`: sent as `shape` under `DefaultShapeMode::Minimal`, dropped under `ApiDefault` or when the query already names a `shape`. That is the one place the client's `default_shape_mode` is read.
 
 ## Request lifecycle
 
