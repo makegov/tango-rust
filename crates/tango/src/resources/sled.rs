@@ -13,7 +13,9 @@
 
 use crate::client::Client;
 use crate::error::{Error, Result};
-use crate::internal::{apply_extra, apply_pagination, push_opt, push_opt_bool};
+use crate::internal::{
+    apply_extra, apply_pagination, deprecated_ignored_setters, push_opt, push_opt_bool, push_page,
+};
 use crate::pagination::{FetchFn, Page, PageStream};
 use crate::resources::agencies::urlencoding;
 use crate::Record;
@@ -259,6 +261,8 @@ impl ListSledOpportunitiesOptions {
 
 /// Options for [`Client::list_sled_opportunity_revisions`], the nested
 /// `/revisions/` route.
+///
+/// The route is page-numbered and unshaped: it takes `page`, `limit`, and the four filters below, and returns every revision field whatever `shape` names.
 #[derive(Debug, Clone, Default, Builder, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct ListSledOpportunityRevisionsOptions {
@@ -268,19 +272,29 @@ pub struct ListSledOpportunityRevisionsOptions {
     /// Page size (server caps at 100).
     #[builder(into)]
     pub limit: Option<u32>,
-    /// Keyset cursor.
-    #[builder(into)]
+    /// Not sent: the route is page-numbered, so a cursor is ignored.
+    #[deprecated(
+        note = "ignored and never sent; the route is page-numbered. Removed in the next major version."
+    )]
+    #[builder(into, setters(vis = "", name = cursor_internal))]
     pub cursor: Option<String>,
-    /// Comma-separated field selector. Use
-    /// [`SHAPE_SLED_REVISIONS_MINIMAL`](crate::SHAPE_SLED_REVISIONS_MINIMAL),
-    /// which omits the plan-gated `changes` leaf.
-    #[builder(into)]
+    /// Not sent: the route is unshaped and returns every revision field.
+    #[deprecated(
+        note = "ignored and never sent; the route is unshaped. Removed in the next major version."
+    )]
+    #[builder(into, setters(vis = "", name = shape_internal))]
     pub shape: Option<String>,
-    /// Collapse nested objects into dot-separated keys.
-    #[builder(default)]
+    /// Not sent: the route is unshaped.
+    #[deprecated(
+        note = "ignored and never sent; the route is unshaped. Removed in the next major version."
+    )]
+    #[builder(default, setters(vis = "", name = flat_internal))]
     pub flat: bool,
-    /// When [`flat`](Self::flat) is also true, flatten list-valued fields.
-    #[builder(default)]
+    /// Not sent: the route is unshaped.
+    #[deprecated(
+        note = "ignored and never sent; the route is unshaped. Removed in the next major version."
+    )]
+    #[builder(default, setters(vis = "", name = flat_lists_internal))]
     pub flat_lists: bool,
 
     /// A revision kind, plus `"enrichment"` — which the `revisions(*)` expand
@@ -304,18 +318,15 @@ pub struct ListSledOpportunityRevisionsOptions {
     pub extra: BTreeMap<String, String>,
 }
 
+deprecated_ignored_setters!(ListSledOpportunityRevisionsOptionsBuilder, list_sled_opportunity_revisions_options_builder::SetCursor, Cursor, cursor / maybe_cursor => cursor_internal / maybe_cursor_internal, "ignored and never sent: the revisions route is page-numbered. Removed in the next major version.");
+deprecated_ignored_setters!(ListSledOpportunityRevisionsOptionsBuilder, list_sled_opportunity_revisions_options_builder::SetShape, Shape, shape / maybe_shape => shape_internal / maybe_shape_internal, "ignored and never sent: the revisions route is unshaped. Removed in the next major version.");
+deprecated_ignored_setters!(ListSledOpportunityRevisionsOptionsBuilder, list_sled_opportunity_revisions_options_builder::SetFlat, Flat, flat / maybe_flat => flat_internal / maybe_flat_internal, bool, "ignored and never sent: the revisions route is unshaped. Removed in the next major version.");
+deprecated_ignored_setters!(ListSledOpportunityRevisionsOptionsBuilder, list_sled_opportunity_revisions_options_builder::SetFlatLists, FlatLists, flat_lists / maybe_flat_lists => flat_lists_internal / maybe_flat_lists_internal, bool, "ignored and never sent: the revisions route is unshaped. Removed in the next major version.");
+
 impl ListSledOpportunityRevisionsOptions {
     pub(crate) fn to_query(&self) -> Vec<(String, String)> {
         let mut q = Vec::new();
-        apply_pagination(
-            &mut q,
-            self.page,
-            self.limit,
-            self.cursor.as_deref(),
-            self.shape.as_deref(),
-            self.flat,
-            self.flat_lists,
-        );
+        push_page(&mut q, self.page, self.limit, None);
         push_opt(&mut q, "kind", self.kind.as_deref());
         push_opt_bool(&mut q, "source_declared", self.source_declared);
         push_opt(&mut q, "observed_after", self.observed_after.as_deref());
@@ -804,6 +815,7 @@ mod tests {
     /// `changes` needs a Small plan, so naming it in the suggested revision shape
     /// would 403 a Free caller on a field they never asked to gate.
     #[test]
+    #[allow(deprecated)]
     fn revisions_shape_omits_plan_gated_changes() {
         let shape = crate::SHAPE_SLED_REVISIONS_MINIMAL;
         assert!(

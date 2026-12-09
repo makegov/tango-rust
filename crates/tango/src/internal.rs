@@ -222,15 +222,18 @@ pub(crate) fn first_non_empty<'a>(values: &[Option<&'a str>]) -> Option<&'a str>
     values.iter().copied().flatten().find(|s| !s.is_empty())
 }
 
-/// Public, `#[deprecated]` setters for an `Option<String>` builder member that is never sent.
+/// Public, `#[deprecated]` setters for a builder member that is never sent.
 ///
-/// `bon` does not carry a field's `#[deprecated]` onto the setters it generates, so the member hides its own (`#[builder(into, setters(vis = "", name = <field>_internal))]`) and this macro re-exposes `<field>` and `maybe_<field>` with the warning.
+/// `bon` does not carry a field's `#[deprecated]` onto the setters it generates, so the member hides its own (`#[builder(into, setters(vis = "", name = <field>_internal))]`) and this macro re-exposes `<field>` and `maybe_<field>` with the warning. The setter's argument type defaults to `impl Into<String>`; pass another (`impl Into<u32>`, `bool`) before the note.
 macro_rules! deprecated_ignored_setters {
     ($builder:ident, $state:ident :: $set:ident, $member:ident, $name:ident / $maybe:ident => $internal:ident / $maybe_internal:ident, $note:literal) => {
+        $crate::internal::deprecated_ignored_setters!($builder, $state::$set, $member, $name / $maybe => $internal / $maybe_internal, impl Into<String>, $note);
+    };
+    ($builder:ident, $state:ident :: $set:ident, $member:ident, $name:ident / $maybe:ident => $internal:ident / $maybe_internal:ident, $ty:ty, $note:literal) => {
         impl<S: $state::State> $builder<S> {
             #[doc = concat!("Deprecated: ", $note)]
             #[deprecated(note = $note)]
-            pub fn $name(self, value: impl Into<String>) -> $builder<$state::$set<S>>
+            pub fn $name(self, value: $ty) -> $builder<$state::$set<S>>
             where
                 S::$member: $state::IsUnset,
             {
@@ -239,7 +242,7 @@ macro_rules! deprecated_ignored_setters {
 
             #[doc = concat!("Deprecated: ", $note)]
             #[deprecated(note = $note)]
-            pub fn $maybe(self, value: Option<impl Into<String>>) -> $builder<$state::$set<S>>
+            pub fn $maybe(self, value: Option<$ty>) -> $builder<$state::$set<S>>
             where
                 S::$member: $state::IsUnset,
             {

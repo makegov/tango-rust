@@ -1662,3 +1662,44 @@ async fn webhook_lists_send_only_their_paging_params() {
     endpoints.assert_async().await;
     alerts.assert_async().await;
 }
+
+#[tokio::test]
+#[allow(deprecated)]
+async fn sled_revisions_send_no_shaping_or_cursor() {
+    let server = MockServer::start_async().await;
+    let m = server
+        .mock_async(|when, then| {
+            when.method(GET)
+                .path("/api/sled/opportunities/OPP1/revisions/")
+                .matches(|req| {
+                    query_is(
+                        req,
+                        &[
+                            ("page", "2"),
+                            ("limit", "50"),
+                            ("kind", "enrichment"),
+                            ("observed_after", "2026-09-01"),
+                        ],
+                    )
+                });
+            then.status(200).json_body(page(json!([{"sequence": 3}])));
+        })
+        .await;
+    make_client(&server)
+        .list_sled_opportunity_revisions(
+            "OPP1",
+            tango::ListSledOpportunityRevisionsOptions::builder()
+                .page(2u32)
+                .limit(50u32)
+                .cursor("abc")
+                .shape(tango::SHAPE_SLED_REVISIONS_MINIMAL)
+                .flat(true)
+                .flat_lists(true)
+                .kind("enrichment")
+                .observed_after("2026-09-01")
+                .build(),
+        )
+        .await
+        .expect("revisions");
+    m.assert_async().await;
+}

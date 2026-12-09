@@ -231,13 +231,10 @@ pub const SHAPE_SLED_OPPORTUNITIES_COMPREHENSIVE: &str = concat!(
     "organization(*),contact(*),meta(*),attachments(*),revisions(*)",
 );
 
-/// Suggested shape for
-/// [`Client::list_sled_opportunity_revisions`](crate::Client::list_sled_opportunity_revisions).
-///
-/// `changes` — the per-field before and after — is omitted on purpose: it needs
-/// a Small plan, so naming it in a default shape would 403 a Free caller on a
-/// field they never asked to gate. `changed_fields` names what moved at every
-/// plan.
+/// Deprecated: [`Client::list_sled_opportunity_revisions`](crate::Client::list_sled_opportunity_revisions) is unshaped and never sends a shape, so this names nothing the route reads.
+#[deprecated(
+    note = "the revisions route is unshaped and ignores shape. Removed in the next major version."
+)]
 pub const SHAPE_SLED_REVISIONS_MINIMAL: &str =
     "observed_at,sequence,kind,changed_fields,source_declared";
 
