@@ -1315,3 +1315,23 @@ async fn iterate_assistance_follows_the_cursor_and_keeps_filters() {
     first.assert_hits_async(1).await;
     second.assert_hits_async(1).await;
 }
+
+#[tokio::test]
+async fn list_api_keys_decodes_the_bare_array() {
+    let server = MockServer::start_async().await;
+    let m = server
+        .mock_async(|when, then| {
+            when.method(GET)
+                .path("/api/api-keys/")
+                .matches(|req| req.query_params.as_ref().map_or(true, Vec::is_empty));
+            then.status(200).json_body(json!([
+                {"name": "default", "key": "abc...", "created": "2026-01-02T03:04:05Z", "is_active": true},
+                {"name": "ci", "key": "def...", "created": "2026-02-03T04:05:06Z", "is_active": false}
+            ]));
+        })
+        .await;
+    let keys = make_client(&server).list_api_keys().await.expect("decode");
+    m.assert_async().await;
+    assert_eq!(keys.len(), 2);
+    assert_eq!(keys[1].get("is_active"), Some(&json!(false)));
+}
