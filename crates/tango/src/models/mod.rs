@@ -9,7 +9,8 @@
 //! # Forward-compatible `extra` field
 //!
 //! Every typed model carries `#[serde(flatten)] pub extra: HashMap<String, Value>`, so a key the SDK does not model (a field the API adds, or an alias in a custom `shape` like `key::id`) surfaces as `extra["new_field"]` instead of being dropped.
-//! Round-tripping a model through `serde_json::to_value` re-emits those extras, which is also the way back to a raw JSON object.
+//! Re-encoding a model with `serde_json::to_value` re-emits those extras, so it gives back a JSON object with every non-null key the API sent.
+//! A value a field's decoder coerced comes back normalized: a code sent as `97` as `"97"`, a count sent as `"12"` as `12`, a flag sent as `"Y"` as `true`, and a bare leaf such as `set_aside: "SBA"` as `{"code": "SBA"}`.
 //!
 //! A shaped record also keeps a modeled key there when its value doesn't fit the field's type, leaving the field `None` instead of failing the page.
 
