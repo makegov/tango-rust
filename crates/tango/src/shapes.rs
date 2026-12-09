@@ -71,11 +71,19 @@ pub const SHAPE_PROTESTS_MINIMAL: &str =
 /// Suggested list shape for
 /// [`Client::list_contract_appeals`](crate::Client::list_contract_appeals).
 ///
-/// Deliberately does not name `decision_text`. The decision body needs an Enterprise plan, so a suggested shape carrying it would make every list page pay for text most callers are not served.
+/// Mirrors the API's own list default. Deliberately does not name `decision_text`: the decision body needs an Enterprise plan, so a suggested shape carrying it would make every list page pay for text most callers are not served.
 /// Name it explicitly when you are entitled to it; `text_status` and `text_char_count` describe the text at every plan.
-pub const SHAPE_CONTRACT_APPEALS_MINIMAL: &str = concat!(
-    "uuid,board,docket_numbers,decision_date,appellant,judge,",
-    "decision_type,url,listed",
+pub const SHAPE_CONTRACT_APPEALS_MINIMAL: &str =
+    "uuid,board,docket_numbers,decision_date,appellant,judge,decision_type,url";
+
+/// Suggested detail shape for
+/// [`Client::get_contract_appeal`](crate::Client::get_contract_appeal).
+///
+/// Mirrors the API's own detail default. `decision_text` is left out for the same reason as on the list: it runs to about 100,000 characters and needs an Enterprise plan.
+pub const SHAPE_CONTRACT_APPEALS_COMPREHENSIVE: &str = concat!(
+    "uuid,board,docket_numbers,decision_date,appellant,judge,decision_type,url,",
+    "docket_raw,docket_source,decision_date_repaired,decision_type_raw,",
+    "listing_year,first_listed_at,listed,text_status,text_char_count",
 );
 
 /// Suggested list shape for [`Client::list_dibbs_rfqs`](crate::Client::list_dibbs_rfqs).
@@ -319,9 +327,45 @@ pub const SHAPE_EBUY_REQUESTS_MINIMAL: &str = concat!(
     "link_count,last_seen",
 );
 
+/// Suggested detail shape for [`Client::get_ebuy_request`](crate::Client::get_ebuy_request).
+///
+/// Mirrors the API's own detail default, with the attachment fields named rather than `attachments(*)`. `extracted_text` is left out: document bodies are large and the API serves them only when named.
+pub const SHAPE_EBUY_REQUESTS_COMPREHENSIVE: &str = concat!(
+    "rfq_id,request_type,title,description,schedule,sin,status,buyer_name,",
+    "buyer_agency,buyer_agency_code,buyer_email,buyer_user_id,reference_number,",
+    "award_method,contract_type,commercial_type,follow_on,source_sought,issue_date,",
+    "close_date,cancel_date,last_mod_date,pop_start_date,pop_end_date,oco_name,",
+    "oco_title,oco_agency,oco_phone,oco_aac,ocs_name,ocs_title,ocs_agency,ocs_phone,",
+    "ocs_aac,amendment_count,mod_version,qa_document_count,attachment_count,",
+    "link_count,amendments,line_items,addresses,detail_fetched,first_seen,last_seen,",
+    "organization(*),",
+    "attachments(doc_seq_num,doc_name,doc_type,doc_path,is_link,doc_session_date)",
+);
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn contract_appeal_detail_shape_extends_the_list_shape() {
+        assert!(SHAPE_CONTRACT_APPEALS_COMPREHENSIVE
+            .starts_with(&format!("{SHAPE_CONTRACT_APPEALS_MINIMAL},")));
+        for shape in [
+            SHAPE_CONTRACT_APPEALS_MINIMAL,
+            SHAPE_CONTRACT_APPEALS_COMPREHENSIVE,
+        ] {
+            assert!(!shape.contains("decision_text"), "{shape}");
+        }
+        assert!(!SHAPE_CONTRACT_APPEALS_MINIMAL
+            .split(',')
+            .any(|f| f == "listed"));
+    }
+
+    #[test]
+    fn ebuy_detail_shape_leaves_out_document_text() {
+        assert!(!SHAPE_EBUY_REQUESTS_COMPREHENSIVE.contains("extracted_text"));
+        assert!(SHAPE_EBUY_REQUESTS_COMPREHENSIVE.contains("description"));
+    }
 
     #[test]
     fn vehicle_shapes_carry_company_counts() {
