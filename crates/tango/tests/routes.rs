@@ -1513,3 +1513,47 @@ async fn retrieves_send_only_shaping_params() {
         m.assert_async().await;
     }
 }
+
+#[tokio::test]
+async fn transaction_lists_send_only_page_and_limit() {
+    let server = MockServer::start_async().await;
+    let contract = server
+        .mock_async(|when, then| {
+            when.method(GET)
+                .path("/api/contracts/K1/transactions/")
+                .matches(|req| query_is(req, &[("page", "2"), ("limit", "200")]));
+            then.status(200).json_body(page(json!([])));
+        })
+        .await;
+    let idv = server
+        .mock_async(|when, then| {
+            when.method(GET)
+                .path("/api/idvs/I1/transactions/")
+                .matches(|req| query_is(req, &[("page", "3"), ("limit", "50")]));
+            then.status(200).json_body(page(json!([])));
+        })
+        .await;
+    let c = make_client(&server);
+    c.list_contract_transactions(
+        "K1",
+        Some(
+            tango::ListTransactionsOptions::builder()
+                .page(2u32)
+                .limit(200u32)
+                .build(),
+        ),
+    )
+    .await
+    .expect("contract transactions");
+    c.list_idv_transactions(
+        "I1",
+        tango::ListTransactionsOptions::builder()
+            .page(3u32)
+            .limit(50u32)
+            .build(),
+    )
+    .await
+    .expect("idv transactions");
+    contract.assert_async().await;
+    idv.assert_async().await;
+}

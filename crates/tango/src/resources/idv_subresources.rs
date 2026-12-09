@@ -1,18 +1,13 @@
 //! IDV sub-resources: awards, child IDVs, transactions, LCATs.
 //!
-//! Endpoints under `/api/idvs/{key}/…/` that share a common parameter shape.
-//! The Go SDK uses a mix of `ListIDVsOptions` (awards/child-idvs),
-//! `ListOptions` (transactions), and `EntityLcatsOptions`
-//! (lcats); the Rust port consolidates these behind a single
-//! [`IdvSubresourceOptions`] (pagination + shape + ordering + search + joiner)
-//! since the surface server-side params for these endpoints are identical at
-//! the SDK level.
+//! Transactions take [`ListTransactionsOptions`]; awards, child IDVs, and LCATs share [`IdvSubresourceOptions`].
 
 use crate::client::Client;
 use crate::error::{Error, Result};
 use crate::internal::{apply_extra, apply_pagination, push_opt};
 use crate::pagination::{FetchFn, Page, PageStream};
 use crate::resources::agencies::urlencoding;
+use crate::resources::contracts::ListTransactionsOptions;
 use crate::Record;
 use bon::Builder;
 use std::collections::BTreeMap;
@@ -117,22 +112,38 @@ impl Client {
     }
 
     /// `GET /api/idvs/{key}/transactions/` — raw transaction history backing
-    /// an IDV.
+    /// an IDV. The route takes only `page` and `limit`.
     pub async fn list_idv_transactions(
         &self,
         key: &str,
-        opts: IdvSubresourceOptions,
+        opts: ListTransactionsOptions,
     ) -> Result<Page<Record>> {
-        list_idv_subresource(self, key, "transactions", opts).await
+        if key.is_empty() {
+            return Err(Error::Validation {
+                message: "list_idv_transactions: key is required".into(),
+                response: None,
+            });
+        }
+        let q = opts.to_query();
+        let path = format!("/api/idvs/{}/transactions/", urlencoding(key));
+        self.get_page(&path, &q).await
     }
 
     /// Stream every transaction backing `key`.
     pub fn iterate_idv_transactions(
         &self,
         key: &str,
-        opts: IdvSubresourceOptions,
+        opts: ListTransactionsOptions,
     ) -> PageStream<Record> {
-        iterate_idv_subresource(self, key.to_string(), "transactions", opts)
+        let opts = Arc::new(opts);
+        let key = Arc::new(key.to_string());
+        let fetch: FetchFn<Record> = Box::new(move |client, page, _cursor| {
+            let mut next = (*opts).clone();
+            next.page = page;
+            let key = key.clone();
+            Box::pin(async move { client.list_idv_transactions(&key, next).await })
+        });
+        PageStream::new(self.clone(), fetch)
     }
 
     /// `GET /api/idvs/{key}/lcats/` — Labor Categories (LCATs) under an IDV.

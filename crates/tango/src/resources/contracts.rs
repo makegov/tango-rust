@@ -2,7 +2,9 @@
 
 use crate::client::Client;
 use crate::error::{Error, Result};
-use crate::internal::{apply_extra, apply_pagination, first_non_empty, push_opt, shape_options};
+use crate::internal::{
+    apply_extra, apply_pagination, first_non_empty, push_opt, push_page, shape_options,
+};
 use crate::pagination::{FetchFn, Page, PageStream};
 use crate::resources::agencies::urlencoding;
 use crate::resources::entity_subresources::EntitySubresourceOptions;
@@ -260,6 +262,26 @@ impl ListContractsOptions {
     }
 }
 
+/// Options for the transaction lists, [`Client::list_contract_transactions`] and [`Client::list_idv_transactions`]: paging only, since the routes take no shaping, ordering, or search.
+#[derive(Debug, Clone, Default, Builder, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct ListTransactionsOptions {
+    /// 1-based page number.
+    #[builder(into)]
+    pub page: Option<u32>,
+    /// Page size; the API caps it at 500.
+    #[builder(into)]
+    pub limit: Option<u32>,
+}
+
+impl ListTransactionsOptions {
+    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
+        let mut q = Vec::new();
+        push_page(&mut q, self.page, self.limit, None);
+        q
+    }
+}
+
 shape_options!(
     /// Options for [`Client::get_contract`]: shaping only, since a detail route takes no paging params.
     GetContractOptions
@@ -311,11 +333,11 @@ impl Client {
     }
 
     /// `GET /api/contracts/{key}/transactions/` — raw transaction history
-    /// backing a single contract.
+    /// backing a single contract. The route takes only `page` and `limit`.
     pub async fn list_contract_transactions(
         &self,
         key: &str,
-        opts: Option<EntitySubresourceOptions>,
+        opts: Option<ListTransactionsOptions>,
     ) -> Result<Page<Record>> {
         if key.is_empty() {
             return Err(Error::Validation {

@@ -45,7 +45,7 @@ pub use budget::{
     ListBudgetAccountsOptions,
 };
 pub use contract_appeals::{GetContractAppealOptions, ListContractAppealsOptions};
-pub use contracts::{GetContractOptions, ListContractsOptions};
+pub use contracts::{GetContractOptions, ListContractsOptions, ListTransactionsOptions};
 pub use dibbs::{
     GetDibbsOptions, ListDibbsAwardsOptions, ListDibbsRfpsOptions, ListDibbsRfqsOptions,
 };
