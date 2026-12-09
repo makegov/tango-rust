@@ -1858,3 +1858,53 @@ async fn joiner_goes_out_with_flat_on_every_shaped_route() {
     get!(get_vehicle, "V1", tango::GetVehicleOptions);
     m.assert_hits_async(52).await;
 }
+
+#[tokio::test]
+async fn lookup_details_send_shaping_params() {
+    let server = MockServer::start_async().await;
+    let m = server
+        .mock_async(|when, then| {
+            when.method(GET).matches(|req| {
+                query_is(
+                    req,
+                    &[
+                        ("shape", "code,title"),
+                        ("flat", "true"),
+                        ("flat_lists", "true"),
+                        ("joiner", "__"),
+                    ],
+                )
+            });
+            then.status(200).json_body(json!({"code": "x"}));
+        })
+        .await;
+    let c = make_client(&server);
+    macro_rules! get {
+        ($method:ident, $id:expr, $ty:ty) => {
+            c.$method(
+                $id,
+                Some(
+                    <$ty>::builder()
+                        .shape("code,title")
+                        .flat(true)
+                        .flat_lists(true)
+                        .joiner("__")
+                        .build(),
+                ),
+            )
+            .await
+            .expect(stringify!($method));
+        };
+    }
+    get!(get_organization, "O1", tango::GetOrganizationOptions);
+    get!(get_naics, "541512", tango::GetNaicsOptions);
+    get!(get_psc, "D302", tango::GetPscOptions);
+    get!(get_mas_sin, "54151S", tango::GetMasSinOptions);
+    get!(
+        get_assistance_listing,
+        "10.001",
+        tango::GetAssistanceListingOptions
+    );
+    get!(get_business_type, "2X", tango::GetBusinessTypeOptions);
+    m.assert_hits_async(6).await;
+}

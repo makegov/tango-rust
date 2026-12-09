@@ -8,6 +8,7 @@ use crate::client::Client;
 use crate::error::{Error, Result};
 use crate::internal::{
     apply_extra, apply_pagination, deprecated_ignored_setters, push_opt, push_opt_bool,
+    shape_options,
 };
 use crate::pagination::{FetchFn, Page, PageStream};
 use crate::resources::agencies::urlencoding;
@@ -585,6 +586,36 @@ impl ListDepartmentsOptions {
 // Client methods
 // =====================================================================
 
+shape_options!(
+    /// Options for [`Client::get_organization`].
+    GetOrganizationOptions
+);
+
+shape_options!(
+    /// Options for [`Client::get_naics`].
+    GetNaicsOptions
+);
+
+shape_options!(
+    /// Options for [`Client::get_psc`].
+    GetPscOptions
+);
+
+shape_options!(
+    /// Options for [`Client::get_mas_sin`].
+    GetMasSinOptions
+);
+
+shape_options!(
+    /// Options for [`Client::get_assistance_listing`].
+    GetAssistanceListingOptions
+);
+
+shape_options!(
+    /// Options for [`Client::get_business_type`].
+    GetBusinessTypeOptions
+);
+
 impl Client {
     // ----- Organizations -----
 
@@ -607,7 +638,11 @@ impl Client {
     }
 
     /// `GET /api/organizations/{key}/` — fetch a single organization.
-    pub async fn get_organization(&self, key: &str) -> Result<Record> {
+    pub async fn get_organization(
+        &self,
+        key: &str,
+        opts: Option<GetOrganizationOptions>,
+    ) -> Result<Record> {
         if key.is_empty() {
             return Err(Error::Validation {
                 message: "get_organization: organization key is required".into(),
@@ -615,7 +650,8 @@ impl Client {
             });
         }
         let path = format!("/api/organizations/{}/", urlencoding(key));
-        self.get_json::<Record>(&path, &[]).await
+        self.get_json::<Record>(&path, &opts.unwrap_or_default().to_query(None))
+            .await
     }
 
     // ----- NAICS -----
@@ -639,7 +675,7 @@ impl Client {
     }
 
     /// `GET /api/naics/{code}/` — fetch a single NAICS record.
-    pub async fn get_naics(&self, code: &str) -> Result<Record> {
+    pub async fn get_naics(&self, code: &str, opts: Option<GetNaicsOptions>) -> Result<Record> {
         if code.is_empty() {
             return Err(Error::Validation {
                 message: "get_naics: NAICS code is required".into(),
@@ -647,7 +683,8 @@ impl Client {
             });
         }
         let path = format!("/api/naics/{}/", urlencoding(code));
-        self.get_json::<Record>(&path, &[]).await
+        self.get_json::<Record>(&path, &opts.unwrap_or_default().to_query(None))
+            .await
     }
 
     // ----- PSC -----
@@ -671,7 +708,7 @@ impl Client {
     }
 
     /// `GET /api/psc/{code}/` — fetch a single PSC record.
-    pub async fn get_psc(&self, code: &str) -> Result<Record> {
+    pub async fn get_psc(&self, code: &str, opts: Option<GetPscOptions>) -> Result<Record> {
         if code.is_empty() {
             return Err(Error::Validation {
                 message: "get_psc: PSC code is required".into(),
@@ -679,7 +716,8 @@ impl Client {
             });
         }
         let path = format!("/api/psc/{}/", urlencoding(code));
-        self.get_json::<Record>(&path, &[]).await
+        self.get_json::<Record>(&path, &opts.unwrap_or_default().to_query(None))
+            .await
     }
 
     // ----- MAS SINs -----
@@ -703,7 +741,7 @@ impl Client {
     }
 
     /// `GET /api/mas_sins/{sin}/` — fetch a single MAS SIN record.
-    pub async fn get_mas_sin(&self, sin: &str) -> Result<Record> {
+    pub async fn get_mas_sin(&self, sin: &str, opts: Option<GetMasSinOptions>) -> Result<Record> {
         if sin.is_empty() {
             return Err(Error::Validation {
                 message: "get_mas_sin: MAS SIN is required".into(),
@@ -711,7 +749,8 @@ impl Client {
             });
         }
         let path = format!("/api/mas_sins/{}/", urlencoding(sin));
-        self.get_json::<Record>(&path, &[]).await
+        self.get_json::<Record>(&path, &opts.unwrap_or_default().to_query(None))
+            .await
     }
 
     // ----- Assistance Listings -----
@@ -742,7 +781,11 @@ impl Client {
 
     /// `GET /api/assistance_listings/{number}/` — fetch a single Assistance
     /// Listing (CFDA program) by its CFDA number (e.g. `"10.001"`).
-    pub async fn get_assistance_listing(&self, number: &str) -> Result<Record> {
+    pub async fn get_assistance_listing(
+        &self,
+        number: &str,
+        opts: Option<GetAssistanceListingOptions>,
+    ) -> Result<Record> {
         if number.is_empty() {
             return Err(Error::Validation {
                 message: "get_assistance_listing: assistance listing number is required".into(),
@@ -750,7 +793,8 @@ impl Client {
             });
         }
         let path = format!("/api/assistance_listings/{}/", urlencoding(number));
-        self.get_json::<Record>(&path, &[]).await
+        self.get_json::<Record>(&path, &opts.unwrap_or_default().to_query(None))
+            .await
     }
 
     // ----- Business Types -----
@@ -779,7 +823,11 @@ impl Client {
 
     /// `GET /api/business_types/{code}/` — fetch a single business-type
     /// reference record by its short code.
-    pub async fn get_business_type(&self, code: &str) -> Result<Record> {
+    pub async fn get_business_type(
+        &self,
+        code: &str,
+        opts: Option<GetBusinessTypeOptions>,
+    ) -> Result<Record> {
         if code.is_empty() {
             return Err(Error::Validation {
                 message: "get_business_type: business type code is required".into(),
@@ -787,7 +835,8 @@ impl Client {
             });
         }
         let path = format!("/api/business_types/{}/", urlencoding(code));
-        self.get_json::<Record>(&path, &[]).await
+        self.get_json::<Record>(&path, &opts.unwrap_or_default().to_query(None))
+            .await
     }
 
     // ----- Offices -----
@@ -905,7 +954,7 @@ mod tests {
     #[tokio::test]
     async fn get_organization_empty_key_is_validation() {
         let c = Client::builder().api_key("k").build().expect("client");
-        let err = c.get_organization("").await.expect_err("must error");
+        let err = c.get_organization("", None).await.expect_err("must error");
         assert!(matches!(err, Error::Validation { .. }));
     }
 
@@ -927,7 +976,7 @@ mod tests {
     #[tokio::test]
     async fn get_naics_empty_code_is_validation() {
         let c = Client::builder().api_key("k").build().expect("client");
-        let err = c.get_naics("").await.expect_err("must error");
+        let err = c.get_naics("", None).await.expect_err("must error");
         assert!(matches!(err, Error::Validation { .. }));
     }
 
@@ -966,7 +1015,7 @@ mod tests {
     #[tokio::test]
     async fn get_psc_empty_code_is_validation() {
         let c = Client::builder().api_key("k").build().expect("client");
-        let err = c.get_psc("").await.expect_err("must error");
+        let err = c.get_psc("", None).await.expect_err("must error");
         assert!(matches!(err, Error::Validation { .. }));
     }
 
@@ -982,7 +1031,7 @@ mod tests {
     #[tokio::test]
     async fn get_mas_sin_empty_is_validation() {
         let c = Client::builder().api_key("k").build().expect("client");
-        let err = c.get_mas_sin("").await.expect_err("must error");
+        let err = c.get_mas_sin("", None).await.expect_err("must error");
         assert!(matches!(err, Error::Validation { .. }));
     }
 
@@ -1002,7 +1051,10 @@ mod tests {
     #[tokio::test]
     async fn get_assistance_listing_empty_is_validation() {
         let c = Client::builder().api_key("k").build().expect("client");
-        let err = c.get_assistance_listing("").await.expect_err("must error");
+        let err = c
+            .get_assistance_listing("", None)
+            .await
+            .expect_err("must error");
         assert!(matches!(err, Error::Validation { .. }));
     }
 
@@ -1020,7 +1072,7 @@ mod tests {
     #[tokio::test]
     async fn get_business_type_empty_is_validation() {
         let c = Client::builder().api_key("k").build().expect("client");
-        let err = c.get_business_type("").await.expect_err("must error");
+        let err = c.get_business_type("", None).await.expect_err("must error");
         assert!(matches!(err, Error::Validation { .. }));
     }
 
