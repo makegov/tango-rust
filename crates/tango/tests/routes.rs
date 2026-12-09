@@ -1908,3 +1908,34 @@ async fn lookup_details_send_shaping_params() {
     get!(get_business_type, "2X", tango::GetBusinessTypeOptions);
     m.assert_hits_async(6).await;
 }
+
+#[tokio::test]
+async fn exact_count_is_requested_on_the_lists_that_take_it() {
+    let server = MockServer::start_async().await;
+    let m = server
+        .mock_async(|when, then| {
+            when.method(GET).query_param("exact", "true");
+            then.status(200).json_body(page(json!([])));
+        })
+        .await;
+    let c = make_client(&server);
+    macro_rules! list {
+        ($method:ident, $ty:ty) => {
+            c.$method(<$ty>::builder().exact(true).build())
+                .await
+                .expect(stringify!($method));
+        };
+    }
+    list!(list_assistance_grants, tango::ListAssistanceAwardsOptions);
+    list!(list_assistance_loans, tango::ListAssistanceAwardsOptions);
+    list!(
+        list_assistance_direct_payments,
+        tango::ListAssistanceAwardsOptions
+    );
+    list!(list_assistance_other, tango::ListAssistanceAwardsOptions);
+    list!(list_contracts, tango::ListContractsOptions);
+    list!(list_idvs, tango::ListIDVsOptions);
+    list!(list_notices, tango::ListNoticesOptions);
+    list!(list_opportunities, tango::ListOpportunitiesOptions);
+    m.assert_hits_async(8).await;
+}

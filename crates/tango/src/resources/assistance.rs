@@ -55,6 +55,9 @@ pub struct ListAssistanceAwardsOptions {
     /// Joiner for flattened keys (only sent when `flat=true`; server default `.`).
     #[builder(into)]
     pub joiner: Option<String>,
+    /// Ask for an exact `count`. Past 1,000 matches the API otherwise reports a query-planner estimate (see [`Page::count_type`](crate::Page::count_type)); an exact count costs a full count on the server.
+    #[builder(default)]
+    pub exact: bool,
 
     /// Award key (exact). OR via `|`.
     #[builder(into)]
@@ -171,6 +174,9 @@ impl ListAssistanceAwardsOptions {
             self.flat,
             self.flat_lists,
         );
+        if self.exact {
+            q.push(("exact".into(), "true".into()));
+        }
         if self.flat {
             push_opt(&mut q, "joiner", self.joiner.as_deref());
         }

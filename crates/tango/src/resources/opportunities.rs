@@ -46,6 +46,9 @@ pub struct ListOpportunitiesOptions {
     /// Separator between flattened keys, sent only with [`flat`](Self::flat); the API defaults to `.`.
     #[builder(into)]
     pub joiner: Option<String>,
+    /// Ask for an exact `count`. Past 1,000 matches the API otherwise reports a query-planner estimate (see [`Page::count_type`](crate::Page::count_type)); an exact count costs a full count on the server.
+    #[builder(default)]
+    pub exact: bool,
 
     // ----- Filters -----
     /// Tri-state: `Some(true)`/`Some(false)` to filter; `None` to omit.
@@ -126,6 +129,9 @@ impl ListOpportunitiesOptions {
             self.flat,
             self.flat_lists,
         );
+        if self.exact {
+            q.push(("exact".into(), "true".into()));
+        }
         if self.flat {
             push_opt(&mut q, "joiner", self.joiner.as_deref());
         }
@@ -218,6 +224,9 @@ pub struct ListNoticesOptions {
     /// Separator between flattened keys, sent only with [`flat`](Self::flat); the API defaults to `.`.
     #[builder(into)]
     pub joiner: Option<String>,
+    /// Ask for an exact `count`. Past 1,000 matches the API otherwise reports a query-planner estimate (see [`Page::count_type`](crate::Page::count_type)); an exact count costs a full count on the server.
+    #[builder(default)]
+    pub exact: bool,
 
     /// Tri-state active/inactive filter.
     #[builder(into)]
@@ -298,6 +307,9 @@ impl ListNoticesOptions {
             self.flat,
             self.flat_lists,
         );
+        if self.exact {
+            q.push(("exact".into(), "true".into()));
+        }
         if self.flat {
             push_opt(&mut q, "joiner", self.joiner.as_deref());
         }
