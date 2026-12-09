@@ -3891,6 +3891,40 @@ async fn typed_list_filters_encode_by_their_params_rule() {
 }
 
 #[tokio::test]
+async fn list_filters_take_one_value_as_a_str_string_or_string_ref() {
+    let server = MockServer::start_async().await;
+    let m = server
+        .mock_async(|when, then| {
+            when.method(GET).path("/api/contracts/").matches(|req| {
+                query_is(
+                    req,
+                    &[
+                        ("uei", "ABCDEF123456"),
+                        ("limit", "25"),
+                        ("shape", tango::SHAPE_CONTRACTS_MINIMAL),
+                    ],
+                )
+            });
+            then.status(200).json_body(page(json!([])));
+        })
+        .await;
+    let c = make_client(&server);
+    let owned = String::from("ABCDEF123456");
+    for opts in [
+        tango::ListContractsOptions::builder()
+            .uei("ABCDEF123456")
+            .build(),
+        tango::ListContractsOptions::builder()
+            .uei(owned.clone())
+            .build(),
+        tango::ListContractsOptions::builder().uei(&owned).build(),
+    ] {
+        c.list_contracts(opts).await.expect("contracts");
+    }
+    m.assert_hits_async(3).await;
+}
+
+#[tokio::test]
 async fn list_lcats_sends_its_options_to_the_owners_route() {
     fn sent_every_option(req: &HttpMockRequest) -> bool {
         query_is(

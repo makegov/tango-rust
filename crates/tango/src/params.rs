@@ -51,6 +51,12 @@ macro_rules! joined {
             }
         }
 
+        impl From<&String> for $name {
+            fn from(value: &String) -> Self {
+                Self(value.clone())
+            }
+        }
+
         impl<S: AsRef<str>> From<Vec<S>> for $name {
             fn from(values: Vec<S>) -> Self {
                 values.as_slice().into()
@@ -86,7 +92,7 @@ macro_rules! joined {
 joined!(
     /// A filter value the API matches any of: one string, sent as written, or a list, sent joined with `|`.
     ///
-    /// Every filter typed `Option<Pipe>` takes either: `.uei("ABCDEF123456")`, `.uei(["ABCDEF123456", "GHIJKL789012"])`, or a `Vec`.
+    /// Every filter typed `Option<Pipe>` takes either: one value as a `&str`, `String`, or `&String` (`.uei("ABCDEF123456")`), or a list as an array, slice, or `Vec` (`.uei(["ABCDEF123456", "GHIJKL789012"])`).
     /// A string already joined with `|` goes out unchanged. For an `extra` entry, `Pipe::from([..]).into()` gives the joined string.
     Pipe,
     "|"
@@ -109,6 +115,7 @@ mod tests {
         assert_eq!(Pipe::from(["A", "B"]).as_str(), "A|B");
         assert_eq!(Pipe::from(vec!["A".to_string()]).as_str(), "A");
         assert_eq!(Pipe::from("A|B").as_str(), "A|B");
+        assert_eq!(Pipe::from(&"A".to_string()).as_str(), "A");
         assert_eq!(String::from(Pipe::from(["A", "B", "C"])), "A|B|C");
     }
 
