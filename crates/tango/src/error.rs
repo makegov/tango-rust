@@ -159,8 +159,9 @@ pub enum Error {
 
     /// HTTP 429 — the caller exceeded a rate limit.
     ///
-    /// `retry_after` is the server's full wait in seconds, uncapped: the body's `wait_in_seconds`, else the `Retry-After` header, else 0. A daily lockout reports hours here, and the retry loop raises it at once rather than waiting.
-    /// `limit_type` is `"daily"`, `"burst"`, or `"premium_daily"` (a per-feature daily budget), read from the rate the API names in the body's `detail`; an `X-RateLimit-Type` header takes precedence when the server sets one, and it is `None` when neither names a limit.
+    /// `retry_after` is the server's full wait in seconds, never capped: the body's `wait_in_seconds`, else `Retry-After`, else 0.
+    /// The retry loop raises a wait over 10 seconds (a daily lockout) at once.
+    /// `limit_type` is `"daily"`, `"burst"`, or `"premium_daily"`, read from the rate the body's `detail` names; an `X-RateLimit-Type` header wins.
     #[error("tango: rate limit exceeded (status 429); retry after {retry_after}s")]
     RateLimit {
         /// Seconds to wait before retrying, as the server reports it (never capped).

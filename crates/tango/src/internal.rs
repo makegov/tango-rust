@@ -191,7 +191,9 @@ pub(crate) fn first_non_empty<'a>(values: &[Option<&'a str>]) -> Option<&'a str>
 
 /// Public, `#[deprecated]` setters for a builder member that is never sent.
 ///
-/// `bon` does not carry a field's `#[deprecated]` onto the setters it generates, so the member hides its own (`#[builder(into, setters(vis = "", name = <field>_internal))]`) and this macro re-exposes `<field>` and `maybe_<field>` with the warning. The setter's argument type defaults to `impl Into<String>`; pass another (`impl Into<u32>`, `bool`) before the note.
+/// `bon` doesn't carry a field's `#[deprecated]` onto its setters, so the member hides them (`setters(vis = "", name = <field>_internal)`) and this re-exposes them warned.
+///
+/// The argument type defaults to `impl Into<String>`; pass another (`impl Into<u32>`, `bool`) before the note.
 macro_rules! deprecated_ignored_setters {
     ($builder:ident, $state:ident :: $set:ident, $member:ident, $name:ident / $maybe:ident => $internal:ident / $maybe_internal:ident, $note:literal) => {
         $crate::internal::deprecated_ignored_setters!($builder, $state::$set, $member, $name / $maybe => $internal / $maybe_internal, impl Into<String>, $note);

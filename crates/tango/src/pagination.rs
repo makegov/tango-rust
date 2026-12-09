@@ -176,7 +176,9 @@ pub(crate) type FetchFn<T> =
 
 /// An async stream over every result of a paginated list endpoint.
 ///
-/// Yields `T` items one at a time, fetching successive pages on demand. On a keyset route the stream follows the `cursor` in the server's `next`; on a page-numbered route, the `page` in it. It stops when `next` is null or carries no value it can follow.
+/// Yields `T` items one at a time, fetching successive pages on demand.
+///
+/// A keyset route follows the `cursor` in the server's `next`, a page-numbered route its `page`; the stream stops when `next` is null or lacks that param.
 ///
 /// Construct with the `iterate_*` methods on [`Client`]; you typically use
 /// `try_next().await` (via [`futures::TryStreamExt`]) or `collect_all().await`.

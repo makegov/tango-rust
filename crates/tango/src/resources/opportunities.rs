@@ -51,7 +51,7 @@ pub struct ListOpportunitiesOptions {
     /// Separator between flattened keys, sent only with [`flat`](Self::flat); the API defaults to `.`.
     #[builder(into)]
     pub joiner: Option<String>,
-    /// Ask for an exact `count`. Past 1,000 matches the API otherwise reports a query-planner estimate (see [`Page::count_type`](crate::Page::count_type)); an exact count costs a full count on the server.
+    /// Ask for an exact `count` instead of the estimate the API reports past 1,000 matches; it costs the server a full count.
     #[builder(default)]
     pub exact: bool,
 
@@ -233,7 +233,7 @@ pub struct ListNoticesOptions {
     /// Separator between flattened keys, sent only with [`flat`](Self::flat); the API defaults to `.`.
     #[builder(into)]
     pub joiner: Option<String>,
-    /// Ask for an exact `count`. Past 1,000 matches the API otherwise reports a query-planner estimate (see [`Page::count_type`](crate::Page::count_type)); an exact count costs a full count on the server.
+    /// Ask for an exact `count` instead of the estimate the API reports past 1,000 matches; it costs the server a full count.
     #[builder(default)]
     pub exact: bool,
 
