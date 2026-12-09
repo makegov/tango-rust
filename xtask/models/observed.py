@@ -11,7 +11,7 @@ A concept keeps one kind on every record, decoded leniently from every form prod
 - An amount or ratio is `f64`, whether prod sends a number, a whole number, or a numeric string.
 - A flag is a boolean; a field that also sends other values (`"E"`) stays text, since a boolean would drop them.
 - A date is a `chrono::NaiveDate`, read from `YYYY-MM-DD` or the compact `YYYYMMDD`; a timestamp is a UTC `chrono::DateTime`, read as UTC when it carries no offset.
-- An object prod sometimes sends as JSON text decodes from either form, and an object keyed by data is a map.
+- An object prod sometimes sends as JSON text decodes from either form, and each field the contract names inside an object keyed by data takes the type of the map's values.
 
 Where prod sent only nulls, the kind is the one tango's model field gives.
 """
@@ -57,6 +57,16 @@ class Seen:
         self.hours_only = self.hours_only or bool(info.get("hours_only_offset"))
         self.paths.append(f"{resource}:{path}")
 
+    def merge(self, other):
+        """Fold in what another `Seen` gathered, as a field named inside a data-keyed map takes the map's values."""
+        self.types |= other.types
+        self.kinds |= other.kinds
+        self.tz |= other.tz
+        self.all_whole = self.all_whole and other.all_whole
+        self.naive = self.naive or other.naive
+        self.hours_only = self.hours_only or other.hours_only
+        self.paths += other.paths
+
     @property
     def json_text(self):
         """Whether prod sends the field, an object, as JSON text on some rows."""
@@ -98,7 +108,7 @@ def kind_for(record, name, base, seen):
 
     Raises `Conflict` where no kind decodes every form prod sent.
     """
-    if base in ("json", "list_json", "map_int", "map_float"):
+    if base in ("json", "list_json", "map_int"):
         return base
     if base == "list_str":
         return base
@@ -174,7 +184,7 @@ def check_structure(models, seen):
                 allowed = {"object"} | (SCALAR_TYPES if bare else set())
         elif f.scalar in ("list_str", "list_json"):
             allowed = {"array"}
-        elif f.scalar in ("map_int", "map_float"):
+        elif f.scalar == "map_int":
             allowed = {"object"}
         else:
             continue
@@ -205,15 +215,6 @@ def json_text_keys(seen):
             if rest and "." not in rest:
                 keys.add(rest)
     return sorted(keys)
-
-
-def map_kind(seen):
-    """The map kind for an object keyed by data, from what prod sent as its values: whole numbers, amounts, or anything else as JSON."""
-    if seen.types and seen.types <= {"integer"}:
-        return "map_int"
-    if seen.types and seen.types <= {"integer", "number"}:
-        return "map_float"
-    return "json"
 
 
 def gather(models):

@@ -1,7 +1,7 @@
 """Build `crates/tango/tests/fixtures/records.json` and `crates/tango/tests/records.rs`, the decode tests for every generated record.
 
 A record's `sent` row is what the API sends: it walks the contract's shape tree for the resource, plus `spec.UNLISTED_FIELDS`, and each leaf gets a value of the kind the API sends for it, from the first source that names one: `inputs/observed-types.json` (what prod sent on that path, else on that record field anywhere), the spec's type override, the Django field type behind the leaf (on this path, or on the record's own resource when it is nested), the data dictionary, `spec.WIRE_KINDS`, else text.
-A leaf prod sends as JSON text holding an object (`json_object` in the pin) goes out as that text, with the object's keys from the pin, and a data-keyed map as a map of the kind prod sends.
+A leaf prod sends as JSON text holding an object (`json_object` in the pin) goes out as that text, with the object's keys from the pin.
 It reads a record's field type only to pick which string of the kind prod sends a leaf gets (`"12"` for a count prod sends as digits, `"Y"` for a flag it sends as text), so a record whose type disagrees with what those sources say the API sends fails its test.
 The `decoded` row is what the record re-encodes to: `sent` with the lenient decoders' normalizations applied (a number in a text field comes back as text, a bare leaf as its object, an integer in an amount as a float, a compact date as `YYYY-MM-DD`, a timestamp as UTC with `Z`, a null as an absent key).
 """
@@ -99,8 +99,6 @@ def scalar_value(kind, name):
         return [{"source_key": "source value"}]
     if kind == "map_int":
         return {"open": 12, "closed": 3}
-    if kind == "map_float":
-        return {"fy2025_contribution": 1250.75, "fy2025_internal_funding": 12}
     if kind == "digits":
         return "12"
     if kind == "whole_float":
@@ -251,11 +249,6 @@ class Builder:
                 row[f] = json.dumps({k: payload.get(k) for k in self.gen.JSON_TEXT[(mname, f)]})
         for e, sub in tree["expands"].items():
             epath = path + [e]
-            field = self.models[mname].fields.get(e) if mname in self.models else None
-            if field is not None and field.kind == "scalar" and field.scalar.startswith("map_"):
-                # An expand keyed by data is a map: it sends the values the pin types, not the keys the contract lists.
-                row[e] = scalar_value(field.scalar, e)
-                continue
             child_fields = [x for x in sub["fields"] if x != "*"] + list(sub["expands"])
             it = items.get(tuple(epath), {})
             kind = spec.KINDS.get((top, ".".join(epath))) or spec.KINDS.get((mname, e)) or spec.KINDS.get(("*", e))
@@ -476,8 +469,6 @@ def normalize_scalar(kind, value):
         return flag(value)
     if kind == "list_str":
         return [text(v) for v in value if v is not None]
-    if kind == "map_float":
-        return {k: number(v) for k, v in value.items()}
     return copy.deepcopy(value)
 
 

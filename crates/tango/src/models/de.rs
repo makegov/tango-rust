@@ -9,7 +9,6 @@ use chrono::{DateTime, NaiveDate, NaiveDateTime, Utc};
 use serde::de::{DeserializeOwned, Error as _};
 use serde::{Deserialize, Deserializer};
 use serde_json::Value;
-use std::collections::HashMap;
 
 /// A record that can stand in for the bare scalar a shape leaf sends where its expand sends an object.
 ///
@@ -186,33 +185,6 @@ where
     temporal_text(Option::<Value>::deserialize(deserializer)?)
         .and_then(|text| text.as_deref().map(parse_datetime).transpose())
         .map_err(D::Error::custom)
-}
-
-/// A map of amounts keyed by data (fiscal years, say), each value a JSON number or a numeric string; a value that is neither, null included, fails the map.
-pub(crate) fn float_map<'de, D>(deserializer: D) -> Result<Option<HashMap<String, f64>>, D::Error>
-where
-    D: Deserializer<'de>,
-{
-    match Option::<Value>::deserialize(deserializer)? {
-        None | Some(Value::Null) => Ok(None),
-        Some(Value::Object(map)) => map
-            .into_iter()
-            .map(|(key, value)| {
-                let amount = match &value {
-                    Value::Number(n) => n.as_f64(),
-                    Value::String(s) => s.trim().parse::<f64>().ok(),
-                    _ => None,
-                };
-                amount.map(|a| (key.clone(), a)).ok_or_else(|| {
-                    D::Error::custom(format!("{key}: expected an amount, got {value}"))
-                })
-            })
-            .collect::<Result<HashMap<_, _>, _>>()
-            .map(Some),
-        Some(other) => Err(D::Error::custom(format!(
-            "expected a map of amounts, got {other}"
-        ))),
-    }
 }
 
 /// A boolean from JSON `true`/`false`, `0`/`1`, or a flag string; `None` for null or a blank string.
@@ -612,25 +584,6 @@ mod tests {
             serde_json::from_value(json!({"filed_date": "not a date"})).expect("decode");
         assert_eq!(rec.filed_date, None);
         assert_eq!(rec.extra.get("filed_date"), Some(&json!("not a date")));
-    }
-
-    #[test]
-    fn float_map_reads_numbers_and_numeric_strings_and_fails_on_anything_else() {
-        #[derive(Debug, Deserialize)]
-        struct Held {
-            #[serde(default, deserialize_with = "float_map")]
-            m: Option<HashMap<String, f64>>,
-        }
-        let held = |v: Value| serde_json::from_value::<Held>(json!({ "m": v }));
-        let got = held(json!({"fy2025_contribution": 12, "fy2025_internal_funding": "1250.75"}))
-            .expect("decode")
-            .m
-            .expect("map");
-        assert_eq!(got.get("fy2025_contribution"), Some(&12.0));
-        assert_eq!(got.get("fy2025_internal_funding"), Some(&1250.75));
-        assert!(held(json!({"fy2025_contribution": null})).is_err());
-        assert!(held(json!({"fy2025_contribution": "n/a"})).is_err());
-        assert!(held(json!([1.0])).is_err());
     }
 
     #[test]

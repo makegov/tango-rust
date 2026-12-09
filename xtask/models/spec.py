@@ -315,7 +315,7 @@ TYPES[("ForecastDisplay", "anticipated_award_date")] = "date"
 TYPES[("ForecastDisplay", "fiscal_year")] = "int"
 TYPES[("ForecastRecord", "primary_contact")] = "rust:ForecastContact"
 TYPES[("ForecastDisplay", "primary_contact")] = "rust:ForecastContact"
-# IT Dashboard `details` is a subset of a JSON column: text fields, per the data dictionary.
+# IT Dashboard `details` is a subset of a JSON column: text fields, per the data dictionary. Its `funding` amounts take their type from the pin's `funding.*`.
 for f in ("business_case_url", "change_in_status", "current_uii", "investment_description",
           "it_infrastructure_and_management_type", "mission_delivery_and_management_support_area",
           "mission_support_investment_categories", "national_security_system_identifier", "previous_uii", "public_urls",
@@ -619,7 +619,6 @@ FILE_DOCS = {
     "vehicle.rs": "`VehicleRecord` and `VehicleAwardeeRecord`: contract vehicles at `/api/vehicles/`.",
 }
 FIELD_DOCS.update({
-    ("ITDashboardInvestmentRecord", "funding"): "Dollar amounts keyed as the source names them, one per fiscal year and kind (`fy2025_contribution`, `fy2025_internal_funding`, …).",
     ("FiscalYearObligation", "fiscal_year"): "The federal fiscal year, e.g. `2025` for October 2024 through September 2025.",
     ("FiscalYearObligation", "obligated"): "Net obligations in that fiscal year, in dollars, rounded to cents.",
     **{("AssistanceTransaction", f): d for f, d in {

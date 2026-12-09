@@ -73,7 +73,9 @@ pub use grant::{
 };
 pub use gsa::{GsaElibraryContractIdv, GsaElibraryContractRecord};
 pub use idv::{IDVGsaElibrary, IDVRecord};
-pub use itdashboard::{ITDashboardInvestmentDetails, ITDashboardInvestmentRecord};
+pub use itdashboard::{
+    ITDashboardInvestmentDetails, ITDashboardInvestmentFunding, ITDashboardInvestmentRecord,
+};
 pub use lcat::{LcatIdv, LcatRecord};
 pub use meta::{ApiKey, VersionInfo};
 pub use metrics::{MetricsResponse, MetricsRow};

@@ -6421,6 +6421,38 @@
    }
   }
  },
+ "ITDashboardInvestmentFunding": {
+  "full": {
+   "decoded": {
+    "fy2020_contribution": 1250.75,
+    "fy2020_internal_funding": 1250.75,
+    "fy2021_contribution": 1250.75,
+    "fy2021_internal_funding": 1250.75,
+    "fy2022_contribution": 1250.75,
+    "fy2022_internal_funding": 1250.75,
+    "fy2023_contribution": 1250.75,
+    "fy2023_internal_funding": 1250.75,
+    "fy2024_contribution": 1250.75,
+    "fy2024_internal_funding": 1250.75,
+    "fy2025_contribution": 1250.75,
+    "fy2025_internal_funding": 1250.75
+   },
+   "sent": {
+    "fy2020_contribution": 1250.75,
+    "fy2020_internal_funding": 1250.75,
+    "fy2021_contribution": 1250.75,
+    "fy2021_internal_funding": 1250.75,
+    "fy2022_contribution": 1250.75,
+    "fy2022_internal_funding": 1250.75,
+    "fy2023_contribution": 1250.75,
+    "fy2023_internal_funding": 1250.75,
+    "fy2024_contribution": 1250.75,
+    "fy2024_internal_funding": 1250.75,
+    "fy2025_contribution": 1250.75,
+    "fy2025_internal_funding": 1250.75
+   }
+  }
+ },
  "ITDashboardInvestmentRecord": {
   "default": {
    "decoded": {
@@ -6500,8 +6532,18 @@
      "shared_services_identifier": "Sample shared services identifier"
     },
     "funding": {
+     "fy2020_contribution": 1250.75,
+     "fy2020_internal_funding": 1250.75,
+     "fy2021_contribution": 1250.75,
+     "fy2021_internal_funding": 1250.75,
+     "fy2022_contribution": 1250.75,
+     "fy2022_internal_funding": 1250.75,
+     "fy2023_contribution": 1250.75,
+     "fy2023_internal_funding": 1250.75,
+     "fy2024_contribution": 1250.75,
+     "fy2024_internal_funding": 1250.75,
      "fy2025_contribution": 1250.75,
-     "fy2025_internal_funding": 12.0
+     "fy2025_internal_funding": 1250.75
     },
     "funding_sources": [
      {
@@ -6582,8 +6624,18 @@
      "shared_services_identifier": "Sample shared services identifier"
     },
     "funding": {
+     "fy2020_contribution": 1250.75,
+     "fy2020_internal_funding": 1250.75,
+     "fy2021_contribution": 1250.75,
+     "fy2021_internal_funding": 1250.75,
+     "fy2022_contribution": 1250.75,
+     "fy2022_internal_funding": 1250.75,
+     "fy2023_contribution": 1250.75,
+     "fy2023_internal_funding": 1250.75,
+     "fy2024_contribution": 1250.75,
+     "fy2024_internal_funding": 1250.75,
      "fy2025_contribution": 1250.75,
-     "fy2025_internal_funding": 12
+     "fy2025_internal_funding": 1250.75
     },
     "funding_sources": [
      {

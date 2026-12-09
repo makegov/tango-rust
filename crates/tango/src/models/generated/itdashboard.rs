@@ -71,13 +71,9 @@ pub struct ITDashboardInvestmentRecord {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub details: Option<ITDashboardInvestmentDetails>,
 
-    /// Dollar amounts keyed as the source names them, one per fiscal year and kind (`fy2025_contribution`, `fy2025_internal_funding`, …).
-    #[serde(
-        default,
-        deserialize_with = "crate::models::de::float_map",
-        skip_serializing_if = "Option::is_none"
-    )]
-    pub funding: Option<HashMap<String, f64>>,
+    /// The `funding` expand.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub funding: Option<ITDashboardInvestmentFunding>,
 
     /// The `funding_sources` expand, one entry per item.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -270,6 +266,110 @@ pub struct ITDashboardInvestmentDetails {
         skip_serializing_if = "Option::is_none"
     )]
     pub shared_services_identifier: Option<String>,
+
+    /// Fields the SDK does not model or whose value doesn't fit the field's type, as the API sent them: a custom `shape` loses nothing.
+    #[serde(flatten)]
+    pub extra: HashMap<String, Value>,
+}
+
+/// The `funding` expand on an [`ITDashboardInvestmentRecord`].
+#[derive(Debug, Clone, Default, Serialize, ShapedRecord, PartialEq)]
+pub struct ITDashboardInvestmentFunding {
+    /// Fy2020 contribution.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::float",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub fy2020_contribution: Option<f64>,
+
+    /// Fy2020 internal funding.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::float",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub fy2020_internal_funding: Option<f64>,
+
+    /// Fy2021 contribution.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::float",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub fy2021_contribution: Option<f64>,
+
+    /// Fy2021 internal funding.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::float",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub fy2021_internal_funding: Option<f64>,
+
+    /// Fy2022 contribution.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::float",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub fy2022_contribution: Option<f64>,
+
+    /// Fy2022 internal funding.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::float",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub fy2022_internal_funding: Option<f64>,
+
+    /// Fy2023 contribution.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::float",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub fy2023_contribution: Option<f64>,
+
+    /// Fy2023 internal funding.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::float",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub fy2023_internal_funding: Option<f64>,
+
+    /// Fy2024 contribution.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::float",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub fy2024_contribution: Option<f64>,
+
+    /// Fy2024 internal funding.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::float",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub fy2024_internal_funding: Option<f64>,
+
+    /// Fy2025 contribution.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::float",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub fy2025_contribution: Option<f64>,
+
+    /// Fy2025 internal funding.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::float",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub fy2025_internal_funding: Option<f64>,
 
     /// Fields the SDK does not model or whose value doesn't fit the field's type, as the API sent them: a custom `shape` loses nothing.
     #[serde(flatten)]

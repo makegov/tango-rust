@@ -267,22 +267,19 @@ add_unlisted_fields()
 def apply_observed():
     """Settle every scalar field's kind from what prod sends for it (`observed.py`); stop where a spec override disagrees or a record can't decode what prod sends.
 
-    A field prod sends as an object keyed by data becomes a map, and the record its keys made is dropped.
+    Where prod sends an object keyed by data (`<map>.*` in the pin), the contract still says which keys exist: each field it names under the map takes the wildcard's type.
+    A map the contract names no fields for is upstream JSON, and stays `Value`.
     """
     seen, unmodeled = observed.gather(MODELS)
     problems = [f"prod sends {p}, which no record field models" for p in unmodeled]
-    replaced = set()
-    for (name, key), values in seen.items():
+    for (name, key), values in list(seen.items()):
         if not key.endswith(".*"):
             continue
         f = MODELS[name].fields[key[:-2]]
-        if f.kind in ("object", "list") and f.model != "Value":
-            replaced.add(f.model)
-        f.kind, f.scalar, f.model = "scalar", observed.map_kind(values), None
-        f.sources.append((name, "observed"))
-    still_held = {f.model for mm in MODELS.values() for f in mm.fields.values() if f.kind in ("object", "list")}
-    for gone in replaced - still_held:
-        del MODELS[gone]
+        if f.kind == "object" and f.model in MODELS:
+            for child in MODELS[f.model].fields.values():
+                if child.kind == "scalar":
+                    seen.setdefault((f.model, child.name), observed.Seen()).merge(values)
     for name, mm in MODELS.items():
         for f in mm.fields.values():
             if f.kind != "scalar" or f.scalar.startswith("rust:"):
@@ -355,7 +352,6 @@ RUST_SCALAR = {
     "list_str": ("Vec<String>", "crate::models::de::string_list"),
     "list_json": ("Vec<Value>", None),
     "map_int": ("HashMap<String, i64>", None),
-    "map_float": ("HashMap<String, f64>", "crate::models::de::float_map"),
 }
 
 FORMAT_SUFFIX = {"date": "ISO 8601 date", "datetime": "ISO 8601 timestamp, read as UTC when it carries no offset"}
@@ -456,7 +452,7 @@ def cannot_derive_eq(name, seen=None):
     seen.add(name)
     for f in MODELS[name].fields.values():
         if f.kind == "scalar":
-            if f.scalar in ("float", "map_float"):
+            if f.scalar == "float":
                 return True
             if f.scalar.startswith("rust:") and any(cannot_derive_eq(t, seen) for t in re.findall(r"[A-Z]\w+", f.scalar[5:]) if t != "Vec"):
                 return True
