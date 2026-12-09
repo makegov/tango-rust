@@ -18,7 +18,7 @@ use crate::internal::{
 };
 use crate::models::{EbuyAccess, EbuyRequestRecord};
 use crate::pagination::{paged, Page, PageStream};
-use crate::params::Pipe;
+use crate::params::{Comma, Pipe};
 use crate::resources::agencies::urlencoding;
 use bon::Builder;
 use std::collections::BTreeMap;
@@ -52,7 +52,7 @@ pub struct ListEbuyRequestsOptions {
 
     /// Full-text search over title, description, reference number, request id and attachment text. Results rank by relevance unless [`ordering`](Self::ordering) is set, and a title, description or identifier hit always ranks above an attachment-text-only hit.
     #[builder(into)]
-    pub search: Option<String>,
+    pub search: Option<Pipe>,
     /// eBuy request id, exact (e.g. `RFQ1835158`).
     #[builder(into)]
     pub rfq_id: Option<Pipe>,
@@ -96,7 +96,7 @@ pub struct ListEbuyRequestsOptions {
 
     /// Sort key: `issue_date`, `close_date`, `last_seen` or `modified`, prefixed with `-` for descending. The server default is `-issue_date`.
     #[builder(into)]
-    pub ordering: Option<String>,
+    pub ordering: Option<Comma>,
 
     /// Escape hatch for filter keys not yet first-classed on this struct.
     #[builder(default)]

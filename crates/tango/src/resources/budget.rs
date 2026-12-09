@@ -212,7 +212,7 @@ pub struct ListBudgetAccountsOptions {
     /// Server-side sort spec (prefix `-` for descending).
     /// The default is latest fiscal year first, then largest `enacted_ba`, with null `enacted_ba` last and `id` breaking ties.
     #[builder(into)]
-    pub ordering: Option<String>,
+    pub ordering: Option<Comma>,
 
     /// Escape hatch for filter keys not yet first-classed on this struct
     /// (e.g. the `__gte` / `__lte` range filters on the numeric metrics).

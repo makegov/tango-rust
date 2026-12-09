@@ -7,7 +7,7 @@ use crate::internal::{
 };
 use crate::models::{ContractRecord, SubawardRecord};
 use crate::pagination::{paged, Page, PageStream};
-use crate::params::Pipe;
+use crate::params::{Comma, Pipe};
 use crate::resources::agencies::urlencoding;
 use crate::resources::award_filters::award_list_options;
 use crate::resources::subawards::ListSubawardsOptions;
@@ -28,13 +28,13 @@ award_list_options!(
     exact: bool,
     /// Solicitation identifier filter.
     #[builder(into)]
-    solicitation_identifier: Option<String>,
+    solicitation_identifier: Option<Pipe>,
     /// SDK-friendly alias for [`naics`](Self::naics).
     #[builder(into)]
-    naics_code: Option<String>,
+    naics_code: Option<Pipe>,
     /// SDK-friendly alias for [`psc`](Self::psc).
     #[builder(into)]
-    psc_code: Option<String>,
+    psc_code: Option<Pipe>,
     /// SDK-friendly alias for [`recipient`](Self::recipient).
     #[builder(into)]
     recipient_name: Option<String>,
@@ -43,7 +43,7 @@ award_list_options!(
     recipient_uei: Option<Pipe>,
     /// SDK-friendly alias for [`set_aside`](Self::set_aside).
     #[builder(into)]
-    set_aside_type: Option<String>,
+    set_aside_type: Option<Pipe>,
     /// SDK-friendly alias for [`search`](Self::search).
     #[builder(into)]
     keyword: Option<String>,

@@ -8,6 +8,7 @@ use crate::internal::{
 };
 use crate::models::VehicleRecord;
 use crate::pagination::{paged, Page, PageStream};
+use crate::params::{Comma, Pipe};
 use crate::resources::agencies::urlencoding;
 use bon::Builder;
 use std::collections::BTreeMap;
@@ -48,16 +49,16 @@ pub struct ListVehiclesOptions {
     pub search: Option<String>,
     /// Vehicle type filter (e.g. `"IDC"`).
     #[builder(into)]
-    pub vehicle_type: Option<String>,
+    pub vehicle_type: Option<Pipe>,
     /// Type of IDC filter (e.g. `"GWAC"`).
     #[builder(into)]
-    pub type_of_idc: Option<String>,
+    pub type_of_idc: Option<Pipe>,
     /// Contract type filter (e.g. `"FFP"`).
     #[builder(into)]
-    pub contract_type: Option<String>,
+    pub contract_type: Option<Pipe>,
     /// Set-aside filter (e.g. `"8A"`).
     #[builder(into)]
-    pub set_aside: Option<String>,
+    pub set_aside: Option<Pipe>,
     /// Who-can-use filter (e.g. `"All"`).
     #[builder(into)]
     pub who_can_use: Option<String>,
@@ -72,7 +73,7 @@ pub struct ListVehiclesOptions {
     pub program_acronym: Option<String>,
     /// Awarding agency CGAC code.
     #[builder(into)]
-    pub agency: Option<String>,
+    pub agency: Option<Pipe>,
     /// Organization ID filter.
     #[builder(into)]
     pub organization_id: Option<String>,
@@ -111,7 +112,7 @@ pub struct ListVehiclesOptions {
     pub last_date_to_order_before: Option<String>,
     /// Server-side sort spec. Server enforces a strict allowlist.
     #[builder(into)]
-    pub ordering: Option<String>,
+    pub ordering: Option<Comma>,
 
     /// Escape hatch for filter keys not yet first-classed on this struct.
     #[builder(default)]

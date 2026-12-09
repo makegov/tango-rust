@@ -8,7 +8,7 @@ use crate::internal::{
 };
 use crate::models::{OTARecord, OTIDVRecord};
 use crate::pagination::{paged, Page, PageStream};
-use crate::params::Pipe;
+use crate::params::{Comma, Pipe};
 use crate::resources::agencies::urlencoding;
 use bon::Builder;
 use std::collections::BTreeMap;
@@ -53,10 +53,10 @@ pub struct ListOTAsOptions {
     // ----- Identifiers + agencies -----
     /// Awarding agency CGAC code.
     #[builder(into)]
-    pub awarding_agency: Option<String>,
+    pub awarding_agency: Option<Pipe>,
     /// Funding agency CGAC code.
     #[builder(into)]
-    pub funding_agency: Option<String>,
+    pub funding_agency: Option<Pipe>,
     /// Procurement Instrument Identifier.
     #[builder(into)]
     pub piid: Option<String>,
@@ -109,14 +109,14 @@ pub struct ListOTAsOptions {
 
     /// PSC code.
     #[builder(into)]
-    pub psc: Option<String>,
+    pub psc: Option<Pipe>,
 
     /// Free-text search filter.
     #[builder(into)]
     pub search: Option<String>,
     /// Server-side sort spec (prefix `-` for descending).
     #[builder(into)]
-    pub ordering: Option<String>,
+    pub ordering: Option<Comma>,
 
     /// Filter by Tango award key (the detail-endpoint identifier). Supports multi-value OR via `|`.
     #[builder(into)]
@@ -220,10 +220,10 @@ pub struct ListOTIDVsOptions {
 
     /// Awarding agency CGAC code.
     #[builder(into)]
-    pub awarding_agency: Option<String>,
+    pub awarding_agency: Option<Pipe>,
     /// Funding agency CGAC code.
     #[builder(into)]
-    pub funding_agency: Option<String>,
+    pub funding_agency: Option<Pipe>,
     /// Procurement Instrument Identifier.
     #[builder(into)]
     pub piid: Option<String>,
@@ -274,14 +274,14 @@ pub struct ListOTIDVsOptions {
 
     /// PSC code.
     #[builder(into)]
-    pub psc: Option<String>,
+    pub psc: Option<Pipe>,
 
     /// Free-text search filter.
     #[builder(into)]
     pub search: Option<String>,
     /// Server-side sort spec (prefix `-` for descending).
     #[builder(into)]
-    pub ordering: Option<String>,
+    pub ordering: Option<Comma>,
 
     /// Filter by Tango award key (the detail-endpoint identifier). Supports multi-value OR via `|`.
     #[builder(into)]
@@ -384,10 +384,10 @@ pub struct ListOTIDVAwardsOptions {
 
     /// Awarding agency CGAC code.
     #[builder(into)]
-    pub awarding_agency: Option<String>,
+    pub awarding_agency: Option<Pipe>,
     /// Funding agency CGAC code.
     #[builder(into)]
-    pub funding_agency: Option<String>,
+    pub funding_agency: Option<Pipe>,
     /// Procurement Instrument Identifier.
     #[builder(into)]
     pub piid: Option<String>,
@@ -396,7 +396,7 @@ pub struct ListOTIDVAwardsOptions {
     pub recipient: Option<String>,
     /// Recipient UEI.
     #[builder(into)]
-    pub uei: Option<String>,
+    pub uei: Option<Pipe>,
 
     /// `fiscal_year` filter.
     #[builder(into)]
@@ -438,14 +438,14 @@ pub struct ListOTIDVAwardsOptions {
 
     /// PSC code.
     #[builder(into)]
-    pub psc: Option<String>,
+    pub psc: Option<Pipe>,
 
     /// Free-text search filter.
     #[builder(into)]
     pub search: Option<String>,
     /// Server-side sort spec.
     #[builder(into)]
-    pub ordering: Option<String>,
+    pub ordering: Option<Comma>,
 
     /// Filter by Tango award key (the detail-endpoint identifier). Supports multi-value OR via `|`.
     #[builder(into)]

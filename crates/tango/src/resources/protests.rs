@@ -47,33 +47,33 @@ pub struct ListProtestsOptions {
     ///
     /// The API returns these lowercase; the filter itself is case-insensitive.
     #[builder(into)]
-    pub source_system: Option<String>,
+    pub source_system: Option<Pipe>,
     /// Outcome filter: `"Denied"`, `"Dismissed"`, `"Withdrawn"` or `"Sustained"`; SBA OHA adds `"Granted"`, `"Remanded"`, `"Reversed"` and `"Vacated"`.
     ///
     /// The API returns these title-case; the filter itself is case-insensitive.
     #[builder(into)]
-    pub outcome: Option<String>,
+    pub outcome: Option<Pipe>,
     /// Case type filter.
     #[builder(into)]
-    pub case_type: Option<String>,
+    pub case_type: Option<Pipe>,
     /// Agency filter: a name, abbreviation, or code (CGAC, FPDS, AAC). Multi-value OR via `|`.
     #[builder(into)]
     pub agency: Option<Pipe>,
     /// Source-system case number filter.
     #[builder(into)]
-    pub case_number: Option<String>,
+    pub case_number: Option<Pipe>,
     /// Solicitation number filter.
     #[builder(into)]
-    pub solicitation_number: Option<String>,
+    pub solicitation_number: Option<Pipe>,
     /// NAICS code at issue. Only SBA OHA size and NAICS appeals carry one, so GAO and COFC records never match.
     #[builder(into)]
     pub naics_code: Option<String>,
     /// Protester name filter.
     #[builder(into)]
-    pub protester: Option<String>,
+    pub protester: Option<Pipe>,
     /// Free-text search filter.
     #[builder(into)]
-    pub search: Option<String>,
+    pub search: Option<Pipe>,
 
     /// Lower bound on `filed_date` (ISO `YYYY-MM-DD`, inclusive).
     #[builder(into)]

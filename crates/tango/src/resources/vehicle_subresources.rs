@@ -7,6 +7,7 @@ use crate::error::{Error, Result};
 use crate::internal::{push_opt, push_page, push_shaping, Query, DEFAULT_LIMIT};
 use crate::models::{ContractRecord, VehicleAwardeeRecord};
 use crate::pagination::{paged, Page, PageStream};
+use crate::params::Comma;
 use crate::resources::agencies::urlencoding;
 use bon::Builder;
 
@@ -85,7 +86,7 @@ pub struct ListVehicleOrdersOptions {
     pub joiner: Option<String>,
     /// Server-side sort: `award_date` (the default, as `-award_date`), `obligated` or `total_contract_value`, prefixed with `-` for descending.
     #[builder(into)]
-    pub ordering: Option<String>,
+    pub ordering: Option<Comma>,
 }
 
 impl ListVehicleOrdersOptions {

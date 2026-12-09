@@ -18,7 +18,7 @@ use crate::internal::{
 };
 use crate::models::AwardAnnouncementRecord;
 use crate::pagination::{paged, Page, PageStream};
-use crate::params::Pipe;
+use crate::params::{Comma, Pipe};
 use crate::resources::agencies::urlencoding;
 use bon::Builder;
 use std::collections::BTreeMap;
@@ -109,7 +109,7 @@ pub struct ListAwardAnnouncementsOptions {
 
     /// Sort key: `published_date`, `amount` or `rank`, prefixed with `-` for descending. The server default is `-published_date`, or `-rank` under a [`search`](Self::search). `rank` requires a non-empty `search`, and descending `published_date` and `amount` put rows with no value last.
     #[builder(into)]
-    pub ordering: Option<String>,
+    pub ordering: Option<Comma>,
 
     /// Escape hatch for filter keys not yet first-classed on this struct. The API answers an unknown key with a 400.
     #[builder(default)]

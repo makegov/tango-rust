@@ -11,7 +11,7 @@ use crate::internal::{
 };
 use crate::models::ExclusionRecord;
 use crate::pagination::{paged, Page, PageStream};
-use crate::params::Pipe;
+use crate::params::{Comma, Pipe};
 use crate::resources::agencies::urlencoding;
 use bon::Builder;
 use std::collections::BTreeMap;
@@ -53,19 +53,19 @@ pub struct ListExclusionsOptions {
     pub exclusion_type: Option<Pipe>,
     /// Exclusion program (e.g. `Reciprocal`).
     #[builder(into)]
-    pub exclusion_program: Option<String>,
+    pub exclusion_program: Option<Pipe>,
     /// The excluding agency as a Tango agency name, abbreviation, code or organization key (e.g. `DOD`). Matches by name, abbreviation, or code (CGAC, FPDS, Federal Hierarchy key or AAC) and includes every sub-agency and office beneath it; OR several with `|`. A token that does not resolve falls back to an exact match on `excluding_agency_code`.
     #[builder(into)]
     pub agency: Option<Pipe>,
     /// Code of the agency that issued the exclusion.
     #[builder(into)]
-    pub excluding_agency_code: Option<String>,
+    pub excluding_agency_code: Option<Pipe>,
     /// Name of the agency that issued the exclusion.
     #[builder(into)]
-    pub excluding_agency_name: Option<String>,
+    pub excluding_agency_name: Option<Pipe>,
     /// SAM UEI on the exclusion record.
     #[builder(into)]
-    pub uei: Option<String>,
+    pub uei: Option<Pipe>,
     /// CAGE code. Supports OR via `|`.
     #[builder(into)]
     pub cage_code: Option<Pipe>,
@@ -74,7 +74,7 @@ pub struct ListExclusionsOptions {
     pub npi: Option<Pipe>,
     /// UEI of the linked Tango entity. Set only when the exclusion's UEI matches a registered entity.
     #[builder(into)]
-    pub entity_uei: Option<String>,
+    pub entity_uei: Option<Pipe>,
     /// Activation date on or after (`YYYY-MM-DD`).
     #[builder(into)]
     pub activate_date_after: Option<String>,
@@ -95,10 +95,10 @@ pub struct ListExclusionsOptions {
     pub update_date_before: Option<String>,
     /// Full-text search across names, excluding agency, and comments.
     #[builder(into)]
-    pub search: Option<String>,
+    pub search: Option<Pipe>,
     /// One of `activate_date`, `termination_date`, `create_date`, `update_date`, `modified`, each optionally `-` prefixed.
     #[builder(into)]
-    pub ordering: Option<String>,
+    pub ordering: Option<Comma>,
 
     /// Escape hatch for filter keys not yet first-classed on this struct.
     #[builder(default)]

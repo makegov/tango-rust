@@ -5,7 +5,7 @@ use crate::error::{Error, Result};
 use crate::internal::{apply_extra, push_opt, shape_options, Query};
 use crate::models::IDVRecord;
 use crate::pagination::{paged, Page, PageStream};
-use crate::params::Pipe;
+use crate::params::{Comma, Pipe};
 use crate::resources::agencies::urlencoding;
 use crate::resources::award_filters::award_list_options;
 
@@ -23,7 +23,7 @@ award_list_options!(
     exact: bool,
     /// Solicitation identifier filter.
     #[builder(into)]
-    solicitation_identifier: Option<String>,
+    solicitation_identifier: Option<Pipe>,
     }
 );
 

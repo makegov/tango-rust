@@ -19,7 +19,7 @@ use crate::internal::{
 };
 use crate::models::{SledForecastRecord, SledOpportunityRecord};
 use crate::pagination::{paged, Page, PageStream};
-use crate::params::Pipe;
+use crate::params::{Comma, Pipe};
 use crate::resources::agencies::urlencoding;
 use crate::Record;
 use bon::Builder;
@@ -73,7 +73,7 @@ pub struct ListSledOpportunitiesOptions {
     /// Level of government: `"state"`, `"local"`, `"education"`, or
     /// `"unknown"` for the aggregator rows that cannot tell state from local.
     #[builder(into)]
-    pub jurisdiction: Option<String>,
+    pub jurisdiction: Option<Pipe>,
     /// `"open"`, `"closed"`, `"awarded"`, `"cancelled"` or `"unknown"`. With
     /// [`active`](Self::active) also unset the API returns open only;
     /// `"unknown"` (standing rosters, dateless RFIs) is hidden by that default
@@ -89,16 +89,16 @@ pub struct ListSledOpportunitiesOptions {
     /// resolution behind it — state agencies have no entry in the federal
     /// organization tree.
     #[builder(into)]
-    pub agency: Option<String>,
+    pub agency: Option<Pipe>,
     /// The number a human would quote. Null on roughly a third of the corpus,
     /// where the portal publishes none.
     #[builder(into)]
-    pub solicitation_number: Option<String>,
+    pub solicitation_number: Option<Pipe>,
     /// `"rfp"`, `"ifb"`, `"rfq"`, `"rfi"`, `"itb"`, `"sole_source"`, `"grant"`
     /// or `"other"`. `"null"` (the portal states no type) is a distinct answer
     /// from `"other"` (a type the vocabulary does not recognize).
     #[builder(into)]
-    pub solicitation_type: Option<String>,
+    pub solicitation_type: Option<Pipe>,
     /// Whether the solicitation advertises at least one document.
     #[builder(into)]
     pub has_documents: Option<bool>,
@@ -106,29 +106,29 @@ pub struct ListSledOpportunitiesOptions {
     /// `"status_change"`, `"documents_added"`, `"documents_removed"`,
     /// `"documents_replaced"`, `"title_change"` or `"content_change"`.
     #[builder(into)]
-    pub revision_kind: Option<String>,
+    pub revision_kind: Option<Pipe>,
 
     /// Exact match within the `naics` category scheme only. Thin on purpose:
     /// scheme tagging is mid-migration, so only a small share of entries are
     /// tagged NAICS. Prefer [`category_code`](Self::category_code) unless you
     /// need scheme precision.
     #[builder(into)]
-    pub naics: Option<String>,
+    pub naics: Option<Pipe>,
     /// Exact match within the `nigp` scheme, the most widely tagged of the four.
     #[builder(into)]
-    pub nigp: Option<String>,
+    pub nigp: Option<Pipe>,
     /// Exact match within the `unspsc` scheme.
     #[builder(into)]
-    pub unspsc: Option<String>,
+    pub unspsc: Option<Pipe>,
     /// Exact match within the `text` scheme, where the code is the portal's own
     /// human label.
     #[builder(into)]
-    pub category: Option<String>,
+    pub category: Option<Pipe>,
     /// Match a code under ANY scheme, including the untagged pre-migration
     /// strings. The escape hatch when a scheme-specific filter returns less than
     /// you expected.
     #[builder(into)]
-    pub category_code: Option<String>,
+    pub category_code: Option<Pipe>,
 
     /// Lower bound on `posted_date` (ISO `YYYY-MM-DD`, inclusive).
     #[builder(into)]
@@ -165,25 +165,25 @@ pub struct ListSledOpportunitiesOptions {
     /// Support filter identifying the source portal's platform family. In no
     /// response shape, and not a stable value.
     #[builder(into)]
-    pub platform: Option<String>,
+    pub platform: Option<Pipe>,
     /// Support filter — the portal's own identifier.
     #[builder(into)]
-    pub native_id: Option<String>,
+    pub native_id: Option<Pipe>,
     /// Support filter — Tango's opaque lake key. At most 500 values.
     #[builder(into)]
-    pub external_id: Option<String>,
+    pub external_id: Option<Pipe>,
 
     /// Ranked full-text search over title, agency, identifiers, category labels
     /// and description, widened by the solicitations whose ATTACHMENT text
     /// matched (min 2 characters). A row that matched on its description gains a
     /// `snippet` field; a title-or-agency match carries none.
     #[builder(into)]
-    pub search: Option<String>,
+    pub search: Option<Pipe>,
     /// One of `rank`, `response_deadline`, `posted_date`, `first_seen_at`,
     /// `last_seen_at`, `last_change_seen_at`, `modified`. `rank` requires a
     /// non-empty [`search`](Self::search).
     #[builder(into)]
-    pub ordering: Option<String>,
+    pub ordering: Option<Comma>,
 
     /// When `Some(true)`, add `description` and `contact` to each list row. `description` is detail-only by default because its longest values run past 120,000 characters.
     pub verbose: Option<bool>,
@@ -350,21 +350,21 @@ pub struct ListSledForecastsOptions {
     pub state: Option<Pipe>,
     /// Substring match on the buyer's published text (min 2 characters).
     #[builder(into)]
-    pub agency: Option<String>,
+    pub agency: Option<Pipe>,
     /// The portal's own category word, passed through verbatim.
     #[builder(into)]
-    pub procurement_category: Option<String>,
+    pub procurement_category: Option<Pipe>,
     /// The portal's own method word, passed through verbatim.
     #[builder(into)]
-    pub procurement_method: Option<String>,
+    pub procurement_method: Option<Pipe>,
     /// The number the state expects to award under, where it publishes one in
     /// advance.
     #[builder(into)]
-    pub contract_number: Option<String>,
+    pub contract_number: Option<Pipe>,
     /// Substring match on the incumbent vendor's name as published. NOT resolved
     /// to a Tango entity.
     #[builder(into)]
-    pub incumbent_name: Option<String>,
+    pub incumbent_name: Option<Pipe>,
     /// Lower bound on the estimated advertisement date (inclusive). Remember the
     /// date is a QUARTER START, not a posting date.
     #[builder(into)]
@@ -387,12 +387,12 @@ pub struct ListSledForecastsOptions {
     /// Ranked full-text search over title, agency and description (min 2
     /// characters).
     #[builder(into)]
-    pub search: Option<String>,
+    pub search: Option<Pipe>,
     /// One of `rank`, `estimated_advertisement_date`, `first_seen_at`,
     /// `last_seen_at`, `modified`. `rank` requires a non-empty
     /// [`search`](Self::search).
     #[builder(into)]
-    pub ordering: Option<String>,
+    pub ordering: Option<Comma>,
 
     /// Escape hatch for filter keys not yet first-classed on this struct.
     #[builder(default)]

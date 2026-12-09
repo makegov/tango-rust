@@ -11,7 +11,7 @@ use crate::internal::{
 };
 use crate::models::SubgrantRecord;
 use crate::pagination::{paged, Page, PageStream};
-use crate::params::Pipe;
+use crate::params::{Comma, Pipe};
 use crate::resources::agencies::urlencoding;
 use bon::Builder;
 use std::collections::BTreeMap;
@@ -72,13 +72,13 @@ pub struct ListSubgrantsOptions {
     pub prime_uei: Option<String>,
     /// Recipient name, at least 2 characters.
     #[builder(into)]
-    pub recipient: Option<String>,
+    pub recipient: Option<Pipe>,
     /// Subgrantee UEI.
     #[builder(into)]
     pub sub_uei: Option<String>,
     /// `last_modified_date` or `-last_modified_date`.
     #[builder(into)]
-    pub ordering: Option<String>,
+    pub ordering: Option<Comma>,
 
     /// Escape hatch for filter keys not yet first-classed on this struct. The API answers an unknown key with a 400.
     #[builder(default)]

@@ -12,6 +12,7 @@ use crate::models::{
     ContractRecord, IDVRecord, LcatRecord, OTARecord, OTIDVRecord, SubawardRecord,
 };
 use crate::pagination::{paged, Page, PageStream};
+use crate::params::Comma;
 use crate::resources::agencies::urlencoding;
 use crate::resources::lcats::LcatSubresourceOptions;
 use crate::resources::metrics::MetricsOptions;
@@ -75,7 +76,7 @@ pub struct EntitySubresourceOptions {
     /// descending. The subawards endpoint enforces a stricter allowlist than
     /// most — pass values verbatim and let the server validate.
     #[builder(into)]
-    pub ordering: Option<String>,
+    pub ordering: Option<Comma>,
     /// Free-text search filter where supported by the endpoint.
     #[builder(into)]
     pub search: Option<String>,

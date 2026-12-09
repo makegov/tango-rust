@@ -7,6 +7,7 @@ use crate::internal::{
 };
 use crate::models::{AgencyRecord, ContractRecord};
 use crate::pagination::{paged, Page, PageStream};
+use crate::params::{Comma, Pipe};
 use bon::Builder;
 
 /// Options for [`Client::list_agencies`].
@@ -34,7 +35,7 @@ pub struct ListAgenciesOptions {
     pub joiner: Option<String>,
     /// Free-text search filter.
     #[builder(into)]
-    pub search: Option<String>,
+    pub search: Option<Pipe>,
 }
 
 impl ListAgenciesOptions {
@@ -83,7 +84,7 @@ pub struct AgencyContractsOptions {
     pub joiner: Option<String>,
     /// Server-side sort spec (endpoint-specific allowlist; prefix with `-` for descending).
     #[builder(into)]
-    pub ordering: Option<String>,
+    pub ordering: Option<Comma>,
     /// Free-text search filter.
     #[builder(into)]
     pub search: Option<String>,

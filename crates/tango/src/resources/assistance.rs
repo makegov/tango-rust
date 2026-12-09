@@ -21,7 +21,7 @@ use crate::internal::{
 };
 use crate::models::{AssistanceAwardListing, AssistanceAwardRecord, AssistanceTransaction};
 use crate::pagination::{paged, Page, PageStream};
-use crate::params::Pipe;
+use crate::params::{Comma, Pipe};
 use crate::resources::agencies::urlencoding;
 use bon::Builder;
 use std::collections::BTreeMap;
@@ -101,7 +101,7 @@ pub struct ListAssistanceAwardsOptions {
     pub record_type: Option<Pipe>,
     /// Business funds indicator: `NON` (not Recovery Act) or `REC` (Recovery Act), case-insensitive.
     #[builder(into)]
-    pub business_funds_indicator: Option<String>,
+    pub business_funds_indicator: Option<Pipe>,
     /// Disaster Emergency Fund Code, e.g. `L` for COVID-19, matched as a whole code within the award's list. OR via `|`.
     #[builder(into)]
     pub disaster_emergency_fund_code: Option<Pipe>,
@@ -159,7 +159,7 @@ pub struct ListAssistanceAwardsOptions {
     pub search: Option<String>,
     /// One of `award_date`, `obligated` or `pragmatic_obligations`, prefix `-` for descending. The server defaults to `-award_date`.
     #[builder(into)]
-    pub ordering: Option<String>,
+    pub ordering: Option<Comma>,
 
     /// Escape hatch for parameters not first-classed here, e.g. `exact=true` for an exact `count`.
     #[builder(default)]

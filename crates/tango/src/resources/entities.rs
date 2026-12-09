@@ -7,6 +7,7 @@ use crate::internal::{
 };
 use crate::models::EntityRecord;
 use crate::pagination::{paged, Page, PageStream};
+use crate::params::Pipe;
 use crate::resources::agencies::urlencoding;
 use bon::Builder;
 use std::collections::BTreeMap;
@@ -42,7 +43,7 @@ pub struct ListEntitiesOptions {
     // ----- Resource filters -----
     /// Free-text search filter.
     #[builder(into)]
-    pub search: Option<String>,
+    pub search: Option<Pipe>,
     /// CAGE code filter.
     #[builder(into)]
     pub cage_code: Option<String>,
@@ -52,19 +53,19 @@ pub struct ListEntitiesOptions {
     pub cage: Option<String>,
     /// NAICS code filter.
     #[builder(into)]
-    pub naics: Option<String>,
+    pub naics: Option<Pipe>,
     /// Entity name filter.
     #[builder(into)]
     pub name: Option<String>,
     /// PSC code filter.
     #[builder(into)]
-    pub psc: Option<String>,
+    pub psc: Option<Pipe>,
     /// SAM purpose-of-registration code.
     #[builder(into)]
     pub purpose_of_registration_code: Option<String>,
     /// Socioeconomic indicator filter.
     #[builder(into)]
-    pub socioeconomic: Option<String>,
+    pub socioeconomic: Option<Pipe>,
     /// US state filter (2-letter code).
     #[builder(into)]
     pub state: Option<String>,

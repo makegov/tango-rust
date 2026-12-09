@@ -7,6 +7,7 @@ use crate::internal::{
 };
 use crate::models::SubawardRecord;
 use crate::pagination::{paged, Page, PageStream};
+use crate::params::{Comma, Pipe};
 use crate::resources::agencies::urlencoding;
 use bon::Builder;
 use std::collections::BTreeMap;
@@ -51,10 +52,10 @@ pub struct ListSubawardsOptions {
     pub sub_uei: Option<String>,
     /// Awarding agency CGAC code.
     #[builder(into)]
-    pub awarding_agency: Option<String>,
+    pub awarding_agency: Option<Pipe>,
     /// Funding agency CGAC code.
     #[builder(into)]
-    pub funding_agency: Option<String>,
+    pub funding_agency: Option<Pipe>,
     /// `fiscal_year` filter.
     #[builder(into)]
     pub fiscal_year: Option<String>,
@@ -66,11 +67,11 @@ pub struct ListSubawardsOptions {
     pub fiscal_year_lte: Option<String>,
     /// Recipient (sub or prime depending on endpoint allowlist).
     #[builder(into)]
-    pub recipient: Option<String>,
+    pub recipient: Option<Pipe>,
     /// Server-side sort spec. Must be `"last_modified_date"` or
     /// `"-last_modified_date"`.
     #[builder(into)]
-    pub ordering: Option<String>,
+    pub ordering: Option<Comma>,
 
     /// Escape hatch for filter keys not yet first-classed on this struct.
     #[builder(default)]

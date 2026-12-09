@@ -10,7 +10,7 @@ use crate::internal::{
 };
 use crate::models::{SbirSolicitationRecord, SbirTopicRecord};
 use crate::pagination::{paged, Page, PageStream};
-use crate::params::Pipe;
+use crate::params::{Comma, Pipe};
 use crate::resources::agencies::urlencoding;
 use bon::Builder;
 use std::collections::BTreeMap;
@@ -84,7 +84,7 @@ pub struct ListSbirTopicsOptions {
     pub search: Option<String>,
     /// One of `activity`, `close_date`, `open_date`, `release_date`, `year`, `modified`, each optionally `-` prefixed.
     #[builder(into)]
-    pub ordering: Option<String>,
+    pub ordering: Option<Comma>,
 
     /// Escape hatch for filter keys not yet first-classed on this struct.
     #[builder(default)]
@@ -201,7 +201,7 @@ pub struct ListSbirSolicitationsOptions {
     pub search: Option<String>,
     /// One of `activity`, `start_date`, `end_date`, `year`, `modified`, each optionally `-` prefixed.
     #[builder(into)]
-    pub ordering: Option<String>,
+    pub ordering: Option<Comma>,
 
     /// Escape hatch for filter keys not yet first-classed on this struct.
     #[builder(default)]

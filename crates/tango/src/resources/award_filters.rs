@@ -45,10 +45,10 @@ macro_rules! award_list_options {
             pub award_type: Option<String>,
             /// Awarding agency CGAC code (e.g. `"9700"`).
             #[builder(into)]
-            pub awarding_agency: Option<String>,
+            pub awarding_agency: Option<Pipe>,
             /// Funding agency CGAC code.
             #[builder(into)]
-            pub funding_agency: Option<String>,
+            pub funding_agency: Option<Pipe>,
             /// FPDS commercial item acquisition procedures code (Tango API 5.10.0), case-insensitive: `A` (commercial products/services), `B` (products or services pursuant to FAR 12.102(f)), `C` (services pursuant to FAR 12.102(g)), `D` (commercial procedures not used) or `E` (DoD Section 803 Commercial Solutions Opening). OR several with `|`, e.g. `A|E`; an unknown or multi-character code matches nothing. The API does not offer it on OTAs or OT IDVs.
             #[builder(into)]
             pub commercial_item_acquisition_procedures: Option<Pipe>,
@@ -72,7 +72,7 @@ macro_rules! award_list_options {
             pub key: Option<Pipe>,
             /// NAICS code (canonical name).
             #[builder(into)]
-            pub naics: Option<String>,
+            pub naics: Option<Pipe>,
             /// Lower bound for `obligated` (dollars).
             #[builder(into)]
             pub obligated_gte: Option<String>,
@@ -96,13 +96,13 @@ macro_rules! award_list_options {
             pub pop_start_date_lte: Option<String>,
             /// PSC code (canonical name).
             #[builder(into)]
-            pub psc: Option<String>,
+            pub psc: Option<Pipe>,
             /// Recipient name filter (canonical name).
             #[builder(into)]
             pub recipient: Option<String>,
             /// Set-aside filter (canonical name).
             #[builder(into)]
-            pub set_aside: Option<String>,
+            pub set_aside: Option<Pipe>,
             /// Recipient UEI filter (canonical name). Several UEIs joined by `|` match awards to any of them, up to 500 (Tango API 5.11.0).
             #[builder(into)]
             pub uei: Option<Pipe>,
@@ -111,7 +111,7 @@ macro_rules! award_list_options {
             pub search: Option<String>,
             /// Server-side sort spec (e.g. `"obligated"`, prefix `-` for descending).
             #[builder(into)]
-            pub ordering: Option<String>,
+            pub ordering: Option<Comma>,
             /// Escape hatch for filter keys not yet first-classed on this struct.
             #[builder(default)]
             pub extra: std::collections::BTreeMap<String, String>,
@@ -190,10 +190,10 @@ macro_rules! award_list_options {
             pub award_date_lte: Option<String>,
             /// Awarding agency CGAC code (e.g. `"9700"`).
             #[builder(into)]
-            pub awarding_agency: Option<String>,
+            pub awarding_agency: Option<Pipe>,
             /// Funding agency CGAC code.
             #[builder(into)]
-            pub funding_agency: Option<String>,
+            pub funding_agency: Option<Pipe>,
             /// FPDS commercial item acquisition procedures code (Tango API 5.10.0), case-insensitive: `A` (commercial products/services), `B` (products or services pursuant to FAR 12.102(f)), `C` (services pursuant to FAR 12.102(g)), `D` (commercial procedures not used) or `E` (DoD Section 803 Commercial Solutions Opening). OR several with `|`, e.g. `A|E`; an unknown or multi-character code matches nothing. The API does not offer it on OTAs or OT IDVs.
             #[builder(into)]
             pub commercial_item_acquisition_procedures: Option<Pipe>,
@@ -226,7 +226,7 @@ macro_rules! award_list_options {
             pub last_date_to_order_lte: Option<String>,
             /// NAICS code.
             #[builder(into)]
-            pub naics: Option<String>,
+            pub naics: Option<Pipe>,
             /// Procurement Instrument Identifier filter.
             #[builder(into)]
             pub piid: Option<String>,
@@ -238,13 +238,13 @@ macro_rules! award_list_options {
             pub pop_start_date_lte: Option<String>,
             /// PSC code.
             #[builder(into)]
-            pub psc: Option<String>,
+            pub psc: Option<Pipe>,
             /// Recipient name filter.
             #[builder(into)]
             pub recipient: Option<String>,
             /// Set-aside filter.
             #[builder(into)]
-            pub set_aside: Option<String>,
+            pub set_aside: Option<Pipe>,
             /// Recipient UEI filter. Several UEIs joined by `|` match awards to any of them, up to 500 (Tango API 5.11.0).
             #[builder(into)]
             pub uei: Option<Pipe>,
@@ -253,7 +253,7 @@ macro_rules! award_list_options {
             pub search: Option<String>,
             /// Server-side sort spec (prefix `-` for descending).
             #[builder(into)]
-            pub ordering: Option<String>,
+            pub ordering: Option<Comma>,
             /// Escape hatch for filter keys not yet first-classed on this struct.
             #[builder(default)]
             pub extra: std::collections::BTreeMap<String, String>,

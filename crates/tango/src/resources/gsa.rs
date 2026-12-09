@@ -7,6 +7,7 @@ use crate::internal::{
 };
 use crate::models::GsaElibraryContractRecord;
 use crate::pagination::{paged, Page, PageStream};
+use crate::params::{Comma, Pipe};
 use crate::resources::agencies::urlencoding;
 use bon::Builder;
 use std::collections::BTreeMap;
@@ -53,16 +54,16 @@ pub struct ListGsaElibraryContractsOptions {
     pub piid: Option<String>,
     /// Recipient UEI filter.
     #[builder(into)]
-    pub uei: Option<String>,
+    pub uei: Option<Pipe>,
     /// Special Item Number filter.
     #[builder(into)]
-    pub sin: Option<String>,
+    pub sin: Option<Pipe>,
     /// Free-text search filter.
     #[builder(into)]
-    pub search: Option<String>,
+    pub search: Option<Pipe>,
     /// Server-side sort spec (prefix `-` for descending).
     #[builder(into)]
-    pub ordering: Option<String>,
+    pub ordering: Option<Comma>,
 
     /// Escape hatch for filter keys not yet first-classed on this struct.
     #[builder(default)]

@@ -15,6 +15,7 @@ use crate::models::{
     OfficeRecord, OrganizationRecord, PscRecord,
 };
 use crate::pagination::{paged, Page, PageStream};
+use crate::params::Pipe;
 use crate::resources::agencies::urlencoding;
 use bon::Builder;
 use std::collections::BTreeMap;
@@ -50,7 +51,7 @@ pub struct ListOrganizationsOptions {
 
     /// Free-text search filter.
     #[builder(into)]
-    pub search: Option<String>,
+    pub search: Option<Pipe>,
     /// Organization types to match, any of them: `DEPARTMENT`, `AGENCY`, `MAJOR COMMAND`, `SUB COMMAND`, or `OFFICE`. Each is sent as its own `type=` key; the API ignores a value it doesn't know, so an unknown type matches nothing rather than failing.
     #[builder(default, with = |types: impl IntoIterator<Item = impl Into<String>>| types.into_iter().map(Into::into).collect())]
     pub r#type: Vec<String>,
@@ -431,7 +432,7 @@ pub struct ListOfficesOptions {
 
     /// Free-text search filter (office name, code).
     #[builder(into)]
-    pub search: Option<String>,
+    pub search: Option<Pipe>,
 
     /// Escape hatch for filter keys not first-classed here.
     #[builder(default)]

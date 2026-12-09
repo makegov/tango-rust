@@ -11,7 +11,7 @@ use crate::internal::{
 };
 use crate::models::{DibbsAwardRecord, DibbsRfpRecord, DibbsRfqRecord};
 use crate::pagination::{paged, Page, PageStream};
-use crate::params::Pipe;
+use crate::params::{Comma, Pipe};
 use crate::resources::agencies::urlencoding;
 use bon::Builder;
 use std::collections::BTreeMap;
@@ -54,19 +54,19 @@ pub struct ListDibbsRfqsOptions {
     pub part_number: Option<Pipe>,
     /// DLA solicitation number (e.g. `SPE1C126Q0337`).
     #[builder(into)]
-    pub solicitation: Option<String>,
+    pub solicitation: Option<Pipe>,
     /// Purchase request number. Supports OR via `|`.
     #[builder(into)]
     pub purchase_request: Option<Pipe>,
     /// Set-aside flag (`Y` or `N`).
     #[builder(into)]
-    pub set_aside: Option<String>,
+    pub set_aside: Option<Pipe>,
     /// DIBBS status code. Supports OR via `|`.
     #[builder(into)]
     pub status_code: Option<Pipe>,
     /// The resolved organization's federal hierarchy key.
     #[builder(into)]
-    pub organization: Option<String>,
+    pub organization: Option<Pipe>,
     /// Quantity greater than or equal to.
     #[builder(into)]
     pub quantity_min: Option<String>,
@@ -87,10 +87,10 @@ pub struct ListDibbsRfqsOptions {
     pub issue_date_before: Option<String>,
     /// Full-text search across nomenclature, NSN, part number, and solicitation number.
     #[builder(into)]
-    pub search: Option<String>,
+    pub search: Option<Pipe>,
     /// One of `issue_date`, `return_by_date`, `quantity`, `modified`, each optionally `-` prefixed.
     #[builder(into)]
-    pub ordering: Option<String>,
+    pub ordering: Option<Comma>,
 
     /// Escape hatch for filter keys not yet first-classed on this struct.
     #[builder(default)]
@@ -181,13 +181,13 @@ pub struct ListDibbsRfpsOptions {
     pub part_number: Option<Pipe>,
     /// DLA solicitation number.
     #[builder(into)]
-    pub solicitation: Option<String>,
+    pub solicitation: Option<Pipe>,
     /// DLA buyer code. Supports OR via `|`.
     #[builder(into)]
     pub buyer_code: Option<Pipe>,
     /// The resolved organization's federal hierarchy key.
     #[builder(into)]
-    pub organization: Option<String>,
+    pub organization: Option<Pipe>,
     /// Issued date on or after (`YYYY-MM-DD`).
     #[builder(into)]
     pub issued_date_after: Option<String>,
@@ -202,10 +202,10 @@ pub struct ListDibbsRfpsOptions {
     pub closes_date_before: Option<String>,
     /// Full-text search across nomenclature, NSN, part number, and solicitation number.
     #[builder(into)]
-    pub search: Option<String>,
+    pub search: Option<Pipe>,
     /// One of `issued_date`, `closes_date`, `modified`, each optionally `-` prefixed.
     #[builder(into)]
-    pub ordering: Option<String>,
+    pub ordering: Option<Comma>,
 
     /// Escape hatch for filter keys not yet first-classed on this struct.
     #[builder(default)]
@@ -296,25 +296,25 @@ pub struct ListDibbsAwardsOptions {
     pub part_number: Option<Pipe>,
     /// DLA solicitation number.
     #[builder(into)]
-    pub solicitation: Option<String>,
+    pub solicitation: Option<Pipe>,
     /// DLA award (contract) number. Order-scoped: one award number spans every line item of the order.
     #[builder(into)]
-    pub award_number: Option<String>,
+    pub award_number: Option<Pipe>,
     /// Delivery order number. Null on a basic award with no delivery order.
     #[builder(into)]
-    pub delivery_order_number: Option<String>,
+    pub delivery_order_number: Option<Pipe>,
     /// Purchase request number. Supports OR via `|`.
     #[builder(into)]
     pub purchase_request: Option<Pipe>,
     /// The awardee's CAGE code. Populated on every award row, whether or not it resolved to a Tango entity.
     #[builder(into)]
-    pub awardee_cage: Option<String>,
+    pub awardee_cage: Option<Pipe>,
     /// UEI of the resolved Tango entity. Set only when the awardee's CAGE code matched a registered entity, so an unresolved award never matches it; use [`awardee_cage`](Self::awardee_cage) to reach every award.
     #[builder(into)]
-    pub entity: Option<String>,
+    pub entity: Option<Pipe>,
     /// The resolved organization's federal hierarchy key.
     #[builder(into)]
-    pub organization: Option<String>,
+    pub organization: Option<Pipe>,
     /// Award date on or after (`YYYY-MM-DD`).
     #[builder(into)]
     pub award_date_after: Option<String>,
@@ -335,10 +335,10 @@ pub struct ListDibbsAwardsOptions {
     pub total_contract_price_max: Option<String>,
     /// Full-text search across nomenclature, NSN, part number, and solicitation number.
     #[builder(into)]
-    pub search: Option<String>,
+    pub search: Option<Pipe>,
     /// One of `award_date`, `posted_date`, `total_contract_price`, `modified`, each optionally `-` prefixed.
     #[builder(into)]
-    pub ordering: Option<String>,
+    pub ordering: Option<Comma>,
 
     /// Escape hatch for filter keys not yet first-classed on this struct.
     #[builder(default)]

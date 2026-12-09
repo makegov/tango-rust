@@ -7,7 +7,7 @@ use crate::error::{Error, Result};
 use crate::internal::{apply_extra, Query};
 use crate::models::{ContractRecord, IDVRecord, LcatRecord};
 use crate::pagination::{paged, Page, PageStream};
-use crate::params::Pipe;
+use crate::params::{Comma, Pipe};
 use crate::resources::agencies::urlencoding;
 use crate::resources::award_filters::award_list_options;
 use crate::resources::contracts::ListTransactionsOptions;

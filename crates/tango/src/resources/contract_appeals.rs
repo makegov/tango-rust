@@ -12,6 +12,7 @@ use crate::internal::{
 };
 use crate::models::ContractAppealRecord;
 use crate::pagination::{paged, Page, PageStream};
+use crate::params::{Comma, Pipe};
 use crate::resources::agencies::urlencoding;
 use bon::Builder;
 use std::collections::BTreeMap;
@@ -50,20 +51,20 @@ pub struct ListContractAppealsOptions {
     pub search: Option<String>,
     /// Deciding board: `"cbca"` (civilian) or `"asbca"` (defense).
     #[builder(into)]
-    pub board: Option<String>,
+    pub board: Option<Pipe>,
     /// Docket number.
     /// A consolidated decision carries several, and this matches any one of them.
     #[builder(into)]
-    pub docket: Option<String>,
+    pub docket: Option<Pipe>,
     /// The contractor bringing the appeal.
     #[builder(into)]
-    pub appellant: Option<String>,
+    pub appellant: Option<Pipe>,
     /// The judge who wrote the decision.
     #[builder(into)]
-    pub judge: Option<String>,
+    pub judge: Option<Pipe>,
     /// Normalized decision kind.
     #[builder(into)]
-    pub decision_type: Option<String>,
+    pub decision_type: Option<Pipe>,
     /// Whether the decision is still on a current board listing.
     /// `Option<bool>` so that `false` is a real filter value rather than an absent one.
     #[builder(into)]
@@ -82,7 +83,7 @@ pub struct ListContractAppealsOptions {
     /// One of `decision_date`, `appellant`, `first_listed_at`, `rank`, each optionally `-` prefixed.
     /// The server defaults to `-decision_date`. `rank` requires a non-empty [`search`](Self::search).
     #[builder(into)]
-    pub ordering: Option<String>,
+    pub ordering: Option<Comma>,
 
     /// Escape hatch for filter keys not yet first-classed on this struct.
     #[builder(default)]

@@ -9,7 +9,7 @@ use crate::internal::{
 };
 use crate::models::{ForecastRecord, GrantRecord, NoticeRecord, OpportunityRecord};
 use crate::pagination::{paged, Page, PageStream};
-use crate::params::Pipe;
+use crate::params::{Comma, Pipe};
 use crate::resources::agencies::urlencoding;
 use bon::Builder;
 use std::collections::BTreeMap;
@@ -60,10 +60,10 @@ pub struct ListOpportunitiesOptions {
     pub awardee_uei: Option<Pipe>,
     /// Which listing to search; the API defaults to `"sam"` and returns a 400 for a value it doesn't accept.
     #[builder(into)]
-    pub domain: Option<String>,
+    pub domain: Option<Comma>,
     /// Awarding agency CGAC code.
     #[builder(into)]
-    pub agency: Option<String>,
+    pub agency: Option<Pipe>,
     /// Lower bound for first-notice date (inclusive, ISO `YYYY-MM-DD`).
     #[builder(into)]
     pub first_notice_date_after: Option<String>,
@@ -78,19 +78,19 @@ pub struct ListOpportunitiesOptions {
     pub last_notice_date_before: Option<String>,
     /// NAICS code filter.
     #[builder(into)]
-    pub naics: Option<String>,
+    pub naics: Option<Pipe>,
     /// Notice-type filter (e.g. `"PRESOL"`).
     #[builder(into)]
-    pub notice_type: Option<String>,
+    pub notice_type: Option<Pipe>,
     /// Server-side sort spec (prefix with `-` for descending).
     #[builder(into)]
-    pub ordering: Option<String>,
+    pub ordering: Option<Comma>,
     /// Place of performance filter (state code, etc.).
     #[builder(into)]
-    pub place_of_performance: Option<String>,
+    pub place_of_performance: Option<Pipe>,
     /// PSC code filter.
     #[builder(into)]
-    pub psc: Option<String>,
+    pub psc: Option<Pipe>,
     /// Lower bound for response deadline.
     #[builder(into)]
     pub response_deadline_after: Option<String>,
@@ -102,14 +102,14 @@ pub struct ListOpportunitiesOptions {
     pub search: Option<String>,
     /// Set-aside filter.
     #[builder(into)]
-    pub set_aside: Option<String>,
+    pub set_aside: Option<Pipe>,
     /// Solicitation number filter.
     #[builder(into)]
-    pub solicitation_number: Option<String>,
+    pub solicitation_number: Option<Pipe>,
 
     /// Opportunity ID filter.
     #[builder(into)]
-    pub opportunity_id: Option<String>,
+    pub opportunity_id: Option<Pipe>,
 
     /// Escape hatch for filter keys not yet first-classed on this struct.
     #[builder(default)]
@@ -228,13 +228,13 @@ pub struct ListNoticesOptions {
     pub active: Option<bool>,
     /// Awarding agency CGAC code.
     #[builder(into)]
-    pub agency: Option<String>,
+    pub agency: Option<Pipe>,
     /// NAICS code filter.
     #[builder(into)]
-    pub naics: Option<String>,
+    pub naics: Option<Pipe>,
     /// Notice-type filter.
     #[builder(into)]
-    pub notice_type: Option<String>,
+    pub notice_type: Option<Pipe>,
     /// Lower bound for posted date (inclusive).
     #[builder(into)]
     pub posted_date_after: Option<String>,
@@ -243,7 +243,7 @@ pub struct ListNoticesOptions {
     pub posted_date_before: Option<String>,
     /// PSC code filter.
     #[builder(into)]
-    pub psc: Option<String>,
+    pub psc: Option<Pipe>,
     /// Lower bound for response deadline.
     #[builder(into)]
     pub response_deadline_after: Option<String>,
@@ -255,10 +255,10 @@ pub struct ListNoticesOptions {
     pub search: Option<String>,
     /// Set-aside filter.
     #[builder(into)]
-    pub set_aside: Option<String>,
+    pub set_aside: Option<Pipe>,
     /// Solicitation number filter.
     #[builder(into)]
-    pub solicitation_number: Option<String>,
+    pub solicitation_number: Option<Pipe>,
 
     /// Escape hatch for filter keys not yet first-classed on this struct.
     #[builder(default)]
@@ -349,7 +349,7 @@ pub struct ListForecastsOptions {
 
     /// Awarding agency CGAC code.
     #[builder(into)]
-    pub agency: Option<String>,
+    pub agency: Option<Pipe>,
     /// Lower bound for award date.
     #[builder(into)]
     pub award_date_after: Option<String>,
@@ -373,26 +373,26 @@ pub struct ListForecastsOptions {
     pub modified_before: Option<String>,
     /// NAICS code filter (exact).
     #[builder(into)]
-    pub naics_code: Option<String>,
+    pub naics_code: Option<Pipe>,
     /// NAICS prefix filter.
     #[builder(into)]
-    pub naics_starts_with: Option<String>,
+    pub naics_starts_with: Option<Pipe>,
     /// Server-side sort spec.
     #[builder(into)]
-    pub ordering: Option<String>,
+    pub ordering: Option<Comma>,
     /// Free-text search filter.
     #[builder(into)]
-    pub search: Option<String>,
+    pub search: Option<Pipe>,
     /// Source-system filter (e.g. `"SAM"`).
     #[builder(into)]
-    pub source_system: Option<String>,
+    pub source_system: Option<Pipe>,
     /// Status filter (e.g. `"active"`).
     #[builder(into)]
-    pub status: Option<String>,
+    pub status: Option<Pipe>,
 
     /// Forecast ID filter.
     #[builder(into)]
-    pub id: Option<String>,
+    pub id: Option<Pipe>,
 
     /// Escape hatch for filter keys not yet first-classed on this struct.
     #[builder(default)]
@@ -471,7 +471,7 @@ pub struct ListGrantsOptions {
 
     /// Awarding agency filter.
     #[builder(into)]
-    pub agency: Option<String>,
+    pub agency: Option<Pipe>,
     /// Applicant-types filter (CSV of grants.gov codes).
     #[builder(into)]
     pub applicant_types: Option<String>,
@@ -480,7 +480,7 @@ pub struct ListGrantsOptions {
     pub cfda_number: Option<String>,
     /// Grant identifier filter (exact match on `grant_id`).
     #[builder(into)]
-    pub grant_id: Option<String>,
+    pub grant_id: Option<Pipe>,
     /// Funding-categories filter (CSV).
     #[builder(into)]
     pub funding_categories: Option<String>,
@@ -492,7 +492,7 @@ pub struct ListGrantsOptions {
     pub opportunity_number: Option<String>,
     /// Server-side sort spec.
     #[builder(into)]
-    pub ordering: Option<String>,
+    pub ordering: Option<Comma>,
     /// Lower bound for posted date.
     #[builder(into)]
     pub posted_date_after: Option<String>,
@@ -507,7 +507,7 @@ pub struct ListGrantsOptions {
     pub response_date_before: Option<String>,
     /// Free-text search filter.
     #[builder(into)]
-    pub search: Option<String>,
+    pub search: Option<Pipe>,
     /// Status filter (e.g. `"posted"`).
     #[builder(into)]
     pub status: Option<String>,

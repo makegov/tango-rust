@@ -14,6 +14,7 @@ use crate::error::{Error, Result};
 use crate::internal::{apply_extra, push_opt, push_page, push_shaping, Query, DEFAULT_LIMIT};
 use crate::models::LcatRecord;
 use crate::pagination::{paged, Page, PageStream};
+use crate::params::Comma;
 use bon::Builder;
 use std::collections::BTreeMap;
 
@@ -42,7 +43,7 @@ pub struct LcatSubresourceOptions {
     pub joiner: Option<String>,
     /// Server-side sort spec (prefix `-` for descending).
     #[builder(into)]
-    pub ordering: Option<String>,
+    pub ordering: Option<Comma>,
     /// Free-text search filter (labor category title, description).
     #[builder(into)]
     pub search: Option<String>,
@@ -112,7 +113,7 @@ pub struct ListLcatsOptions {
     pub search: Option<String>,
     /// Server-side sort spec (prefix `-` for descending).
     #[builder(into)]
-    pub ordering: Option<String>,
+    pub ordering: Option<Comma>,
 
     /// Escape hatch for filter keys not first-classed here.
     #[builder(default)]

@@ -50,13 +50,13 @@ pub struct ListItdashboardOptions {
 
     /// Free-text search (Free tier).
     #[builder(into)]
-    pub search: Option<String>,
+    pub search: Option<Pipe>,
     /// Agency code filter (Pro tier).
     #[builder(into)]
     pub agency_code: Option<String>,
     /// Agency name filter: a partial text match on `agency_name` (Free tier).
     #[builder(into)]
-    pub agency_name: Option<String>,
+    pub agency_name: Option<Pipe>,
     /// A Tango agency name, abbreviation, code or organization key (e.g. `DOT`), matched against the investment's resolved organization (Free tier). Matches by name, abbreviation, or code (CGAC, FPDS, Federal Hierarchy key or AAC) and includes every sub-agency and office beneath it; OR several with `|`. A token that does not resolve falls back to a partial match on `agency_name`.
     #[builder(into)]
     pub agency: Option<Pipe>,
