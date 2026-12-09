@@ -14,6 +14,7 @@
 use crate::client::Client;
 use crate::error::{Error, Result};
 use crate::internal::{apply_pagination, push_opt, push_opt_bool};
+use crate::models::{SledForecastRecord, SledOpportunityRecord};
 use crate::pagination::{FetchFn, Page, PageStream};
 use crate::resources::agencies::urlencoding;
 use crate::Record;
@@ -515,7 +516,7 @@ impl Client {
     pub async fn list_sled_opportunities(
         &self,
         opts: ListSledOpportunitiesOptions,
-    ) -> Result<Page<Record>> {
+    ) -> Result<Page<SledOpportunityRecord>> {
         let q = opts.to_query();
         self.get_page("/api/sled/opportunities/", &q).await
     }
@@ -539,7 +540,7 @@ impl Client {
         &self,
         opportunity_id: &str,
         opts: Option<GetSledOptions>,
-    ) -> Result<Record> {
+    ) -> Result<SledOpportunityRecord> {
         if opportunity_id.is_empty() {
             return Err(Error::Validation {
                 message: "get_sled_opportunity: opportunity_id is required".into(),
@@ -548,7 +549,7 @@ impl Client {
         }
         let q = opts.unwrap_or_default().to_query();
         let path = format!("/api/sled/opportunities/{}/", urlencoding(opportunity_id));
-        self.get_json::<Record>(&path, &q).await
+        self.get_json::<SledOpportunityRecord>(&path, &q).await
     }
 
     /// `GET /api/sled/opportunities/{opportunity_id}/revisions/` — one
@@ -603,7 +604,7 @@ impl Client {
     pub async fn list_sled_forecasts(
         &self,
         opts: ListSledForecastsOptions,
-    ) -> Result<Page<Record>> {
+    ) -> Result<Page<SledForecastRecord>> {
         let q = opts.to_query();
         self.get_page("/api/sled/forecasts/", &q).await
     }
@@ -613,7 +614,7 @@ impl Client {
         &self,
         forecast_id: &str,
         opts: Option<GetSledOptions>,
-    ) -> Result<Record> {
+    ) -> Result<SledForecastRecord> {
         if forecast_id.is_empty() {
             return Err(Error::Validation {
                 message: "get_sled_forecast: forecast_id is required".into(),
@@ -622,16 +623,16 @@ impl Client {
         }
         let q = opts.unwrap_or_default().to_query();
         let path = format!("/api/sled/forecasts/{}/", urlencoding(forecast_id));
-        self.get_json::<Record>(&path, &q).await
+        self.get_json::<SledForecastRecord>(&path, &q).await
     }
 
     /// Stream every SLED solicitation matching `opts`.
     pub fn iterate_sled_opportunities(
         &self,
         opts: ListSledOpportunitiesOptions,
-    ) -> PageStream<Record> {
+    ) -> PageStream<SledOpportunityRecord> {
         let opts = Arc::new(opts);
-        let fetch: FetchFn<Record> = Box::new(move |client, page, cursor| {
+        let fetch: FetchFn<SledOpportunityRecord> = Box::new(move |client, page, cursor| {
             let mut next = (*opts).clone();
             next.page = page;
             next.cursor = cursor;
@@ -641,9 +642,12 @@ impl Client {
     }
 
     /// Stream every SLED forecast matching `opts`.
-    pub fn iterate_sled_forecasts(&self, opts: ListSledForecastsOptions) -> PageStream<Record> {
+    pub fn iterate_sled_forecasts(
+        &self,
+        opts: ListSledForecastsOptions,
+    ) -> PageStream<SledForecastRecord> {
         let opts = Arc::new(opts);
-        let fetch: FetchFn<Record> = Box::new(move |client, page, cursor| {
+        let fetch: FetchFn<SledForecastRecord> = Box::new(move |client, page, cursor| {
             let mut next = (*opts).clone();
             next.page = page;
             next.cursor = cursor;

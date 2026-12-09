@@ -3,9 +3,9 @@
 use crate::client::Client;
 use crate::error::{Error, Result};
 use crate::internal::{apply_pagination, push_opt};
+use crate::models::IDVRecord;
 use crate::pagination::{FetchFn, Page, PageStream};
 use crate::resources::agencies::urlencoding;
-use crate::Record;
 use bon::Builder;
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -230,16 +230,13 @@ impl GetIDVOptions {
 
 impl Client {
     /// `GET /api/idvs/` — one page of Indefinite Delivery Vehicle records.
-    pub async fn list_idvs(&self, opts: ListIDVsOptions) -> Result<Page<Record>> {
+    pub async fn list_idvs(&self, opts: ListIDVsOptions) -> Result<Page<IDVRecord>> {
         let q = opts.to_query();
         self.get_page("/api/idvs/", &q).await
     }
 
     /// `GET /api/idvs/{key}/` — fetch a single IDV by key.
-    ///
-    /// Returns a free-form [`Record`]; deserialize into your own struct via
-    /// `serde_json::from_value(Value::Object(record))` if you need typed fields.
-    pub async fn get_idv(&self, key: &str, opts: Option<GetIDVOptions>) -> Result<Record> {
+    pub async fn get_idv(&self, key: &str, opts: Option<GetIDVOptions>) -> Result<IDVRecord> {
         if key.is_empty() {
             return Err(Error::Validation {
                 message: "get_idv: key is required".into(),
@@ -248,14 +245,14 @@ impl Client {
         }
         let q = opts.unwrap_or_default().to_query();
         let path = format!("/api/idvs/{}/", urlencoding(key));
-        self.get_json::<Record>(&path, &q).await
+        self.get_json::<IDVRecord>(&path, &q).await
     }
 
     /// Stream every IDV record matching `opts`. The stream follows `?cursor=`
     /// (or `?page=` fallback) on the server's `next` URL.
-    pub fn iterate_idvs(&self, opts: ListIDVsOptions) -> PageStream<Record> {
+    pub fn iterate_idvs(&self, opts: ListIDVsOptions) -> PageStream<IDVRecord> {
         let opts = Arc::new(opts);
-        let fetch: FetchFn<Record> = Box::new(move |client, page, cursor| {
+        let fetch: FetchFn<IDVRecord> = Box::new(move |client, page, cursor| {
             let mut next = (*opts).clone();
             next.page = page;
             next.cursor = cursor;

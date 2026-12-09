@@ -4,9 +4,9 @@
 use crate::client::Client;
 use crate::error::{Error, Result};
 use crate::internal::{apply_pagination, push_opt, push_opt_u32};
+use crate::models::VehicleRecord;
 use crate::pagination::{FetchFn, Page, PageStream};
 use crate::resources::agencies::urlencoding;
-use crate::Record;
 use bon::Builder;
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -216,7 +216,7 @@ impl GetVehicleOptions {
 
 impl Client {
     /// `GET /api/vehicles/` — one page of contracting-vehicle records.
-    pub async fn list_vehicles(&self, opts: ListVehiclesOptions) -> Result<Page<Record>> {
+    pub async fn list_vehicles(&self, opts: ListVehiclesOptions) -> Result<Page<VehicleRecord>> {
         let q = opts.to_query();
         self.get_page("/api/vehicles/", &q).await
     }
@@ -224,7 +224,11 @@ impl Client {
     /// `GET /api/vehicles/{uuid}/` — fetch a single contracting vehicle.
     ///
     /// The embedded solicitation accepts the opportunity attachment counts (Tango API 5.9.0): `opportunity(meta(files_count,links_count))`. Both are null until counted, so treat null as unknown, not zero.
-    pub async fn get_vehicle(&self, uuid: &str, opts: Option<GetVehicleOptions>) -> Result<Record> {
+    pub async fn get_vehicle(
+        &self,
+        uuid: &str,
+        opts: Option<GetVehicleOptions>,
+    ) -> Result<VehicleRecord> {
         if uuid.is_empty() {
             return Err(Error::Validation {
                 message: "get_vehicle: uuid is required".into(),
@@ -233,13 +237,13 @@ impl Client {
         }
         let q = opts.unwrap_or_default().to_query();
         let path = format!("/api/vehicles/{}/", urlencoding(uuid));
-        self.get_json::<Record>(&path, &q).await
+        self.get_json::<VehicleRecord>(&path, &q).await
     }
 
     /// Stream every contracting-vehicle record matching `opts`.
-    pub fn iterate_vehicles(&self, opts: ListVehiclesOptions) -> PageStream<Record> {
+    pub fn iterate_vehicles(&self, opts: ListVehiclesOptions) -> PageStream<VehicleRecord> {
         let opts = Arc::new(opts);
-        let fetch: FetchFn<Record> = Box::new(move |client, page, cursor| {
+        let fetch: FetchFn<VehicleRecord> = Box::new(move |client, page, cursor| {
             let mut next = (*opts).clone();
             next.page = page;
             next.cursor = cursor;

@@ -3,9 +3,9 @@
 use crate::client::Client;
 use crate::error::{Error, Result};
 use crate::internal::{apply_pagination, push_opt, ListOptions};
+use crate::models::SubawardRecord;
 use crate::pagination::{FetchFn, Page, PageStream};
 use crate::resources::agencies::urlencoding;
-use crate::Record;
 use bon::Builder;
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -107,13 +107,17 @@ impl ListSubawardsOptions {
 
 impl Client {
     /// `GET /api/subawards/` — one page of subaward records.
-    pub async fn list_subawards(&self, opts: ListSubawardsOptions) -> Result<Page<Record>> {
+    pub async fn list_subawards(&self, opts: ListSubawardsOptions) -> Result<Page<SubawardRecord>> {
         let q = opts.to_query();
         self.get_page("/api/subawards/", &q).await
     }
 
     /// `GET /api/subawards/{key}/` — a single subaward record.
-    pub async fn get_subaward(&self, key: &str, opts: Option<ListOptions>) -> Result<Record> {
+    pub async fn get_subaward(
+        &self,
+        key: &str,
+        opts: Option<ListOptions>,
+    ) -> Result<SubawardRecord> {
         if key.is_empty() {
             return Err(Error::Validation {
                 message: "get_subaward: key is required".into(),
@@ -123,13 +127,13 @@ impl Client {
         let mut q = Vec::new();
         opts.unwrap_or_default().apply(&mut q);
         let path = format!("/api/subawards/{}/", urlencoding(key));
-        self.get_json::<Record>(&path, &q).await
+        self.get_json::<SubawardRecord>(&path, &q).await
     }
 
     /// Stream every subaward matching `opts`.
-    pub fn iterate_subawards(&self, opts: ListSubawardsOptions) -> PageStream<Record> {
+    pub fn iterate_subawards(&self, opts: ListSubawardsOptions) -> PageStream<SubawardRecord> {
         let opts = Arc::new(opts);
-        let fetch: FetchFn<Record> = Box::new(move |client, page, cursor| {
+        let fetch: FetchFn<SubawardRecord> = Box::new(move |client, page, cursor| {
             let mut next = (*opts).clone();
             next.page = page;
             next.cursor = cursor;

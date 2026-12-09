@@ -16,7 +16,7 @@ pub const SHAPE_CONTRACTS_MINIMAL: &str =
 
 /// Default shape for the four assistance award lists and details, e.g. [`Client::list_assistance_grants`](crate::Client::list_assistance_grants) and [`Client::get_assistance_grant`](crate::Client::get_assistance_grant).
 ///
-/// Mirrors the API's own default (the same for list and detail), and names exactly the fields [`AssistanceAwardRecord`](crate::models::AssistanceAwardRecord) types.
+/// Mirrors the API's own default (the same for list and detail).
 pub const SHAPE_ASSISTANCE_AWARDS_MINIMAL: &str = concat!(
     "key,fain,uri,award_date,fiscal_year,assistance_type(code,description),",
     "record_type,cfda_number,assistance_listing(number,title),title,",

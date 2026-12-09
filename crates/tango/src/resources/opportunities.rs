@@ -6,9 +6,9 @@ use crate::error::{Error, Result};
 use crate::internal::{
     apply_pagination, deprecated_ignored_setters, push_opt, push_opt_bool, ListOptions,
 };
+use crate::models::{ForecastRecord, GrantRecord, NoticeRecord, OpportunityRecord};
 use crate::pagination::{FetchFn, Page, PageStream};
 use crate::resources::agencies::urlencoding;
-use crate::Record;
 use bon::Builder;
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -608,20 +608,26 @@ impl Client {
     /// **eBuy rows.** The request's `domain` picks the listing: `sam` (the default), `ebuy`, or `sam,ebuy`.
     /// `domain=ebuy` needs eBuy access (a linked GSA Schedule contract): without it the API returns 403, and where eBuy isn't enabled it returns 400.
     /// Rows of the default SAM listing carry no `domain` key and follow `shape` as usual.
-    /// The eBuy listing ignores `shape`: its rows carry `domain: "ebuy"` and a fixed set of fields, which [`EbuyOpportunity::from_record`](crate::models::EbuyOpportunity::from_record) decodes.
+    /// The eBuy listing ignores `shape`: its rows carry `domain: "ebuy"` and a fixed set of fields, which [`EbuyOpportunity::from_opportunity`](crate::models::EbuyOpportunity::from_opportunity) decodes.
     /// In the combined `sam,ebuy` listing the SAM rows come first, also unshaped: each carries `domain: "sam"` and the API's plain opportunity fields, with `notice_id` in place of `opportunity_id` on a notice that has no parent opportunity.
-    /// Every row comes back as a [`Record`] exactly as the API sent it, and [`Page::upstream_warnings`] lists the parts of a combined listing the API couldn't include in the page, such as `ebuy: unavailable`.
-    pub async fn list_opportunities(&self, opts: ListOpportunitiesOptions) -> Result<Page<Record>> {
+    /// Every row decodes as an [`OpportunityRecord`], with the keys it does not model (`domain`, the eBuy fields) in its `extra`, and [`Page::upstream_warnings`] lists the parts of a combined listing the API couldn't include in the page, such as `ebuy: unavailable`.
+    pub async fn list_opportunities(
+        &self,
+        opts: ListOpportunitiesOptions,
+    ) -> Result<Page<OpportunityRecord>> {
         let q = opts.to_query();
         self.get_page("/api/opportunities/", &q).await
     }
 
     /// Stream every opportunity matching `opts`.
     ///
-    /// Rows come back as [`list_opportunities`](Self::list_opportunities) returns them, so an eBuy row decodes with [`EbuyOpportunity::from_record`](crate::models::EbuyOpportunity::from_record).
-    pub fn iterate_opportunities(&self, opts: ListOpportunitiesOptions) -> PageStream<Record> {
+    /// Rows come back as [`list_opportunities`](Self::list_opportunities) returns them, so an eBuy row decodes with [`EbuyOpportunity::from_opportunity`](crate::models::EbuyOpportunity::from_opportunity).
+    pub fn iterate_opportunities(
+        &self,
+        opts: ListOpportunitiesOptions,
+    ) -> PageStream<OpportunityRecord> {
         let opts = Arc::new(opts);
-        let fetch: FetchFn<Record> = Box::new(move |client, page, cursor| {
+        let fetch: FetchFn<OpportunityRecord> = Box::new(move |client, page, cursor| {
             let mut next = (*opts).clone();
             next.page = page;
             next.cursor = cursor;
@@ -633,15 +639,15 @@ impl Client {
     /// `GET /api/notices/` — one page of notice records.
     ///
     /// The shape leaves documented on [`get_notice`](Self::get_notice) are accepted on the list too.
-    pub async fn list_notices(&self, opts: ListNoticesOptions) -> Result<Page<Record>> {
+    pub async fn list_notices(&self, opts: ListNoticesOptions) -> Result<Page<NoticeRecord>> {
         let q = opts.to_query();
         self.get_page("/api/notices/", &q).await
     }
 
     /// Stream every notice matching `opts`.
-    pub fn iterate_notices(&self, opts: ListNoticesOptions) -> PageStream<Record> {
+    pub fn iterate_notices(&self, opts: ListNoticesOptions) -> PageStream<NoticeRecord> {
         let opts = Arc::new(opts);
-        let fetch: FetchFn<Record> = Box::new(move |client, page, cursor| {
+        let fetch: FetchFn<NoticeRecord> = Box::new(move |client, page, cursor| {
             let mut next = (*opts).clone();
             next.page = page;
             next.cursor = cursor;
@@ -651,15 +657,15 @@ impl Client {
     }
 
     /// `GET /api/forecasts/` — one page of forecast records.
-    pub async fn list_forecasts(&self, opts: ListForecastsOptions) -> Result<Page<Record>> {
+    pub async fn list_forecasts(&self, opts: ListForecastsOptions) -> Result<Page<ForecastRecord>> {
         let q = opts.to_query();
         self.get_page("/api/forecasts/", &q).await
     }
 
     /// Stream every forecast matching `opts`.
-    pub fn iterate_forecasts(&self, opts: ListForecastsOptions) -> PageStream<Record> {
+    pub fn iterate_forecasts(&self, opts: ListForecastsOptions) -> PageStream<ForecastRecord> {
         let opts = Arc::new(opts);
-        let fetch: FetchFn<Record> = Box::new(move |client, page, cursor| {
+        let fetch: FetchFn<ForecastRecord> = Box::new(move |client, page, cursor| {
             let mut next = (*opts).clone();
             next.page = page;
             next.cursor = cursor;
@@ -669,15 +675,15 @@ impl Client {
     }
 
     /// `GET /api/grants/` — one page of grant records.
-    pub async fn list_grants(&self, opts: ListGrantsOptions) -> Result<Page<Record>> {
+    pub async fn list_grants(&self, opts: ListGrantsOptions) -> Result<Page<GrantRecord>> {
         let q = opts.to_query();
         self.get_page("/api/grants/", &q).await
     }
 
     /// Stream every grant matching `opts`.
-    pub fn iterate_grants(&self, opts: ListGrantsOptions) -> PageStream<Record> {
+    pub fn iterate_grants(&self, opts: ListGrantsOptions) -> PageStream<GrantRecord> {
         let opts = Arc::new(opts);
-        let fetch: FetchFn<Record> = Box::new(move |client, page, cursor| {
+        let fetch: FetchFn<GrantRecord> = Box::new(move |client, page, cursor| {
             let mut next = (*opts).clone();
             next.page = page;
             next.cursor = cursor;
@@ -708,7 +714,7 @@ impl Client {
         &self,
         opportunity_id: &str,
         opts: Option<ListOptions>,
-    ) -> Result<Record> {
+    ) -> Result<OpportunityRecord> {
         if opportunity_id.is_empty() {
             return Err(Error::Validation {
                 message: "get_opportunity: opportunity_id is required".into(),
@@ -718,7 +724,7 @@ impl Client {
         let mut q = Vec::new();
         opts.unwrap_or_default().apply(&mut q);
         let path = format!("/api/opportunities/{}/", urlencoding(opportunity_id));
-        self.get_json::<Record>(&path, &q).await
+        self.get_json::<OpportunityRecord>(&path, &q).await
     }
 
     /// `GET /api/notices/{notice_id}/` — a single notice.
@@ -728,7 +734,11 @@ impl Client {
     /// - **Award fields** (Tango API 5.5.0): `award_date`, `award_amount`, `awardee` and `awardee_uei`, filled only where the notice posted an award.
     /// - **Attachment counts** (Tango API 5.9.0): `file_count` and `link_count` beside `attachment_count`, which still counts every attachment, links included. The new counts are null until the record has been counted: treat null as unknown, not zero.
     /// - **`attachments(extraction_status)`** (Tango API 5.11.0): `pending`, `extracting`, `completed`, `failed` or `unsupported` per attachment, on every plan, returned only when named.
-    pub async fn get_notice(&self, notice_id: &str, opts: Option<ListOptions>) -> Result<Record> {
+    pub async fn get_notice(
+        &self,
+        notice_id: &str,
+        opts: Option<ListOptions>,
+    ) -> Result<NoticeRecord> {
         if notice_id.is_empty() {
             return Err(Error::Validation {
                 message: "get_notice: notice_id is required".into(),
@@ -738,11 +748,15 @@ impl Client {
         let mut q = Vec::new();
         opts.unwrap_or_default().apply(&mut q);
         let path = format!("/api/notices/{}/", urlencoding(notice_id));
-        self.get_json::<Record>(&path, &q).await
+        self.get_json::<NoticeRecord>(&path, &q).await
     }
 
     /// `GET /api/forecasts/{id}/` — a single procurement forecast.
-    pub async fn get_forecast(&self, id: &str, opts: Option<ListOptions>) -> Result<Record> {
+    pub async fn get_forecast(
+        &self,
+        id: &str,
+        opts: Option<ListOptions>,
+    ) -> Result<ForecastRecord> {
         if id.is_empty() {
             return Err(Error::Validation {
                 message: "get_forecast: id is required".into(),
@@ -752,11 +766,15 @@ impl Client {
         let mut q = Vec::new();
         opts.unwrap_or_default().apply(&mut q);
         let path = format!("/api/forecasts/{}/", urlencoding(id));
-        self.get_json::<Record>(&path, &q).await
+        self.get_json::<ForecastRecord>(&path, &q).await
     }
 
     /// `GET /api/grants/{grant_id}/` — a single grant opportunity.
-    pub async fn get_grant(&self, grant_id: &str, opts: Option<ListOptions>) -> Result<Record> {
+    pub async fn get_grant(
+        &self,
+        grant_id: &str,
+        opts: Option<ListOptions>,
+    ) -> Result<GrantRecord> {
         if grant_id.is_empty() {
             return Err(Error::Validation {
                 message: "get_grant: grant_id is required".into(),
@@ -766,7 +784,7 @@ impl Client {
         let mut q = Vec::new();
         opts.unwrap_or_default().apply(&mut q);
         let path = format!("/api/grants/{}/", urlencoding(grant_id));
-        self.get_json::<Record>(&path, &q).await
+        self.get_json::<GrantRecord>(&path, &q).await
     }
 }
 

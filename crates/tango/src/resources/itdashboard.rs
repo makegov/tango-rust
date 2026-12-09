@@ -4,9 +4,9 @@
 use crate::client::Client;
 use crate::error::{Error, Result};
 use crate::internal::{apply_pagination, push_opt};
+use crate::models::ITDashboardInvestmentRecord;
 use crate::pagination::{FetchFn, Page, PageStream};
 use crate::resources::agencies::urlencoding;
-use crate::Record;
 use bon::Builder;
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -163,7 +163,10 @@ impl GetItdashboardOptions {
 
 impl Client {
     /// `GET /api/itdashboard/` — one page of federal IT investments.
-    pub async fn list_itdashboard(&self, opts: ListItdashboardOptions) -> Result<Page<Record>> {
+    pub async fn list_itdashboard(
+        &self,
+        opts: ListItdashboardOptions,
+    ) -> Result<Page<ITDashboardInvestmentRecord>> {
         let q = opts.to_query();
         self.get_page("/api/itdashboard/", &q).await
     }
@@ -174,7 +177,7 @@ impl Client {
         &self,
         uii: &str,
         opts: Option<GetItdashboardOptions>,
-    ) -> Result<Record> {
+    ) -> Result<ITDashboardInvestmentRecord> {
         if uii.is_empty() {
             return Err(Error::Validation {
                 message: "get_itdashboard: uii is required".into(),
@@ -183,13 +186,17 @@ impl Client {
         }
         let q = opts.unwrap_or_default().to_query();
         let path = format!("/api/itdashboard/{}/", urlencoding(uii));
-        self.get_json::<Record>(&path, &q).await
+        self.get_json::<ITDashboardInvestmentRecord>(&path, &q)
+            .await
     }
 
     /// Stream every IT Dashboard investment matching `opts`.
-    pub fn iterate_itdashboard(&self, opts: ListItdashboardOptions) -> PageStream<Record> {
+    pub fn iterate_itdashboard(
+        &self,
+        opts: ListItdashboardOptions,
+    ) -> PageStream<ITDashboardInvestmentRecord> {
         let opts = Arc::new(opts);
-        let fetch: FetchFn<Record> = Box::new(move |client, page, cursor| {
+        let fetch: FetchFn<ITDashboardInvestmentRecord> = Box::new(move |client, page, cursor| {
             let mut next = (*opts).clone();
             next.page = page;
             next.cursor = cursor;

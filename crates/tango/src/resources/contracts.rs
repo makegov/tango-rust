@@ -3,6 +3,7 @@
 use crate::client::Client;
 use crate::error::{Error, Result};
 use crate::internal::{apply_pagination, first_non_empty, push_opt, ListOptions};
+use crate::models::{ContractRecord, SubawardRecord};
 use crate::pagination::{FetchFn, Page, PageStream};
 use crate::resources::agencies::urlencoding;
 use crate::resources::entity_subresources::EntitySubresourceOptions;
@@ -267,15 +268,19 @@ impl ListContractsOptions {
 impl Client {
     /// `GET /api/contracts/` — one page of federal contract records.
     ///
-    /// Name `obligations_by_fiscal_year(fiscal_year,obligated)` in `shape` for the award's obligations per federal fiscal year (Tango API 5.11.0), and decode it with [`FiscalYearObligation::from_record`](crate::models::FiscalYearObligation::from_record).
+    /// Name `obligations_by_fiscal_year(fiscal_year,obligated)` in `shape` for the award's obligations per federal fiscal year (Tango API 5.11.0), which decodes into [`ContractRecord::obligations_by_fiscal_year`](crate::models::ContractRecord::obligations_by_fiscal_year).
     /// The same expand works on the IDV, OTA and OT IDV lists and every award `get_*`, but it is always null on IDVs and OT IDVs.
-    pub async fn list_contracts(&self, opts: ListContractsOptions) -> Result<Page<Record>> {
+    pub async fn list_contracts(&self, opts: ListContractsOptions) -> Result<Page<ContractRecord>> {
         let q = opts.to_query();
         self.get_page("/api/contracts/", &q).await
     }
 
     /// `GET /api/contracts/{key}/` — a single federal contract record.
-    pub async fn get_contract(&self, key: &str, opts: Option<ListOptions>) -> Result<Record> {
+    pub async fn get_contract(
+        &self,
+        key: &str,
+        opts: Option<ListOptions>,
+    ) -> Result<ContractRecord> {
         if key.is_empty() {
             return Err(Error::Validation {
                 message: "get_contract: key is required".into(),
@@ -285,7 +290,7 @@ impl Client {
         let mut q = Vec::new();
         opts.unwrap_or_default().apply(&mut q);
         let path = format!("/api/contracts/{}/", urlencoding(key));
-        self.get_json::<Record>(&path, &q).await
+        self.get_json::<ContractRecord>(&path, &q).await
     }
 
     /// `GET /api/contracts/{key}/subawards/` — subawards reported against a
@@ -294,7 +299,7 @@ impl Client {
         &self,
         key: &str,
         opts: Option<EntitySubresourceOptions>,
-    ) -> Result<Page<Record>> {
+    ) -> Result<Page<SubawardRecord>> {
         if key.is_empty() {
             return Err(Error::Validation {
                 message: "list_contract_subawards: key is required".into(),
@@ -339,9 +344,9 @@ impl Client {
     /// }
     /// # Ok(()) }
     /// ```
-    pub fn iterate_contracts(&self, opts: ListContractsOptions) -> PageStream<Record> {
+    pub fn iterate_contracts(&self, opts: ListContractsOptions) -> PageStream<ContractRecord> {
         let opts = Arc::new(opts);
-        let fetch: FetchFn<Record> = Box::new(move |client, page, cursor| {
+        let fetch: FetchFn<ContractRecord> = Box::new(move |client, page, cursor| {
             let mut next = (*opts).clone();
             next.page = page;
             next.cursor = cursor;

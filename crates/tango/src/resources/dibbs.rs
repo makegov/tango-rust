@@ -6,9 +6,9 @@
 use crate::client::Client;
 use crate::error::{Error, Result};
 use crate::internal::{apply_pagination, push_opt, push_opt_bool};
+use crate::models::{DibbsAwardRecord, DibbsRfpRecord, DibbsRfqRecord};
 use crate::pagination::{FetchFn, Page, PageStream};
 use crate::resources::agencies::urlencoding;
-use crate::Record;
 use bon::Builder;
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -438,13 +438,20 @@ impl GetDibbsOptions {
 
 impl Client {
     /// `GET /api/dibbs/rfqs/` — one page of DIBBS request-for-quote line records.
-    pub async fn list_dibbs_rfqs(&self, opts: ListDibbsRfqsOptions) -> Result<Page<Record>> {
+    pub async fn list_dibbs_rfqs(
+        &self,
+        opts: ListDibbsRfqsOptions,
+    ) -> Result<Page<DibbsRfqRecord>> {
         let q = opts.to_query();
         self.get_page("/api/dibbs/rfqs/", &q).await
     }
 
     /// `GET /api/dibbs/rfqs/{uuid}/` — a single DIBBS request-for-quote line.
-    pub async fn get_dibbs_rfq(&self, uuid: &str, opts: Option<GetDibbsOptions>) -> Result<Record> {
+    pub async fn get_dibbs_rfq(
+        &self,
+        uuid: &str,
+        opts: Option<GetDibbsOptions>,
+    ) -> Result<DibbsRfqRecord> {
         if uuid.is_empty() {
             return Err(Error::Validation {
                 message: "get_dibbs_rfq: uuid is required".into(),
@@ -453,13 +460,13 @@ impl Client {
         }
         let q = opts.unwrap_or_default().to_query();
         let path = format!("/api/dibbs/rfqs/{}/", urlencoding(uuid));
-        self.get_json::<Record>(&path, &q).await
+        self.get_json::<DibbsRfqRecord>(&path, &q).await
     }
 
     /// Stream every DIBBS request-for-quote line matching `opts`.
-    pub fn iterate_dibbs_rfqs(&self, opts: ListDibbsRfqsOptions) -> PageStream<Record> {
+    pub fn iterate_dibbs_rfqs(&self, opts: ListDibbsRfqsOptions) -> PageStream<DibbsRfqRecord> {
         let opts = Arc::new(opts);
-        let fetch: FetchFn<Record> = Box::new(move |client, page, cursor| {
+        let fetch: FetchFn<DibbsRfqRecord> = Box::new(move |client, page, cursor| {
             let mut next = (*opts).clone();
             next.page = page;
             next.cursor = cursor;
@@ -469,13 +476,20 @@ impl Client {
     }
 
     /// `GET /api/dibbs/rfps/` — one page of DIBBS request-for-proposal records.
-    pub async fn list_dibbs_rfps(&self, opts: ListDibbsRfpsOptions) -> Result<Page<Record>> {
+    pub async fn list_dibbs_rfps(
+        &self,
+        opts: ListDibbsRfpsOptions,
+    ) -> Result<Page<DibbsRfpRecord>> {
         let q = opts.to_query();
         self.get_page("/api/dibbs/rfps/", &q).await
     }
 
     /// `GET /api/dibbs/rfps/{uuid}/` — a single DIBBS request-for-proposal.
-    pub async fn get_dibbs_rfp(&self, uuid: &str, opts: Option<GetDibbsOptions>) -> Result<Record> {
+    pub async fn get_dibbs_rfp(
+        &self,
+        uuid: &str,
+        opts: Option<GetDibbsOptions>,
+    ) -> Result<DibbsRfpRecord> {
         if uuid.is_empty() {
             return Err(Error::Validation {
                 message: "get_dibbs_rfp: uuid is required".into(),
@@ -484,13 +498,13 @@ impl Client {
         }
         let q = opts.unwrap_or_default().to_query();
         let path = format!("/api/dibbs/rfps/{}/", urlencoding(uuid));
-        self.get_json::<Record>(&path, &q).await
+        self.get_json::<DibbsRfpRecord>(&path, &q).await
     }
 
     /// Stream every DIBBS request-for-proposal matching `opts`.
-    pub fn iterate_dibbs_rfps(&self, opts: ListDibbsRfpsOptions) -> PageStream<Record> {
+    pub fn iterate_dibbs_rfps(&self, opts: ListDibbsRfpsOptions) -> PageStream<DibbsRfpRecord> {
         let opts = Arc::new(opts);
-        let fetch: FetchFn<Record> = Box::new(move |client, page, cursor| {
+        let fetch: FetchFn<DibbsRfpRecord> = Box::new(move |client, page, cursor| {
             let mut next = (*opts).clone();
             next.page = page;
             next.cursor = cursor;
@@ -500,7 +514,10 @@ impl Client {
     }
 
     /// `GET /api/dibbs/awards/` — one page of DIBBS award line item records.
-    pub async fn list_dibbs_awards(&self, opts: ListDibbsAwardsOptions) -> Result<Page<Record>> {
+    pub async fn list_dibbs_awards(
+        &self,
+        opts: ListDibbsAwardsOptions,
+    ) -> Result<Page<DibbsAwardRecord>> {
         let q = opts.to_query();
         self.get_page("/api/dibbs/awards/", &q).await
     }
@@ -510,7 +527,7 @@ impl Client {
         &self,
         uuid: &str,
         opts: Option<GetDibbsOptions>,
-    ) -> Result<Record> {
+    ) -> Result<DibbsAwardRecord> {
         if uuid.is_empty() {
             return Err(Error::Validation {
                 message: "get_dibbs_award: uuid is required".into(),
@@ -519,13 +536,16 @@ impl Client {
         }
         let q = opts.unwrap_or_default().to_query();
         let path = format!("/api/dibbs/awards/{}/", urlencoding(uuid));
-        self.get_json::<Record>(&path, &q).await
+        self.get_json::<DibbsAwardRecord>(&path, &q).await
     }
 
     /// Stream every DIBBS award line item matching `opts`.
-    pub fn iterate_dibbs_awards(&self, opts: ListDibbsAwardsOptions) -> PageStream<Record> {
+    pub fn iterate_dibbs_awards(
+        &self,
+        opts: ListDibbsAwardsOptions,
+    ) -> PageStream<DibbsAwardRecord> {
         let opts = Arc::new(opts);
-        let fetch: FetchFn<Record> = Box::new(move |client, page, cursor| {
+        let fetch: FetchFn<DibbsAwardRecord> = Box::new(move |client, page, cursor| {
             let mut next = (*opts).clone();
             next.page = page;
             next.cursor = cursor;

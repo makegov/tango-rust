@@ -3,16 +3,13 @@
 //! One row per `(federal_account_symbol, fiscal_year)` covering the full
 //! budget lifecycle (requested → enacted → apportioned → obligated →
 //! outlayed), pre-computed ratios + trends, the contract/assistance/unlinked
-//! breakdown, and request-vs-actual contract spend. The schema is wide
-//! (~63 fields) and shape-driven, so every method returns the untyped
-//! [`Record`] map like the other resource families.
-//! The `source_anomalies` list in each row decodes with
-//! [`BudgetSourceAnomaly::from_record`](crate::models::BudgetSourceAnomaly::from_record),
-//! and [`budget_data_through_period`](crate::models::budget_data_through_period) reads `data_through_period`.
+//! breakdown, and request-vs-actual contract spend.
+//! Accounts decode into [`BudgetAccountRecord`](crate::models::BudgetAccountRecord); the quarters and recipients sub-routes return raw [`Record`]s.
 
 use crate::client::Client;
 use crate::error::{Error, Result};
 use crate::internal::{apply_pagination, push_opt, push_opt_bool, ListOptions};
+use crate::models::BudgetAccountRecord;
 use crate::pagination::{FetchFn, Page, PageStream};
 use crate::resources::agencies::urlencoding;
 use crate::Record;
@@ -241,15 +238,18 @@ impl Client {
     pub async fn list_budget_accounts(
         &self,
         opts: ListBudgetAccountsOptions,
-    ) -> Result<Page<Record>> {
+    ) -> Result<Page<BudgetAccountRecord>> {
         let q = opts.to_query();
         self.get_page("/api/budget/accounts/", &q).await
     }
 
     /// Stream every budget-account rollup matching `opts`.
-    pub fn iterate_budget_accounts(&self, opts: ListBudgetAccountsOptions) -> PageStream<Record> {
+    pub fn iterate_budget_accounts(
+        &self,
+        opts: ListBudgetAccountsOptions,
+    ) -> PageStream<BudgetAccountRecord> {
         let opts = Arc::new(opts);
-        let fetch: FetchFn<Record> = Box::new(move |client, page, cursor| {
+        let fetch: FetchFn<BudgetAccountRecord> = Box::new(move |client, page, cursor| {
             let mut next = (*opts).clone();
             next.page = page;
             next.cursor = cursor;
@@ -259,7 +259,11 @@ impl Client {
     }
 
     /// `GET /api/budget/accounts/{id}/` — a single budget-account rollup by its numeric `id` (from a list row's `id` field).
-    pub async fn get_budget_account(&self, id: &str, opts: Option<ListOptions>) -> Result<Record> {
+    pub async fn get_budget_account(
+        &self,
+        id: &str,
+        opts: Option<ListOptions>,
+    ) -> Result<BudgetAccountRecord> {
         if id.is_empty() {
             return Err(Error::Validation {
                 message: "get_budget_account: id is required".into(),
@@ -269,7 +273,7 @@ impl Client {
         let mut q = Vec::new();
         opts.unwrap_or_default().apply(&mut q);
         let path = format!("/api/budget/accounts/{}/", urlencoding(id));
-        self.get_json::<Record>(&path, &q).await
+        self.get_json::<BudgetAccountRecord>(&path, &q).await
     }
 
     /// `GET /api/budget/accounts/{id}/quarters/` — one row per (TAS, quarter) of obligation and outlay flow for a single account-year.

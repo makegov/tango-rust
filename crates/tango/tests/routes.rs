@@ -42,10 +42,7 @@ async fn get_department_decodes_integer_code() {
         .await
         .expect("decode");
     m.assert_async().await;
-    assert_eq!(
-        rec.get("code").and_then(serde_json::Value::as_i64),
-        Some(97)
-    );
+    assert_eq!(rec.code.as_deref(), Some("97"));
 }
 
 #[tokio::test]
@@ -144,10 +141,7 @@ async fn dibbs_routes() {
         .get_dibbs_award("a1", Some(GetDibbsOptions::builder().shape("uuid").build()))
         .await
         .expect("award");
-    assert_eq!(
-        rec.get("uuid").and_then(serde_json::Value::as_str),
-        Some("a1")
-    );
+    assert_eq!(rec.uuid.as_deref(), Some("a1"));
     quote_list.assert_async().await;
     proposal_list.assert_async().await;
     awards.assert_async().await;
@@ -273,8 +267,8 @@ async fn list_budget_accounts_filters_by_category_and_decodes_anomalies() {
         .expect("list");
     m.assert_async().await;
     let row = &p.results[0];
-    assert_eq!(row["account_category"], json!("budgetary"));
-    let anomalies = tango::models::BudgetSourceAnomaly::from_record(row).expect("decode");
+    assert_eq!(row.account_category.as_deref(), Some("budgetary"));
+    let anomalies = row.source_anomalies.as_deref().expect("anomalies");
     assert_eq!(anomalies[0].action.as_deref(), Some("capped"));
     assert_eq!(anomalies[0].served_value, Some(4_748_670_061.77));
 }
@@ -304,14 +298,8 @@ async fn list_budget_accounts_filters_and_reads_data_through_period() {
         .await
         .expect("list");
     m.assert_async().await;
-    assert_eq!(
-        tango::models::budget_data_through_period(&p.results[0]),
-        Some(9)
-    );
-    assert_eq!(
-        tango::models::budget_data_through_period(&p.results[1]),
-        None
-    );
+    assert_eq!(p.results[0].data_through_period, Some(9));
+    assert_eq!(p.results[1].data_through_period, None);
 }
 
 #[tokio::test]
@@ -504,10 +492,7 @@ async fn ebuy_routes() {
         )
         .await
         .expect("get");
-    assert_eq!(
-        rec.get("rfq_id").and_then(serde_json::Value::as_str),
-        Some("RFQ1835158")
-    );
+    assert_eq!(rec.rfq_id.as_deref(), Some("RFQ1835158"));
     let a = c.get_ebuy_access().await.expect("access");
     assert!(!a.enabled);
     assert_eq!(a.reason.as_deref(), Some("tier_required"));
@@ -542,17 +527,12 @@ async fn ebuy_request_named_extracted_text_leaf_passes_through() {
         .await
         .expect("get");
     get.assert_async().await;
-    let attachments = rec
-        .get("attachments")
-        .and_then(serde_json::Value::as_array)
-        .expect("attachments");
+    let attachments = rec.attachments.as_deref().expect("attachments");
     assert_eq!(
-        attachments[0]
-            .get("extracted_text")
-            .and_then(serde_json::Value::as_str),
+        attachments[0].extracted_text.as_deref(),
         Some("Statement of work")
     );
-    assert!(attachments[1].get("extracted_text").is_none());
+    assert!(attachments[1].extracted_text.is_none());
 }
 
 #[tokio::test]
@@ -725,11 +705,7 @@ async fn federal_register_routes() {
         )
         .await
         .expect("list");
-    let uuid = p.results[0]
-        .get("uuid")
-        .and_then(serde_json::Value::as_str)
-        .expect("uuid")
-        .to_string();
+    let uuid = p.results[0].uuid.clone().expect("uuid");
     let doc = c
         .get_federal_register_document(
             &uuid,
@@ -743,10 +719,7 @@ async fn federal_register_routes() {
         .expect("get");
     list.assert_async().await;
     get.assert_async().await;
-    assert_eq!(
-        doc.get("title").and_then(serde_json::Value::as_str),
-        Some("Air Plan Approval")
-    );
+    assert_eq!(doc.title.as_deref(), Some("Air Plan Approval"));
 }
 
 #[tokio::test]
@@ -793,10 +766,7 @@ async fn award_announcement_routes() {
         .expect("list");
     let rec = c
         .get_award_announcement(
-            p.results[0]
-                .get("uuid")
-                .and_then(serde_json::Value::as_str)
-                .expect("uuid"),
+            p.results[0].uuid.as_deref().expect("uuid"),
             Some(
                 tango::GetAwardAnnouncementOptions::builder()
                     .shape("uuid,awardees(name,uei),organization(agency_name)")
@@ -807,10 +777,15 @@ async fn award_announcement_routes() {
         .expect("get");
     list.assert_async().await;
     get.assert_async().await;
-    assert_eq!(rec["awardees"][0]["name"], json!("Example Systems Corp."));
     assert_eq!(
-        rec["organization"]["agency_name"],
-        json!("Department of the Navy")
+        rec.awardees.as_deref().and_then(|a| a[0].name.as_deref()),
+        Some("Example Systems Corp.")
+    );
+    assert_eq!(
+        rec.organization
+            .as_ref()
+            .and_then(|o| o.agency_name.as_deref()),
+        Some("Department of the Navy")
     );
 }
 
@@ -851,8 +826,8 @@ async fn iterate_award_announcements_walks_pages_keeping_filters() {
         .expect("walk");
     first.assert_async().await;
     second.assert_async().await;
-    let uuids: Vec<_> = rows.iter().map(|r| r["uuid"].clone()).collect();
-    assert_eq!(uuids, vec![json!("a"), json!("b")]);
+    let uuids: Vec<_> = rows.iter().map(|r| r.uuid.as_deref()).collect();
+    assert_eq!(uuids, vec![Some("a"), Some("b")]);
 }
 
 #[tokio::test]
@@ -891,12 +866,18 @@ async fn opportunity_award_fields_and_attachment_status_pass_through() {
         .expect("list");
     m.assert_async().await;
     let row = &p.results[0];
-    assert_eq!(row["awards"].as_array().map(Vec::len), Some(1));
-    assert_eq!(row["meta"]["files_count"], json!(2));
-    assert!(row["meta"]["links_count"].is_null());
+    assert_eq!(row.awarded, Some(true));
+    assert_eq!(row.award_count, Some(12));
+    let awards = row.awards.as_deref().expect("awards");
+    assert_eq!(awards[0].awardee_uei.as_deref(), Some("ABCDEF123456"));
+    let meta = row.meta.as_ref().expect("meta");
+    assert_eq!(meta.files_count, Some(2));
+    assert_eq!(meta.links_count, None);
     assert_eq!(
-        row["attachments"][1]["extraction_status"],
-        json!("unsupported")
+        row.attachments.as_deref().expect("attachments")[1]
+            .extraction_status
+            .as_deref(),
+        Some("unsupported")
     );
 }
 
@@ -931,8 +912,9 @@ async fn contract_obligations_by_fiscal_year_decode_from_a_list_row() {
         .await
         .expect("list");
     m.assert_async().await;
-    let years = tango::models::FiscalYearObligation::from_record(&p.results[0])
-        .expect("decode")
+    let years = p.results[0]
+        .obligations_by_fiscal_year
+        .as_deref()
         .expect("present");
     assert_eq!(years[1].fiscal_year, Some(2026));
     assert_eq!(years[1].obligated, Some(-50.25));
@@ -974,7 +956,7 @@ async fn ebuy_opportunity_rows_decode_typed() {
         .expect("list");
     m.assert_async().await;
     assert!(p.upstream_warnings.is_none());
-    let op = tango::models::EbuyOpportunity::from_record(&p.results[0])
+    let op = tango::models::EbuyOpportunity::from_opportunity(&p.results[0])
         .expect("decode")
         .expect("ebuy row");
     assert_eq!(op.domain, "ebuy");
@@ -1042,19 +1024,19 @@ async fn combined_opportunity_listing_keeps_sam_rows_raw_and_order() {
         Some(vec!["ebuy: unavailable".to_string()])
     );
     assert_eq!(p.results.len(), 3);
-    assert_eq!(p.results[0]["domain"], json!("sam"));
+    assert_eq!(p.results[0].extra.get("domain"), Some(&json!("sam")));
     assert_eq!(
-        p.results[0]["sam_url"],
-        json!("https://sam.gov/opp/o-1/view")
+        p.results[0].sam_url.as_deref(),
+        Some("https://sam.gov/opp/o-1/view")
     );
-    assert_eq!(p.results[1]["domain"], json!("sam"));
-    assert_eq!(p.results[1]["notice_id"], json!("n-2"));
+    assert_eq!(p.results[1].extra.get("domain"), Some(&json!("sam")));
+    assert_eq!(p.results[1].extra.get("notice_id"), Some(&json!("n-2")));
     for sam in &p.results[..2] {
-        assert!(tango::models::EbuyOpportunity::from_record(sam)
+        assert!(tango::models::EbuyOpportunity::from_opportunity(sam)
             .expect("not an error")
             .is_none());
     }
-    let op = tango::models::EbuyOpportunity::from_record(&p.results[2])
+    let op = tango::models::EbuyOpportunity::from_opportunity(&p.results[2])
         .expect("decode")
         .expect("ebuy row");
     assert_eq!(op.request_id.as_deref(), Some("RFQ2"));
@@ -1091,15 +1073,14 @@ async fn plain_opportunity_listing_is_unchanged() {
     assert_eq!(p.count, 2);
     assert!(p.upstream_warnings.is_none());
     assert_eq!(
-        p.results[0],
+        serde_json::to_value(&p.results[0]).expect("encode"),
         json!({"opportunity_id": "o-1", "title": "Janitorial services"})
-            .as_object()
-            .cloned()
-            .expect("object")
     );
-    assert!(tango::models::EbuyOpportunity::from_record(&p.results[1])
-        .expect("not an error")
-        .is_none());
+    assert!(
+        tango::models::EbuyOpportunity::from_opportunity(&p.results[1])
+            .expect("not an error")
+            .is_none()
+    );
 }
 
 async fn mock_assistance_group<'a>(server: &'a MockServer, group: &str) -> [httpmock::Mock<'a>; 4] {
@@ -1230,11 +1211,12 @@ async fn assistance_routes() {
         let list = list.expect("list");
         assert_eq!(list.count_type.as_deref(), Some("approximate"), "{group}");
         assert_eq!(list.cursor.as_deref(), Some("C2"), "{group}");
-        let row = tango::models::AssistanceAwardRecord::from_record(&list.results[0])
-            .expect("decode row");
+        let row = &list.results[0];
         assert_eq!(row.key.as_deref(), Some(key.as_str()));
         assert_eq!(
-            row.assistance_type.and_then(|t| t.description).as_deref(),
+            row.assistance_type
+                .as_ref()
+                .and_then(|t| t.description.as_deref()),
             Some("Grant")
         );
 
@@ -1244,10 +1226,9 @@ async fn assistance_routes() {
             award.assistance_type.and_then(|t| t.code).as_deref(),
             Some("F001")
         );
-        assert_eq!(
-            award.extra.get("listings"),
-            Some(&json!([{"cfda_number": "20.823", "is_primary": true}]))
-        );
+        let expanded = award.listings.as_deref().expect("listings expand");
+        assert_eq!(expanded[0].cfda_number.as_deref(), Some("20.823"));
+        assert_eq!(expanded[0].is_primary, Some(true));
 
         let transactions = transactions.expect("transactions");
         assert_eq!(transactions.results[0].action_type.as_deref(), Some("A1"));
@@ -1303,7 +1284,7 @@ async fn iterate_assistance_follows_the_cursor_and_keeps_filters() {
                 .uei("HS97F2C9NME3")
                 .build(),
         )
-        .map_ok(|r| r["key"].as_str().expect("key").to_string())
+        .map_ok(|r| r.key.expect("key"))
         .try_collect()
         .await
         .expect("stream");

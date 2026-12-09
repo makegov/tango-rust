@@ -4,9 +4,9 @@
 use crate::client::Client;
 use crate::error::{Error, Result};
 use crate::internal::{apply_pagination, push_opt};
+use crate::models::{OTARecord, OTIDVRecord};
 use crate::pagination::{FetchFn, Page, PageStream};
 use crate::resources::agencies::urlencoding;
-use crate::Record;
 use bon::Builder;
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -562,13 +562,13 @@ impl ListOTIDVAwardsOptions {
 
 impl Client {
     /// `GET /api/otas/` — one page of Other Transaction Authority award actions.
-    pub async fn list_otas(&self, opts: ListOTAsOptions) -> Result<Page<Record>> {
+    pub async fn list_otas(&self, opts: ListOTAsOptions) -> Result<Page<OTARecord>> {
         let q = opts.to_query();
         self.get_page("/api/otas/", &q).await
     }
 
     /// `GET /api/otas/{key}/` — fetch a single OTA by key.
-    pub async fn get_ota(&self, key: &str, opts: Option<GetOTAOptions>) -> Result<Record> {
+    pub async fn get_ota(&self, key: &str, opts: Option<GetOTAOptions>) -> Result<OTARecord> {
         if key.is_empty() {
             return Err(Error::Validation {
                 message: "get_ota: key is required".into(),
@@ -577,13 +577,13 @@ impl Client {
         }
         let q = opts.unwrap_or_default().to_query();
         let path = format!("/api/otas/{}/", urlencoding(key));
-        self.get_json::<Record>(&path, &q).await
+        self.get_json::<OTARecord>(&path, &q).await
     }
 
     /// Stream every OTA matching `opts`.
-    pub fn iterate_otas(&self, opts: ListOTAsOptions) -> PageStream<Record> {
+    pub fn iterate_otas(&self, opts: ListOTAsOptions) -> PageStream<OTARecord> {
         let opts = Arc::new(opts);
-        let fetch: FetchFn<Record> = Box::new(move |client, page, cursor| {
+        let fetch: FetchFn<OTARecord> = Box::new(move |client, page, cursor| {
             let mut next = (*opts).clone();
             next.page = page;
             next.cursor = cursor;
@@ -593,13 +593,13 @@ impl Client {
     }
 
     /// `GET /api/otidvs/` — one page of Other Transaction IDV parent records.
-    pub async fn list_otidvs(&self, opts: ListOTIDVsOptions) -> Result<Page<Record>> {
+    pub async fn list_otidvs(&self, opts: ListOTIDVsOptions) -> Result<Page<OTIDVRecord>> {
         let q = opts.to_query();
         self.get_page("/api/otidvs/", &q).await
     }
 
     /// `GET /api/otidvs/{key}/` — fetch a single OTIDV by key.
-    pub async fn get_otidv(&self, key: &str, opts: Option<GetOTIDVOptions>) -> Result<Record> {
+    pub async fn get_otidv(&self, key: &str, opts: Option<GetOTIDVOptions>) -> Result<OTIDVRecord> {
         if key.is_empty() {
             return Err(Error::Validation {
                 message: "get_otidv: key is required".into(),
@@ -608,13 +608,13 @@ impl Client {
         }
         let q = opts.unwrap_or_default().to_query();
         let path = format!("/api/otidvs/{}/", urlencoding(key));
-        self.get_json::<Record>(&path, &q).await
+        self.get_json::<OTIDVRecord>(&path, &q).await
     }
 
     /// Stream every OTIDV matching `opts`.
-    pub fn iterate_otidvs(&self, opts: ListOTIDVsOptions) -> PageStream<Record> {
+    pub fn iterate_otidvs(&self, opts: ListOTIDVsOptions) -> PageStream<OTIDVRecord> {
         let opts = Arc::new(opts);
-        let fetch: FetchFn<Record> = Box::new(move |client, page, cursor| {
+        let fetch: FetchFn<OTIDVRecord> = Box::new(move |client, page, cursor| {
             let mut next = (*opts).clone();
             next.page = page;
             next.cursor = cursor;
@@ -628,7 +628,7 @@ impl Client {
         &self,
         key: &str,
         opts: ListOTIDVAwardsOptions,
-    ) -> Result<Page<Record>> {
+    ) -> Result<Page<OTARecord>> {
         if key.is_empty() {
             return Err(Error::Validation {
                 message: "list_otidv_awards: key is required".into(),
@@ -645,10 +645,10 @@ impl Client {
         &self,
         key: &str,
         opts: ListOTIDVAwardsOptions,
-    ) -> PageStream<Record> {
+    ) -> PageStream<OTARecord> {
         let opts = Arc::new(opts);
         let key = Arc::new(key.to_string());
-        let fetch: FetchFn<Record> = Box::new(move |client, page, cursor| {
+        let fetch: FetchFn<OTARecord> = Box::new(move |client, page, cursor| {
             let mut next = (*opts).clone();
             next.page = page;
             next.cursor = cursor;

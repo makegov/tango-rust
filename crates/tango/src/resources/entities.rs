@@ -3,9 +3,9 @@
 use crate::client::Client;
 use crate::error::{Error, Result};
 use crate::internal::{apply_pagination, push_opt};
+use crate::models::EntityRecord;
 use crate::pagination::{FetchFn, Page, PageStream};
 use crate::resources::agencies::urlencoding;
-use crate::Record;
 use bon::Builder;
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -161,13 +161,17 @@ impl GetEntityOptions {
 
 impl Client {
     /// `GET /api/entities/` — one page of entity records.
-    pub async fn list_entities(&self, opts: ListEntitiesOptions) -> Result<Page<Record>> {
+    pub async fn list_entities(&self, opts: ListEntitiesOptions) -> Result<Page<EntityRecord>> {
         let q = opts.to_query();
         self.get_page("/api/entities/", &q).await
     }
 
     /// `GET /api/entities/{uei}/` — fetch a single entity by UEI or CAGE code.
-    pub async fn get_entity(&self, uei: &str, opts: Option<GetEntityOptions>) -> Result<Record> {
+    pub async fn get_entity(
+        &self,
+        uei: &str,
+        opts: Option<GetEntityOptions>,
+    ) -> Result<EntityRecord> {
         if uei.is_empty() {
             return Err(Error::Validation {
                 message: "get_entity: uei is required".into(),
@@ -176,13 +180,13 @@ impl Client {
         }
         let q = opts.unwrap_or_default().to_query();
         let path = format!("/api/entities/{}/", urlencoding(uei));
-        self.get_json::<Record>(&path, &q).await
+        self.get_json::<EntityRecord>(&path, &q).await
     }
 
     /// Stream every entity record matching `opts`.
-    pub fn iterate_entities(&self, opts: ListEntitiesOptions) -> PageStream<Record> {
+    pub fn iterate_entities(&self, opts: ListEntitiesOptions) -> PageStream<EntityRecord> {
         let opts = Arc::new(opts);
-        let fetch: FetchFn<Record> = Box::new(move |client, page, cursor| {
+        let fetch: FetchFn<EntityRecord> = Box::new(move |client, page, cursor| {
             let mut next = (*opts).clone();
             next.page = page;
             next.cursor = cursor;

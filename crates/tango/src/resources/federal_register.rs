@@ -8,9 +8,9 @@
 use crate::client::Client;
 use crate::error::{Error, Result};
 use crate::internal::{apply_pagination, push_opt, push_opt_bool};
+use crate::models::FederalRegisterDocumentRecord;
 use crate::pagination::{FetchFn, Page, PageStream};
 use crate::resources::agencies::urlencoding;
-use crate::Record;
 use bon::Builder;
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -180,7 +180,7 @@ impl Client {
     pub async fn list_federal_register_documents(
         &self,
         opts: ListFederalRegisterDocumentsOptions,
-    ) -> Result<Page<Record>> {
+    ) -> Result<Page<FederalRegisterDocumentRecord>> {
         let q = opts.to_query();
         self.get_page("/api/federal_register/", &q).await
     }
@@ -193,7 +193,7 @@ impl Client {
         &self,
         document_uuid: &str,
         opts: Option<GetFederalRegisterDocumentOptions>,
-    ) -> Result<Record> {
+    ) -> Result<FederalRegisterDocumentRecord> {
         if document_uuid.is_empty() {
             return Err(Error::Validation {
                 message: "get_federal_register_document: document_uuid is required".into(),
@@ -202,21 +202,23 @@ impl Client {
         }
         let q = opts.unwrap_or_default().to_query();
         let path = format!("/api/federal_register/{}/", urlencoding(document_uuid));
-        self.get_json::<Record>(&path, &q).await
+        self.get_json::<FederalRegisterDocumentRecord>(&path, &q)
+            .await
     }
 
     /// Stream every Federal Register document matching `opts`.
     pub fn iterate_federal_register_documents(
         &self,
         opts: ListFederalRegisterDocumentsOptions,
-    ) -> PageStream<Record> {
+    ) -> PageStream<FederalRegisterDocumentRecord> {
         let opts = Arc::new(opts);
-        let fetch: FetchFn<Record> = Box::new(move |client, page, cursor| {
-            let mut next = (*opts).clone();
-            next.page = page;
-            next.cursor = cursor;
-            Box::pin(async move { client.list_federal_register_documents(next).await })
-        });
+        let fetch: FetchFn<FederalRegisterDocumentRecord> =
+            Box::new(move |client, page, cursor| {
+                let mut next = (*opts).clone();
+                next.page = page;
+                next.cursor = cursor;
+                Box::pin(async move { client.list_federal_register_documents(next).await })
+            });
         PageStream::new(self.clone(), fetch)
     }
 }

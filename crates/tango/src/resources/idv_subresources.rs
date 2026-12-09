@@ -11,10 +11,12 @@
 use crate::client::Client;
 use crate::error::{Error, Result};
 use crate::internal::{apply_pagination, push_opt};
+use crate::models::{ContractRecord, IDVRecord, LcatRecord};
 use crate::pagination::{FetchFn, Page, PageStream};
 use crate::resources::agencies::urlencoding;
 use crate::Record;
 use bon::Builder;
+use serde::de::DeserializeOwned;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
@@ -93,12 +95,16 @@ impl Client {
         &self,
         key: &str,
         opts: IdvSubresourceOptions,
-    ) -> Result<Page<Record>> {
+    ) -> Result<Page<ContractRecord>> {
         list_idv_subresource(self, key, "awards", opts).await
     }
 
     /// Stream every task-order award under `key`.
-    pub fn iterate_idv_awards(&self, key: &str, opts: IdvSubresourceOptions) -> PageStream<Record> {
+    pub fn iterate_idv_awards(
+        &self,
+        key: &str,
+        opts: IdvSubresourceOptions,
+    ) -> PageStream<ContractRecord> {
         iterate_idv_subresource(self, key.to_string(), "awards", opts)
     }
 
@@ -107,7 +113,7 @@ impl Client {
         &self,
         key: &str,
         opts: IdvSubresourceOptions,
-    ) -> Result<Page<Record>> {
+    ) -> Result<Page<IDVRecord>> {
         list_idv_subresource(self, key, "idvs", opts).await
     }
 
@@ -116,7 +122,7 @@ impl Client {
         &self,
         key: &str,
         opts: IdvSubresourceOptions,
-    ) -> PageStream<Record> {
+    ) -> PageStream<IDVRecord> {
         iterate_idv_subresource(self, key.to_string(), "idvs", opts)
     }
 
@@ -144,22 +150,26 @@ impl Client {
         &self,
         key: &str,
         opts: IdvSubresourceOptions,
-    ) -> Result<Page<Record>> {
+    ) -> Result<Page<LcatRecord>> {
         list_idv_subresource(self, key, "lcats", opts).await
     }
 
     /// Stream every LCAT under `key`.
-    pub fn iterate_idv_lcats(&self, key: &str, opts: IdvSubresourceOptions) -> PageStream<Record> {
+    pub fn iterate_idv_lcats(
+        &self,
+        key: &str,
+        opts: IdvSubresourceOptions,
+    ) -> PageStream<LcatRecord> {
         iterate_idv_subresource(self, key.to_string(), "lcats", opts)
     }
 }
 
-async fn list_idv_subresource(
+async fn list_idv_subresource<T: DeserializeOwned + Send + 'static>(
     client: &Client,
     key: &str,
     segment: &str,
     opts: IdvSubresourceOptions,
-) -> Result<Page<Record>> {
+) -> Result<Page<T>> {
     if key.is_empty() {
         return Err(Error::Validation {
             message: "IDV sub-resource: key is required".into(),
@@ -171,15 +181,15 @@ async fn list_idv_subresource(
     client.get_page(&path, &q).await
 }
 
-fn iterate_idv_subresource(
+fn iterate_idv_subresource<T: DeserializeOwned + Send + 'static>(
     client: &Client,
     key: String,
     segment: &'static str,
     opts: IdvSubresourceOptions,
-) -> PageStream<Record> {
+) -> PageStream<T> {
     let opts = Arc::new(opts);
     let key = Arc::new(key);
-    let fetch: FetchFn<Record> = Box::new(move |client, page, cursor| {
+    let fetch: FetchFn<T> = Box::new(move |client, page, cursor| {
         let mut next = (*opts).clone();
         next.page = page;
         next.cursor = cursor;
