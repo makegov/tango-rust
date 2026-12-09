@@ -396,7 +396,7 @@ State, local and education procurement: solicitations that never appear on SAM.g
 | `list_sled_forecasts(opts)` / `iterate_sled_forecasts(opts)` | `GET /api/sled/forecasts/` | `Page<SledForecastRecord>` / `PageStream<SledForecastRecord>` |
 | `get_sled_forecast(id, opts)` | `GET /api/sled/forecasts/{forecast_id}/` | `SledForecastRecord` |
 
-Options: `ListSledOpportunitiesOptions`, `ListSledOpportunityRevisionsOptions`, `ListSledForecastsOptions`, `GetSledOptions`. Shapes: `SHAPE_SLED_OPPORTUNITIES_MINIMAL` / `_COMPREHENSIVE`, `SHAPE_SLED_FORECASTS_MINIMAL` / `_COMPREHENSIVE`. The revisions route is unshaped and page-numbered: its options are `page`, `limit`, `kind`, `source_declared`, `observed_after`, and `observed_before`, and `SHAPE_SLED_REVISIONS_MINIMAL` is deprecated. `ListSledOpportunitiesOptions::verbose` adds `description` and `contact` to each list row; `description` is otherwise detail-only because its longest values run past 120,000 characters.
+Options: `ListSledOpportunitiesOptions`, `ListSledOpportunityRevisionsOptions`, `ListSledForecastsOptions`, `GetSledOptions`. Shapes: `SHAPE_SLED_OPPORTUNITIES_MINIMAL` / `_COMPREHENSIVE`, `SHAPE_SLED_FORECASTS_MINIMAL` / `_COMPREHENSIVE`. The revisions route is unshaped and page-numbered: its options are `page`, `limit`, `kind`, `source_declared`, `observed_after`, and `observed_before`. `ListSledOpportunitiesOptions::verbose` adds `description` and `contact` to each list row; `description` is otherwise detail-only because its longest values run past 120,000 characters.
 
 **This data does not join to the federal data.** No UEI, no PIID, no agency-hierarchy key and no NAICS/PSC crosswalk; the `organization(*)` expand here is three strings, not the federal 7-key office payload.
 
@@ -506,7 +506,7 @@ Webhook **alerts** (filter-based subscriptions):
 | `update_webhook_alert(id, input)` | `PATCH /api/webhooks/alerts/{id}/` | `WebhookAlert` |
 | `delete_webhook_alert(id)` | `DELETE /api/webhooks/alerts/{id}/` | `()` |
 
-Options: `ListWebhookEndpointsOptions` (`page`, `limit`) and `ListWebhookAlertsOptions` (`page`, `page_size`: the alerts route reads `page_size`, not `limit`, and caps it by plan). Build an endpoint body with `WebhookEndpointCreateInput::new(name, callback_url)`; `event_types` on the create and update bodies is deprecated and never sent, since the API drops it.
+Options: `ListWebhookEndpointsOptions` (`page`, `limit`) and `ListWebhookAlertsOptions` (`page`, `page_size`: the alerts route reads `page_size`, not `limit`, and caps it by plan). Build an endpoint body with `WebhookEndpointCreateInput::new(name, callback_url)`; neither body has `event_types`, since the API keeps no per-endpoint event list (alerts choose what an endpoint receives).
 
 Client-side validations (return `Error::Validation` before any HTTP call):
 - `create_webhook_endpoint`: `name` non-empty, `callback_url` non-empty

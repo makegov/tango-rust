@@ -794,20 +794,6 @@ mod tests {
 
     /// `changes` needs a Small plan, so naming it in the suggested revision shape
     /// would 403 a Free caller on a field they never asked to gate.
-    #[test]
-    #[allow(deprecated)]
-    fn revisions_shape_omits_plan_gated_changes() {
-        let shape = crate::SHAPE_SLED_REVISIONS_MINIMAL;
-        assert!(
-            !shape.split(',').any(|f| f == "changes"),
-            "SHAPE_SLED_REVISIONS_MINIMAL must not name the Small-gated `changes` leaf: {shape}"
-        );
-        assert!(
-            shape.contains("changed_fields"),
-            "SHAPE_SLED_REVISIONS_MINIMAL should carry `changed_fields`, which every plan can read: {shape}"
-        );
-    }
-
     /// The API resolves the document body only for a caller who names it, so a
     /// suggested shape naming it would make every detail fetch pay for it.
     #[test]

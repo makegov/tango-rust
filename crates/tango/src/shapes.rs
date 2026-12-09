@@ -256,13 +256,6 @@ pub const SHAPE_SLED_OPPORTUNITIES_COMPREHENSIVE: &str = concat!(
     "organization(*),contact(*),meta(*),attachments(*),revisions(*)",
 );
 
-/// Deprecated: [`Client::list_sled_opportunity_revisions`](crate::Client::list_sled_opportunity_revisions) is unshaped and never sends a shape, so this names nothing the route reads.
-#[deprecated(
-    note = "the revisions route is unshaped and ignores shape. Removed in the next major version."
-)]
-pub const SHAPE_SLED_REVISIONS_MINIMAL: &str =
-    "observed_at,sequence,kind,changed_fields,source_declared";
-
 /// Suggested list shape for
 /// [`Client::list_sled_forecasts`](crate::Client::list_sled_forecasts).
 pub const SHAPE_SLED_FORECASTS_MINIMAL: &str = concat!(

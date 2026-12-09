@@ -50,7 +50,6 @@ pub struct WebhookEndpoint {
 /// `unique(user, name)` on endpoints; the SDK validates this client-side
 /// for a cleaner error than the server's 400.
 ///
-/// Build one with [`WebhookEndpointCreateInput::new`]; a struct literal has to name the deprecated `event_types`.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct WebhookEndpointCreateInput {
     /// Human-readable name (must be unique per user).
@@ -60,24 +59,16 @@ pub struct WebhookEndpointCreateInput {
     /// Whether to enable on creation. Server defaults to `true` when omitted.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub is_active: Option<bool>,
-    /// Not sent: the API has no per-endpoint event-type list and drops the field. Alerts choose what an endpoint receives.
-    #[deprecated(
-        note = "ignored and never sent; the API drops it. Removed in the next major version."
-    )]
-    #[serde(default, skip_serializing)]
-    pub event_types: Vec<String>,
 }
 
 impl WebhookEndpointCreateInput {
     /// A create body with `name` and `callback_url`, leaving `is_active` to the server's default (`true`).
     #[must_use]
-    #[allow(deprecated)]
     pub fn new(name: impl Into<String>, callback_url: impl Into<String>) -> Self {
         Self {
             name: name.into(),
             callback_url: callback_url.into(),
             is_active: None,
-            event_types: Vec::new(),
         }
     }
 }
@@ -96,12 +87,6 @@ pub struct WebhookEndpointUpdateInput {
     /// Enable/disable.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub is_active: Option<bool>,
-    /// Not sent: the API has no per-endpoint event-type list and drops the field.
-    #[deprecated(
-        note = "ignored and never sent; the API drops it. Removed in the next major version."
-    )]
-    #[serde(default, skip_serializing)]
-    pub event_types: Vec<String>,
 }
 
 // ---------------------------------------------------------------------------

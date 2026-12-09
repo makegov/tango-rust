@@ -4,47 +4,6 @@ use crate::error::{Error, Result};
 use crate::shapes::DefaultShapeMode;
 use std::collections::BTreeMap;
 
-// The derives on a deprecated struct reference it, so the allow has to cover the module they expand into.
-#[allow(deprecated)]
-mod list_options {
-    use bon::Builder;
-
-    /// Deprecated: no method takes it. Each route has its own options type carrying only the paging and shaping params that route reads.
-    #[deprecated(
-        note = "no method takes it; use the route's own options type. Removed in the next major version."
-    )]
-    #[derive(Debug, Clone, Default, Builder, PartialEq, Eq)]
-    #[non_exhaustive]
-    pub struct ListOptions {
-        /// 1-based page number.
-        #[builder(into)]
-        pub page: Option<u32>,
-
-        /// Page size.
-        #[builder(into)]
-        pub limit: Option<u32>,
-
-        /// Keyset cursor.
-        #[builder(into)]
-        pub cursor: Option<String>,
-
-        /// Comma-separated field selector.
-        #[builder(into)]
-        pub shape: Option<String>,
-
-        /// When `true`, collapse nested objects into dot-separated keys.
-        #[builder(default)]
-        pub flat: bool,
-
-        /// When `true` (and [`flat`](Self::flat) is also `true`), flatten
-        /// list-valued nested fields as well.
-        #[builder(default)]
-        pub flat_lists: bool,
-    }
-}
-#[allow(deprecated)]
-pub use list_options::ListOptions;
-
 /// The `limit` the SDK sends on a paged list when the caller sets none.
 pub(crate) const DEFAULT_LIMIT: u32 = 25;
 /// The `limit` the SDK sends on the transaction lists when the caller sets none.

@@ -122,12 +122,8 @@ pub mod shapes;
 
 pub use client::{Client, DEFAULT_RETRIES, DEFAULT_RETRY_BACKOFF, DEFAULT_TIMEOUT};
 pub use error::{Error, ErrorBody, ErrorIssue, Result};
-#[allow(deprecated)]
-pub use internal::ListOptions;
 pub use pagination::{Page, PageStream};
 pub use params::{Comma, Pipe};
-#[allow(deprecated)]
-pub use shapes::SHAPE_SLED_REVISIONS_MINIMAL;
 pub use shapes::{
     DefaultShapeMode, DEFAULT_BASE_URL, SHAPE_ASSISTANCE_AWARDS_MINIMAL,
     SHAPE_AWARD_ANNOUNCEMENTS_COMPREHENSIVE, SHAPE_AWARD_ANNOUNCEMENTS_MINIMAL,

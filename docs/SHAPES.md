@@ -102,7 +102,7 @@ The response decodes into the same typed record in either mode; a field the shap
 
 ## Shape preset constants
 
-All 43 constants live in `shapes.rs` and are re-exported at the crate root; `SHAPE_SLED_REVISIONS_MINIMAL` is deprecated. They mirror the `ShapeConfig.*` values in `tango-python`: same names, same field selectors, same intent.
+All 42 constants live in `shapes.rs` and are re-exported at the crate root. They mirror the `ShapeConfig.*` values in `tango-python`: same names, same field selectors, same intent.
 
 | Constant | Sent by default on | Notes |
 | -------- | ------------ | ----- |
@@ -132,7 +132,6 @@ All 43 constants live in `shapes.rs` and are re-exported at the crate root; `SHA
 | `SHAPE_CONTRACT_APPEALS_COMPREHENSIVE` | `get_contract_appeal` | the API's detail default: the list fields + raw docket and date strings, docket source, listing year, first listed, `listed`, text status and character count (never `decision_text`) |
 | `SHAPE_SLED_OPPORTUNITIES_MINIMAL` | `list_sled_opportunities` | solicitation identity, jurisdiction, status, dates, source URL |
 | `SHAPE_SLED_OPPORTUNITIES_COMPREHENSIVE` | `get_sled_opportunity` | the above + description, contact, attachments metadata |
-| `SHAPE_SLED_REVISIONS_MINIMAL` | none (deprecated: the revisions route is unshaped) | observed_at, sequence, kind, changed_fields, source_declared |
 | `SHAPE_SLED_FORECASTS_MINIMAL` | `list_sled_forecasts` | forecast identity, agency, advertisement estimate, value band |
 | `SHAPE_SLED_FORECASTS_COMPREHENSIVE` | `get_sled_forecast` | the above + description, organization, contact |
 | `SHAPE_BUDGET_ACCOUNTS_MINIMAL` | `list_budget_accounts`, `get_budget_account` | the API's default: identity (including `data_through_period` and `account_category`) + lifecycle dollars + attribution status + capped ratios + `source_anomalies` |
