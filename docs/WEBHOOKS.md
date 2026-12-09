@@ -30,11 +30,11 @@ A typical setup:
 3. **Tango POSTs to your endpoint** when matching records appear. The body is JSON; the header `X-Tango-Signature: sha256=<hex>` is the HMAC-SHA256 of the raw body bytes keyed by your endpoint's secret.
 4. **Your handler verifies the signature**, parses the body, and acts on it.
 
-## Receiving deliveries — the `makegov-tango-webhooks` crate
+## Receiving deliveries with the `makegov-tango-webhooks` crate
 
 ```toml
 [dependencies]
-makegov-tango-webhooks = "0.3"
+makegov-tango-webhooks = "0.5"
 ```
 
 The crate publishes as `makegov-tango-webhooks` on crates.io and imports as `use tango_webhooks::...` thanks to a `[lib] name` shim.
@@ -68,7 +68,7 @@ fn handle(raw_body: &[u8], header_value: &str, secret: &str) -> Result<(), &'sta
 With the `http` feature on, a framework built on the `http` crate can verify the whole request in one call once its body is buffered:
 
 ```rust,ignore
-// Cargo.toml: makegov-tango-webhooks = { version = "...", features = ["http"] }
+// Cargo.toml: makegov-tango-webhooks = { version = "0.5", features = ["http"] }
 use tango_webhooks::verify_request;
 
 fn handle(request: &http::Request<Vec<u8>>, secret: &str) -> Result<(), &'static str> {
@@ -104,9 +104,9 @@ assert_eq!(parsed.signature.len(), 64);
 
 `parse` accepts both canonical `"sha256=<hex>"` and bare hex (legacy form). Returns `None` on empty, malformed, or non-hex input.
 
-### Axum / Actix middleware
+### Axum and Actix middleware
 
-The `tango-webhooks` crate doesn't ship middleware adapters in v0.1 to keep the dependency surface minimal. Drop in a small middleware in your service:
+The `tango-webhooks` crate doesn't ship middleware adapters, to keep the dependency surface minimal. Drop in a small middleware in your service:
 
 #### Axum
 
@@ -182,7 +182,7 @@ async fn verify_signature_actix(
 
 We may ship dedicated `axum` / `actix-web` features on `tango-webhooks` in a future release; track [the roadmap](../ROADMAP.md) for status.
 
-## Managing endpoints and alerts — the SDK side
+## Managing endpoints and alerts from the SDK
 
 These methods live on `tango::Client`:
 

@@ -111,7 +111,7 @@ Options: `ListVehiclesOptions`, `GetVehicleOptions`, `ListVehicleAwardeesOptions
 - The default vehicle shapes request `holder_count` (distinct companies holding one of the vehicle's IDVs) and `order_winner_count` (distinct companies that have won a task order under it). `awardee_count` is a deprecated alias of `order_winner_count`.
 - The embedded solicitation accepts the opportunity attachment counts: `opportunity(meta(files_count,links_count))`.
 
-### Opportunities / Notices / Forecasts / Grants (`opportunities.rs`)
+### Opportunities, notices, forecasts, and grants (`opportunities.rs`)
 
 | Method | Endpoint | Returns |
 | ------ | -------- | ------- |
@@ -140,7 +140,7 @@ Options: `ListOpportunitiesOptions`, `ListNoticesOptions`, `ListForecastsOptions
 
 **eBuy rows.** The request's `domain` picks the listing: `sam` (the default), `ebuy`, or `sam,ebuy`. `domain=ebuy` needs eBuy access (a linked GSA Schedule contract): without it the API returns 403, and where eBuy isn't enabled it returns 400. Rows of the default SAM listing carry no `domain` key and follow `shape` as usual. The eBuy listing ignores `shape`: every eBuy row carries `domain: "ebuy"` and the fields `request_id`, `request_type`, `title`, `description`, `set_aside_type`, `contract_type`, `award_method`, `reference_number`, `buyer_name`, `buyer_department`, `buyer_agency`, `posted_at`, and `closes_at` (ISO 8601 datetimes), any of which can be null. In the combined `sam,ebuy` listing the SAM rows come first and are not shaped either: each carries `domain: "sam"` and the API's plain opportunity fields (`opportunity_id`, `title`, `office`, `response_deadline`, `sam_url`, and so on), with `notice_id` in place of `opportunity_id` on a notice that has no parent opportunity. Every row decodes as an `OpportunityRecord`, with the keys it does not model (`domain`, the eBuy fields, `notice_id`) in its `extra`; **`models::EbuyOpportunity::from_opportunity`** decodes an eBuy row into the typed `EbuyOpportunity` (`posted_at` and `closes_at` as `DateTime<Utc>`, and unrecognized keys in `extra`), returns `Ok(None)` for any row whose `domain` isn't `"ebuy"`, and returns an error only for an eBuy row with a wrongly typed field. A combined listing can send a null `count` when the total is unknown, which `Page` reports as that page's own row count, as it does for any list without a count. `Page::upstream_warnings` names any part of a combined listing the API couldn't include in that page.
 
-### OTAs / OTIDVs (`otas.rs`)
+### OTAs and OT IDVs (`otas.rs`)
 
 | Method | Endpoint | Returns |
 | ------ | -------- | ------- |
@@ -367,7 +367,7 @@ Options: `ListExclusionsOptions`, `GetExclusionOptions`. Shape: `SHAPE_EXCLUSION
 - Most exclusions are individuals and carry no UEI. `entity_uei` is set only when the record's UEI matches a registered entity.
 - **`agency`** (Tango API 5.3.0) scopes by the excluding agency: a Tango agency name, abbreviation, code or organization key, including every component of it; `|` for several. A token that does not resolve falls back to an exact `excluding_agency_code` match. The `organization(...)` expand (`agency_code`, `agency_name`, `department_code`, `department_name`, `office_code`, `office_name`, `organization_id`) is accepted in shapes, as is `organization_id`.
 
-### SBIR / STTR (`sbir.rs`)
+### SBIR and STTR (`sbir.rs`)
 
 SBIR/STTR topics and DoD DSIP solicitation cycles.
 
@@ -385,7 +385,7 @@ Options: `ListSbirTopicsOptions`, `ListSbirSolicitationsOptions`, `GetSbirOption
 - `ListSbirTopicsOptions::cycle_name` filters topics by their exact DoD DSIP cycle (e.g. `DOD_SBIR_2026_P1_CBZ`, Tango API 5.3.1); only topics fed from DSIP carry one. `cycle_name` is also a topic field.
 - The `organization(...)` expand (`agency_code`, `agency_name`, `department_code`, `department_name`, `office_code`, `office_name`, `organization_id`) is accepted in shapes on topics and solicitations.
 
-### State & Local — SLED (`sled.rs`) — **Beta**
+### SLED: state and local (`sled.rs`) **Beta**
 
 State, local and education procurement: solicitations that never appear on SAM.gov because they were never federal. Coverage is partial and grows one jurisdiction at a time.
 
@@ -474,7 +474,7 @@ Constants: `METRICS_OWNER_NAICS`, `METRICS_OWNER_PSC`, `METRICS_OWNER_ENTITY` fo
 
 The three getters take an `Option<MetricsOptions>`, and `list_metrics` calls the NAICS, PSC, or entity windowed-metrics path (`/api/{naics|psc|entities}/{id}/metrics/{months}/{period_grouping}/`) based on `owner_type`. Both send the routes' three params: `fiscal_year(true)` buckets by federal fiscal year, `group_by([...])` breaks the metrics down by fields (sent comma-joined), and `rolling(true)` adds rolling averages (the API skips them when `group_by` is set). `None` sends none of them.
 
-### Resolve / Validate (`resolve_validate.rs`)
+### Resolve and validate (`resolve_validate.rs`)
 
 | Method | Endpoint | Returns |
 | ------ | -------- | ------- |

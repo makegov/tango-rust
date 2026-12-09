@@ -2,7 +2,7 @@
 
 A walk-through of how the `tango`, `tango-derive`, and `tango-webhooks` crates are laid out, why they're shaped the way they are, and what happens when you call a method on `Client`. Read this first if you want to extend the SDK; the other docs are reference material.
 
-## Workspace + crate layout
+## Workspace and crate layout
 
 The repo is a Cargo workspace with three published members:
 
@@ -241,7 +241,7 @@ For typed return types (e.g. `get_agency` → `AgencyRecord`), the resource meth
 - Doctests live on every public item that's worth a runnable example. They're `no_run` for anything that would hit the network.
 - Integration tests gated by `#[ignore]` (so `just integration` runs them, `cargo test` skips them) live in `tests/` and require `TANGO_API_KEY` in the env.
 
-## Versioning + release flow
+## Versioning and release flow
 
 - `tango`, `tango-derive`, and `tango-webhooks` share the workspace `version` field and ship together. `tango` takes `tango-derive` through the `makegov-tango-derive` requirement in the root `Cargo.toml`, so a minor bump (`0.4` to `0.5`) bumps that requirement too; cargo refuses to build until it matches.
 - The release workflow publishes `tango-webhooks`, then `tango-derive`, then `tango` on a `v*` tag. `just release-check` dry-runs all three with `cargo publish --dry-run --workspace`, which verifies `tango` against the packaged `tango-derive` before that version is on crates.io.
