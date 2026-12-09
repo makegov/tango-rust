@@ -340,8 +340,11 @@ WIRE_KINDS = {
     ("OrganizationBudgetSpending", "n_orgs_in_rollup"): "int",
     ("SubawardDetails", "fiscal_year"): "int",
     ("SubgrantDetails", "fiscal_year"): "int",
-    # The bare leaf renders the award's stored transaction snapshot, the payload of the `transactions` expand.
+    # The bare leaf renders the award's stored transaction snapshot: the `transactions` expand's fields, plus the source columns an older snapshot carries (`UNLISTED_FIELDS`).
     ("ContractRecord", "transactions"): "expand:contracts.transactions",
+    # Older transaction snapshots send their FPDS indicators as `Y`/`N` text.
+    ("AwardTransaction", "closed_status"): "flag_text",
+    ("AwardTransaction", "purchase_card_as_payment_method"): "flag_text",
 }
 
 # Objects tango builds with a fixed set of keys, under a leaf rather than an expand: the generator emits a record for each, with the field kinds of the tango code that builds it.
@@ -574,7 +577,7 @@ MODEL_DOCS.update({
     "AwardPlaceOfPerformance": "The `place_of_performance(*)` expand on a contract, IDV, OTA, or OT IDV.",
     "AwardCompetition": "The `competition(*)` expand on a contract or IDV.",
     "AwardOfficers": "The `officers(*)` expand: the recipient's five most highly compensated officers.",
-    "AwardTransaction": "One action on an award, from the `transactions(*)` expand (latest first).",
+    "AwardTransaction": "One action on an award, latest first: an element of a contract's, IDV's, OTA's, or OT IDV's `transactions`, and the row of the contract and IDV `/transactions/` routes.\nThe expand and the routes send the action's five summary fields; the bare `transactions` leaf sends the award's stored snapshot, which on an older award also carries the FPDS action's own columns (`approval_date`, `transaction_number`, and the rest).",
     "LegislativeMandates": "The `legislative_mandates(*)` expand on a contract or IDV.",
     "ParentAward": "The `parent_award(key,piid)` expand: the IDV a contract or OTA was ordered under.",
     "PeriodOfPerformance": "The `period_of_performance(*)` expand on an award.",
@@ -678,6 +681,29 @@ KINDS[("PscRecord", "current")] = "object"
 
 # Leaves the API sends that the contract's shape tree doesn't list, with their kind: `dockets(*)` renders every column of the docket model.
 UNLISTED_FIELDS = {("ProtestDocket", "base_case_number"): "str"}
+# An older award's stored transaction snapshot, which the bare `transactions` leaf renders whole (an IDV's `awards(key,transactions)` among them), carries the FPDS action's own columns beside the expand's five fields.
+UNLISTED_FIELDS.update({("AwardTransaction", f): kind for f, kind in {
+    "approval_date": "date", "approved_by": "str", "base_and_all_options_value": _MONEY, "base_and_exercised_options_value": _MONEY,
+    "closed_by": "str", "closed_date": "date", "closed_status": "bool", "contingency_humanitarian_or_peacekeeping_operation": "str",
+    "created_by": "str", "created_date": "date", "current_completion_date": "date", "domestic_or_foreign_entity": "str",
+    "last_date_to_order": "date", "last_modified_by": "str", "last_modified_date": "datetime", "non_governmental_dollars": _MONEY,
+    "purchase_card_as_payment_method": "bool", "status": "str", "total_estimated_order_value": _MONEY, "transaction_number": "str",
+    "ultimate_completion_date": "date", "undefinitized_action": "str",
+}.items()})
+FIELD_DOCS.update({("AwardTransaction", f): d for f, d in {
+    "approval_date": "When the FPDS action was approved.",
+    "approved_by": "The FPDS user who approved the action.",
+    "closed_by": "The FPDS user who closed the award out, on the closing action.",
+    "closed_date": "When the award was closed out, on the closing action.",
+    "closed_status": "Whether the award is closed out as of this action.",
+    "created_by": "The FPDS user who created the action.",
+    "created_date": "When the FPDS action was created.",
+    "last_modified_by": "The FPDS user who last modified the action.",
+    "last_modified_date": "When the FPDS action was last modified; the API sends it with no UTC offset, so it is read as UTC.",
+    "status": "The FPDS record status code, e.g. `F` for final.",
+    "transaction_number": "The FPDS transaction number, which tells apart actions that share a modification number.",
+    "undefinitized_action": "The FPDS undefinitized action code, e.g. `X` for none.",
+}.items()})
 FIELD_DOCS[("ProtestDocket", "base_case_number")] = "The case number every docket of the protest shares (e.g. `b-421000`)."
 
 

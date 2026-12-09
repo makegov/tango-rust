@@ -394,3 +394,70 @@ mod budget_source_anomalies {
         }
     }
 }
+
+mod idv_child_transactions {
+    use super::{day, utc};
+    use serde_json::json;
+    use tango::models::IDVRecord;
+
+    #[test]
+    fn an_older_snapshot_decodes_every_source_column_typed() {
+        let idv: IDVRecord = serde_json::from_value(json!({
+            "key": "CONT_IDV_EXAMPLE0001_9700",
+            "awards": [{
+                "key": "CONT_AWD_EXAMPLE0002_9700_EXAMPLE0001_9700",
+                "transactions": [{
+                    "action_type": "M",
+                    "approval_date": "2009-06-15",
+                    "approved_by": "approver@agency.gov",
+                    "base_and_all_options_value": 125_000.5,
+                    "base_and_exercised_options_value": 100_000.0,
+                    "closed_by": "closer@agency.gov",
+                    "closed_date": "2011-02-01",
+                    "closed_status": "Y",
+                    "contingency_humanitarian_or_peacekeeping_operation": "X",
+                    "created_by": "creator@agency.gov",
+                    "created_date": "2009-06-12",
+                    "current_completion_date": "2010-06-30",
+                    "description": "FUNDING ACTION",
+                    "domestic_or_foreign_entity": null,
+                    "last_date_to_order": null,
+                    "last_modified_by": "editor@agency.gov",
+                    "last_modified_date": "2009-06-15T10:22:33",
+                    "modification_number": "0",
+                    "non_governmental_dollars": null,
+                    "obligated": 100_000.0,
+                    "purchase_card_as_payment_method": "N",
+                    "status": "F",
+                    "total_estimated_order_value": null,
+                    "transaction_date": "2009-06-15",
+                    "transaction_number": "0",
+                    "ultimate_completion_date": "2011-06-30",
+                    "undefinitized_action": "X"
+                }]
+            }]
+        }))
+        .expect("decode");
+        assert!(idv.extra.is_empty());
+        let award = &idv.awards.as_ref().expect("awards")[0];
+        assert!(award.extra.is_empty());
+        let tx = &award.transactions.as_ref().expect("transactions")[0];
+        assert!(
+            tx.extra.is_empty(),
+            "{:?}",
+            tx.extra.keys().collect::<Vec<_>>()
+        );
+        assert_eq!(
+            tx.action_type.as_ref().and_then(|a| a.code.as_deref()),
+            Some("M")
+        );
+        assert_eq!(tx.approval_date, day(2009, 6, 15));
+        assert_eq!(tx.base_and_all_options_value, Some(125_000.5));
+        assert_eq!(tx.closed_status, Some(true));
+        assert_eq!(tx.purchase_card_as_payment_method, Some(false));
+        assert_eq!(tx.last_modified_date, utc("2009-06-15T10:22:33Z"));
+        assert_eq!(tx.transaction_number.as_deref(), Some("0"));
+        assert_eq!(tx.total_estimated_order_value, None);
+        assert_eq!(tx.undefinitized_action.as_deref(), Some("X"));
+    }
+}

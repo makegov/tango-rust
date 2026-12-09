@@ -542,7 +542,8 @@ pub struct SubawardsSummary {
     pub extra: HashMap<String, Value>,
 }
 
-/// One action on an award, from the `transactions(*)` expand (latest first).
+/// One action on an award, latest first: an element of a contract's, IDV's, OTA's, or OT IDV's `transactions`, and the row of the contract and IDV `/transactions/` routes.
+/// The expand and the routes send the action's five summary fields; the bare `transactions` leaf sends the award's stored snapshot, which on an older award also carries the FPDS action's own columns (`approval_date`, `transaction_number`, and the rest).
 #[derive(Debug, Clone, Default, Serialize, ShapedRecord, PartialEq)]
 pub struct AwardTransaction {
     /// Action type.
@@ -553,6 +554,94 @@ pub struct AwardTransaction {
     )]
     pub action_type: Option<CodeDescription>,
 
+    /// When the FPDS action was approved.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::date",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub approval_date: Option<chrono::NaiveDate>,
+
+    /// The FPDS user who approved the action.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub approved_by: Option<String>,
+
+    /// Base and all options value.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::float",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub base_and_all_options_value: Option<f64>,
+
+    /// Base and exercised options value.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::float",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub base_and_exercised_options_value: Option<f64>,
+
+    /// The FPDS user who closed the award out, on the closing action.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub closed_by: Option<String>,
+
+    /// When the award was closed out, on the closing action.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::date",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub closed_date: Option<chrono::NaiveDate>,
+
+    /// Whether the award is closed out as of this action.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::boolean",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub closed_status: Option<bool>,
+
+    /// Contingency humanitarian or peacekeeping operation.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub contingency_humanitarian_or_peacekeeping_operation: Option<String>,
+
+    /// The FPDS user who created the action.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub created_by: Option<String>,
+
+    /// When the FPDS action was created.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::date",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub created_date: Option<chrono::NaiveDate>,
+
+    /// Current completion date (ISO 8601 date).
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::date",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub current_completion_date: Option<chrono::NaiveDate>,
+
     /// Description.
     #[serde(
         default,
@@ -560,6 +649,38 @@ pub struct AwardTransaction {
         skip_serializing_if = "Option::is_none"
     )]
     pub description: Option<String>,
+
+    /// Domestic or foreign entity.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub domestic_or_foreign_entity: Option<String>,
+
+    /// Last date to order (ISO 8601 date).
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::date",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub last_date_to_order: Option<chrono::NaiveDate>,
+
+    /// The FPDS user who last modified the action.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub last_modified_by: Option<String>,
+
+    /// When the FPDS action was last modified; the API sends it with no UTC offset, so it is read as UTC.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::datetime",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub last_modified_date: Option<chrono::DateTime<chrono::Utc>>,
 
     /// Modification number.
     #[serde(
@@ -569,6 +690,14 @@ pub struct AwardTransaction {
     )]
     pub modification_number: Option<String>,
 
+    /// Non governmental dollars.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::float",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub non_governmental_dollars: Option<f64>,
+
     /// Obligated.
     #[serde(
         default,
@@ -577,6 +706,30 @@ pub struct AwardTransaction {
     )]
     pub obligated: Option<f64>,
 
+    /// Purchase card as payment method.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::boolean",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub purchase_card_as_payment_method: Option<bool>,
+
+    /// The FPDS record status code, e.g. `F` for final.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub status: Option<String>,
+
+    /// Total estimated order value.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::float",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub total_estimated_order_value: Option<f64>,
+
     /// Transaction date (ISO 8601 date).
     #[serde(
         default,
@@ -584,6 +737,30 @@ pub struct AwardTransaction {
         skip_serializing_if = "Option::is_none"
     )]
     pub transaction_date: Option<chrono::NaiveDate>,
+
+    /// The FPDS transaction number, which tells apart actions that share a modification number.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub transaction_number: Option<String>,
+
+    /// Ultimate completion date (ISO 8601 date).
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::date",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub ultimate_completion_date: Option<chrono::NaiveDate>,
+
+    /// The FPDS undefinitized action code, e.g. `X` for none.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub undefinitized_action: Option<String>,
 
     /// Fields the SDK does not model or whose value doesn't fit the field's type, as the API sent them: a custom `shape` loses nothing.
     #[serde(flatten)]
