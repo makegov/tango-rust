@@ -613,10 +613,10 @@ pub struct AwardTransaction {
     /// Contingency humanitarian or peacekeeping operation.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::object_or_scalar",
         skip_serializing_if = "Option::is_none"
     )]
-    pub contingency_humanitarian_or_peacekeeping_operation: Option<String>,
+    pub contingency_humanitarian_or_peacekeeping_operation: Option<CodeDescription>,
 
     /// The FPDS user who created the action.
     #[serde(
@@ -653,10 +653,10 @@ pub struct AwardTransaction {
     /// Domestic or foreign entity.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::object_or_scalar",
         skip_serializing_if = "Option::is_none"
     )]
-    pub domestic_or_foreign_entity: Option<String>,
+    pub domestic_or_foreign_entity: Option<CodeDescription>,
 
     /// Last date to order (ISO 8601 date).
     #[serde(
@@ -754,13 +754,13 @@ pub struct AwardTransaction {
     )]
     pub ultimate_completion_date: Option<chrono::NaiveDate>,
 
-    /// The FPDS undefinitized action code, e.g. `X` for none.
+    /// Undefinitized action.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::object_or_scalar",
         skip_serializing_if = "Option::is_none"
     )]
-    pub undefinitized_action: Option<String>,
+    pub undefinitized_action: Option<CodeDescription>,
 
     /// Fields the SDK does not model or whose value doesn't fit the field's type, as the API sent them: a custom `shape` loses nothing.
     #[serde(flatten)]

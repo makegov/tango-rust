@@ -403,10 +403,10 @@ pub struct VehicleSummary {
     /// Contract type.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::object_or_scalar",
         skip_serializing_if = "Option::is_none"
     )]
-    pub contract_type: Option<String>,
+    pub contract_type: Option<CodeDescription>,
 
     /// Description.
     #[serde(
@@ -451,10 +451,10 @@ pub struct VehicleSummary {
     /// Set aside.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::object_or_scalar",
         skip_serializing_if = "Option::is_none"
     )]
-    pub set_aside: Option<String>,
+    pub set_aside: Option<CodeDescription>,
 
     /// Solicitation date (ISO 8601 date).
     #[serde(
@@ -491,10 +491,10 @@ pub struct VehicleSummary {
     /// Type of IDC.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::object_or_scalar",
         skip_serializing_if = "Option::is_none"
     )]
-    pub type_of_idc: Option<String>,
+    pub type_of_idc: Option<CodeDescription>,
 
     /// UUID.
     #[serde(
@@ -507,18 +507,18 @@ pub struct VehicleSummary {
     /// Vehicle type.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::object_or_scalar",
         skip_serializing_if = "Option::is_none"
     )]
-    pub vehicle_type: Option<String>,
+    pub vehicle_type: Option<CodeDescription>,
 
     /// Who can use.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::object_or_scalar",
         skip_serializing_if = "Option::is_none"
     )]
-    pub who_can_use: Option<String>,
+    pub who_can_use: Option<CodeDescription>,
 
     /// Fields the SDK does not model or whose value doesn't fit the field's type, as the API sent them: a custom `shape` loses nothing.
     #[serde(flatten)]

@@ -458,6 +458,17 @@ mod idv_child_transactions {
         assert_eq!(tx.last_modified_date, utc("2009-06-15T10:22:33Z"));
         assert_eq!(tx.transaction_number.as_deref(), Some("0"));
         assert_eq!(tx.total_estimated_order_value, None);
-        assert_eq!(tx.undefinitized_action.as_deref(), Some("X"));
+        assert_eq!(
+            tx.undefinitized_action
+                .as_ref()
+                .and_then(|c| c.code.as_deref()),
+            Some("X")
+        );
+        assert_eq!(
+            tx.contingency_humanitarian_or_peacekeeping_operation
+                .as_ref()
+                .and_then(|c| c.code.as_deref()),
+            Some("X")
+        );
     }
 }

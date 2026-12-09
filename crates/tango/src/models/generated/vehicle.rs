@@ -211,10 +211,10 @@ pub struct VehicleRecord {
     /// Set-aside type from the linked SAM.gov Opportunity.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::object_or_scalar",
         skip_serializing_if = "Option::is_none"
     )]
-    pub set_aside: Option<String>,
+    pub set_aside: Option<CodeDescription>,
 
     /// First notice date from the linked SAM.gov Opportunity.
     #[serde(
@@ -360,10 +360,10 @@ pub struct VehicleAwardeeRecord {
     /// Commercial item acquisition procedures.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::object_or_scalar",
         skip_serializing_if = "Option::is_none"
     )]
-    pub commercial_item_acquisition_procedures: Option<String>,
+    pub commercial_item_acquisition_procedures: Option<CodeDescription>,
 
     /// The `competition` expand.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -372,26 +372,26 @@ pub struct VehicleAwardeeRecord {
     /// Consolidated contract.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::object_or_scalar",
         skip_serializing_if = "Option::is_none"
     )]
-    pub consolidated_contract: Option<String>,
+    pub consolidated_contract: Option<CodeDescription>,
 
     /// Contingency humanitarian or peacekeeping operation.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::object_or_scalar",
         skip_serializing_if = "Option::is_none"
     )]
-    pub contingency_humanitarian_or_peacekeeping_operation: Option<String>,
+    pub contingency_humanitarian_or_peacekeeping_operation: Option<CodeDescription>,
 
     /// Contract bundling.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::object_or_scalar",
         skip_serializing_if = "Option::is_none"
     )]
-    pub contract_bundling: Option<String>,
+    pub contract_bundling: Option<CodeDescription>,
 
     /// Contract financing.
     #[serde(
@@ -404,18 +404,18 @@ pub struct VehicleAwardeeRecord {
     /// Cost accounting standards clause.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::object_or_scalar",
         skip_serializing_if = "Option::is_none"
     )]
-    pub cost_accounting_standards_clause: Option<String>,
+    pub cost_accounting_standards_clause: Option<CodeDescription>,
 
     /// Cost or pricing data.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::object_or_scalar",
         skip_serializing_if = "Option::is_none"
     )]
-    pub cost_or_pricing_data: Option<String>,
+    pub cost_or_pricing_data: Option<CodeDescription>,
 
     /// Description.
     #[serde(
@@ -444,10 +444,10 @@ pub struct VehicleAwardeeRecord {
     /// Domestic or foreign entity.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::object_or_scalar",
         skip_serializing_if = "Option::is_none"
     )]
-    pub domestic_or_foreign_entity: Option<String>,
+    pub domestic_or_foreign_entity: Option<CodeDescription>,
 
     /// Email address.
     #[serde(
@@ -460,34 +460,34 @@ pub struct VehicleAwardeeRecord {
     /// Epa designated product.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::object_or_scalar",
         skip_serializing_if = "Option::is_none"
     )]
-    pub epa_designated_product: Option<String>,
+    pub epa_designated_product: Option<CodeDescription>,
 
     /// Evaluated preference.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::object_or_scalar",
         skip_serializing_if = "Option::is_none"
     )]
-    pub evaluated_preference: Option<String>,
+    pub evaluated_preference: Option<CodeDescription>,
 
     /// Fair opportunity limited sources.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::object_or_scalar",
         skip_serializing_if = "Option::is_none"
     )]
-    pub fair_opportunity_limited_sources: Option<String>,
+    pub fair_opportunity_limited_sources: Option<CodeDescription>,
 
     /// Fed biz opps.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::object_or_scalar",
         skip_serializing_if = "Option::is_none"
     )]
-    pub fed_biz_opps: Option<String>,
+    pub fed_biz_opps: Option<CodeDescription>,
 
     /// Fee range lower value.
     #[serde(
@@ -524,10 +524,10 @@ pub struct VehicleAwardeeRecord {
     /// Foreign funding.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::object_or_scalar",
         skip_serializing_if = "Option::is_none"
     )]
-    pub foreign_funding: Option<String>,
+    pub foreign_funding: Option<CodeDescription>,
 
     /// The `funding_office` expand.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -580,10 +580,10 @@ pub struct VehicleAwardeeRecord {
     /// Inherently governmental functions.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::object_or_scalar",
         skip_serializing_if = "Option::is_none"
     )]
-    pub inherently_governmental_functions: Option<String>,
+    pub inherently_governmental_functions: Option<CodeDescription>,
 
     /// Key.
     #[serde(
@@ -692,10 +692,10 @@ pub struct VehicleAwardeeRecord {
     /// Performance based service acquisition.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::object_or_scalar",
         skip_serializing_if = "Option::is_none"
     )]
-    pub performance_based_service_acquisition: Option<String>,
+    pub performance_based_service_acquisition: Option<CodeDescription>,
 
     /// The `period_of_performance` expand.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -740,26 +740,26 @@ pub struct VehicleAwardeeRecord {
     /// Recovered materials sustainability.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::object_or_scalar",
         skip_serializing_if = "Option::is_none"
     )]
-    pub recovered_materials_sustainability: Option<String>,
+    pub recovered_materials_sustainability: Option<CodeDescription>,
 
     /// Research.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::object_or_scalar",
         skip_serializing_if = "Option::is_none"
     )]
-    pub research: Option<String>,
+    pub research: Option<CodeDescription>,
 
     /// Sam exception.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::object_or_scalar",
         skip_serializing_if = "Option::is_none"
     )]
-    pub sam_exception: Option<String>,
+    pub sam_exception: Option<CodeDescription>,
 
     /// The `set_aside` expand.
     #[serde(
@@ -800,10 +800,10 @@ pub struct VehicleAwardeeRecord {
     /// Subcontracting plan.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::object_or_scalar",
         skip_serializing_if = "Option::is_none"
     )]
-    pub subcontracting_plan: Option<String>,
+    pub subcontracting_plan: Option<CodeDescription>,
 
     /// Title.
     #[serde(
@@ -832,10 +832,10 @@ pub struct VehicleAwardeeRecord {
     /// Tradeoff process.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::object_or_scalar",
         skip_serializing_if = "Option::is_none"
     )]
-    pub tradeoff_process: Option<String>,
+    pub tradeoff_process: Option<CodeDescription>,
 
     /// The `transactions` expand, one entry per item.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -860,10 +860,10 @@ pub struct VehicleAwardeeRecord {
     /// Undefinitized action.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::object_or_scalar",
         skip_serializing_if = "Option::is_none"
     )]
-    pub undefinitized_action: Option<String>,
+    pub undefinitized_action: Option<CodeDescription>,
 
     /// UUID.
     #[serde(
@@ -884,10 +884,10 @@ pub struct VehicleAwardeeRecord {
     /// Who can use.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::object_or_scalar",
         skip_serializing_if = "Option::is_none"
     )]
-    pub who_can_use: Option<String>,
+    pub who_can_use: Option<CodeDescription>,
 
     /// Fields the SDK does not model or whose value doesn't fit the field's type, as the API sent them: a custom `shape` loses nothing.
     #[serde(flatten)]
@@ -900,26 +900,26 @@ pub struct VehicleCompetitionDetails {
     /// Commercial item acquisition procedures.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::object_or_scalar",
         skip_serializing_if = "Option::is_none"
     )]
-    pub commercial_item_acquisition_procedures: Option<String>,
+    pub commercial_item_acquisition_procedures: Option<CodeDescription>,
 
     /// Evaluated preference.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::object_or_scalar",
         skip_serializing_if = "Option::is_none"
     )]
-    pub evaluated_preference: Option<String>,
+    pub evaluated_preference: Option<CodeDescription>,
 
     /// Extent competed.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::object_or_scalar",
         skip_serializing_if = "Option::is_none"
     )]
-    pub extent_competed: Option<String>,
+    pub extent_competed: Option<CodeDescription>,
 
     /// Most recent solicitation date (ISO 8601 date).
     #[serde(
@@ -948,18 +948,18 @@ pub struct VehicleCompetitionDetails {
     /// Other than full and open competition.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::object_or_scalar",
         skip_serializing_if = "Option::is_none"
     )]
-    pub other_than_full_and_open_competition: Option<String>,
+    pub other_than_full_and_open_competition: Option<CodeDescription>,
 
     /// Set aside.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::object_or_scalar",
         skip_serializing_if = "Option::is_none"
     )]
-    pub set_aside: Option<String>,
+    pub set_aside: Option<CodeDescription>,
 
     /// Simplified procedures for certain commercial items.
     #[serde(
@@ -988,10 +988,10 @@ pub struct VehicleCompetitionDetails {
     /// Solicitation procedures.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::object_or_scalar",
         skip_serializing_if = "Option::is_none"
     )]
-    pub solicitation_procedures: Option<String>,
+    pub solicitation_procedures: Option<CodeDescription>,
 
     /// Fields the SDK does not model or whose value doesn't fit the field's type, as the API sent them: a custom `shape` loses nothing.
     #[serde(flatten)]

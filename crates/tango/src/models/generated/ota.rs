@@ -287,10 +287,10 @@ pub struct OTIDVRecord {
     /// IDV type.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::object_or_scalar",
         skip_serializing_if = "Option::is_none"
     )]
-    pub idv_type: Option<String>,
+    pub idv_type: Option<CodeDescription>,
 
     /// Canonical award identifier (FPDS).
     #[serde(

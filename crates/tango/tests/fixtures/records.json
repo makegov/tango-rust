@@ -1211,12 +1211,16 @@
     "closed_by": "Sample closed by",
     "closed_date": "2024-03-31",
     "closed_status": true,
-    "contingency_humanitarian_or_peacekeeping_operation": "Sample contingency humanitarian or peacekeeping operation",
+    "contingency_humanitarian_or_peacekeeping_operation": {
+     "code": "Sample contingency humanitarian or peacekeeping operation"
+    },
     "created_by": "Sample created by",
     "created_date": "2024-03-31",
     "current_completion_date": "2024-03-31",
     "description": "Sample description",
-    "domestic_or_foreign_entity": "Sample domestic or foreign entity",
+    "domestic_or_foreign_entity": {
+     "code": "Sample domestic or foreign entity"
+    },
     "last_date_to_order": "2024-03-31",
     "last_modified_by": "Sample last modified by",
     "last_modified_date": "2024-03-31T14:05:09Z",
@@ -1229,7 +1233,9 @@
     "transaction_date": "2024-03-31",
     "transaction_number": "Sample transaction number",
     "ultimate_completion_date": "2024-03-31",
-    "undefinitized_action": "Sample undefinitized action"
+    "undefinitized_action": {
+     "code": "Sample undefinitized action"
+    }
    },
    "sent": {
     "action_type": {
@@ -2761,12 +2767,16 @@
       "closed_by": "Sample closed by",
       "closed_date": "2024-03-31",
       "closed_status": true,
-      "contingency_humanitarian_or_peacekeeping_operation": "Sample contingency humanitarian or peacekeeping operation",
+      "contingency_humanitarian_or_peacekeeping_operation": {
+       "code": "Sample contingency humanitarian or peacekeeping operation"
+      },
       "created_by": "Sample created by",
       "created_date": "2024-03-31",
       "current_completion_date": "2024-03-31",
       "description": "Sample description",
-      "domestic_or_foreign_entity": "Sample domestic or foreign entity",
+      "domestic_or_foreign_entity": {
+       "code": "Sample domestic or foreign entity"
+      },
       "last_date_to_order": "2024-03-31",
       "last_modified_by": "Sample last modified by",
       "last_modified_date": "2024-03-31T14:05:09Z",
@@ -2779,7 +2789,9 @@
       "transaction_date": "2024-03-31",
       "transaction_number": "Sample transaction number",
       "ultimate_completion_date": "2024-03-31",
-      "undefinitized_action": "Sample undefinitized action"
+      "undefinitized_action": {
+       "code": "Sample undefinitized action"
+      }
      }
     ],
     "type_of_set_aside_source": "Sample type of set aside source",
@@ -2790,7 +2802,9 @@
     "vehicle": {
      "agency_id": "Sample agency id",
      "award_date": "2024-03-31",
-     "contract_type": "Sample contract type",
+     "contract_type": {
+      "code": "Sample contract type"
+     },
      "description": [
       "First",
       "Second"
@@ -2799,15 +2813,23 @@
      "last_date_to_order": "2024-03-31",
      "naics_code": "12",
      "psc_code": "097",
-     "set_aside": "Sample set aside",
+     "set_aside": {
+      "code": "Sample set aside"
+     },
      "solicitation_date": "2024-03-31",
      "solicitation_description": "Sample solicitation description",
      "solicitation_identifier": "Sample solicitation identifier",
      "solicitation_title": "Sample solicitation title",
-     "type_of_idc": "Sample type of idc",
+     "type_of_idc": {
+      "code": "Sample type of idc"
+     },
      "uuid": "4c3a9f1e-6b2d-4f0a-9c1e-2d7b8a5e3f10",
-     "vehicle_type": "Sample vehicle type",
-     "who_can_use": "Sample who can use"
+     "vehicle_type": {
+      "code": "Sample vehicle type"
+     },
+     "who_can_use": {
+      "code": "Sample who can use"
+     }
     }
    },
    "sent": {
@@ -6015,12 +6037,16 @@
         "closed_by": "Sample closed by",
         "closed_date": "2024-03-31",
         "closed_status": true,
-        "contingency_humanitarian_or_peacekeeping_operation": "Sample contingency humanitarian or peacekeeping operation",
+        "contingency_humanitarian_or_peacekeeping_operation": {
+         "code": "Sample contingency humanitarian or peacekeeping operation"
+        },
         "created_by": "Sample created by",
         "created_date": "2024-03-31",
         "current_completion_date": "2024-03-31",
         "description": "Sample description",
-        "domestic_or_foreign_entity": "Sample domestic or foreign entity",
+        "domestic_or_foreign_entity": {
+         "code": "Sample domestic or foreign entity"
+        },
         "last_date_to_order": "2024-03-31",
         "last_modified_by": "Sample last modified by",
         "last_modified_date": "2024-03-31T14:05:09Z",
@@ -6033,12 +6059,16 @@
         "transaction_date": "2024-03-31",
         "transaction_number": "Sample transaction number",
         "ultimate_completion_date": "2024-03-31",
-        "undefinitized_action": "Sample undefinitized action"
+        "undefinitized_action": {
+         "code": "Sample undefinitized action"
+        }
        }
       ]
      }
     ],
-    "commercial_item_acquisition_procedures": "Sample commercial item acquisition procedures",
+    "commercial_item_acquisition_procedures": {
+     "code": "Sample commercial item acquisition procedures"
+    },
     "competition": {
      "contract_type": {
       "code": "A",
@@ -6060,26 +6090,48 @@
       "description": "Sample description"
      }
     },
-    "consolidated_contract": "Sample consolidated contract",
-    "contingency_humanitarian_or_peacekeeping_operation": "Sample contingency humanitarian or peacekeeping operation",
-    "contract_bundling": "Sample contract bundling",
+    "consolidated_contract": {
+     "code": "Sample consolidated contract"
+    },
+    "contingency_humanitarian_or_peacekeeping_operation": {
+     "code": "Sample contingency humanitarian or peacekeeping operation"
+    },
+    "contract_bundling": {
+     "code": "Sample contract bundling"
+    },
     "contract_financing": "Sample contract financing",
-    "cost_accounting_standards_clause": "Sample cost accounting standards clause",
-    "cost_or_pricing_data": "Sample cost or pricing data",
+    "cost_accounting_standards_clause": {
+     "code": "Sample cost accounting standards clause"
+    },
+    "cost_or_pricing_data": {
+     "code": "Sample cost or pricing data"
+    },
     "description": "Sample description",
     "dod_acquisition_program": "Sample dod acquisition program",
     "dod_transaction_number": "12",
-    "domestic_or_foreign_entity": "Sample domestic or foreign entity",
+    "domestic_or_foreign_entity": {
+     "code": "Sample domestic or foreign entity"
+    },
     "email_address": "Sample email address",
-    "epa_designated_product": "Sample epa designated product",
-    "evaluated_preference": "Sample evaluated preference",
-    "fair_opportunity_limited_sources": "Sample fair opportunity limited sources",
-    "fed_biz_opps": "Sample fed biz opps",
+    "epa_designated_product": {
+     "code": "Sample epa designated product"
+    },
+    "evaluated_preference": {
+     "code": "Sample evaluated preference"
+    },
+    "fair_opportunity_limited_sources": {
+     "code": "Sample fair opportunity limited sources"
+    },
+    "fed_biz_opps": {
+     "code": "Sample fed biz opps"
+    },
     "fee_range_lower_value": 12.0,
     "fee_range_upper_value": 12.0,
     "fiscal_year": 2024,
     "fixed_fee_value": 1250.75,
-    "foreign_funding": "Sample foreign funding",
+    "foreign_funding": {
+     "code": "Sample foreign funding"
+    },
     "funding_office": {
      "agency_code": "097",
      "agency_name": "Sample agency name",
@@ -6115,7 +6167,9 @@
      "description": "Sample description"
     },
     "idv_website": "Sample idv website",
-    "inherently_governmental_functions": "Sample inherently governmental functions",
+    "inherently_governmental_functions": {
+     "code": "Sample inherently governmental functions"
+    },
     "key": "Sample key",
     "legislative_mandates": {
      "clinger_cohen_act_planning": {
@@ -6182,7 +6236,9 @@
      "key": "Sample key",
      "piid": "Sample piid"
     },
-    "performance_based_service_acquisition": "Sample performance based service acquisition",
+    "performance_based_service_acquisition": {
+     "code": "Sample performance based service acquisition"
+    },
     "period_of_performance": {
      "last_date_to_order": "2024-03-31",
      "start_date": "2024-03-31"
@@ -6209,9 +6265,15 @@
      "legal_business_name": "Sample legal business name",
      "uei": "ZQGGHJH74DW7"
     },
-    "recovered_materials_sustainability": "Sample recovered materials sustainability",
-    "research": "Sample research",
-    "sam_exception": "Sample sam exception",
+    "recovered_materials_sustainability": {
+     "code": "Sample recovered materials sustainability"
+    },
+    "research": {
+     "code": "Sample research"
+    },
+    "sam_exception": {
+     "code": "Sample sam exception"
+    },
     "set_aside": {
      "code": "097",
      "description": "Sample description"
@@ -6223,10 +6285,14 @@
      "count": 12,
      "total_amount": 1250.75
     },
-    "subcontracting_plan": "Sample subcontracting plan",
+    "subcontracting_plan": {
+     "code": "Sample subcontracting plan"
+    },
     "total_contract_value": 1250.75,
     "total_estimated_order_value": 1250.75,
-    "tradeoff_process": "Sample tradeoff process",
+    "tradeoff_process": {
+     "code": "Sample tradeoff process"
+    },
     "transactions": [
      {
       "action_type": {
@@ -6240,12 +6306,16 @@
       "closed_by": "Sample closed by",
       "closed_date": "2024-03-31",
       "closed_status": true,
-      "contingency_humanitarian_or_peacekeeping_operation": "Sample contingency humanitarian or peacekeeping operation",
+      "contingency_humanitarian_or_peacekeeping_operation": {
+       "code": "Sample contingency humanitarian or peacekeeping operation"
+      },
       "created_by": "Sample created by",
       "created_date": "2024-03-31",
       "current_completion_date": "2024-03-31",
       "description": "Sample description",
-      "domestic_or_foreign_entity": "Sample domestic or foreign entity",
+      "domestic_or_foreign_entity": {
+       "code": "Sample domestic or foreign entity"
+      },
       "last_date_to_order": "2024-03-31",
       "last_modified_by": "Sample last modified by",
       "last_modified_date": "2024-03-31T14:05:09Z",
@@ -6258,7 +6328,9 @@
       "transaction_date": "2024-03-31",
       "transaction_number": "Sample transaction number",
       "ultimate_completion_date": "2024-03-31",
-      "undefinitized_action": "Sample undefinitized action"
+      "undefinitized_action": {
+       "code": "Sample undefinitized action"
+      }
      }
     ],
     "type_of_fee_for_use_of_service": "Sample type of fee for use of service",
@@ -6266,9 +6338,13 @@
      "code": "097",
      "description": "Sample description"
     },
-    "undefinitized_action": "Sample undefinitized action",
+    "undefinitized_action": {
+     "code": "Sample undefinitized action"
+    },
     "vehicle_uuid": "4c3a9f1e-6b2d-4f0a-9c1e-2d7b8a5e3f10",
-    "who_can_use": "Sample who can use"
+    "who_can_use": {
+     "code": "Sample who can use"
+    }
    },
    "sent": {
     "award_date": "2024-03-31",
@@ -7926,12 +8002,16 @@
       "closed_by": "Sample closed by",
       "closed_date": "2024-03-31",
       "closed_status": true,
-      "contingency_humanitarian_or_peacekeeping_operation": "Sample contingency humanitarian or peacekeeping operation",
+      "contingency_humanitarian_or_peacekeeping_operation": {
+       "code": "Sample contingency humanitarian or peacekeeping operation"
+      },
       "created_by": "Sample created by",
       "created_date": "2024-03-31",
       "current_completion_date": "2024-03-31",
       "description": "Sample description",
-      "domestic_or_foreign_entity": "Sample domestic or foreign entity",
+      "domestic_or_foreign_entity": {
+       "code": "Sample domestic or foreign entity"
+      },
       "last_date_to_order": "2024-03-31",
       "last_modified_by": "Sample last modified by",
       "last_modified_date": "2024-03-31T14:05:09Z",
@@ -7944,7 +8024,9 @@
       "transaction_date": "2024-03-31",
       "transaction_number": "Sample transaction number",
       "ultimate_completion_date": "2024-03-31",
-      "undefinitized_action": "Sample undefinitized action"
+      "undefinitized_action": {
+       "code": "Sample undefinitized action"
+      }
      }
     ],
     "type_of_ot_agreement": {
@@ -8099,7 +8181,9 @@
      "office_name": "Sample office name",
      "organization_id": "4c3a9f1e-6b2d-4f0a-9c1e-2d7b8a5e3f10"
     },
-    "idv_type": "Sample idv type",
+    "idv_type": {
+     "code": "Sample idv type"
+    },
     "key": "Sample key",
     "non_governmental_dollars": 12.0,
     "non_traditional_government_contractor_participation": "Sample non traditional government contractor participation",
@@ -8215,7 +8299,9 @@
      "office_name": "Sample office name",
      "organization_id": "4c3a9f1e-6b2d-4f0a-9c1e-2d7b8a5e3f10"
     },
-    "idv_type": "Sample idv type",
+    "idv_type": {
+     "code": "Sample idv type"
+    },
     "key": "Sample key",
     "non_governmental_dollars": 12.0,
     "non_traditional_government_contractor_participation": "Sample non traditional government contractor participation",
@@ -8266,12 +8352,16 @@
       "closed_by": "Sample closed by",
       "closed_date": "2024-03-31",
       "closed_status": true,
-      "contingency_humanitarian_or_peacekeeping_operation": "Sample contingency humanitarian or peacekeeping operation",
+      "contingency_humanitarian_or_peacekeeping_operation": {
+       "code": "Sample contingency humanitarian or peacekeeping operation"
+      },
       "created_by": "Sample created by",
       "created_date": "2024-03-31",
       "current_completion_date": "2024-03-31",
       "description": "Sample description",
-      "domestic_or_foreign_entity": "Sample domestic or foreign entity",
+      "domestic_or_foreign_entity": {
+       "code": "Sample domestic or foreign entity"
+      },
       "last_date_to_order": "2024-03-31",
       "last_modified_by": "Sample last modified by",
       "last_modified_date": "2024-03-31T14:05:09Z",
@@ -8284,7 +8374,9 @@
       "transaction_date": "2024-03-31",
       "transaction_number": "Sample transaction number",
       "ultimate_completion_date": "2024-03-31",
-      "undefinitized_action": "Sample undefinitized action"
+      "undefinitized_action": {
+       "code": "Sample undefinitized action"
+      }
      }
     ],
     "type_of_ot_agreement": {
@@ -11739,7 +11831,9 @@
      "office_name": "Sample office name",
      "organization_id": "4c3a9f1e-6b2d-4f0a-9c1e-2d7b8a5e3f10"
     },
-    "commercial_item_acquisition_procedures": "Sample commercial item acquisition procedures",
+    "commercial_item_acquisition_procedures": {
+     "code": "Sample commercial item acquisition procedures"
+    },
     "competition": {
      "contract_type": {
       "code": "A",
@@ -11761,26 +11855,48 @@
       "description": "Sample description"
      }
     },
-    "consolidated_contract": "Sample consolidated contract",
-    "contingency_humanitarian_or_peacekeeping_operation": "Sample contingency humanitarian or peacekeeping operation",
-    "contract_bundling": "Sample contract bundling",
+    "consolidated_contract": {
+     "code": "Sample consolidated contract"
+    },
+    "contingency_humanitarian_or_peacekeeping_operation": {
+     "code": "Sample contingency humanitarian or peacekeeping operation"
+    },
+    "contract_bundling": {
+     "code": "Sample contract bundling"
+    },
     "contract_financing": "Sample contract financing",
-    "cost_accounting_standards_clause": "Sample cost accounting standards clause",
-    "cost_or_pricing_data": "Sample cost or pricing data",
+    "cost_accounting_standards_clause": {
+     "code": "Sample cost accounting standards clause"
+    },
+    "cost_or_pricing_data": {
+     "code": "Sample cost or pricing data"
+    },
     "description": "Sample description",
     "dod_acquisition_program": "Sample dod acquisition program",
     "dod_transaction_number": "12",
-    "domestic_or_foreign_entity": "Sample domestic or foreign entity",
+    "domestic_or_foreign_entity": {
+     "code": "Sample domestic or foreign entity"
+    },
     "email_address": "Sample email address",
-    "epa_designated_product": "Sample epa designated product",
-    "evaluated_preference": "Sample evaluated preference",
-    "fair_opportunity_limited_sources": "Sample fair opportunity limited sources",
-    "fed_biz_opps": "Sample fed biz opps",
+    "epa_designated_product": {
+     "code": "Sample epa designated product"
+    },
+    "evaluated_preference": {
+     "code": "Sample evaluated preference"
+    },
+    "fair_opportunity_limited_sources": {
+     "code": "Sample fair opportunity limited sources"
+    },
+    "fed_biz_opps": {
+     "code": "Sample fed biz opps"
+    },
     "fee_range_lower_value": 12.0,
     "fee_range_upper_value": 12.0,
     "fiscal_year": 2024,
     "fixed_fee_value": 12.0,
-    "foreign_funding": "Sample foreign funding",
+    "foreign_funding": {
+     "code": "Sample foreign funding"
+    },
     "funding_office": {
      "agency_code": "097",
      "agency_name": "Sample agency name",
@@ -11818,7 +11934,9 @@
      "description": "Sample description"
     },
     "idv_website": "Sample idv website",
-    "inherently_governmental_functions": "Sample inherently governmental functions",
+    "inherently_governmental_functions": {
+     "code": "Sample inherently governmental functions"
+    },
     "key": "Sample key",
     "legislative_mandates": {
      "clinger_cohen_act_planning": {
@@ -12133,12 +12251,16 @@
         "closed_by": "Sample closed by",
         "closed_date": "2024-03-31",
         "closed_status": true,
-        "contingency_humanitarian_or_peacekeeping_operation": "Sample contingency humanitarian or peacekeeping operation",
+        "contingency_humanitarian_or_peacekeeping_operation": {
+         "code": "Sample contingency humanitarian or peacekeeping operation"
+        },
         "created_by": "Sample created by",
         "created_date": "2024-03-31",
         "current_completion_date": "2024-03-31",
         "description": "Sample description",
-        "domestic_or_foreign_entity": "Sample domestic or foreign entity",
+        "domestic_or_foreign_entity": {
+         "code": "Sample domestic or foreign entity"
+        },
         "last_date_to_order": "2024-03-31",
         "last_modified_by": "Sample last modified by",
         "last_modified_date": "2024-03-31T14:05:09Z",
@@ -12151,7 +12273,9 @@
         "transaction_date": "2024-03-31",
         "transaction_number": "Sample transaction number",
         "ultimate_completion_date": "2024-03-31",
-        "undefinitized_action": "Sample undefinitized action"
+        "undefinitized_action": {
+         "code": "Sample undefinitized action"
+        }
        }
       ],
       "type_of_set_aside_source": "Sample type of set aside source",
@@ -12162,7 +12286,9 @@
       "vehicle": {
        "agency_id": "Sample agency id",
        "award_date": "2024-03-31",
-       "contract_type": "Sample contract type",
+       "contract_type": {
+        "code": "Sample contract type"
+       },
        "description": [
         "First",
         "Second"
@@ -12171,15 +12297,23 @@
        "last_date_to_order": "2024-03-31",
        "naics_code": "12",
        "psc_code": "097",
-       "set_aside": "Sample set aside",
+       "set_aside": {
+        "code": "Sample set aside"
+       },
        "solicitation_date": "2024-03-31",
        "solicitation_description": "Sample solicitation description",
        "solicitation_identifier": "Sample solicitation identifier",
        "solicitation_title": "Sample solicitation title",
-       "type_of_idc": "Sample type of idc",
+       "type_of_idc": {
+        "code": "Sample type of idc"
+       },
        "uuid": "4c3a9f1e-6b2d-4f0a-9c1e-2d7b8a5e3f10",
-       "vehicle_type": "Sample vehicle type",
-       "who_can_use": "Sample who can use"
+       "vehicle_type": {
+        "code": "Sample vehicle type"
+       },
+       "who_can_use": {
+        "code": "Sample who can use"
+       }
       }
      }
     ],
@@ -12187,7 +12321,9 @@
      "key": "Sample key",
      "piid": "Sample piid"
     },
-    "performance_based_service_acquisition": "Sample performance based service acquisition",
+    "performance_based_service_acquisition": {
+     "code": "Sample performance based service acquisition"
+    },
     "period_of_performance": {
      "last_date_to_order": "2024-03-31",
      "start_date": "2024-03-31"
@@ -12214,9 +12350,15 @@
      "legal_business_name": "Sample legal business name",
      "uei": "ZQGGHJH74DW7"
     },
-    "recovered_materials_sustainability": "Sample recovered materials sustainability",
-    "research": "Sample research",
-    "sam_exception": "Sample sam exception",
+    "recovered_materials_sustainability": {
+     "code": "Sample recovered materials sustainability"
+    },
+    "research": {
+     "code": "Sample research"
+    },
+    "sam_exception": {
+     "code": "Sample sam exception"
+    },
     "set_aside": {
      "code": "12",
      "description": "Sample description"
@@ -12228,11 +12370,15 @@
      "count": 12,
      "total_amount": 1250.75
     },
-    "subcontracting_plan": "Sample subcontracting plan",
+    "subcontracting_plan": {
+     "code": "Sample subcontracting plan"
+    },
     "title": "Sample title",
     "total_contract_value": 1250.75,
     "total_estimated_order_value": 12.0,
-    "tradeoff_process": "Sample tradeoff process",
+    "tradeoff_process": {
+     "code": "Sample tradeoff process"
+    },
     "transactions": [
      {
       "action_type": {
@@ -12246,12 +12392,16 @@
       "closed_by": "Sample closed by",
       "closed_date": "2024-03-31",
       "closed_status": true,
-      "contingency_humanitarian_or_peacekeeping_operation": "Sample contingency humanitarian or peacekeeping operation",
+      "contingency_humanitarian_or_peacekeeping_operation": {
+       "code": "Sample contingency humanitarian or peacekeeping operation"
+      },
       "created_by": "Sample created by",
       "created_date": "2024-03-31",
       "current_completion_date": "2024-03-31",
       "description": "Sample description",
-      "domestic_or_foreign_entity": "Sample domestic or foreign entity",
+      "domestic_or_foreign_entity": {
+       "code": "Sample domestic or foreign entity"
+      },
       "last_date_to_order": "2024-03-31",
       "last_modified_by": "Sample last modified by",
       "last_modified_date": "2024-03-31T14:05:09Z",
@@ -12264,7 +12414,9 @@
       "transaction_date": "2024-03-31",
       "transaction_number": "Sample transaction number",
       "ultimate_completion_date": "2024-03-31",
-      "undefinitized_action": "Sample undefinitized action"
+      "undefinitized_action": {
+       "code": "Sample undefinitized action"
+      }
      }
     ],
     "type_of_fee_for_use_of_service": "Sample type of fee for use of service",
@@ -12272,10 +12424,14 @@
      "code": "12",
      "description": "Sample description"
     },
-    "undefinitized_action": "Sample undefinitized action",
+    "undefinitized_action": {
+     "code": "Sample undefinitized action"
+    },
     "uuid": "4c3a9f1e-6b2d-4f0a-9c1e-2d7b8a5e3f10",
     "vehicle_uuid": "4c3a9f1e-6b2d-4f0a-9c1e-2d7b8a5e3f10",
-    "who_can_use": "Sample who can use"
+    "who_can_use": {
+     "code": "Sample who can use"
+    }
    },
    "sent": {
     "award_date": "2024-03-31",
@@ -12831,18 +12987,30 @@
  "VehicleCompetitionDetails": {
   "full": {
    "decoded": {
-    "commercial_item_acquisition_procedures": "Sample commercial item acquisition procedures",
-    "evaluated_preference": "Sample evaluated preference",
-    "extent_competed": "Sample extent competed",
+    "commercial_item_acquisition_procedures": {
+     "code": "Sample commercial item acquisition procedures"
+    },
+    "evaluated_preference": {
+     "code": "Sample evaluated preference"
+    },
+    "extent_competed": {
+     "code": "Sample extent competed"
+    },
     "most_recent_solicitation_date": "2024-03-31",
     "number_of_offers_received": 12,
     "original_solicitation_date": "2024-03-31",
-    "other_than_full_and_open_competition": "Sample other than full and open competition",
-    "set_aside": "Sample set aside",
+    "other_than_full_and_open_competition": {
+     "code": "Sample other than full and open competition"
+    },
+    "set_aside": {
+     "code": "Sample set aside"
+    },
     "simplified_procedures_for_certain_commercial_items": true,
     "small_business_competitiveness_demonstration_program": "Sample small business competitiveness demonstration program",
     "solicitation_identifier": "Sample solicitation identifier",
-    "solicitation_procedures": "Sample solicitation procedures"
+    "solicitation_procedures": {
+     "code": "Sample solicitation procedures"
+    }
    },
    "sent": {
     "commercial_item_acquisition_procedures": "Sample commercial item acquisition procedures",
@@ -12945,7 +13113,9 @@
     },
     "program_acronym": "Sample program acronym",
     "psc_code": "097",
-    "set_aside": "Sample set aside",
+    "set_aside": {
+     "code": "Sample set aside"
+    },
     "solicitation_date": "2024-03-31",
     "solicitation_identifier": "Sample solicitation identifier",
     "solicitation_title": "Sample solicitation title",
@@ -13100,12 +13270,16 @@
           "closed_by": "Sample closed by",
           "closed_date": "2024-03-31",
           "closed_status": true,
-          "contingency_humanitarian_or_peacekeeping_operation": "Sample contingency humanitarian or peacekeeping operation",
+          "contingency_humanitarian_or_peacekeeping_operation": {
+           "code": "Sample contingency humanitarian or peacekeeping operation"
+          },
           "created_by": "Sample created by",
           "created_date": "2024-03-31",
           "current_completion_date": "2024-03-31",
           "description": "Sample description",
-          "domestic_or_foreign_entity": "Sample domestic or foreign entity",
+          "domestic_or_foreign_entity": {
+           "code": "Sample domestic or foreign entity"
+          },
           "last_date_to_order": "2024-03-31",
           "last_modified_by": "Sample last modified by",
           "last_modified_date": "2024-03-31T14:05:09Z",
@@ -13118,12 +13292,16 @@
           "transaction_date": "2024-03-31",
           "transaction_number": "Sample transaction number",
           "ultimate_completion_date": "2024-03-31",
-          "undefinitized_action": "Sample undefinitized action"
+          "undefinitized_action": {
+           "code": "Sample undefinitized action"
+          }
          }
         ]
        }
       ],
-      "commercial_item_acquisition_procedures": "Sample commercial item acquisition procedures",
+      "commercial_item_acquisition_procedures": {
+       "code": "Sample commercial item acquisition procedures"
+      },
       "competition": {
        "contract_type": {
         "code": "A",
@@ -13145,26 +13323,48 @@
         "description": "Sample description"
        }
       },
-      "consolidated_contract": "Sample consolidated contract",
-      "contingency_humanitarian_or_peacekeeping_operation": "Sample contingency humanitarian or peacekeeping operation",
-      "contract_bundling": "Sample contract bundling",
+      "consolidated_contract": {
+       "code": "Sample consolidated contract"
+      },
+      "contingency_humanitarian_or_peacekeeping_operation": {
+       "code": "Sample contingency humanitarian or peacekeeping operation"
+      },
+      "contract_bundling": {
+       "code": "Sample contract bundling"
+      },
       "contract_financing": "Sample contract financing",
-      "cost_accounting_standards_clause": "Sample cost accounting standards clause",
-      "cost_or_pricing_data": "Sample cost or pricing data",
+      "cost_accounting_standards_clause": {
+       "code": "Sample cost accounting standards clause"
+      },
+      "cost_or_pricing_data": {
+       "code": "Sample cost or pricing data"
+      },
       "description": "Sample description",
       "dod_acquisition_program": "Sample dod acquisition program",
       "dod_transaction_number": "12",
-      "domestic_or_foreign_entity": "Sample domestic or foreign entity",
+      "domestic_or_foreign_entity": {
+       "code": "Sample domestic or foreign entity"
+      },
       "email_address": "Sample email address",
-      "epa_designated_product": "Sample epa designated product",
-      "evaluated_preference": "Sample evaluated preference",
-      "fair_opportunity_limited_sources": "Sample fair opportunity limited sources",
-      "fed_biz_opps": "Sample fed biz opps",
+      "epa_designated_product": {
+       "code": "Sample epa designated product"
+      },
+      "evaluated_preference": {
+       "code": "Sample evaluated preference"
+      },
+      "fair_opportunity_limited_sources": {
+       "code": "Sample fair opportunity limited sources"
+      },
+      "fed_biz_opps": {
+       "code": "Sample fed biz opps"
+      },
       "fee_range_lower_value": 12.0,
       "fee_range_upper_value": 12.0,
       "fiscal_year": 2024,
       "fixed_fee_value": 12.0,
-      "foreign_funding": "Sample foreign funding",
+      "foreign_funding": {
+       "code": "Sample foreign funding"
+      },
       "funding_office": {
        "agency_code": "097",
        "agency_name": "Sample agency name",
@@ -13200,7 +13400,9 @@
        "description": "Sample description"
       },
       "idv_website": "Sample idv website",
-      "inherently_governmental_functions": "Sample inherently governmental functions",
+      "inherently_governmental_functions": {
+       "code": "Sample inherently governmental functions"
+      },
       "key": "Sample key",
       "legislative_mandates": {
        "clinger_cohen_act_planning": {
@@ -13514,12 +13716,16 @@
           "closed_by": "Sample closed by",
           "closed_date": "2024-03-31",
           "closed_status": true,
-          "contingency_humanitarian_or_peacekeeping_operation": "Sample contingency humanitarian or peacekeeping operation",
+          "contingency_humanitarian_or_peacekeeping_operation": {
+           "code": "Sample contingency humanitarian or peacekeeping operation"
+          },
           "created_by": "Sample created by",
           "created_date": "2024-03-31",
           "current_completion_date": "2024-03-31",
           "description": "Sample description",
-          "domestic_or_foreign_entity": "Sample domestic or foreign entity",
+          "domestic_or_foreign_entity": {
+           "code": "Sample domestic or foreign entity"
+          },
           "last_date_to_order": "2024-03-31",
           "last_modified_by": "Sample last modified by",
           "last_modified_date": "2024-03-31T14:05:09Z",
@@ -13532,7 +13738,9 @@
           "transaction_date": "2024-03-31",
           "transaction_number": "Sample transaction number",
           "ultimate_completion_date": "2024-03-31",
-          "undefinitized_action": "Sample undefinitized action"
+          "undefinitized_action": {
+           "code": "Sample undefinitized action"
+          }
          }
         ],
         "type_of_set_aside_source": "Sample type of set aside source",
@@ -13543,7 +13751,9 @@
         "vehicle": {
          "agency_id": "Sample agency id",
          "award_date": "2024-03-31",
-         "contract_type": "Sample contract type",
+         "contract_type": {
+          "code": "Sample contract type"
+         },
          "description": [
           "First",
           "Second"
@@ -13552,15 +13762,23 @@
          "last_date_to_order": "2024-03-31",
          "naics_code": "12",
          "psc_code": "097",
-         "set_aside": "Sample set aside",
+         "set_aside": {
+          "code": "Sample set aside"
+         },
          "solicitation_date": "2024-03-31",
          "solicitation_description": "Sample solicitation description",
          "solicitation_identifier": "Sample solicitation identifier",
          "solicitation_title": "Sample solicitation title",
-         "type_of_idc": "Sample type of idc",
+         "type_of_idc": {
+          "code": "Sample type of idc"
+         },
          "uuid": "4c3a9f1e-6b2d-4f0a-9c1e-2d7b8a5e3f10",
-         "vehicle_type": "Sample vehicle type",
-         "who_can_use": "Sample who can use"
+         "vehicle_type": {
+          "code": "Sample vehicle type"
+         },
+         "who_can_use": {
+          "code": "Sample who can use"
+         }
         }
        }
       ],
@@ -13568,7 +13786,9 @@
        "key": "Sample key",
        "piid": "Sample piid"
       },
-      "performance_based_service_acquisition": "Sample performance based service acquisition",
+      "performance_based_service_acquisition": {
+       "code": "Sample performance based service acquisition"
+      },
       "period_of_performance": {
        "last_date_to_order": "2024-03-31",
        "start_date": "2024-03-31"
@@ -13595,9 +13815,15 @@
        "legal_business_name": "Sample legal business name",
        "uei": "ZQGGHJH74DW7"
       },
-      "recovered_materials_sustainability": "Sample recovered materials sustainability",
-      "research": "Sample research",
-      "sam_exception": "Sample sam exception",
+      "recovered_materials_sustainability": {
+       "code": "Sample recovered materials sustainability"
+      },
+      "research": {
+       "code": "Sample research"
+      },
+      "sam_exception": {
+       "code": "Sample sam exception"
+      },
       "set_aside": {
        "code": "097",
        "description": "Sample description"
@@ -13609,11 +13835,15 @@
        "count": 12,
        "total_amount": 1250.75
       },
-      "subcontracting_plan": "Sample subcontracting plan",
+      "subcontracting_plan": {
+       "code": "Sample subcontracting plan"
+      },
       "title": "Sample title",
       "total_contract_value": 1250.75,
       "total_estimated_order_value": 12.0,
-      "tradeoff_process": "Sample tradeoff process",
+      "tradeoff_process": {
+       "code": "Sample tradeoff process"
+      },
       "transactions": [
        {
         "action_type": {
@@ -13627,12 +13857,16 @@
         "closed_by": "Sample closed by",
         "closed_date": "2024-03-31",
         "closed_status": true,
-        "contingency_humanitarian_or_peacekeeping_operation": "Sample contingency humanitarian or peacekeeping operation",
+        "contingency_humanitarian_or_peacekeeping_operation": {
+         "code": "Sample contingency humanitarian or peacekeeping operation"
+        },
         "created_by": "Sample created by",
         "created_date": "2024-03-31",
         "current_completion_date": "2024-03-31",
         "description": "Sample description",
-        "domestic_or_foreign_entity": "Sample domestic or foreign entity",
+        "domestic_or_foreign_entity": {
+         "code": "Sample domestic or foreign entity"
+        },
         "last_date_to_order": "2024-03-31",
         "last_modified_by": "Sample last modified by",
         "last_modified_date": "2024-03-31T14:05:09Z",
@@ -13645,7 +13879,9 @@
         "transaction_date": "2024-03-31",
         "transaction_number": "Sample transaction number",
         "ultimate_completion_date": "2024-03-31",
-        "undefinitized_action": "Sample undefinitized action"
+        "undefinitized_action": {
+         "code": "Sample undefinitized action"
+        }
        }
       ],
       "type_of_fee_for_use_of_service": "Sample type of fee for use of service",
@@ -13653,25 +13889,41 @@
        "code": "097",
        "description": "Sample description"
       },
-      "undefinitized_action": "Sample undefinitized action",
+      "undefinitized_action": {
+       "code": "Sample undefinitized action"
+      },
       "uuid": "4c3a9f1e-6b2d-4f0a-9c1e-2d7b8a5e3f10",
       "vehicle_uuid": "4c3a9f1e-6b2d-4f0a-9c1e-2d7b8a5e3f10",
-      "who_can_use": "Sample who can use"
+      "who_can_use": {
+       "code": "Sample who can use"
+      }
      }
     ],
     "competition_details": {
-     "commercial_item_acquisition_procedures": "Sample commercial item acquisition procedures",
-     "evaluated_preference": "Sample evaluated preference",
-     "extent_competed": "Sample extent competed",
+     "commercial_item_acquisition_procedures": {
+      "code": "Sample commercial item acquisition procedures"
+     },
+     "evaluated_preference": {
+      "code": "Sample evaluated preference"
+     },
+     "extent_competed": {
+      "code": "Sample extent competed"
+     },
      "most_recent_solicitation_date": "2024-03-31",
      "number_of_offers_received": 12,
      "original_solicitation_date": "2024-03-31",
-     "other_than_full_and_open_competition": "Sample other than full and open competition",
-     "set_aside": "Sample set aside",
+     "other_than_full_and_open_competition": {
+      "code": "Sample other than full and open competition"
+     },
+     "set_aside": {
+      "code": "Sample set aside"
+     },
      "simplified_procedures_for_certain_commercial_items": true,
      "small_business_competitiveness_demonstration_program": "Sample small business competitiveness demonstration program",
      "solicitation_identifier": "Sample solicitation identifier",
-     "solicitation_procedures": "Sample solicitation procedures"
+     "solicitation_procedures": {
+      "code": "Sample solicitation procedures"
+     }
     },
     "contract_type": {
      "code": "A",
@@ -13849,7 +14101,9 @@
     "organization_id": "4c3a9f1e-6b2d-4f0a-9c1e-2d7b8a5e3f10",
     "program_acronym": "Sample program acronym",
     "psc_code": "097",
-    "set_aside": "Sample set aside",
+    "set_aside": {
+     "code": "Sample set aside"
+    },
     "solicitation_date": "2024-03-31",
     "solicitation_description": "Sample solicitation description",
     "solicitation_identifier": "Sample solicitation identifier",
@@ -14694,7 +14948,9 @@
    "decoded": {
     "agency_id": "Sample agency id",
     "award_date": "2024-03-31",
-    "contract_type": "Sample contract type",
+    "contract_type": {
+     "code": "Sample contract type"
+    },
     "description": [
      "First",
      "Second"
@@ -14703,15 +14959,23 @@
     "last_date_to_order": "2024-03-31",
     "naics_code": "12",
     "psc_code": "097",
-    "set_aside": "Sample set aside",
+    "set_aside": {
+     "code": "Sample set aside"
+    },
     "solicitation_date": "2024-03-31",
     "solicitation_description": "Sample solicitation description",
     "solicitation_identifier": "Sample solicitation identifier",
     "solicitation_title": "Sample solicitation title",
-    "type_of_idc": "Sample type of idc",
+    "type_of_idc": {
+     "code": "Sample type of idc"
+    },
     "uuid": "4c3a9f1e-6b2d-4f0a-9c1e-2d7b8a5e3f10",
-    "vehicle_type": "Sample vehicle type",
-    "who_can_use": "Sample who can use"
+    "vehicle_type": {
+     "code": "Sample vehicle type"
+    },
+    "who_can_use": {
+     "code": "Sample who can use"
+    }
    },
    "sent": {
     "agency_id": "Sample agency id",

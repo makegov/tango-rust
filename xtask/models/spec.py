@@ -684,12 +684,20 @@ UNLISTED_FIELDS = {("ProtestDocket", "base_case_number"): "str"}
 # An older award's stored transaction snapshot, which the bare `transactions` leaf renders whole (an IDV's `awards(key,transactions)` among them), carries the FPDS action's own columns beside the expand's five fields.
 UNLISTED_FIELDS.update({("AwardTransaction", f): kind for f, kind in {
     "approval_date": "date", "approved_by": "str", "base_and_all_options_value": _MONEY, "base_and_exercised_options_value": _MONEY,
-    "closed_by": "str", "closed_date": "date", "closed_status": "bool", "contingency_humanitarian_or_peacekeeping_operation": "str",
-    "created_by": "str", "created_date": "date", "current_completion_date": "date", "domestic_or_foreign_entity": "str",
+    "closed_by": "str", "closed_date": "date", "closed_status": "bool", "contingency_humanitarian_or_peacekeeping_operation": CODE,
+    "created_by": "str", "created_date": "date", "current_completion_date": "date", "domestic_or_foreign_entity": CODE,
     "last_date_to_order": "date", "last_modified_by": "str", "last_modified_date": "datetime", "non_governmental_dollars": _MONEY,
     "purchase_card_as_payment_method": "bool", "status": "str", "total_estimated_order_value": _MONEY, "transaction_number": "str",
-    "ultimate_completion_date": "date", "undefinitized_action": "str",
+    "ultimate_completion_date": "date", "undefinitized_action": CODE,
 }.items()})
+# The snapshot sends its FPDS choice codes bare, as the `transactions` leaf does `action_type`.
+WIRE_KINDS.update({("AwardTransaction", f): "str" for f in (
+    "contingency_humanitarian_or_peacekeeping_operation", "domestic_or_foreign_entity", "undefinitized_action")})
+# The award and vehicle records an FPDS choice code appears on. Where one of them types a field `CodeDescription` (the award serializers render it `{code, description}`), every one of them does, and a bare code decodes into `code`.
+CHOICE_CODE_RECORDS = (
+    "ContractRecord", "IDVRecord", "VehicleAwardeeRecord", "AwardTransaction", "OTARecord", "OTIDVRecord",
+    "VehicleRecord", "VehicleSummary", "VehicleCompetitionDetails", "AwardCompetition", "LegislativeMandates",
+)
 FIELD_DOCS.update({("AwardTransaction", f): d for f, d in {
     "approval_date": "When the FPDS action was approved.",
     "approved_by": "The FPDS user who approved the action.",
@@ -702,7 +710,6 @@ FIELD_DOCS.update({("AwardTransaction", f): d for f, d in {
     "last_modified_date": "When the FPDS action was last modified; the API sends it with no UTC offset, so it is read as UTC.",
     "status": "The FPDS record status code, e.g. `F` for final.",
     "transaction_number": "The FPDS transaction number, which tells apart actions that share a modification number.",
-    "undefinitized_action": "The FPDS undefinitized action code, e.g. `X` for none.",
 }.items()})
 FIELD_DOCS[("ProtestDocket", "base_case_number")] = "The case number every docket of the protest shares (e.g. `b-421000`)."
 

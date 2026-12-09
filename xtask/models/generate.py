@@ -264,6 +264,23 @@ def add_unlisted_fields():
 add_unlisted_fields()
 
 
+def unify_choice_codes():
+    """Give each FPDS choice code one type across `spec.CHOICE_CODE_RECORDS`: a text field whose name another of them types `CodeDescription` becomes one, decoding a bare code into `code`."""
+
+    def code_description(f):
+        return (f.kind == "object" and f.model == "CodeDescription") or (f.kind == "scalar" and f.scalar == spec.CODE)
+
+    names = {f.name for r in spec.CHOICE_CODE_RECORDS for f in MODELS[r].fields.values() if code_description(f)}
+    for r in spec.CHOICE_CODE_RECORDS:
+        for f in MODELS[r].fields.values():
+            if f.name in names and f.kind == "scalar" and f.scalar == "str":
+                f.scalar = spec.CODE
+                f.sources.append((r, "override"))
+
+
+unify_choice_codes()
+
+
 def apply_observed():
     """Settle every scalar field's kind from what prod sends for it (`observed.py`); stop where a spec override disagrees or a record can't decode what prod sends.
 
