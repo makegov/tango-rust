@@ -263,6 +263,30 @@ impl AssistanceSubresourceOptions {
     }
 }
 
+/// An assistance award's page-numbered sub-route.
+#[derive(Debug, Clone, Copy)]
+enum AwardSubroute {
+    Transactions,
+    Listings,
+}
+
+impl AwardSubroute {
+    fn segment(self) -> &'static str {
+        match self {
+            Self::Transactions => "transactions",
+            Self::Listings => "listings",
+        }
+    }
+
+    /// The `limit` sent when the caller sets none.
+    fn default_limit(self) -> u32 {
+        match self {
+            Self::Transactions => TRANSACTIONS_DEFAULT_LIMIT,
+            Self::Listings => LISTINGS_DEFAULT_LIMIT,
+        }
+    }
+}
+
 fn require_key(method: &str, key: &str) -> Result<()> {
     if key.is_empty() {
         return Err(Error::Validation {
@@ -317,17 +341,16 @@ impl Client {
         method: &str,
         group: &str,
         key: &str,
-        sub: &str,
+        sub: AwardSubroute,
         opts: Option<AssistanceSubresourceOptions>,
     ) -> Result<Page<T>> {
         require_key(method, key)?;
-        let default_limit = if sub == "transactions" {
-            TRANSACTIONS_DEFAULT_LIMIT
-        } else {
-            LISTINGS_DEFAULT_LIMIT
-        };
-        let q = opts.unwrap_or_default().to_query(default_limit);
-        let path = format!("/api/assistance/{group}/{}/{sub}/", urlencoding(key));
+        let q = opts.unwrap_or_default().to_query(sub.default_limit());
+        let path = format!(
+            "/api/assistance/{group}/{}/{}/",
+            urlencoding(key),
+            sub.segment()
+        );
         self.get_page(&path, &q).await
     }
 
@@ -336,7 +359,7 @@ impl Client {
         method: &'static str,
         group: &'static str,
         key: &str,
-        sub: &'static str,
+        sub: AwardSubroute,
         opts: Option<AssistanceSubresourceOptions>,
     ) -> PageStream<T>
     where
@@ -409,7 +432,7 @@ impl Client {
             "list_assistance_grant_transactions",
             GRANTS,
             key,
-            "transactions",
+            AwardSubroute::Transactions,
             opts,
         )
         .await
@@ -425,7 +448,7 @@ impl Client {
             "iterate_assistance_grant_transactions",
             GRANTS,
             key,
-            "transactions",
+            AwardSubroute::Transactions,
             opts,
         )
     }
@@ -440,7 +463,7 @@ impl Client {
             "list_assistance_grant_listings",
             GRANTS,
             key,
-            "listings",
+            AwardSubroute::Listings,
             opts,
         )
         .await
@@ -456,7 +479,7 @@ impl Client {
             "iterate_assistance_grant_listings",
             GRANTS,
             key,
-            "listings",
+            AwardSubroute::Listings,
             opts,
         )
     }
@@ -503,7 +526,7 @@ impl Client {
             "list_assistance_loan_transactions",
             LOANS,
             key,
-            "transactions",
+            AwardSubroute::Transactions,
             opts,
         )
         .await
@@ -519,7 +542,7 @@ impl Client {
             "iterate_assistance_loan_transactions",
             LOANS,
             key,
-            "transactions",
+            AwardSubroute::Transactions,
             opts,
         )
     }
@@ -534,7 +557,7 @@ impl Client {
             "list_assistance_loan_listings",
             LOANS,
             key,
-            "listings",
+            AwardSubroute::Listings,
             opts,
         )
         .await
@@ -550,7 +573,7 @@ impl Client {
             "iterate_assistance_loan_listings",
             LOANS,
             key,
-            "listings",
+            AwardSubroute::Listings,
             opts,
         )
     }
@@ -595,7 +618,7 @@ impl Client {
             "list_assistance_direct_payment_transactions",
             DIRECT_PAYMENTS,
             key,
-            "transactions",
+            AwardSubroute::Transactions,
             opts,
         )
         .await
@@ -611,7 +634,7 @@ impl Client {
             "iterate_assistance_direct_payment_transactions",
             DIRECT_PAYMENTS,
             key,
-            "transactions",
+            AwardSubroute::Transactions,
             opts,
         )
     }
@@ -626,7 +649,7 @@ impl Client {
             "list_assistance_direct_payment_listings",
             DIRECT_PAYMENTS,
             key,
-            "listings",
+            AwardSubroute::Listings,
             opts,
         )
         .await
@@ -642,7 +665,7 @@ impl Client {
             "iterate_assistance_direct_payment_listings",
             DIRECT_PAYMENTS,
             key,
-            "listings",
+            AwardSubroute::Listings,
             opts,
         )
     }
@@ -687,7 +710,7 @@ impl Client {
             "list_assistance_other_transactions",
             OTHER,
             key,
-            "transactions",
+            AwardSubroute::Transactions,
             opts,
         )
         .await
@@ -703,7 +726,7 @@ impl Client {
             "iterate_assistance_other_transactions",
             OTHER,
             key,
-            "transactions",
+            AwardSubroute::Transactions,
             opts,
         )
     }
@@ -718,7 +741,7 @@ impl Client {
             "list_assistance_other_listings",
             OTHER,
             key,
-            "listings",
+            AwardSubroute::Listings,
             opts,
         )
         .await
@@ -734,7 +757,7 @@ impl Client {
             "iterate_assistance_other_listings",
             OTHER,
             key,
-            "listings",
+            AwardSubroute::Listings,
             opts,
         )
     }
