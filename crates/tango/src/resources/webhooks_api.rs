@@ -289,12 +289,10 @@ mod tests {
     #[tokio::test]
     async fn create_endpoint_rejects_empty_name() {
         let err = client()
-            .create_webhook_endpoint(WebhookEndpointCreateInput {
-                name: String::new(),
-                callback_url: "https://example.com/hook".into(),
-                is_active: None,
-                event_types: vec![],
-            })
+            .create_webhook_endpoint(WebhookEndpointCreateInput::new(
+                "",
+                "https://example.com/hook",
+            ))
             .await
             .unwrap_err();
         assert!(matches!(err, Error::Validation { .. }));
@@ -303,12 +301,7 @@ mod tests {
     #[tokio::test]
     async fn create_endpoint_rejects_empty_callback_url() {
         let err = client()
-            .create_webhook_endpoint(WebhookEndpointCreateInput {
-                name: "my-hook".into(),
-                callback_url: String::new(),
-                is_active: None,
-                event_types: vec![],
-            })
+            .create_webhook_endpoint(WebhookEndpointCreateInput::new("my-hook", ""))
             .await
             .unwrap_err();
         assert!(matches!(err, Error::Validation { .. }));

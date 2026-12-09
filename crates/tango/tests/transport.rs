@@ -457,12 +457,7 @@ async fn post_patch_and_delete_are_never_retried() {
         .await;
 
     let client = retrying_client(&server);
-    let create = tango::models::WebhookEndpointCreateInput {
-        name: "n".into(),
-        callback_url: "https://example.test/hook".into(),
-        is_active: None,
-        event_types: Vec::new(),
-    };
+    let create = tango::models::WebhookEndpointCreateInput::new("n", "https://example.test/hook");
     assert!(matches!(
         client.create_webhook_endpoint(create).await,
         Err(Error::Api { status: 503, .. })

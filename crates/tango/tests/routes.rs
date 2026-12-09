@@ -1335,3 +1335,40 @@ async fn list_api_keys_decodes_the_bare_array() {
     assert_eq!(keys.len(), 2);
     assert_eq!(keys[1].get("is_active"), Some(&json!(false)));
 }
+
+#[tokio::test]
+#[allow(deprecated)]
+async fn webhook_endpoint_bodies_never_send_event_types() {
+    let server = MockServer::start_async().await;
+    let create = server
+        .mock_async(|when, then| {
+            when.method(POST)
+                .path("/api/webhooks/endpoints/")
+                .json_body(json!({"name": "n", "callback_url": "https://example.test/hook"}));
+            then.status(201).json_body(json!({"id": "e1", "name": "n"}));
+        })
+        .await;
+    let update = server
+        .mock_async(|when, then| {
+            when.method(httpmock::Method::PATCH)
+                .path("/api/webhooks/endpoints/e1/")
+                .json_body(json!({"is_active": false}));
+            then.status(200).json_body(json!({"id": "e1"}));
+        })
+        .await;
+    let c = make_client(&server);
+    let mut input =
+        tango::models::WebhookEndpointCreateInput::new("n", "https://example.test/hook");
+    input.event_types = vec!["alerts.contract.match".into()];
+    c.create_webhook_endpoint(input).await.expect("create");
+    let patch = tango::models::WebhookEndpointUpdateInput {
+        is_active: Some(false),
+        event_types: vec!["alerts.contract.match".into()],
+        ..Default::default()
+    };
+    c.update_webhook_endpoint("e1", patch)
+        .await
+        .expect("update");
+    create.assert_async().await;
+    update.assert_async().await;
+}
