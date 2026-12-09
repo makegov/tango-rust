@@ -147,10 +147,10 @@ pub struct ContractRecord {
     /// Government furnished property.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::boolean",
         skip_serializing_if = "Option::is_none"
     )]
-    pub government_furnished_property: Option<String>,
+    pub government_furnished_property: Option<bool>,
 
     /// The `information_technology_commercial_item_category` expand.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -175,10 +175,10 @@ pub struct ContractRecord {
     /// Local area set aside.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::boolean",
         skip_serializing_if = "Option::is_none"
     )]
-    pub local_area_set_aside: Option<String>,
+    pub local_area_set_aside: Option<bool>,
 
     /// Major program.
     #[serde(
@@ -283,10 +283,10 @@ pub struct ContractRecord {
     /// Purchase card as payment method.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::boolean",
         skip_serializing_if = "Option::is_none"
     )]
-    pub purchase_card_as_payment_method: Option<String>,
+    pub purchase_card_as_payment_method: Option<bool>,
 
     /// The `recipient` expand.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -315,10 +315,10 @@ pub struct ContractRecord {
     /// Simplified procedures for certain commercial items.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::boolean",
         skip_serializing_if = "Option::is_none"
     )]
-    pub simplified_procedures_for_certain_commercial_items: Option<String>,
+    pub simplified_procedures_for_certain_commercial_items: Option<bool>,
 
     /// Small business competitiveness demonstration program.
     #[serde(

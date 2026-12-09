@@ -94,10 +94,10 @@ pub struct DibbsRfqRecord {
     /// Set-aside flag (`Y` / `N`; other values normalize to null).
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::boolean",
         skip_serializing_if = "Option::is_none"
     )]
-    pub set_aside: Option<String>,
+    pub set_aside: Option<bool>,
 
     /// DLA solicitation number, e.g.
     #[serde(

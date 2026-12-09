@@ -716,8 +716,17 @@ OBSERVED_ROUTES = {
 }
 # Codes whose names don't say so: IT Dashboard enumerations prod sends as integers.
 CODES = {("ITDashboardInvestmentDetails", f) for f in ("it_infrastructure_and_management_type", "mission_delivery_and_management_support_area")}
-# Flags prod sends as `Y`/`N` or `true`/`false` text and nothing else; `observed-types.json` carries no values, so the text-flag fields are named here.
-FLAG_TEXT = set()
+# Flags prod sends as `Y`/`N` text and nothing else, each a single-byte indicator in tango; `observed-types.json` carries no values, so the text-flag fields are named here.
+FLAG_TEXT = {
+    *((m, f) for m in ("ContractRecord", "IDVRecord", "VehicleAwardeeRecord")
+      for f in ("government_furnished_property", "local_area_set_aside", "simplified_procedures_for_certain_commercial_items")),
+    ("ContractRecord", "purchase_card_as_payment_method"),
+    ("VehicleCompetitionDetails", "simplified_procedures_for_certain_commercial_items"),
+    ("OTARecord", "consortia"),
+    ("OTIDVRecord", "consortia"),
+    ("DibbsRfqRecord", "set_aside"),
+}
+TYPES.update({key: "bool" for key in FLAG_TEXT})
 
 # Records for the routes that take no `shape`, each typed from the tango view or serializer that builds its rows; `ROUTE_RECORDS` get decode tests of their own, since no shaped row holds them.
 _OFFICE_PAYLOAD = "rust:OrganizationOfficePayload"

@@ -50,10 +50,10 @@ pub struct OTARecord {
     /// Consortia indicator.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::boolean",
         skip_serializing_if = "Option::is_none"
     )]
-    pub consortia: Option<String>,
+    pub consortia: Option<bool>,
 
     /// Consortia UEI.
     #[serde(
@@ -235,10 +235,10 @@ pub struct OTIDVRecord {
     /// Consortia indicator.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::boolean",
         skip_serializing_if = "Option::is_none"
     )]
-    pub consortia: Option<String>,
+    pub consortia: Option<bool>,
 
     /// Consortia UEI.
     #[serde(

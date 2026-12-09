@@ -2566,7 +2566,7 @@
      "office_name": "Sample office name",
      "organization_id": "4c3a9f1e-6b2d-4f0a-9c1e-2d7b8a5e3f10"
     },
-    "government_furnished_property": "Sample government furnished property",
+    "government_furnished_property": true,
     "information_technology_commercial_item_category": {
      "code": "097",
      "description": "Sample description"
@@ -2604,7 +2604,7 @@
      },
      "service_contract_inventory": true
     },
-    "local_area_set_aside": "Sample local area set aside",
+    "local_area_set_aside": true,
     "major_program": "Sample major program",
     "naics": {
      "code": "12",
@@ -2664,7 +2664,7 @@
      "description": "Sample description"
     },
     "psc_code": "097",
-    "purchase_card_as_payment_method": "Sample purchase card as payment method",
+    "purchase_card_as_payment_method": true,
     "recipient": {
      "cage": "Sample cage",
      "cage_code": "097",
@@ -2688,7 +2688,7 @@
      "code": "097",
      "description": "Sample description"
     },
-    "simplified_procedures_for_certain_commercial_items": "Sample simplified procedures for certain commercial items",
+    "simplified_procedures_for_certain_commercial_items": true,
     "small_business_competitiveness_demonstration_program": "Sample small business competitiveness demonstration program",
     "solicitation_identifier": "Sample solicitation identifier",
     "subawards_summary": {
@@ -2843,7 +2843,7 @@
      "office_name": "Sample office name",
      "organization_id": "4c3a9f1e-6b2d-4f0a-9c1e-2d7b8a5e3f10"
     },
-    "government_furnished_property": "Sample government furnished property",
+    "government_furnished_property": "Y",
     "information_technology_commercial_item_category": {
      "code": "097",
      "description": "Sample description"
@@ -2881,7 +2881,7 @@
      },
      "service_contract_inventory": true
     },
-    "local_area_set_aside": "Sample local area set aside",
+    "local_area_set_aside": "Y",
     "major_program": "Sample major program",
     "naics": {
      "code": 12,
@@ -2941,7 +2941,7 @@
      "description": "Sample description"
     },
     "psc_code": "097",
-    "purchase_card_as_payment_method": "Sample purchase card as payment method",
+    "purchase_card_as_payment_method": "Y",
     "recipient": {
      "cage": "Sample cage",
      "cage_code": "097",
@@ -2965,7 +2965,7 @@
      "code": "097",
      "description": "Sample description"
     },
-    "simplified_procedures_for_certain_commercial_items": "Sample simplified procedures for certain commercial items",
+    "simplified_procedures_for_certain_commercial_items": "Y",
     "small_business_competitiveness_demonstration_program": "Sample small business competitiveness demonstration program",
     "solicitation_identifier": "Sample solicitation identifier",
     "subawards_summary": {
@@ -3271,7 +3271,7 @@
     "purchase_request": "Sample purchase request",
     "quantity": 12,
     "return_by_date": "2024-03-31",
-    "set_aside": "Sample set aside",
+    "set_aside": true,
     "solicitation": "Sample solicitation",
     "status_code": "097",
     "unit_of_issue": "Sample unit of issue",
@@ -3287,7 +3287,7 @@
     "purchase_request": "Sample purchase request",
     "quantity": 12,
     "return_by_date": "2024-03-31",
-    "set_aside": "Sample set aside",
+    "set_aside": "Y",
     "solicitation": "Sample solicitation",
     "status_code": "097",
     "unit_of_issue": "Sample unit of issue",
@@ -3314,7 +3314,7 @@
     "purchase_request": "Sample purchase request",
     "quantity": 12,
     "return_by_date": "2024-03-31",
-    "set_aside": "Sample set aside",
+    "set_aside": true,
     "solicitation": "Sample solicitation",
     "solicitation_formatted": "Sample solicitation formatted",
     "status_code": "097",
@@ -3340,7 +3340,7 @@
     "purchase_request": "Sample purchase request",
     "quantity": 12,
     "return_by_date": "2024-03-31",
-    "set_aside": "Sample set aside",
+    "set_aside": "Y",
     "solicitation": "Sample solicitation",
     "solicitation_formatted": "Sample solicitation formatted",
     "status_code": "097",
@@ -5979,7 +5979,7 @@
      "office_name": "Sample office name",
      "organization_id": "4c3a9f1e-6b2d-4f0a-9c1e-2d7b8a5e3f10"
     },
-    "government_furnished_property": "Sample government furnished property",
+    "government_furnished_property": true,
     "gsa_elibrary": {
      "contract_number": "Sample contract number",
      "cooperative_purchasing": true,
@@ -6035,7 +6035,7 @@
      },
      "service_contract_inventory": true
     },
-    "local_area_set_aside": "Sample local area set aside",
+    "local_area_set_aside": true,
     "major_program": "Sample major program",
     "multiple_or_single_award_idv": {
      "code": "097",
@@ -6106,7 +6106,7 @@
      "code": "097",
      "description": "Sample description"
     },
-    "simplified_procedures_for_certain_commercial_items": "Sample simplified procedures for certain commercial items",
+    "simplified_procedures_for_certain_commercial_items": true,
     "small_business_competitiveness_demonstration_program": "Sample small business competitiveness demonstration program",
     "solicitation_identifier": "Sample solicitation identifier",
     "subawards_summary": {
@@ -6226,7 +6226,7 @@
      "office_name": "Sample office name",
      "organization_id": "4c3a9f1e-6b2d-4f0a-9c1e-2d7b8a5e3f10"
     },
-    "government_furnished_property": "Sample government furnished property",
+    "government_furnished_property": "Y",
     "gsa_elibrary": {
      "contract_number": "Sample contract number",
      "cooperative_purchasing": true,
@@ -6282,7 +6282,7 @@
      },
      "service_contract_inventory": true
     },
-    "local_area_set_aside": "Sample local area set aside",
+    "local_area_set_aside": "Y",
     "major_program": "Sample major program",
     "multiple_or_single_award_idv": {
      "code": "097",
@@ -6353,7 +6353,7 @@
      "code": "097",
      "description": "Sample description"
     },
-    "simplified_procedures_for_certain_commercial_items": "Sample simplified procedures for certain commercial items",
+    "simplified_procedures_for_certain_commercial_items": "Y",
     "small_business_competitiveness_demonstration_program": "Sample small business competitiveness demonstration program",
     "solicitation_identifier": "Sample solicitation identifier",
     "subawards_summary": {
@@ -7550,7 +7550,7 @@
      "organization_id": "4c3a9f1e-6b2d-4f0a-9c1e-2d7b8a5e3f10"
     },
     "base_and_exercised_options_value": 1250.75,
-    "consortia": "Sample consortia",
+    "consortia": true,
     "consortia_uei": "ZQGGHJH74DW7",
     "dod_acquisition_program": "Sample dod acquisition program",
     "extent_competed": {
@@ -7613,7 +7613,7 @@
      "organization_id": "4c3a9f1e-6b2d-4f0a-9c1e-2d7b8a5e3f10"
     },
     "base_and_exercised_options_value": 1250.75,
-    "consortia": "Sample consortia",
+    "consortia": "Y",
     "consortia_uei": "ZQGGHJH74DW7",
     "dod_acquisition_program": "Sample dod acquisition program",
     "extent_competed": "097",
@@ -7677,7 +7677,7 @@
      "organization_id": "4c3a9f1e-6b2d-4f0a-9c1e-2d7b8a5e3f10"
     },
     "base_and_exercised_options_value": 1250.75,
-    "consortia": "Sample consortia",
+    "consortia": true,
     "consortia_uei": "ZQGGHJH74DW7",
     "description": "Sample description",
     "dod_acquisition_program": "Sample dod acquisition program",
@@ -7770,7 +7770,7 @@
      "organization_id": "4c3a9f1e-6b2d-4f0a-9c1e-2d7b8a5e3f10"
     },
     "base_and_exercised_options_value": 1250.75,
-    "consortia": "Sample consortia",
+    "consortia": "Y",
     "consortia_uei": "ZQGGHJH74DW7",
     "description": "Sample description",
     "dod_acquisition_program": "Sample dod acquisition program",
@@ -7863,7 +7863,7 @@
      "organization_id": "4c3a9f1e-6b2d-4f0a-9c1e-2d7b8a5e3f10"
     },
     "base_and_exercised_options_value": 1250.75,
-    "consortia": "Sample consortia",
+    "consortia": true,
     "consortia_uei": "ZQGGHJH74DW7",
     "dod_acquisition_program": "Sample dod acquisition program",
     "extent_competed": {
@@ -7921,7 +7921,7 @@
      "organization_id": "4c3a9f1e-6b2d-4f0a-9c1e-2d7b8a5e3f10"
     },
     "base_and_exercised_options_value": 1250.75,
-    "consortia": "Sample consortia",
+    "consortia": "Y",
     "consortia_uei": "ZQGGHJH74DW7",
     "dod_acquisition_program": "Sample dod acquisition program",
     "extent_competed": "097",
@@ -7977,7 +7977,7 @@
      "organization_id": "4c3a9f1e-6b2d-4f0a-9c1e-2d7b8a5e3f10"
     },
     "base_and_exercised_options_value": 1250.75,
-    "consortia": "Sample consortia",
+    "consortia": true,
     "consortia_uei": "ZQGGHJH74DW7",
     "description": "Sample description",
     "dod_acquisition_program": "Sample dod acquisition program",
@@ -8062,7 +8062,7 @@
      "organization_id": "4c3a9f1e-6b2d-4f0a-9c1e-2d7b8a5e3f10"
     },
     "base_and_exercised_options_value": 1250.75,
-    "consortia": "Sample consortia",
+    "consortia": "Y",
     "consortia_uei": "ZQGGHJH74DW7",
     "description": "Sample description",
     "dod_acquisition_program": "Sample dod acquisition program",
@@ -11525,7 +11525,7 @@
      "office_name": "Sample office name",
      "organization_id": "4c3a9f1e-6b2d-4f0a-9c1e-2d7b8a5e3f10"
     },
-    "government_furnished_property": "Sample government furnished property",
+    "government_furnished_property": true,
     "gsa_elibrary": {
      "contract_number": "Sample contract number",
      "cooperative_purchasing": true,
@@ -11583,7 +11583,7 @@
      },
      "service_contract_inventory": true
     },
-    "local_area_set_aside": "Sample local area set aside",
+    "local_area_set_aside": true,
     "major_program": "Sample major program",
     "multiple_or_single_award_idv": {
      "code": "12",
@@ -11717,7 +11717,7 @@
        "office_name": "Sample office name",
        "organization_id": "4c3a9f1e-6b2d-4f0a-9c1e-2d7b8a5e3f10"
       },
-      "government_furnished_property": "Sample government furnished property",
+      "government_furnished_property": true,
       "information_technology_commercial_item_category": {
        "code": "12",
        "description": "Sample description"
@@ -11755,7 +11755,7 @@
        },
        "service_contract_inventory": true
       },
-      "local_area_set_aside": "Sample local area set aside",
+      "local_area_set_aside": true,
       "major_program": "Sample major program",
       "naics": {
        "code": "12",
@@ -11815,7 +11815,7 @@
        "description": "Sample description"
       },
       "psc_code": "097",
-      "purchase_card_as_payment_method": "Sample purchase card as payment method",
+      "purchase_card_as_payment_method": true,
       "recipient": {
        "cage": "Sample cage",
        "cage_code": "097",
@@ -11839,7 +11839,7 @@
        "code": "12",
        "description": "Sample description"
       },
-      "simplified_procedures_for_certain_commercial_items": "Sample simplified procedures for certain commercial items",
+      "simplified_procedures_for_certain_commercial_items": true,
       "small_business_competitiveness_demonstration_program": "Sample small business competitiveness demonstration program",
       "solicitation_identifier": "Sample solicitation identifier",
       "subawards_summary": {
@@ -11934,7 +11934,7 @@
      "code": "12",
      "description": "Sample description"
     },
-    "simplified_procedures_for_certain_commercial_items": "Sample simplified procedures for certain commercial items",
+    "simplified_procedures_for_certain_commercial_items": true,
     "small_business_competitiveness_demonstration_program": "Sample small business competitiveness demonstration program",
     "solicitation_identifier": "Sample solicitation identifier",
     "subawards_summary": {
@@ -12030,7 +12030,7 @@
      "office_name": "Sample office name",
      "organization_id": "4c3a9f1e-6b2d-4f0a-9c1e-2d7b8a5e3f10"
     },
-    "government_furnished_property": "Sample government furnished property",
+    "government_furnished_property": "Y",
     "gsa_elibrary": {
      "contract_number": "Sample contract number",
      "cooperative_purchasing": true,
@@ -12088,7 +12088,7 @@
      },
      "service_contract_inventory": true
     },
-    "local_area_set_aside": "Sample local area set aside",
+    "local_area_set_aside": "Y",
     "major_program": "Sample major program",
     "multiple_or_single_award_idv": {
      "code": 12,
@@ -12222,7 +12222,7 @@
        "office_name": "Sample office name",
        "organization_id": "4c3a9f1e-6b2d-4f0a-9c1e-2d7b8a5e3f10"
       },
-      "government_furnished_property": "Sample government furnished property",
+      "government_furnished_property": "Y",
       "information_technology_commercial_item_category": {
        "code": 12,
        "description": "Sample description"
@@ -12260,7 +12260,7 @@
        },
        "service_contract_inventory": true
       },
-      "local_area_set_aside": "Sample local area set aside",
+      "local_area_set_aside": "Y",
       "major_program": "Sample major program",
       "naics": {
        "code": 12,
@@ -12320,7 +12320,7 @@
        "description": "Sample description"
       },
       "psc_code": "097",
-      "purchase_card_as_payment_method": "Sample purchase card as payment method",
+      "purchase_card_as_payment_method": "Y",
       "recipient": {
        "cage": "Sample cage",
        "cage_code": "097",
@@ -12344,7 +12344,7 @@
        "code": 12,
        "description": "Sample description"
       },
-      "simplified_procedures_for_certain_commercial_items": "Sample simplified procedures for certain commercial items",
+      "simplified_procedures_for_certain_commercial_items": "Y",
       "small_business_competitiveness_demonstration_program": "Sample small business competitiveness demonstration program",
       "solicitation_identifier": "Sample solicitation identifier",
       "subawards_summary": {
@@ -12439,7 +12439,7 @@
      "code": 12,
      "description": "Sample description"
     },
-    "simplified_procedures_for_certain_commercial_items": "Sample simplified procedures for certain commercial items",
+    "simplified_procedures_for_certain_commercial_items": "Y",
     "small_business_competitiveness_demonstration_program": "Sample small business competitiveness demonstration program",
     "solicitation_identifier": "Sample solicitation identifier",
     "subawards_summary": {
@@ -12486,7 +12486,7 @@
     "original_solicitation_date": "2024-03-31",
     "other_than_full_and_open_competition": "Sample other than full and open competition",
     "set_aside": "Sample set aside",
-    "simplified_procedures_for_certain_commercial_items": "Sample simplified procedures for certain commercial items",
+    "simplified_procedures_for_certain_commercial_items": true,
     "small_business_competitiveness_demonstration_program": "Sample small business competitiveness demonstration program",
     "solicitation_identifier": "Sample solicitation identifier",
     "solicitation_procedures": "Sample solicitation procedures"
@@ -12500,7 +12500,7 @@
     "original_solicitation_date": "2024-03-31",
     "other_than_full_and_open_competition": "Sample other than full and open competition",
     "set_aside": "Sample set aside",
-    "simplified_procedures_for_certain_commercial_items": "Sample simplified procedures for certain commercial items",
+    "simplified_procedures_for_certain_commercial_items": "Y",
     "small_business_competitiveness_demonstration_program": "Sample small business competitiveness demonstration program",
     "solicitation_identifier": "Sample solicitation identifier",
     "solicitation_procedures": "Sample solicitation procedures"
@@ -12798,7 +12798,7 @@
        "office_name": "Sample office name",
        "organization_id": "4c3a9f1e-6b2d-4f0a-9c1e-2d7b8a5e3f10"
       },
-      "government_furnished_property": "Sample government furnished property",
+      "government_furnished_property": true,
       "gsa_elibrary": {
        "contract_number": "Sample contract number",
        "cooperative_purchasing": true,
@@ -12854,7 +12854,7 @@
        },
        "service_contract_inventory": true
       },
-      "local_area_set_aside": "Sample local area set aside",
+      "local_area_set_aside": true,
       "major_program": "Sample major program",
       "multiple_or_single_award_idv": {
        "code": "097",
@@ -12987,7 +12987,7 @@
          "office_name": "Sample office name",
          "organization_id": "4c3a9f1e-6b2d-4f0a-9c1e-2d7b8a5e3f10"
         },
-        "government_furnished_property": "Sample government furnished property",
+        "government_furnished_property": true,
         "information_technology_commercial_item_category": {
          "code": "097",
          "description": "Sample description"
@@ -13025,7 +13025,7 @@
          },
          "service_contract_inventory": true
         },
-        "local_area_set_aside": "Sample local area set aside",
+        "local_area_set_aside": true,
         "major_program": "Sample major program",
         "naics": {
          "code": "12",
@@ -13085,7 +13085,7 @@
          "description": "Sample description"
         },
         "psc_code": "097",
-        "purchase_card_as_payment_method": "Sample purchase card as payment method",
+        "purchase_card_as_payment_method": true,
         "recipient": {
          "cage": "Sample cage",
          "cage_code": "097",
@@ -13109,7 +13109,7 @@
          "code": "097",
          "description": "Sample description"
         },
-        "simplified_procedures_for_certain_commercial_items": "Sample simplified procedures for certain commercial items",
+        "simplified_procedures_for_certain_commercial_items": true,
         "small_business_competitiveness_demonstration_program": "Sample small business competitiveness demonstration program",
         "solicitation_identifier": "Sample solicitation identifier",
         "subawards_summary": {
@@ -13204,7 +13204,7 @@
        "code": "097",
        "description": "Sample description"
       },
-      "simplified_procedures_for_certain_commercial_items": "Sample simplified procedures for certain commercial items",
+      "simplified_procedures_for_certain_commercial_items": true,
       "small_business_competitiveness_demonstration_program": "Sample small business competitiveness demonstration program",
       "solicitation_identifier": "Sample solicitation identifier",
       "subawards_summary": {
@@ -13248,7 +13248,7 @@
      "original_solicitation_date": "2024-03-31",
      "other_than_full_and_open_competition": "Sample other than full and open competition",
      "set_aside": "Sample set aside",
-     "simplified_procedures_for_certain_commercial_items": "Sample simplified procedures for certain commercial items",
+     "simplified_procedures_for_certain_commercial_items": true,
      "small_business_competitiveness_demonstration_program": "Sample small business competitiveness demonstration program",
      "solicitation_identifier": "Sample solicitation identifier",
      "solicitation_procedures": "Sample solicitation procedures"
@@ -13548,7 +13548,7 @@
        "office_name": "Sample office name",
        "organization_id": "4c3a9f1e-6b2d-4f0a-9c1e-2d7b8a5e3f10"
       },
-      "government_furnished_property": "Sample government furnished property",
+      "government_furnished_property": "Y",
       "gsa_elibrary": {
        "contract_number": "Sample contract number",
        "cooperative_purchasing": true,
@@ -13604,7 +13604,7 @@
        },
        "service_contract_inventory": true
       },
-      "local_area_set_aside": "Sample local area set aside",
+      "local_area_set_aside": "Y",
       "major_program": "Sample major program",
       "multiple_or_single_award_idv": {
        "code": "097",
@@ -13737,7 +13737,7 @@
          "office_name": "Sample office name",
          "organization_id": "4c3a9f1e-6b2d-4f0a-9c1e-2d7b8a5e3f10"
         },
-        "government_furnished_property": "Sample government furnished property",
+        "government_furnished_property": "Y",
         "information_technology_commercial_item_category": {
          "code": "097",
          "description": "Sample description"
@@ -13775,7 +13775,7 @@
          },
          "service_contract_inventory": true
         },
-        "local_area_set_aside": "Sample local area set aside",
+        "local_area_set_aside": "Y",
         "major_program": "Sample major program",
         "naics": {
          "code": 12,
@@ -13835,7 +13835,7 @@
          "description": "Sample description"
         },
         "psc_code": "097",
-        "purchase_card_as_payment_method": "Sample purchase card as payment method",
+        "purchase_card_as_payment_method": "Y",
         "recipient": {
          "cage": "Sample cage",
          "cage_code": "097",
@@ -13859,7 +13859,7 @@
          "code": "097",
          "description": "Sample description"
         },
-        "simplified_procedures_for_certain_commercial_items": "Sample simplified procedures for certain commercial items",
+        "simplified_procedures_for_certain_commercial_items": "Y",
         "small_business_competitiveness_demonstration_program": "Sample small business competitiveness demonstration program",
         "solicitation_identifier": "Sample solicitation identifier",
         "subawards_summary": {
@@ -13954,7 +13954,7 @@
        "code": "097",
        "description": "Sample description"
       },
-      "simplified_procedures_for_certain_commercial_items": "Sample simplified procedures for certain commercial items",
+      "simplified_procedures_for_certain_commercial_items": "Y",
       "small_business_competitiveness_demonstration_program": "Sample small business competitiveness demonstration program",
       "solicitation_identifier": "Sample solicitation identifier",
       "subawards_summary": {
@@ -13998,7 +13998,7 @@
      "original_solicitation_date": "2024-03-31",
      "other_than_full_and_open_competition": "Sample other than full and open competition",
      "set_aside": "Sample set aside",
-     "simplified_procedures_for_certain_commercial_items": "Sample simplified procedures for certain commercial items",
+     "simplified_procedures_for_certain_commercial_items": "Y",
      "small_business_competitiveness_demonstration_program": "Sample small business competitiveness demonstration program",
      "solicitation_identifier": "Sample solicitation identifier",
      "solicitation_procedures": "Sample solicitation procedures"
