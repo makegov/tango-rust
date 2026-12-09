@@ -82,10 +82,10 @@ pub struct OrganizationRecord {
     /// The date the organization was deactivated, if applicable.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::datetime",
         skip_serializing_if = "Option::is_none"
     )]
-    pub end_date: Option<String>,
+    pub end_date: Option<chrono::DateTime<chrono::Utc>>,
 
     /// Zero-padded 9-character string representation of the Federal Hierarchy `orgKey` (e.g., `"000000001"`).
     #[serde(
@@ -270,10 +270,10 @@ pub struct OrganizationRecord {
     /// The date the organization became active in the Federal Hierarchy.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::datetime",
         skip_serializing_if = "Option::is_none"
     )]
-    pub start_date: Option<String>,
+    pub start_date: Option<chrono::DateTime<chrono::Utc>>,
 
     /// Short description or mission summary for the organization.
     #[serde(

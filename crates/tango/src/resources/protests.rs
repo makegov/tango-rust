@@ -311,8 +311,11 @@ mod tests {
         assert_eq!(rec.title.as_deref(), Some("Acme Corp Protest"));
         assert_eq!(rec.source_system.as_deref(), Some("gao"));
         assert_eq!(rec.outcome.as_deref(), Some("Sustained"));
-        assert_eq!(rec.filed_date.as_deref(), Some("2024-01-15"));
-        assert_eq!(rec.decision_date.as_deref(), Some("2024-04-20"));
+        assert_eq!(rec.filed_date, chrono::NaiveDate::from_ymd_opt(2024, 1, 15));
+        assert_eq!(
+            rec.decision_date,
+            chrono::NaiveDate::from_ymd_opt(2024, 4, 20)
+        );
         assert_eq!(rec.agency.as_deref(), Some("Department of Defense"));
         assert_eq!(
             rec.extra.get("future_field").and_then(|v| v.as_str()),

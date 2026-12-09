@@ -1,6 +1,17 @@
 //! Decode tests for payloads whose sample rows matter beyond the generated `records` tests: an assistance award's default shape and sub-route rows, an award's fiscal-year obligations, and a budget account's source anomalies.
 
+fn day(y: i32, m: u32, d: u32) -> Option<tango::chrono::NaiveDate> {
+    tango::chrono::NaiveDate::from_ymd_opt(y, m, d)
+}
+
+fn utc(text: &str) -> Option<tango::chrono::DateTime<tango::chrono::Utc>> {
+    tango::chrono::DateTime::parse_from_rfc3339(text)
+        .ok()
+        .map(|t| t.with_timezone(&tango::chrono::Utc))
+}
+
 mod assistance {
+    use super::{day, utc};
     use serde_json::{json, Value};
     use tango::models::{AssistanceAwardListing, AssistanceAwardRecord, AssistanceTransaction};
 
@@ -73,7 +84,7 @@ mod assistance {
         assert_eq!(rec.key.as_deref(), Some("ASST_NON_693JF72640002_069"));
         assert_eq!(rec.fain.as_deref(), Some("693JF72640002"));
         assert_eq!(rec.uri, None);
-        assert_eq!(rec.award_date.as_deref(), Some("2026-10-19"));
+        assert_eq!(rec.award_date, day(2026, 10, 19));
         assert_eq!(rec.fiscal_year, Some(2027));
         let kind = rec.assistance_type.as_ref().expect("assistance_type");
         assert_eq!(kind.code.as_deref(), Some("F001"));
@@ -128,7 +139,7 @@ mod assistance {
         assert_eq!(place.zip_plus_four.as_deref(), Some("1588"));
         assert_eq!(place.foreign_location, None);
         let period = rec.period_of_performance.as_ref().expect("period");
-        assert_eq!(period.current_end_date.as_deref(), Some("2029-04-30"));
+        assert_eq!(period.current_end_date, day(2029, 4, 30));
         assert_eq!(
             rec.former_award_keys.as_deref(),
             Some(&["ASST_NON_OLD_069".to_string()][..])
@@ -200,10 +211,7 @@ mod assistance {
         assert_eq!(tx.loan_subsidy_cost, Some(12.5));
         assert_eq!(tx.award_recipient_basis.as_deref(), Some("R01"));
         assert_eq!(tx.action_date_fiscal_year, Some(2027));
-        assert_eq!(
-            tx.initial_report_date.as_deref(),
-            Some("2026-10-20T13:59:38Z")
-        );
+        assert_eq!(tx.initial_report_date, utc("2026-10-20T13:59:38Z"));
         assert!(tx.extra.is_empty());
     }
 
@@ -227,7 +235,7 @@ mod assistance {
         assert_eq!(listing.is_primary, Some(true));
         assert_eq!(listing.obligated, Some(2_000_000.0));
         assert_eq!(listing.transactions_count, Some(1));
-        assert_eq!(listing.last_action_date.as_deref(), Some("2026-10-19"));
+        assert_eq!(listing.last_action_date, day(2026, 10, 19));
         assert!(listing.extra.is_empty());
     }
 }

@@ -42,10 +42,10 @@ pub struct AwardAnnouncementRecord {
     /// The award's date; the earliest of them when a row covers several awards.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub award_date: Option<String>,
+    pub award_date: Option<chrono::NaiveDate>,
 
     /// The kind of award linked.
     #[serde(
@@ -150,10 +150,10 @@ pub struct AwardAnnouncementRecord {
     /// Official: the date of the release.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub published_date: Option<String>,
+    pub published_date: Option<chrono::NaiveDate>,
 
     /// `official_release` or `makegov_generated`.
     #[serde(
@@ -290,10 +290,10 @@ pub struct AwardAnnouncementCorrection {
     /// Publish date (ISO 8601 date).
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub publish_date: Option<String>,
+    pub publish_date: Option<chrono::NaiveDate>,
 
     /// Text.
     #[serde(

@@ -65,10 +65,10 @@ pub struct FederalRegisterDocumentRecord {
     /// When the comment period closes.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub comments_close_on: Option<String>,
+    pub comments_close_on: Option<chrono::NaiveDate>,
 
     /// On a correction, identifies the document it corrects.
     #[serde(
@@ -125,10 +125,10 @@ pub struct FederalRegisterDocumentRecord {
     /// When the document takes effect.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub effective_on: Option<String>,
+    pub effective_on: Option<chrono::NaiveDate>,
 
     /// Last page in the printed Federal Register.
     #[serde(
@@ -213,10 +213,10 @@ pub struct FederalRegisterDocumentRecord {
     /// Date the document was published.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub publication_date: Option<String>,
+    pub publication_date: Option<chrono::NaiveDate>,
 
     /// The full text as plain text on federalregister.gov.
     #[serde(
@@ -261,10 +261,10 @@ pub struct FederalRegisterDocumentRecord {
     /// Date a presidential document was signed.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub signing_date: Option<String>,
+    pub signing_date: Option<chrono::NaiveDate>,
 
     /// First page in the printed Federal Register.
     #[serde(

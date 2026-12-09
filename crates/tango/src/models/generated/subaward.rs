@@ -158,10 +158,10 @@ pub struct SubawardRecord {
     /// When the report stopped being published; `null` while live.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::datetime",
         skip_serializing_if = "Option::is_none"
     )]
-    pub retired_at: Option<String>,
+    pub retired_at: Option<chrono::DateTime<chrono::Utc>>,
 
     /// The `subaward_details` expand.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -187,13 +187,13 @@ pub struct SubawardRecord {
 /// The `subaward_details` expand on a [`SubawardRecord`].
 #[derive(Debug, Clone, Default, Serialize, ShapedRecord, PartialEq)]
 pub struct SubawardDetails {
-    /// Action date (ISO 8601 timestamp; UTC when it carries no offset).
+    /// Action date (ISO 8601 timestamp, read as UTC when it carries no offset).
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::datetime",
         skip_serializing_if = "Option::is_none"
     )]
-    pub action_date: Option<String>,
+    pub action_date: Option<chrono::DateTime<chrono::Utc>>,
 
     /// Amount.
     #[serde(

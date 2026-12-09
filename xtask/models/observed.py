@@ -9,7 +9,7 @@ A concept keeps one kind on every record, decoded leniently from every form prod
 - A count, rank, year, or index is a whole number, even where prod sends it as a digit string.
 - An amount or ratio is `f64`, whether prod sends a number, a whole number, or a numeric string.
 - A flag is a boolean; a field that also sends other values (`"E"`) stays text, since a boolean would drop them.
-- A date or timestamp is text in ISO 8601; a timestamp with no UTC offset is UTC.
+- A date is a `chrono::NaiveDate`, read from `YYYY-MM-DD` or the compact `YYYYMMDD`; a timestamp is a UTC `chrono::DateTime`, read as UTC when it carries no offset.
 
 Where prod sent only nulls, the kind is the one tango's model field gives.
 """
@@ -123,8 +123,10 @@ def kind_for(record, name, base, seen):
             return "date"
         if kinds and kinds <= {"datetime"}:
             return "datetime"
-        if base in ("date", "datetime"):
+        if base == "datetime" and (record, name) in spec.HOUR_OFFSET_TIMESTAMPS:
             return base
+        if base in ("date", "datetime"):
+            raise Conflict(f"a {base}, but prod sends {sorted(kinds)} strings, which don't parse as one")
         return "str"
     raise Conflict(f"prod sends {sorted(types)}")
 

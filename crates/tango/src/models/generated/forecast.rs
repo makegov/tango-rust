@@ -26,10 +26,10 @@ pub struct ForecastRecord {
     /// Expected award date.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub anticipated_award_date: Option<String>,
+    pub anticipated_award_date: Option<chrono::NaiveDate>,
 
     /// Contract vehicle type (display-derived).
     #[serde(
@@ -42,10 +42,10 @@ pub struct ForecastRecord {
     /// When the record was created in Tango.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::datetime",
         skip_serializing_if = "Option::is_none"
     )]
-    pub created: Option<String>,
+    pub created: Option<chrono::DateTime<chrono::Utc>>,
 
     /// Forecast description.
     #[serde(
@@ -102,10 +102,10 @@ pub struct ForecastRecord {
     /// When the record was last updated.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::datetime",
         skip_serializing_if = "Option::is_none"
     )]
-    pub modified: Option<String>,
+    pub modified: Option<chrono::DateTime<chrono::Utc>>,
 
     /// NAICS code.
     #[serde(
@@ -194,10 +194,10 @@ pub struct ForecastDisplay {
     /// Anticipated award date (ISO 8601 date).
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub anticipated_award_date: Option<String>,
+    pub anticipated_award_date: Option<chrono::NaiveDate>,
 
     /// Contract vehicle.
     #[serde(

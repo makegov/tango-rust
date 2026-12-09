@@ -142,10 +142,10 @@ pub struct ITDashboardInvestmentRecord {
     /// Last update timestamp from the source data.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::datetime",
         skip_serializing_if = "Option::is_none"
     )]
-    pub updated_time: Option<String>,
+    pub updated_time: Option<chrono::DateTime<chrono::Utc>>,
 
     /// Canonical URL to the investment on itdashboard.gov.
     #[serde(
@@ -203,13 +203,13 @@ pub struct ITDashboardInvestmentDetails {
     )]
     pub it_infrastructure_and_management_type: Option<String>,
 
-    /// Last updated (ISO 8601 timestamp; UTC when it carries no offset).
+    /// Last updated (ISO 8601 timestamp, read as UTC when it carries no offset).
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::datetime",
         skip_serializing_if = "Option::is_none"
     )]
-    pub last_updated: Option<String>,
+    pub last_updated: Option<chrono::DateTime<chrono::Utc>>,
 
     /// Mission delivery and management support area.
     #[serde(

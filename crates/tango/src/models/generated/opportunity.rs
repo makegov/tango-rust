@@ -38,10 +38,10 @@ pub struct OpportunityRecord {
     /// Archive date for the opportunity (derived from SAM.gov notice archive metadata when present).
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub archive_date: Option<String>,
+    pub archive_date: Option<chrono::NaiveDate>,
 
     /// The `attachments` expand, one entry per item.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -66,10 +66,10 @@ pub struct OpportunityRecord {
     /// Award date from the opportunity's own award notice.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub award_date: Option<String>,
+    pub award_date: Option<chrono::NaiveDate>,
 
     /// Award number when awarded.
     #[serde(
@@ -130,18 +130,18 @@ pub struct OpportunityRecord {
     /// First notice date.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::datetime",
         skip_serializing_if = "Option::is_none"
     )]
-    pub first_notice_date: Option<String>,
+    pub first_notice_date: Option<chrono::DateTime<chrono::Utc>>,
 
     /// Last notice date.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::datetime",
         skip_serializing_if = "Option::is_none"
     )]
-    pub last_notice_date: Option<String>,
+    pub last_notice_date: Option<chrono::DateTime<chrono::Utc>>,
 
     /// The `latest_notice` expand.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -214,10 +214,10 @@ pub struct OpportunityRecord {
     /// Response deadline.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::datetime",
         skip_serializing_if = "Option::is_none"
     )]
-    pub response_deadline: Option<String>,
+    pub response_deadline: Option<chrono::DateTime<chrono::Utc>>,
 
     /// Canonical SAM.gov opportunity URL.
     #[serde(
@@ -343,13 +343,13 @@ pub struct OpportunityAttachment {
     )]
     pub name: Option<String>,
 
-    /// Posted date (ISO 8601 timestamp; UTC when it carries no offset).
+    /// Posted date (ISO 8601 timestamp, read as UTC when it carries no offset).
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::datetime",
         skip_serializing_if = "Option::is_none"
     )]
-    pub posted_date: Option<String>,
+    pub posted_date: Option<chrono::DateTime<chrono::Utc>>,
 
     /// Resource ID.
     #[serde(
@@ -394,10 +394,10 @@ pub struct OpportunityAward {
     /// Award date (ISO 8601 date).
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub award_date: Option<String>,
+    pub award_date: Option<chrono::NaiveDate>,
 
     /// Award number.
     #[serde(
@@ -611,13 +611,13 @@ pub struct NoticeHistoryEntry {
     )]
     pub parent_notice_id: Option<String>,
 
-    /// Posted date (ISO 8601 timestamp; UTC when it carries no offset).
+    /// Posted date (ISO 8601 timestamp, read as UTC when it carries no offset). The API sends it with an hours-only offset (`+00`), which decodes the same.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::datetime",
         skip_serializing_if = "Option::is_none"
     )]
-    pub posted_date: Option<String>,
+    pub posted_date: Option<chrono::DateTime<chrono::Utc>>,
 
     /// Related notice ID.
     #[serde(
@@ -790,10 +790,10 @@ pub struct NoticeRecord {
     /// Award date.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub award_date: Option<String>,
+    pub award_date: Option<chrono::NaiveDate>,
 
     /// Award number.
     #[serde(
@@ -838,10 +838,10 @@ pub struct NoticeRecord {
     /// Last modified.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::datetime",
         skip_serializing_if = "Option::is_none"
     )]
-    pub last_updated: Option<String>,
+    pub last_updated: Option<chrono::DateTime<chrono::Utc>>,
 
     /// Number of attachments with `type` `link`: URLs the notice lists that point somewhere else.
     #[serde(
@@ -898,10 +898,10 @@ pub struct NoticeRecord {
     /// Posted date.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::datetime",
         skip_serializing_if = "Option::is_none"
     )]
-    pub posted_date: Option<String>,
+    pub posted_date: Option<chrono::DateTime<chrono::Utc>>,
 
     /// The `primary_contact` expand.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -918,10 +918,10 @@ pub struct NoticeRecord {
     /// Response deadline.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::datetime",
         skip_serializing_if = "Option::is_none"
     )]
-    pub response_deadline: Option<String>,
+    pub response_deadline: Option<chrono::DateTime<chrono::Utc>>,
 
     /// Canonical SAM.gov notice URL.
     #[serde(
@@ -1010,10 +1010,10 @@ pub struct NoticeArchive {
     /// Date (ISO 8601 date).
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub date: Option<String>,
+    pub date: Option<chrono::NaiveDate>,
 
     /// Type.
     #[serde(

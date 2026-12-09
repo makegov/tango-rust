@@ -3,7 +3,9 @@
 //! The API passes many values through as the source data carries them, so a scalar can arrive as another JSON type: a count as `"12"`, a code as `97`.
 //!
 //! These decoders accept those forms; a value of the wrong kind (an object where a number belongs) fails, and the record's `ShapedRecord` derive moves it to `extra`.
+//! Dates and timestamps parse into `chrono` values, so a date the API sends compact or a timestamp it sends without an offset decodes to the same value as its ISO 8601 twin.
 
+use chrono::{DateTime, NaiveDate, NaiveDateTime, Utc};
 use serde::de::{DeserializeOwned, Error as _};
 use serde::{Deserialize, Deserializer};
 use serde_json::Value;
@@ -117,6 +119,72 @@ where
             "expected a number or numeric string, got {other}"
         ))),
     }
+}
+
+/// A date from `YYYY-MM-DD`, or the compact `YYYYMMDD` some source fields send.
+pub(crate) fn parse_date(text: &str) -> Result<NaiveDate, String> {
+    let t = text.trim();
+    let compact = t.len() == 8 && t.bytes().all(|b| b.is_ascii_digit());
+    let parsed = if compact {
+        // `%Y` reads any number of digits, so the compact form is split by hand.
+        let field = |range: std::ops::Range<usize>| t[range].parse::<u32>().ok();
+        match (field(0..4), field(4..6), field(6..8)) {
+            (Some(y), Some(m), Some(d)) => i32::try_from(y)
+                .ok()
+                .and_then(|y| NaiveDate::from_ymd_opt(y, m, d)),
+            _ => None,
+        }
+    } else {
+        NaiveDate::parse_from_str(t, "%Y-%m-%d").ok()
+    };
+    parsed.ok_or_else(|| format!("expected an ISO 8601 date, got {t:?}"))
+}
+
+/// A UTC timestamp from ISO 8601 (RFC 3339, an hours-only offset such as `+00`, or no offset, which the API means as UTC), or from the RFC 2822 form `/api/version/` sends.
+pub(crate) fn parse_datetime(text: &str) -> Result<DateTime<Utc>, String> {
+    let t = text.trim();
+    if let Ok(dt) = DateTime::parse_from_rfc3339(t) {
+        return Ok(dt.with_timezone(&Utc));
+    }
+    if let Ok(dt) = DateTime::parse_from_rfc2822(t) {
+        return Ok(dt.with_timezone(&Utc));
+    }
+    if let Ok(dt) = DateTime::parse_from_str(t, "%Y-%m-%dT%H:%M:%S%.f%#z") {
+        return Ok(dt.with_timezone(&Utc));
+    }
+    NaiveDateTime::parse_from_str(t, "%Y-%m-%dT%H:%M:%S%.f")
+        .map(|naive| naive.and_utc())
+        .map_err(|_| format!("expected an ISO 8601 timestamp, got {t:?}"))
+}
+
+/// The text of a date or timestamp field: `None` for null or a blank string, an error for anything but a string.
+fn temporal_text(value: Option<Value>) -> Result<Option<String>, String> {
+    match value {
+        None | Some(Value::Null) => Ok(None),
+        Some(Value::String(s)) if s.trim().is_empty() => Ok(None),
+        Some(Value::String(s)) => Ok(Some(s)),
+        Some(other) => Err(format!("expected a date or timestamp string, got {other}")),
+    }
+}
+
+/// A date, from `YYYY-MM-DD` or the compact `YYYYMMDD`; a string that is neither fails.
+pub(crate) fn date<'de, D>(deserializer: D) -> Result<Option<NaiveDate>, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    temporal_text(Option::<Value>::deserialize(deserializer)?)
+        .and_then(|text| text.as_deref().map(parse_date).transpose())
+        .map_err(D::Error::custom)
+}
+
+/// A UTC timestamp, from ISO 8601 with or without an offset, or RFC 2822; a string that is neither fails.
+pub(crate) fn datetime<'de, D>(deserializer: D) -> Result<Option<DateTime<Utc>>, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    temporal_text(Option::<Value>::deserialize(deserializer)?)
+        .and_then(|text| text.as_deref().map(parse_datetime).transpose())
+        .map_err(D::Error::custom)
 }
 
 /// A boolean from JSON `true`/`false`, `0`/`1`, or a flag string; `None` for null or a blank string.
@@ -419,6 +487,100 @@ mod tests {
         assert!(fails(json!({"c": {"2X": "maybe"}})));
         assert!(fails(json!({"c": {"2X": 2}})));
         assert!(fails(json!({"c": {"2X": {"set": true}}})));
+    }
+
+    #[derive(Debug, Deserialize)]
+    struct Dates {
+        #[serde(default, deserialize_with = "date")]
+        d: Option<NaiveDate>,
+        #[serde(default, deserialize_with = "datetime")]
+        t: Option<DateTime<Utc>>,
+    }
+
+    fn dates(v: Value) -> Result<Dates, serde_json::Error> {
+        serde_json::from_value(v)
+    }
+
+    fn utc(text: &str) -> DateTime<Utc> {
+        DateTime::parse_from_rfc3339(text)
+            .expect("rfc3339")
+            .with_timezone(&Utc)
+    }
+
+    #[test]
+    fn date_reads_iso_and_compact_forms() {
+        let want = NaiveDate::from_ymd_opt(1998, 7, 1);
+        assert_eq!(dates(json!({"d": "1998-07-01"})).expect("iso").d, want);
+        assert_eq!(dates(json!({"d": "19980701"})).expect("compact").d, want);
+        assert_eq!(dates(json!({"d": " "})).expect("blank").d, None);
+        assert_eq!(dates(json!({"d": null})).expect("null").d, None);
+    }
+
+    #[test]
+    fn date_fails_on_anything_else() {
+        for bad in [
+            json!("1998-07-01T00:00:00Z"),
+            json!("19981301"),
+            json!("July 1"),
+            json!(19_980_701),
+        ] {
+            assert!(dates(json!({ "d": bad })).is_err(), "{bad}");
+        }
+    }
+
+    #[test]
+    fn datetime_reads_every_offset_form_as_utc() {
+        let want = Some(utc("2026-12-09T11:58:28Z"));
+        for sent in [
+            "2026-12-09T11:58:28Z",
+            "2026-12-09T11:58:28+00:00",
+            "2026-12-09T06:58:28-05:00",
+            "2026-12-09T11:58:28+00",
+            "2026-12-09T11:58:28",
+            "Wed, 09 Dec 2026 11:58:28 GMT",
+        ] {
+            assert_eq!(dates(json!({ "t": sent })).expect(sent).t, want, "{sent}");
+        }
+        assert_eq!(
+            dates(json!({"t": "2026-12-09T02:31:09.085+00"}))
+                .expect("fraction")
+                .t,
+            Some(utc("2026-12-09T02:31:09.085Z"))
+        );
+        assert_eq!(
+            dates(json!({"t": "2026-05-13T15:32:03.770077"}))
+                .expect("naive fraction")
+                .t,
+            Some(utc("2026-05-13T15:32:03.770077Z"))
+        );
+    }
+
+    #[test]
+    fn datetime_fails_on_anything_else() {
+        for bad in [json!("2026-12-09"), json!("noon"), json!(1_765_281_508)] {
+            assert!(dates(json!({ "t": bad })).is_err(), "{bad}");
+        }
+    }
+
+    #[test]
+    fn dates_and_timestamps_reencode_as_iso_8601() {
+        let got = dates(json!({"d": "19980701", "t": "2026-12-09T11:58:28.085"})).expect("decode");
+        assert_eq!(
+            serde_json::to_value(got.d).expect("date"),
+            json!("1998-07-01")
+        );
+        assert_eq!(
+            serde_json::to_value(got.t).expect("timestamp"),
+            json!("2026-12-09T11:58:28.085Z")
+        );
+    }
+
+    #[test]
+    fn an_unparseable_date_stays_in_extra() {
+        let rec: crate::models::ProtestRecord =
+            serde_json::from_value(json!({"filed_date": "not a date"})).expect("decode");
+        assert_eq!(rec.filed_date, None);
+        assert_eq!(rec.extra.get("filed_date"), Some(&json!("not a date")));
     }
 
     #[test]

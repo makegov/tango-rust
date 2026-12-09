@@ -10,13 +10,13 @@ use tango_derive::ShapedRecord;
 /// The API's version, returned by [`Client::get_version`](crate::Client::get_version).
 #[derive(Debug, Clone, Default, Serialize, ShapedRecord, PartialEq, Eq)]
 pub struct VersionInfo {
-    /// The date of the deployed build.
+    /// When the deployed build was cut; the API sends it in RFC 2822 form (`Fri, 27 Nov 2026 16:02:34 GMT`).
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::datetime",
         skip_serializing_if = "Option::is_none"
     )]
-    pub date: Option<String>,
+    pub date: Option<chrono::DateTime<chrono::Utc>>,
 
     /// The API contract version, e.g. `5.20.0`.
     #[serde(
@@ -34,13 +34,13 @@ pub struct VersionInfo {
 /// One of the caller's API keys, returned by [`Client::list_api_keys`](crate::Client::list_api_keys).
 #[derive(Debug, Clone, Default, Serialize, ShapedRecord, PartialEq, Eq)]
 pub struct ApiKey {
-    /// When the key was created (ISO 8601 timestamp; UTC when it carries no offset).
+    /// When the key was created; the API sends it with no UTC offset, so it is read as UTC.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::datetime",
         skip_serializing_if = "Option::is_none"
     )]
-    pub created: Option<String>,
+    pub created: Option<chrono::DateTime<chrono::Utc>>,
 
     /// Whether the key is active.
     #[serde(

@@ -22,10 +22,10 @@ pub struct OTARecord {
     /// Date the OTA was awarded.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub award_date: Option<String>,
+    pub award_date: Option<chrono::NaiveDate>,
 
     /// Award type code.
     #[serde(
@@ -215,10 +215,10 @@ pub struct OTIDVRecord {
     /// Date the OTIDV was awarded.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub award_date: Option<String>,
+    pub award_date: Option<chrono::NaiveDate>,
 
     /// The `awarding_office` expand.
     #[serde(default, skip_serializing_if = "Option::is_none")]

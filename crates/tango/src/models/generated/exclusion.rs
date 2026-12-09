@@ -18,10 +18,10 @@ pub struct ExclusionRecord {
     /// Date the exclusion took effect.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub activate_date: Option<String>,
+    pub activate_date: Option<chrono::NaiveDate>,
 
     /// Free-text comments.
     #[serde(
@@ -50,10 +50,10 @@ pub struct ExclusionRecord {
     /// SAM.gov record creation date.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub create_date: Option<String>,
+    pub create_date: Option<chrono::NaiveDate>,
 
     /// Cross-reference / control code.
     #[serde(
@@ -66,10 +66,10 @@ pub struct ExclusionRecord {
     /// Date Tango observed the record drop out of the SAM catalog (exclusion lifted); null while still listed.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub delisted_at: Option<String>,
+    pub delisted_at: Option<chrono::NaiveDate>,
 
     /// Computed display name — `entity_name` for firms, assembled name parts for individuals.
     #[serde(
@@ -246,10 +246,10 @@ pub struct ExclusionRecord {
     /// Date the exclusion ends; year 2227 is SAM's INDEFINITE sentinel.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub termination_date: Option<String>,
+    pub termination_date: Option<chrono::NaiveDate>,
 
     /// How the exclusion terminates.
     #[serde(
@@ -270,10 +270,10 @@ pub struct ExclusionRecord {
     /// SAM.gov last-update date.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub update_date: Option<String>,
+    pub update_date: Option<chrono::NaiveDate>,
 
     /// Vessel call sign (maritime exclusions).
     #[serde(

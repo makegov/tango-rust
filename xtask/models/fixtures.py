@@ -3,10 +3,11 @@
 A record's `sent` row is what the API sends: it walks the contract's shape tree for the resource, plus `spec.UNLISTED_FIELDS`, and each leaf gets a value of the kind the API sends for it, from the first source that names one: `inputs/observed-types.json` (what prod sent on that path, else on that record field anywhere), the spec's type override, the Django field type behind the leaf (on this path, or on the record's own resource when it is nested), the data dictionary, `spec.WIRE_KINDS`, else text.
 A `spec.JSON_TEXT` leaf goes out as the JSON text of its object, as the API sends it.
 It reads a record's field type only to pick which string of the kind prod sends a leaf gets (`"12"` for a count prod sends as digits, `"Y"` for a flag it sends as text), so a record whose type disagrees with what those sources say the API sends fails its test.
-The `decoded` row is what the record re-encodes to: `sent` with the lenient decoders' normalizations applied (a number in a text field comes back as text, a bare leaf as its object, an integer in an amount as a float, a null as an absent key).
+The `decoded` row is what the record re-encodes to: `sent` with the lenient decoders' normalizations applied (a number in a text field comes back as text, a bare leaf as its object, an integer in an amount as a float, a compact date as `YYYY-MM-DD`, a timestamp as UTC with `Z`, a null as an absent key).
 """
 
 import copy
+import datetime
 import json
 import math
 import os
@@ -168,8 +169,10 @@ class Builder:
             return "decimal"
         if seen.kinds == {"compact_date"}:
             return "compact_date"
-        if seen.kinds == {"datetime"} and seen.tz == {"naive"}:
-            return "naive_datetime"
+        if seen.kinds and seen.kinds <= {"date", "compact_date"}:
+            return "date"
+        if seen.kinds == {"datetime"}:
+            return "naive_datetime" if seen.tz == {"naive"} else "datetime"
         return None
 
     def wire_kind(self, top, mname, path, items):
@@ -421,9 +424,43 @@ def flag_is_set(value):
     return value is not None and flag(value)
 
 
+def iso_date(value):
+    """A date as `chrono::NaiveDate` re-encodes it: `YYYY-MM-DD`, from that or the compact `YYYYMMDD`."""
+    if not isinstance(value, str):
+        raise ValueError(f"not a date: {value!r}")
+    t = value.strip()
+    m = re.fullmatch(r"(\d{4})-?(\d{2})-?(\d{2})", t)
+    if not m or ("-" in t) != (len(t) == 10):
+        raise ValueError(f"not a date: {value!r}")
+    return datetime.date(*map(int, m.groups())).isoformat()
+
+
+def utc_timestamp(value):
+    """A timestamp as `chrono::DateTime<Utc>` re-encodes it: UTC, with `Z`, and the fraction only when it is non-zero, in 3, 6, or 9 digits."""
+    if not isinstance(value, str):
+        raise ValueError(f"not a timestamp: {value!r}")
+    t = value.strip().replace("Z", "+00:00")
+    if "T" not in t:
+        raise ValueError(f"not a timestamp: {value!r}")
+    t = re.sub(r"([+-]\d{2})$", r"\1:00", t)
+    try:
+        parsed = datetime.datetime.fromisoformat(t)
+    except ValueError:
+        raise ValueError(f"not a timestamp: {value!r}") from None
+    if parsed.tzinfo is not None:
+        parsed = parsed.astimezone(datetime.timezone.utc).replace(tzinfo=None)
+    micros = parsed.microsecond
+    fraction = "" if micros == 0 else f".{micros // 1000:03d}" if micros % 1000 == 0 else f".{micros:06d}"
+    return parsed.replace(microsecond=0).isoformat() + fraction + "Z"
+
+
 def normalize_scalar(kind, value):
-    if kind in ("str", "date", "datetime"):
+    if kind == "str":
         return text(value)
+    if kind == "date":
+        return iso_date(value)
+    if kind == "datetime":
+        return utc_timestamp(value)
     if kind == "int":
         return whole(value)
     if kind == "float":
@@ -458,7 +495,7 @@ def snake(name):
 
 TEST_HEADER = '''//! Decode tests for every generated record, against rows built from the API's shape contract for its resource (`fixtures/records.json`).
 //!
-//! Each row comes in two forms: `sent`, what the API sends, with each leaf's value of the kind the API sends for it; and `decoded`, what the record re-encodes to once the lenient decoders have normalized it (a number in a text field comes back as text, a bare leaf as its object, an integer in an amount as a float, a null as an absent key).
+//! Each row comes in two forms: `sent`, what the API sends, with each leaf's value of the kind the API sends for it; and `decoded`, what the record re-encodes to once the lenient decoders have normalized it (a number in a text field comes back as text, a bare leaf as its object, an integer in an amount as a float, a compact date as `YYYY-MM-DD`, a timestamp as UTC with `Z`, a null as an absent key).
 //! A top-level record has a `full` row (every field and expand of the contract's shape tree) and a `default` row (the resource's server default shape); a nested record's row is the first payload of it in a `full` row, and an unshaped route's record has one row of every field it types.
 //!
 //! Generated by `cargo xtask models` from `xtask/models/`; edit the generator, not this file.

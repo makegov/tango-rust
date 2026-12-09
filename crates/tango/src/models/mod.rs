@@ -10,7 +10,13 @@
 //!
 //! Every typed model carries `#[serde(flatten)] pub extra: HashMap<String, Value>`, so a key the SDK does not model (a field the API adds, or an alias in a custom `shape` like `key::id`) surfaces as `extra["new_field"]` instead of being dropped.
 //! Re-encoding a model with `serde_json::to_value` re-emits those extras, so it gives back a JSON object with every non-null key the API sent.
-//! A value a field's decoder coerced comes back normalized: a code sent as `97` as `"97"`, a count sent as `"12"` as `12`, a flag sent as `"Y"` as `true`, and a bare leaf such as `set_aside: "SBA"` as `{"code": "SBA"}`.
+//! A value a field's decoder coerced comes back normalized: a code sent as `97` as `"97"`, a count sent as `"12"` as `12`, a flag sent as `"Y"` as `true`, a compact date as `YYYY-MM-DD`, a timestamp as RFC 3339 in UTC, and a bare leaf such as `set_aside: "SBA"` as `{"code": "SBA"}`.
+//!
+//! # Dates and timestamps
+//!
+//! A date field is a [`chrono::NaiveDate`], read from `YYYY-MM-DD` or the compact `YYYYMMDD` some source fields send.
+//! A timestamp field is a [`chrono::DateTime<Utc>`](chrono::DateTime), read from ISO 8601: the API sends many timestamps with no UTC offset, and those are UTC.
+//! A string that doesn't parse leaves the field `None` and lands in `extra`, like any other mistyped value; text fields that carry a date as the source wrote it (`decision_date_raw`, `bid_opening_raw`) stay strings.
 //!
 //! A shaped record also keeps a modeled key there when its value doesn't fit the field's type, leaving the field `None` instead of failing the page.
 

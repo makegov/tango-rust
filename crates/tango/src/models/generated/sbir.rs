@@ -34,10 +34,10 @@ pub struct SbirTopicRecord {
     /// Topic close date — reflects the topic's own schedule and outranks the parent BAA window.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub close_date: Option<String>,
+    pub close_date: Option<chrono::NaiveDate>,
 
     /// DoD DSIP cycle name (e.g.
     #[serde(
@@ -94,10 +94,10 @@ pub struct SbirTopicRecord {
     /// Topic open date.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub open_date: Option<String>,
+    pub open_date: Option<chrono::NaiveDate>,
 
     /// Parent SAM.gov notice (expand).
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -110,10 +110,10 @@ pub struct SbirTopicRecord {
     /// Topic release date.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub release_date: Option<String>,
+    pub release_date: Option<chrono::NaiveDate>,
 
     /// Parent DoD DSIP cycle (expand).
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -138,10 +138,10 @@ pub struct SbirTopicRecord {
     /// Feed scrape timestamp (detail default).
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::datetime",
         skip_serializing_if = "Option::is_none"
     )]
-    pub source_last_updated: Option<String>,
+    pub source_last_updated: Option<chrono::DateTime<chrono::Utc>>,
 
     /// Topic title.
     #[serde(
@@ -218,10 +218,10 @@ pub struct SbirTopicGrant {
     /// Response date (ISO 8601 date).
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub response_date: Option<String>,
+    pub response_date: Option<chrono::NaiveDate>,
 
     /// Title.
     #[serde(
@@ -247,13 +247,13 @@ pub struct SbirTopicOpportunity {
     )]
     pub opportunity_id: Option<String>,
 
-    /// Response deadline (ISO 8601 timestamp; UTC when it carries no offset).
+    /// Response deadline (ISO 8601 timestamp, read as UTC when it carries no offset).
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::datetime",
         skip_serializing_if = "Option::is_none"
     )]
-    pub response_deadline: Option<String>,
+    pub response_deadline: Option<chrono::DateTime<chrono::Utc>>,
 
     /// Solicitation number.
     #[serde(
@@ -290,10 +290,10 @@ pub struct SbirTopicSolicitation {
     /// End date (ISO 8601 date).
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub end_date: Option<String>,
+    pub end_date: Option<chrono::NaiveDate>,
 
     /// Out of cycle.
     #[serde(
@@ -338,10 +338,10 @@ pub struct SbirTopicSolicitation {
     /// Start date (ISO 8601 date).
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub start_date: Option<String>,
+    pub start_date: Option<chrono::NaiveDate>,
 
     /// Title.
     #[serde(
@@ -402,10 +402,10 @@ pub struct SbirSolicitationRecord {
     /// Cycle end date.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub end_date: Option<String>,
+    pub end_date: Option<chrono::NaiveDate>,
 
     /// Organization (expand); always the Department of Defense.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -470,18 +470,18 @@ pub struct SbirSolicitationRecord {
     /// Feed scrape timestamp (detail default).
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::datetime",
         skip_serializing_if = "Option::is_none"
     )]
-    pub source_last_updated: Option<String>,
+    pub source_last_updated: Option<chrono::DateTime<chrono::Utc>>,
 
     /// Cycle start date.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub start_date: Option<String>,
+    pub start_date: Option<chrono::NaiveDate>,
 
     /// Solicitation title.
     #[serde(
@@ -594,10 +594,10 @@ pub struct SbirSolicitationTopic {
     /// Close date (ISO 8601 date).
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub close_date: Option<String>,
+    pub close_date: Option<chrono::NaiveDate>,
 
     /// Title.
     #[serde(

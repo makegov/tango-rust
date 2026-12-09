@@ -23,10 +23,10 @@ pub struct ContractRecord {
     /// Date the contract was awarded.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub award_date: Option<String>,
+    pub award_date: Option<chrono::NaiveDate>,
 
     /// Type of award (e.g., contract type code and description).
     #[serde(
@@ -395,10 +395,10 @@ pub struct VehicleSummary {
     /// Award date (ISO 8601 date).
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub award_date: Option<String>,
+    pub award_date: Option<chrono::NaiveDate>,
 
     /// Contract type.
     #[serde(
@@ -427,10 +427,10 @@ pub struct VehicleSummary {
     /// Last date to order (ISO 8601 date).
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub last_date_to_order: Option<String>,
+    pub last_date_to_order: Option<chrono::NaiveDate>,
 
     /// NAICS code.
     #[serde(
@@ -459,10 +459,10 @@ pub struct VehicleSummary {
     /// Solicitation date (ISO 8601 date).
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub solicitation_date: Option<String>,
+    pub solicitation_date: Option<chrono::NaiveDate>,
 
     /// Solicitation description.
     #[serde(

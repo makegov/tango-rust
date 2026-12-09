@@ -35,10 +35,10 @@ pub struct VehicleRecord {
     /// Earliest IDV award date associated with the vehicle.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub award_date: Option<String>,
+    pub award_date: Option<chrono::NaiveDate>,
 
     /// Deprecated — same value as `order_winner_count`, kept for existing clients and removed in the next major API version.
     #[serde(
@@ -115,18 +115,18 @@ pub struct VehicleRecord {
     /// Latest order-by date across the vehicle's IDVs.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub last_date_to_order: Option<String>,
+    pub last_date_to_order: Option<chrono::NaiveDate>,
 
     /// Most recent IDV award date associated with the vehicle.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub latest_award_date: Option<String>,
+    pub latest_award_date: Option<chrono::NaiveDate>,
 
     /// The `metrics` expand.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -219,10 +219,10 @@ pub struct VehicleRecord {
     /// First notice date from the linked SAM.gov Opportunity.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub solicitation_date: Option<String>,
+    pub solicitation_date: Option<chrono::NaiveDate>,
 
     /// Description of the solicitation from the latest SAM.gov notice (via linked Opportunity).
     #[serde(
@@ -344,10 +344,10 @@ pub struct VehicleAwardeeRecord {
     /// Award date (ISO 8601 date).
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub award_date: Option<String>,
+    pub award_date: Option<chrono::NaiveDate>,
 
     /// The `awarding_office` expand.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -924,10 +924,10 @@ pub struct VehicleCompetitionDetails {
     /// Most recent solicitation date (ISO 8601 date).
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub most_recent_solicitation_date: Option<String>,
+    pub most_recent_solicitation_date: Option<chrono::NaiveDate>,
 
     /// Number of offers received.
     #[serde(
@@ -940,10 +940,10 @@ pub struct VehicleCompetitionDetails {
     /// Original solicitation date (ISO 8601 date).
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub original_solicitation_date: Option<String>,
+    pub original_solicitation_date: Option<chrono::NaiveDate>,
 
     /// Other than full and open competition.
     #[serde(

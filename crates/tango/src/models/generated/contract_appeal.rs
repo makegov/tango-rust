@@ -34,10 +34,10 @@ pub struct ContractAppealRecord {
     /// ISO date the decision issued.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub decision_date: Option<String>,
+    pub decision_date: Option<chrono::NaiveDate>,
 
     /// The decision date exactly as the board published it, before parsing.
     #[serde(
@@ -117,10 +117,10 @@ pub struct ContractAppealRecord {
     /// The polling primitive: everything new since your last call.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::datetime",
         skip_serializing_if = "Option::is_none"
     )]
-    pub first_listed_at: Option<String>,
+    pub first_listed_at: Option<chrono::DateTime<chrono::Utc>>,
 
     /// The judge who wrote the decision.
     #[serde(

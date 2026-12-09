@@ -54,7 +54,7 @@
  "ApiKey": {
   "full": {
    "decoded": {
-    "created": "2024-03-31T14:05:09+00:00",
+    "created": "2024-03-31T14:05:09Z",
     "is_active": true,
     "key": "Sample key",
     "name": "Sample name"
@@ -318,7 +318,7 @@
     "insurance_coverage_amount": 1250.75,
     "key": "Sample key",
     "last_action_date": "2024-03-31",
-    "last_modified_date": "2024-03-31T14:05:09+00:00",
+    "last_modified_date": "2024-03-31T14:05:09Z",
     "listings": [
      {
       "cfda_number": "Sample cfda number",
@@ -431,9 +431,9 @@
       "correction_delete_indicator": "Sample correction delete indicator",
       "face_value_of_loan": 12.0,
       "indirect_cost_federal_share_amount": 1250.75,
-      "initial_report_date": "2024-03-31",
+      "initial_report_date": "2024-03-31T14:05:09Z",
       "key": "Sample key",
-      "last_modified_date": "2024-03-31",
+      "last_modified_date": "2024-03-31T14:05:09Z",
       "loan_subsidy_cost": 12.0,
       "modification_number": "Sample modification number",
       "non_federal_funding_amount": 1250.75,
@@ -616,9 +616,9 @@
       "correction_delete_indicator": "Sample correction delete indicator",
       "face_value_of_loan": 12.0,
       "indirect_cost_federal_share_amount": 1250.75,
-      "initial_report_date": "2024-03-31",
+      "initial_report_date": "2024-03-31T14:05:09+00:00",
       "key": "Sample key",
-      "last_modified_date": "2024-03-31",
+      "last_modified_date": "2024-03-31T14:05:09+00:00",
       "loan_subsidy_cost": 12.0,
       "modification_number": "Sample modification number",
       "non_federal_funding_amount": 1250.75,
@@ -823,9 +823,9 @@
     "correction_delete_indicator": "Sample correction delete indicator",
     "face_value_of_loan": 12.0,
     "indirect_cost_federal_share_amount": 1250.75,
-    "initial_report_date": "2024-03-31",
+    "initial_report_date": "2024-03-31T14:05:09Z",
     "key": "Sample key",
-    "last_modified_date": "2024-03-31",
+    "last_modified_date": "2024-03-31T14:05:09Z",
     "loan_subsidy_cost": 12.0,
     "modification_number": "Sample modification number",
     "non_federal_funding_amount": 1250.75,
@@ -843,9 +843,9 @@
     "correction_delete_indicator": "Sample correction delete indicator",
     "face_value_of_loan": 12.0,
     "indirect_cost_federal_share_amount": 1250.75,
-    "initial_report_date": "2024-03-31",
+    "initial_report_date": "2024-03-31T14:05:09+00:00",
     "key": "Sample key",
-    "last_modified_date": "2024-03-31",
+    "last_modified_date": "2024-03-31T14:05:09+00:00",
     "loan_subsidy_cost": 12.0,
     "modification_number": "Sample modification number",
     "non_federal_funding_amount": 1250.75,
@@ -1643,7 +1643,7 @@
     "contract_share_capped_flag": true,
     "contract_share_of_obligated": 1250.75,
     "contract_share_of_obligated_capped": 1250.75,
-    "created": "2024-03-31T14:05:09+00:00",
+    "created": "2024-03-31T14:05:09Z",
     "data_through_period": 12,
     "enacted_ba": 1250.75,
     "enacted_ba_5yr_cagr": 1250.75,
@@ -1654,7 +1654,7 @@
     "federal_account_symbol": "Sample federal account symbol",
     "fiscal_year": 2024,
     "id": 12,
-    "modified": "2024-03-31T14:05:09+00:00",
+    "modified": "2024-03-31T14:05:09Z",
     "n_contracts": 12,
     "n_grants": 12,
     "n_unique_contract_recipients": 12,
@@ -2239,7 +2239,7 @@
     "docket_raw": "Sample docket raw",
     "docket_source": "Sample docket source",
     "document_id": "Sample document id",
-    "first_listed_at": "2024-03-31T14:05:09+00:00",
+    "first_listed_at": "2024-03-31T14:05:09Z",
     "judge": "Sample judge",
     "listed": true,
     "listing_url": "https://www.example.gov/listing_url",
@@ -3355,7 +3355,7 @@
     "doc_name": "Sample doc name",
     "doc_path": "Sample doc path",
     "doc_seq_num": 12,
-    "doc_session_date": "2024-03-31T14:05:09+00:00",
+    "doc_session_date": "2024-03-31T14:05:09Z",
     "doc_type": 12,
     "extracted_text": "Sample extracted text",
     "is_link": true
@@ -3378,9 +3378,9 @@
     "buyer_agency": "Sample buyer agency",
     "buyer_agency_code": "097",
     "buyer_name": "Sample buyer name",
-    "close_date": "2024-03-31T14:05:09+00:00",
-    "issue_date": "2024-03-31T14:05:09+00:00",
-    "last_seen": "2024-03-31T14:05:09+00:00",
+    "close_date": "2024-03-31T14:05:09Z",
+    "issue_date": "2024-03-31T14:05:09Z",
+    "last_seen": "2024-03-31T14:05:09Z",
     "link_count": 12,
     "reference_number": "Sample reference number",
     "request_type": "Sample request type",
@@ -3427,7 +3427,7 @@
       "doc_name": "Sample doc name",
       "doc_path": "Sample doc path",
       "doc_seq_num": 12,
-      "doc_session_date": "2024-03-31T14:05:09+00:00",
+      "doc_session_date": "2024-03-31T14:05:09Z",
       "doc_type": 12,
       "extracted_text": "Sample extracted text",
       "is_link": true
@@ -3439,17 +3439,17 @@
     "buyer_email": "contracting.officer@agency.gov",
     "buyer_name": "Sample buyer name",
     "buyer_user_id": "Sample buyer user id",
-    "cancel_date": "2024-03-31T14:05:09+00:00",
-    "close_date": "2024-03-31T14:05:09+00:00",
+    "cancel_date": "2024-03-31T14:05:09Z",
+    "close_date": "2024-03-31T14:05:09Z",
     "commercial_type": "Sample commercial type",
     "contract_type": "Sample contract type",
     "description": "Sample description",
     "detail_fetched": true,
-    "first_seen": "2024-03-31T14:05:09+00:00",
+    "first_seen": "2024-03-31T14:05:09Z",
     "follow_on": true,
-    "issue_date": "2024-03-31T14:05:09+00:00",
-    "last_mod_date": "2024-03-31T14:05:09+00:00",
-    "last_seen": "2024-03-31T14:05:09+00:00",
+    "issue_date": "2024-03-31T14:05:09Z",
+    "last_mod_date": "2024-03-31T14:05:09Z",
+    "last_seen": "2024-03-31T14:05:09Z",
     "line_items": [
      {
       "source_key": "source value"
@@ -3476,8 +3476,8 @@
      "office_name": "Sample office name",
      "organization_id": "4c3a9f1e-6b2d-4f0a-9c1e-2d7b8a5e3f10"
     },
-    "pop_end_date": "2024-03-31T14:05:09+00:00",
-    "pop_start_date": "2024-03-31T14:05:09+00:00",
+    "pop_end_date": "2024-03-31T14:05:09Z",
+    "pop_start_date": "2024-03-31T14:05:09Z",
     "qa_document_count": 12,
     "reference_number": "Sample reference number",
     "request_type": "Sample request type",
@@ -3870,8 +3870,8 @@
      {
       "code": "097",
       "description": "Sample description",
-      "entry_date": "20240331",
-      "exit_date": "20240331"
+      "entry_date": "2024-03-31",
+      "exit_date": "2024-03-31"
      }
     ],
     "uei": "ZQGGHJH74DW7"
@@ -4090,8 +4090,8 @@
      {
       "code": "097",
       "description": "Sample description",
-      "entry_date": "20240331",
-      "exit_date": "20240331"
+      "entry_date": "2024-03-31",
+      "exit_date": "2024-03-31"
      }
     ],
     "special_equip_material": "Sample special equip material",
@@ -4342,8 +4342,8 @@
    "decoded": {
     "code": "097",
     "description": "Sample description",
-    "entry_date": "20240331",
-    "exit_date": "20240331"
+    "entry_date": "2024-03-31",
+    "exit_date": "2024-03-31"
    },
    "sent": {
     "code": "097",
@@ -4905,7 +4905,7 @@
     "agency": "Sample agency",
     "anticipated_award_date": "2024-03-31",
     "contract_vehicle": "Sample contract vehicle",
-    "created": "2024-03-31T14:05:09+00:00",
+    "created": "2024-03-31T14:05:09Z",
     "description": "Sample description",
     "display": {
      "agency": "Sample agency",
@@ -4931,7 +4931,7 @@
     "fiscal_year": 2024,
     "id": 12,
     "is_active": true,
-    "modified": "2024-03-31T14:05:09+00:00",
+    "modified": "2024-03-31T14:05:09Z",
     "naics_code": "097",
     "organization": {
      "agency_code": "097",
@@ -5021,7 +5021,7 @@
   "full": {
    "decoded": {
     "id": "Sample id",
-    "last_modified_date": "2024-03-31T14:05:09",
+    "last_modified_date": "2024-03-31T14:05:09Z",
     "month": 12,
     "year": 2024
    },
@@ -5050,7 +5050,7 @@
    "decoded": {
     "mime_type": "Sample mime type",
     "name": "Sample name",
-    "posted_date": "2024-03-31T14:05:09+00:00",
+    "posted_date": "2024-03-31T14:05:09Z",
     "resource_id": "Sample resource id",
     "type": "Sample type",
     "url": "https://www.example.gov/url"
@@ -5189,7 +5189,7 @@
      "response_date": "2024-03-31",
      "response_date_description": "Sample response date description"
     },
-    "last_updated": "2024-03-31T14:05:09+00:00",
+    "last_updated": "2024-03-31T14:05:09Z",
     "opportunity_number": "Sample opportunity number",
     "organization": {
      "agency_code": "097",
@@ -5300,7 +5300,7 @@
      {
       "mime_type": "Sample mime type",
       "name": "Sample name",
-      "posted_date": "2024-03-31T14:05:09+00:00",
+      "posted_date": "2024-03-31T14:05:09Z",
       "resource_id": "Sample resource id",
       "type": "Sample type",
       "url": "https://www.example.gov/url"
@@ -5354,7 +5354,7 @@
      "response_date": "2024-03-31",
      "response_date_description": "Sample response date description"
     },
-    "last_updated": "2024-03-31T14:05:09+00:00",
+    "last_updated": "2024-03-31T14:05:09Z",
     "opportunity_history": [
      {
       "source_key": "source value"
@@ -6395,7 +6395,7 @@
     "current_uii": "Sample current uii",
     "investment_description": "Sample investment description",
     "it_infrastructure_and_management_type": "12",
-    "last_updated": "2024-03-31T14:05:09",
+    "last_updated": "2024-03-31T14:05:09Z",
     "mission_delivery_and_management_support_area": "12",
     "mission_support_investment_categories": "Sample mission support investment categories",
     "national_security_system_identifier": "12",
@@ -6471,7 +6471,7 @@
     "part_of_it_portfolio": "Sample part of it portfolio",
     "type_of_investment": "Sample type of investment",
     "uii": "Sample uii",
-    "updated_time": "2024-03-31T14:05:09+00:00",
+    "updated_time": "2024-03-31T14:05:09Z",
     "url": "https://www.example.gov/url"
    },
    "sent": {
@@ -6522,7 +6522,7 @@
      "current_uii": "Sample current uii",
      "investment_description": "Sample investment description",
      "it_infrastructure_and_management_type": "12",
-     "last_updated": "2024-03-31T14:05:09",
+     "last_updated": "2024-03-31T14:05:09Z",
      "mission_delivery_and_management_support_area": "12",
      "mission_support_investment_categories": "Sample mission support investment categories",
      "national_security_system_identifier": "12",
@@ -6584,7 +6584,7 @@
     ],
     "type_of_investment": "Sample type of investment",
     "uii": "Sample uii",
-    "updated_time": "2024-03-31T14:05:09+00:00",
+    "updated_time": "2024-03-31T14:05:09Z",
     "url": "https://www.example.gov/url"
    },
    "sent": {
@@ -7186,7 +7186,7 @@
     "notice_id": "Sample notice id",
     "notice_type_code": "097",
     "parent_notice_id": "Sample parent notice id",
-    "posted_date": "2024-03-31T14:05:09+00:00",
+    "posted_date": "2024-03-31T14:05:09Z",
     "related_notice_id": "Sample related notice id",
     "solicitation_number": "Sample solicitation number",
     "title": "Sample title"
@@ -7231,7 +7231,7 @@
     "award_number": "Sample award number",
     "description": "Sample description",
     "file_count": 12,
-    "last_updated": "2024-03-31T14:05:09+00:00",
+    "last_updated": "2024-03-31T14:05:09Z",
     "link_count": 12,
     "meta": {
      "link": "https://www.example.gov/link",
@@ -7264,9 +7264,9 @@
      "street_address": "Sample street address",
      "zip": "Sample zip"
     },
-    "posted_date": "2024-03-31T14:05:09+00:00",
+    "posted_date": "2024-03-31T14:05:09Z",
     "psc_code": "097",
-    "response_deadline": "2024-03-31T14:05:09+00:00",
+    "response_deadline": "2024-03-31T14:05:09Z",
     "sam_url": "https://www.example.gov/sam_url",
     "set_aside": {
      "description": "Sample description"
@@ -7352,7 +7352,7 @@
       "file_size": 12,
       "mime_type": "Sample mime type",
       "name": "Sample name",
-      "posted_date": "2024-03-31T14:05:09",
+      "posted_date": "2024-03-31T14:05:09Z",
       "resource_id": "Sample resource id",
       "type": "Sample type",
       "url": "https://www.example.gov/url"
@@ -7365,7 +7365,7 @@
     "awardee_uei": "ZQGGHJH74DW7",
     "description": "Sample description",
     "file_count": 12,
-    "last_updated": "2024-03-31T14:05:09+00:00",
+    "last_updated": "2024-03-31T14:05:09Z",
     "link_count": 12,
     "meta": {
      "link": "https://www.example.gov/link",
@@ -7399,7 +7399,7 @@
      "street_address": "Sample street address",
      "zip": "Sample zip"
     },
-    "posted_date": "2024-03-31T14:05:09+00:00",
+    "posted_date": "2024-03-31T14:05:09Z",
     "primary_contact": {
      "email": "contracting.officer@agency.gov",
      "fax": "Sample fax",
@@ -7408,7 +7408,7 @@
      "title": "Sample title"
     },
     "psc_code": "097",
-    "response_deadline": "2024-03-31T14:05:09+00:00",
+    "response_deadline": "2024-03-31T14:05:09Z",
     "sam_url": "https://www.example.gov/sam_url",
     "secondary_contact": {
      "email": "contracting.officer@agency.gov",
@@ -8233,7 +8233,7 @@
     "file_size": 12,
     "mime_type": "Sample mime type",
     "name": "Sample name",
-    "posted_date": "2024-03-31T14:05:09",
+    "posted_date": "2024-03-31T14:05:09Z",
     "resource_id": "Sample resource id",
     "type": "Sample type",
     "url": "https://www.example.gov/url"
@@ -8339,8 +8339,8 @@
     "active": true,
     "award_number": "Sample award number",
     "awarded": true,
-    "first_notice_date": "2024-03-31T14:05:09+00:00",
-    "last_notice_date": "2024-03-31T14:05:09+00:00",
+    "first_notice_date": "2024-03-31T14:05:09Z",
+    "last_notice_date": "2024-03-31T14:05:09Z",
     "meta": {
      "attachments_count": 12,
      "files_count": 12,
@@ -8370,7 +8370,7 @@
      "zip": "Sample zip"
     },
     "psc_code": "097",
-    "response_deadline": "2024-03-31T14:05:09+00:00",
+    "response_deadline": "2024-03-31T14:05:09Z",
     "sam_url": "https://www.example.gov/sam_url",
     "set_aside": {
      "description": "Sample description"
@@ -8440,7 +8440,7 @@
       "file_size": 12,
       "mime_type": "Sample mime type",
       "name": "Sample name",
-      "posted_date": "2024-03-31T14:05:09",
+      "posted_date": "2024-03-31T14:05:09Z",
       "resource_id": "Sample resource id",
       "type": "Sample type",
       "url": "https://www.example.gov/url"
@@ -8475,8 +8475,8 @@
     },
     "department_id": "12",
     "description": "Sample description",
-    "first_notice_date": "2024-03-31T14:05:09+00:00",
-    "last_notice_date": "2024-03-31T14:05:09+00:00",
+    "first_notice_date": "2024-03-31T14:05:09Z",
+    "last_notice_date": "2024-03-31T14:05:09Z",
     "latest_notice": {
      "link": "https://www.example.gov/link",
      "notice_id": "Sample notice id"
@@ -8501,7 +8501,7 @@
       "notice_id": "Sample notice id",
       "notice_type_code": "097",
       "parent_notice_id": "Sample parent notice id",
-      "posted_date": "2024-03-31T14:05:09+00:00",
+      "posted_date": "2024-03-31T14:05:09Z",
       "related_notice_id": "Sample related notice id",
       "solicitation_number": "Sample solicitation number",
       "title": "Sample title"
@@ -8533,7 +8533,7 @@
      "title": "Sample title"
     },
     "psc_code": "097",
-    "response_deadline": "2024-03-31T14:05:09+00:00",
+    "response_deadline": "2024-03-31T14:05:09Z",
     "sam_url": "https://www.example.gov/sam_url",
     "secondary_contact": {
      "email": "contracting.officer@agency.gov",
@@ -9065,7 +9065,7 @@
      "name": "Sample name"
     },
     "description": "Sample description",
-    "end_date": "2024-03-31T14:05:09+00:00",
+    "end_date": "2024-03-31T14:05:09Z",
     "fh_key": "Sample fh key",
     "fpds_code": "097",
     "fpds_org_id": "Sample fpds org id",
@@ -9099,7 +9099,7 @@
     },
     "parent_fh_key": "Sample parent fh key",
     "short_name": "Sample short name",
-    "start_date": "2024-03-31T14:05:09+00:00",
+    "start_date": "2024-03-31T14:05:09Z",
     "summary": "Sample summary",
     "total_obligations": 12.0,
     "tree_obligations": 1250.75,
@@ -9876,7 +9876,7 @@
     "solicitation_id": "Sample solicitation id",
     "solicitation_number": "Sample solicitation number",
     "solicitation_status": "Sample solicitation status",
-    "source_last_updated": "2024-03-31T14:05:09+00:00",
+    "source_last_updated": "2024-03-31T14:05:09Z",
     "start_date": "2024-03-31",
     "title": "Sample title",
     "topics": [
@@ -9981,7 +9981,7 @@
   "full": {
    "decoded": {
     "opportunity_id": "Sample opportunity id",
-    "response_deadline": "2024-03-31T14:05:09+00:00",
+    "response_deadline": "2024-03-31T14:05:09Z",
     "solicitation_number": "Sample solicitation number",
     "title": "Sample title"
    },
@@ -10048,7 +10048,7 @@
     "open_date": "2024-03-31",
     "opportunity": {
      "opportunity_id": "Sample opportunity id",
-     "response_deadline": "2024-03-31T14:05:09+00:00",
+     "response_deadline": "2024-03-31T14:05:09Z",
      "solicitation_number": "Sample solicitation number",
      "title": "Sample title"
     },
@@ -10076,7 +10076,7 @@
     },
     "solicitation_number": "Sample solicitation number",
     "solicitation_status": "Sample solicitation status",
-    "source_last_updated": "2024-03-31T14:05:09+00:00",
+    "source_last_updated": "2024-03-31T14:05:09Z",
     "title": "Sample title",
     "topic_id": "Sample topic id",
     "topic_node_id": "Sample topic node id",
@@ -10178,7 +10178,7 @@
     "extension": "Sample extension",
     "extracted_text": "Sample extracted text",
     "extraction_status": "Sample extraction status",
-    "first_seen_at": "2024-03-31T14:05:09",
+    "first_seen_at": "2024-03-31T14:05:09Z",
     "is_contested": true,
     "is_generated_summary": true,
     "mime_type": "Sample mime type",
@@ -10234,7 +10234,7 @@
  "SledCoverage": {
   "full": {
    "decoded": {
-    "generated_at": "2024-03-31T14:05:09+00:00",
+    "generated_at": "2024-03-31T14:05:09Z",
     "states": [
      {
       "by_status": {
@@ -10245,7 +10245,7 @@
        "First",
        "Second"
       ],
-      "last_change_observed_at": "2024-03-31T14:05:09+00:00",
+      "last_change_observed_at": "2024-03-31T14:05:09Z",
       "state": "Sample state",
       "total_count": 12
      }
@@ -10346,17 +10346,17 @@
     "contract_number": "Sample contract number",
     "contract_term": "Sample contract term",
     "description": "Sample description",
-    "estimated_advertisement_date": "2024-03-31T14:05:09+00:00",
+    "estimated_advertisement_date": "2024-03-31T14:05:09Z",
     "estimated_advertisement_raw": "Sample estimated advertisement raw",
     "estimated_value": {
      "max": 1250.75,
      "min": 12.0,
      "raw": "Sample raw"
     },
-    "first_seen_at": "2024-03-31T14:05:09+00:00",
+    "first_seen_at": "2024-03-31T14:05:09Z",
     "forecast_id": "Sample forecast id",
     "incumbent_name": "Sample incumbent name",
-    "last_seen_at": "2024-03-31T14:05:09+00:00",
+    "last_seen_at": "2024-03-31T14:05:09Z",
     "mbe_dbe_goal": "Sample mbe dbe goal",
     "organization": {
      "agency": "Sample agency",
@@ -10410,20 +10410,20 @@
     "contract_term": "Sample contract term",
     "delivery_location": "Sample delivery location",
     "description": "Sample description",
-    "estimated_advertisement_date": "2024-03-31T14:05:09+00:00",
+    "estimated_advertisement_date": "2024-03-31T14:05:09Z",
     "estimated_advertisement_raw": "Sample estimated advertisement raw",
     "estimated_value": {
      "max": 1250.75,
      "min": 12.0,
      "raw": "Sample raw"
     },
-    "first_seen_at": "2024-03-31T14:05:09+00:00",
+    "first_seen_at": "2024-03-31T14:05:09Z",
     "forecast_id": "Sample forecast id",
     "has_documents": true,
     "incumbent_name": "Sample incumbent name",
-    "last_seen_at": "2024-03-31T14:05:09+00:00",
+    "last_seen_at": "2024-03-31T14:05:09Z",
     "mbe_dbe_goal": "Sample mbe dbe goal",
-    "modified": "2024-03-31T14:05:09+00:00",
+    "modified": "2024-03-31T14:05:09Z",
     "organization": {
      "agency": "Sample agency",
      "level": "Sample level",
@@ -10516,18 +10516,18 @@
  "SledOpportunityRecord": {
   "default": {
    "decoded": {
-    "bid_opening_date": "2024-03-31T14:05:09+00:00",
+    "bid_opening_date": "2024-03-31T14:05:09Z",
     "category_codes": [
      {
       "code": "097",
       "scheme": "Sample scheme"
      }
     ],
-    "delisted_at": "2024-03-31T14:05:09+00:00",
-    "first_seen_at": "2024-03-31T14:05:09+00:00",
+    "delisted_at": "2024-03-31T14:05:09Z",
+    "first_seen_at": "2024-03-31T14:05:09Z",
     "has_documents": true,
-    "last_change_seen_at": "2024-03-31T14:05:09+00:00",
-    "last_seen_at": "2024-03-31T14:05:09+00:00",
+    "last_change_seen_at": "2024-03-31T14:05:09Z",
+    "last_seen_at": "2024-03-31T14:05:09Z",
     "meta": {
      "attachment_count": 12,
      "jurisdiction_declared": true,
@@ -10541,8 +10541,8 @@
      "level": "Sample level",
      "state": "Sample state"
     },
-    "posted_date": "2024-03-31T14:05:09+00:00",
-    "response_deadline": "2024-03-31T14:05:09+00:00",
+    "posted_date": "2024-03-31T14:05:09Z",
+    "response_deadline": "2024-03-31T14:05:09Z",
     "solicitation_number": "Sample solicitation number",
     "solicitation_type": "Sample solicitation type",
     "source_url": "https://www.example.gov/source_url",
@@ -10597,7 +10597,7 @@
       "extension": "Sample extension",
       "extracted_text": "Sample extracted text",
       "extraction_status": "Sample extraction status",
-      "first_seen_at": "2024-03-31T14:05:09",
+      "first_seen_at": "2024-03-31T14:05:09Z",
       "is_contested": true,
       "is_generated_summary": true,
       "mime_type": "Sample mime type",
@@ -10607,7 +10607,7 @@
       "word_count": 12
      }
     ],
-    "bid_opening_date": "2024-03-31T14:05:09+00:00",
+    "bid_opening_date": "2024-03-31T14:05:09Z",
     "bid_opening_raw": "Sample bid opening raw",
     "category_codes": [
      {
@@ -10620,13 +10620,13 @@
      "name": "Sample name",
      "phone": "202-555-0143"
     },
-    "delisted_at": "2024-03-31T14:05:09+00:00",
+    "delisted_at": "2024-03-31T14:05:09Z",
     "description": "Sample description",
-    "first_seen_at": "2024-03-31T14:05:09+00:00",
+    "first_seen_at": "2024-03-31T14:05:09Z",
     "has_documents": true,
     "jurisdiction": "Sample jurisdiction",
-    "last_change_seen_at": "2024-03-31T14:05:09+00:00",
-    "last_seen_at": "2024-03-31T14:05:09+00:00",
+    "last_change_seen_at": "2024-03-31T14:05:09Z",
+    "last_seen_at": "2024-03-31T14:05:09Z",
     "meta": {
      "attachment_count": 12,
      "jurisdiction_declared": true,
@@ -10634,19 +10634,19 @@
      "last_revision_kind": "Sample last revision kind",
      "revision_count": 12
     },
-    "modified": "2024-03-31T14:05:09+00:00",
+    "modified": "2024-03-31T14:05:09Z",
     "opportunity_id": "Sample opportunity id",
     "organization": {
      "agency": "Sample agency",
      "level": "Sample level",
      "state": "Sample state"
     },
-    "posted_date": "2024-03-31T14:05:09+00:00",
+    "posted_date": "2024-03-31T14:05:09Z",
     "raw": {
      "source_key": "source value"
     },
-    "response_deadline": "2024-03-31T14:05:09+00:00",
-    "response_deadline_original": "2024-03-31T14:05:09+00:00",
+    "response_deadline": "2024-03-31T14:05:09Z",
+    "response_deadline_original": "2024-03-31T14:05:09Z",
     "revisions": [
      {
       "changed_fields": [
@@ -10657,7 +10657,7 @@
        "source_key": "source value"
       },
       "kind": "Sample kind",
-      "observed_at": "2024-03-31T14:05:09",
+      "observed_at": "2024-03-31T14:05:09Z",
       "sequence": 12,
       "source_declared": true
      }
@@ -10670,7 +10670,7 @@
     "source_url": "https://www.example.gov/source_url",
     "state": "Sample state",
     "status": "Sample status",
-    "status_computed_at": "2024-03-31T14:05:09+00:00",
+    "status_computed_at": "2024-03-31T14:05:09Z",
     "status_reason": "Sample status reason",
     "title": "Sample title"
    },
@@ -10774,7 +10774,7 @@
      "source_key": "source value"
     },
     "kind": "Sample kind",
-    "observed_at": "2024-03-31T14:05:09",
+    "observed_at": "2024-03-31T14:05:09Z",
     "sequence": 12,
     "source_declared": true
    },
@@ -10804,7 +10804,7 @@
      "First",
      "Second"
     ],
-    "last_change_observed_at": "2024-03-31T14:05:09+00:00",
+    "last_change_observed_at": "2024-03-31T14:05:09Z",
     "state": "Sample state",
     "total_count": 12
    },
@@ -10826,7 +10826,7 @@
  "SubawardDetails": {
   "full": {
    "decoded": {
-    "action_date": "2024-03-31T14:05:09",
+    "action_date": "2024-03-31T14:05:09Z",
     "amount": 1250.75,
     "description": "Sample description",
     "fiscal_year": 2024,
@@ -10874,7 +10874,7 @@
     },
     "fsrs_details": {
      "id": "Sample id",
-     "last_modified_date": "2024-03-31T14:05:09",
+     "last_modified_date": "2024-03-31T14:05:09Z",
      "month": 12,
      "year": 2024
     },
@@ -10902,9 +10902,9 @@
     "prime_recipient_id": "Sample prime recipient id",
     "recipient_id": "Sample recipient id",
     "recipient_parent_id": "Sample recipient parent id",
-    "retired_at": "2024-03-31T14:05:09+00:00",
+    "retired_at": "2024-03-31T14:05:09Z",
     "subaward_details": {
-     "action_date": "2024-03-31T14:05:09",
+     "action_date": "2024-03-31T14:05:09Z",
      "amount": 1250.75,
      "description": "Sample description",
      "fiscal_year": 2024,
@@ -10986,7 +10986,7 @@
     },
     "fsrs_details": {
      "id": "Sample id",
-     "last_modified_date": "2024-03-31T14:05:09",
+     "last_modified_date": "2024-03-31T14:05:09Z",
      "month": 12,
      "year": 2024
     },
@@ -11026,9 +11026,9 @@
     "recipient_parent_id": "Sample recipient parent id",
     "recipient_parent_uei": "ZQGGHJH74DW7",
     "recipient_uei": "ZQGGHJH74DW7",
-    "retired_at": "2024-03-31T14:05:09+00:00",
+    "retired_at": "2024-03-31T14:05:09Z",
     "subaward_details": {
-     "action_date": "2024-03-31T14:05:09",
+     "action_date": "2024-03-31T14:05:09Z",
      "amount": 1250.75,
      "description": "Sample description",
      "fiscal_year": 2024,
@@ -11128,7 +11128,7 @@
  "SubgrantDetails": {
   "full": {
    "decoded": {
-    "action_date": "2024-03-31T14:05:09",
+    "action_date": "2024-03-31T14:05:09Z",
     "amount": 1250.75,
     "description": "Sample description",
     "fiscal_year": 2024,
@@ -11162,7 +11162,7 @@
     "fain": "Sample fain",
     "fsrs_details": {
      "id": "Sample id",
-     "last_modified_date": "2024-03-31T14:05:09",
+     "last_modified_date": "2024-03-31T14:05:09Z",
      "month": 12,
      "year": 2024
     },
@@ -11190,9 +11190,9 @@
     "prime_recipient_id": "Sample prime recipient id",
     "recipient_id": "Sample recipient id",
     "recipient_parent_id": "Sample recipient parent id",
-    "retired_at": "2024-03-31T14:05:09+00:00",
+    "retired_at": "2024-03-31T14:05:09Z",
     "subgrant_details": {
-     "action_date": "2024-03-31T14:05:09",
+     "action_date": "2024-03-31T14:05:09Z",
      "amount": 1250.75,
      "description": "Sample description",
      "fiscal_year": 2024,
@@ -11278,7 +11278,7 @@
     "fain": "Sample fain",
     "fsrs_details": {
      "id": "Sample id",
-     "last_modified_date": "2024-03-31T14:05:09",
+     "last_modified_date": "2024-03-31T14:05:09Z",
      "month": 12,
      "year": 2024
     },
@@ -11317,9 +11317,9 @@
     "recipient_parent_id": "Sample recipient parent id",
     "recipient_parent_uei": "ZQGGHJH74DW7",
     "recipient_uei": "ZQGGHJH74DW7",
-    "retired_at": "2024-03-31T14:05:09+00:00",
+    "retired_at": "2024-03-31T14:05:09Z",
     "subgrant_details": {
-     "action_date": "2024-03-31T14:05:09",
+     "action_date": "2024-03-31T14:05:09Z",
      "amount": 1250.75,
      "description": "Sample description",
      "fiscal_year": 2024,
@@ -13303,7 +13303,7 @@
        "file_size": 12,
        "mime_type": "Sample mime type",
        "name": "Sample name",
-       "posted_date": "2024-03-31T14:05:09",
+       "posted_date": "2024-03-31T14:05:09Z",
        "resource_id": "Sample resource id",
        "type": "Sample type",
        "url": "https://www.example.gov/url"
@@ -13338,8 +13338,8 @@
      },
      "department_id": "12",
      "description": "Sample description",
-     "first_notice_date": "2024-03-31T14:05:09+00:00",
-     "last_notice_date": "2024-03-31T14:05:09+00:00",
+     "first_notice_date": "2024-03-31T14:05:09Z",
+     "last_notice_date": "2024-03-31T14:05:09Z",
      "latest_notice": {
       "link": "https://www.example.gov/link",
       "notice_id": "Sample notice id"
@@ -13364,7 +13364,7 @@
        "notice_id": "Sample notice id",
        "notice_type_code": "097",
        "parent_notice_id": "Sample parent notice id",
-       "posted_date": "2024-03-31T14:05:09+00:00",
+       "posted_date": "2024-03-31T14:05:09Z",
        "related_notice_id": "Sample related notice id",
        "solicitation_number": "Sample solicitation number",
        "title": "Sample title"
@@ -13396,7 +13396,7 @@
       "title": "Sample title"
      },
      "psc_code": "097",
-     "response_deadline": "2024-03-31T14:05:09+00:00",
+     "response_deadline": "2024-03-31T14:05:09Z",
      "sam_url": "https://www.example.gov/sam_url",
      "secondary_contact": {
       "email": "contracting.officer@agency.gov",
@@ -14254,11 +14254,11 @@
  "VersionInfo": {
   "full": {
    "decoded": {
-    "date": "2024-03-31",
+    "date": "2024-03-31T14:05:09Z",
     "version": "Sample version"
    },
    "sent": {
-    "date": "2024-03-31",
+    "date": "2024-03-31T14:05:09+00:00",
     "version": "Sample version"
    }
   }

@@ -1,6 +1,7 @@
 //! `EbuyAccess` (`GET /api/ebuy/access/`) and `EbuyOpportunity` (an eBuy row of `GET /api/opportunities/`).
 
 use crate::models::OpportunityRecord;
+use chrono::{DateTime, Utc};
 use serde::de::Error as _;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -87,13 +88,21 @@ pub struct EbuyOpportunity {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub buyer_agency: Option<String>,
 
-    /// When the request was posted, as an ISO 8601 datetime string.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub posted_at: Option<String>,
+    /// When the request was posted, read as UTC when the API sends no offset.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::datetime",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub posted_at: Option<DateTime<Utc>>,
 
-    /// When the request closes, as an ISO 8601 datetime string.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub closes_at: Option<String>,
+    /// When the request closes, read as UTC when the API sends no offset.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::datetime",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub closes_at: Option<DateTime<Utc>>,
 
     /// Forward-compatible bucket for any unrecognized fields the server adds.
     #[serde(flatten)]
@@ -105,7 +114,7 @@ impl EbuyOpportunity {
     ///
     /// Returns `Ok(None)` when the row is not an eBuy row: its `domain` is anything other than `"ebuy"`, such as `"sam"` on a SAM row of a combined listing, or absent, as on every row of the plain SAM listing.
     /// `title` and `description` are the row's own typed fields; the other named fields come from its [`extra`](OpportunityRecord::extra), and every other `extra` key lands in this record's `extra`.
-    /// Returns an error when a named field holds something other than a string or null.
+    /// Returns an error when a named field holds something other than a string or null, or `posted_at` or `closes_at` holds a string that isn't an ISO 8601 timestamp.
     ///
     /// ```no_run
     /// use tango::models::EbuyOpportunity;
@@ -141,8 +150,8 @@ impl EbuyOpportunity {
             buyer_name: take_text(&mut extra, "buyer_name")?,
             buyer_department: take_text(&mut extra, "buyer_department")?,
             buyer_agency: take_text(&mut extra, "buyer_agency")?,
-            posted_at: take_text(&mut extra, "posted_at")?,
-            closes_at: take_text(&mut extra, "closes_at")?,
+            posted_at: take_timestamp(&mut extra, "posted_at")?,
+            closes_at: take_timestamp(&mut extra, "closes_at")?,
             extra,
         }))
     }
@@ -159,10 +168,28 @@ fn take_text(extra: &mut HashMap<String, Value>, key: &str) -> serde_json::Resul
     }
 }
 
+/// Remove `key` from `extra` and read it as an optional UTC timestamp.
+fn take_timestamp(
+    extra: &mut HashMap<String, Value>,
+    key: &str,
+) -> serde_json::Result<Option<DateTime<Utc>>> {
+    take_text(extra, key)?
+        .filter(|text| !text.trim().is_empty())
+        .map(|text| crate::models::de::parse_datetime(&text))
+        .transpose()
+        .map_err(|e| serde_json::Error::custom(format!("eBuy row field `{key}`: {e}")))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use serde_json::json;
+
+    fn utc(text: &str) -> DateTime<Utc> {
+        DateTime::parse_from_rfc3339(text)
+            .expect("rfc3339")
+            .with_timezone(&Utc)
+    }
 
     fn ebuy(v: Value) -> serde_json::Result<Option<EbuyOpportunity>> {
         let row: OpportunityRecord = serde_json::from_value(v).expect("decode the row");
@@ -205,8 +232,8 @@ mod tests {
                 buyer_name: Some("Jane Buyer".into()),
                 buyer_department: Some("General Services Administration".into()),
                 buyer_agency: Some("Federal Acquisition Service".into()),
-                posted_at: Some("2026-11-02T14:30:00Z".into()),
-                closes_at: Some("2026-11-20T21:00:00Z".into()),
+                posted_at: Some(utc("2026-11-02T14:30:00Z")),
+                closes_at: Some(utc("2026-11-20T21:00:00Z")),
                 extra: HashMap::from([("new_field".into(), json!({"nested": true}))]),
             }
         );
@@ -258,6 +285,7 @@ mod tests {
         for v in [
             json!({"domain": "ebuy", "request_id": 42}),
             json!({"domain": "ebuy", "closes_at": ["2026-11-20"]}),
+            json!({"domain": "ebuy", "closes_at": "next Friday"}),
             json!({"domain": "ebuy", "title": {"text": "Cloud migration"}}),
         ] {
             assert!(ebuy(v).is_err());

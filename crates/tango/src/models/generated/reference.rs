@@ -166,10 +166,10 @@ pub struct PscDescription {
     /// End date (ISO 8601 date).
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub end_date: Option<String>,
+    pub end_date: Option<chrono::NaiveDate>,
 
     /// Excludes.
     #[serde(
@@ -198,10 +198,10 @@ pub struct PscDescription {
     /// Start date (ISO 8601 date).
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub start_date: Option<String>,
+    pub start_date: Option<chrono::NaiveDate>,
 
     /// Fields the SDK does not model or whose value doesn't fit the field's type, as the API sent them: a custom `shape` loses nothing.
     #[serde(flatten)]
@@ -226,10 +226,10 @@ pub struct MasSinRecord {
     /// Null.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub expiration_date: Option<String>,
+    pub expiration_date: Option<chrono::NaiveDate>,
 
     /// Large category code (e.g., `A`).
     #[serde(
@@ -386,10 +386,10 @@ pub struct AssistanceListingRecord {
     /// Date archived, when applicable.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub archived_date: Option<String>,
+    pub archived_date: Option<chrono::NaiveDate>,
 
     /// Benefit eligibility description.
     #[serde(
@@ -426,10 +426,10 @@ pub struct AssistanceListingRecord {
     /// Date published.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub published_date: Option<String>,
+    pub published_date: Option<chrono::NaiveDate>,
 
     /// Program title.
     #[serde(

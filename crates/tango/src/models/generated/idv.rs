@@ -23,10 +23,10 @@ pub struct IDVRecord {
     /// Date the IDV was awarded.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub award_date: Option<String>,
+    pub award_date: Option<chrono::NaiveDate>,
 
     /// The `awarding_office` expand.
     #[serde(default, skip_serializing_if = "Option::is_none")]

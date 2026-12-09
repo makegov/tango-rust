@@ -135,10 +135,10 @@ pub struct AwardCompetition {
     /// Solicitation date (ISO 8601 date).
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub solicitation_date: Option<String>,
+    pub solicitation_date: Option<chrono::NaiveDate>,
 
     /// Solicitation identifier.
     #[serde(
@@ -380,34 +380,34 @@ pub struct PeriodOfPerformance {
     /// ISO current end date.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub current_end_date: Option<String>,
+    pub current_end_date: Option<chrono::NaiveDate>,
 
     /// Last date to order (ISO 8601 date).
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub last_date_to_order: Option<String>,
+    pub last_date_to_order: Option<chrono::NaiveDate>,
 
     /// ISO start date.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub start_date: Option<String>,
+    pub start_date: Option<chrono::NaiveDate>,
 
     /// Ultimate completion date (ISO 8601 date).
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub ultimate_completion_date: Option<String>,
+    pub ultimate_completion_date: Option<chrono::NaiveDate>,
 
     /// Fields the SDK does not model or whose value doesn't fit the field's type, as the API sent them: a custom `shape` loses nothing.
     #[serde(flatten)]
@@ -580,10 +580,10 @@ pub struct AwardTransaction {
     /// Transaction date (ISO 8601 date).
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub transaction_date: Option<String>,
+    pub transaction_date: Option<chrono::NaiveDate>,
 
     /// Fields the SDK does not model or whose value doesn't fit the field's type, as the API sent them: a custom `shape` loses nothing.
     #[serde(flatten)]
@@ -601,13 +601,13 @@ pub struct FsrsDetails {
     )]
     pub id: Option<String>,
 
-    /// Last modified date (ISO 8601 timestamp; UTC when it carries no offset).
+    /// Last modified date (ISO 8601 timestamp, read as UTC when it carries no offset).
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::datetime",
         skip_serializing_if = "Option::is_none"
     )]
-    pub last_modified_date: Option<String>,
+    pub last_modified_date: Option<chrono::DateTime<chrono::Utc>>,
 
     /// Month.
     #[serde(

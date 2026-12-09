@@ -627,7 +627,7 @@ FIELD_DOCS.update({
     **{("AssistanceTransaction", f): d for f, d in {
         "key": "The transaction's own key.",
         "modification_number": "Modification number; null on the base action.",
-        "transaction_date": "ISO 8601 date of the action.",
+        "transaction_date": "Date of the action.",
         "action_type": "Action type code, e.g. `A1`.",
         "assistance_type_code": "GSDM assistance type code of the action.",
         "correction_delete_indicator": "Correction or delete indicator.",
@@ -654,8 +654,8 @@ FIELD_DOCS.update({
         "face_value_of_loan": "Face value of loans under this listing, in dollars.",
         "loan_subsidy_cost": "Loan subsidy cost under this listing, in dollars.",
         "transactions_count": "Number of the award's transactions under this listing.",
-        "first_action_date": "ISO 8601 date of the first action under this listing.",
-        "last_action_date": "ISO 8601 date of the last action under this listing.",
+        "first_action_date": "Date of the first action under this listing.",
+        "last_action_date": "Date of the last action under this listing.",
     }.items()},
     ("CodeDescription", "code"): "The code, as the source system sends it.",
     ("CodeDescription", "description"): "What the code means; null when the source carries no description.",
@@ -690,6 +690,8 @@ JSON_TEXT = {
 }
 
 TYPES[("OpportunityRecord", "awarded")] = "bool"
+# The notice serializer renders `last_updated` from `modified` as a timestamp; prod sends it null today.
+TYPES[("NoticeRecord", "last_updated")] = "datetime"
 TYPES[("BudgetAccountAppendix", "request")] = "rust:BudgetAccountRequest"
 
 # The record each sampled route's rows decode into, keyed by its name in `inputs/observed-types.json`; `observed.py` walks every path prod sent from there.
@@ -714,6 +716,8 @@ OBSERVED_ROUTES = {
     **{f"assistance-{g}_transactions": "AssistanceTransaction" for g in ("grants", "loans", "direct_payments", "other")},
     **{f"assistance-{g}_listings": "AssistanceAwardListing" for g in ("grants", "loans", "direct_payments", "other")},
 }
+# Timestamps prod sends with an hours-only offset (`2026-12-09T02:31:09.085+00`), which `observed-types.json` counts as `other` text; the timestamp decoder reads the form.
+HOUR_OFFSET_TIMESTAMPS = {("NoticeHistoryEntry", "posted_date")}
 # Codes whose names don't say so: IT Dashboard enumerations prod sends as integers.
 CODES = {("ITDashboardInvestmentDetails", f) for f in ("it_infrastructure_and_management_type", "mission_delivery_and_management_support_area")}
 # Flags prod sends as `Y`/`N` text and nothing else, each a single-byte indicator in tango; `observed-types.json` carries no values, so the text-flag fields are named here.
@@ -803,7 +807,7 @@ LEAF_RECORDS.update({
         "docs": {
             "key": "The contract's key.",
             "piid": "The contract's PIID.",
-            "award_date": "Award date (ISO 8601 date).",
+            "award_date": "Award date.",
             "naics_code": "NAICS code.",
             "psc_code": "PSC code.",
             "obligated": "The contract's obligations, in dollars.",
@@ -846,20 +850,20 @@ LEAF_RECORDS.update({
     "VersionInfo": {
         "file": "meta.rs",
         "doc": "The API's version, returned by [`Client::get_version`](crate::Client::get_version).",
-        "fields": {"version": "str", "date": "str"},
-        "docs": {"version": "The API contract version, e.g. `5.20.0`.", "date": "The date of the deployed build."},
+        "fields": {"version": "str", "date": "datetime"},
+        "docs": {"version": "The API contract version, e.g. `5.20.0`.", "date": "When the deployed build was cut; the API sends it in RFC 2822 form (`Fri, 27 Nov 2026 16:02:34 GMT`)."},
     },
     "ApiKey": {
         "file": "meta.rs",
         "doc": "One of the caller's API keys, returned by [`Client::list_api_keys`](crate::Client::list_api_keys).",
         "fields": {"name": "str", "key": "str", "created": "datetime", "is_active": "bool"},
-        "docs": {"name": "The key's name.", "key": "The key itself.", "created": "When the key was created (ISO 8601 timestamp; UTC when it carries no offset).", "is_active": "Whether the key is active."},
+        "docs": {"name": "The key's name.", "key": "The key itself.", "created": "When the key was created; the API sends it with no UTC offset, so it is read as UTC.", "is_active": "Whether the key is active."},
     },
     "SledCoverage": {
         "file": "sled.rs",
         "doc": "How many SLED solicitations Tango holds, overall and per state, returned by [`Client::get_sled_coverage`](crate::Client::get_sled_coverage).",
         "fields": {"generated_at": "datetime", "totals": "rust:SledCoverageTotals", "states": "rust:Vec<SledStateCoverage>"},
-        "docs": {"generated_at": "When the counts were computed (ISO 8601 timestamp).", "totals": "Counts across every state.", "states": "One entry per state, alphabetical."},
+        "docs": {"generated_at": "When the counts were computed.", "totals": "Counts across every state.", "states": "One entry per state, alphabetical."},
     },
     "SledCoverageTotals": {
         "file": "sled.rs",
@@ -881,7 +885,7 @@ LEAF_RECORDS.update({
             "total_count": "Number of the state's solicitations.",
             "by_status": "The state's solicitations per status, every status included.",
             "jurisdictions": "The jurisdiction levels the state's solicitations come from.",
-            "last_change_observed_at": "The latest scrape that saw a change in the state (ISO 8601 timestamp); a scrape date, not an amendment date.",
+            "last_change_observed_at": "The latest scrape that saw a change in the state: a scrape date, not an amendment date.",
         },
     },
 })

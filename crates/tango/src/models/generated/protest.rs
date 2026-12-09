@@ -58,10 +58,10 @@ pub struct ProtestRecord {
     /// ISO date the protest was decided, when present.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub decision_date: Option<String>,
+    pub decision_date: Option<chrono::NaiveDate>,
 
     /// Decision text.
     #[serde(
@@ -106,18 +106,18 @@ pub struct ProtestRecord {
     /// Protest due date, when available.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub due_date: Option<String>,
+    pub due_date: Option<chrono::NaiveDate>,
 
     /// ISO date the protest was filed.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub filed_date: Option<String>,
+    pub filed_date: Option<chrono::NaiveDate>,
 
     /// The authoring administrative judge.
     #[serde(
@@ -162,10 +162,10 @@ pub struct ProtestRecord {
     /// Date the protest was posted.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub posted_date: Option<String>,
+    pub posted_date: Option<chrono::NaiveDate>,
 
     /// Protester name.
     #[serde(
@@ -234,10 +234,10 @@ pub struct ProtestDecision {
     /// Decision date (ISO 8601 date).
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub decision_date: Option<String>,
+    pub decision_date: Option<chrono::NaiveDate>,
 
     /// Document type.
     #[serde(
@@ -330,10 +330,10 @@ pub struct ProtestDocket {
     /// Decision date (ISO 8601 date).
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub decision_date: Option<String>,
+    pub decision_date: Option<chrono::NaiveDate>,
 
     /// Decision text.
     #[serde(
@@ -378,18 +378,18 @@ pub struct ProtestDocket {
     /// Due date (ISO 8601 date).
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub due_date: Option<String>,
+    pub due_date: Option<chrono::NaiveDate>,
 
     /// Filed date (ISO 8601 date).
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub filed_date: Option<String>,
+    pub filed_date: Option<chrono::NaiveDate>,
 
     /// Judge.
     #[serde(
@@ -430,10 +430,10 @@ pub struct ProtestDocket {
     /// Posted date (ISO 8601 date).
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub posted_date: Option<String>,
+    pub posted_date: Option<chrono::NaiveDate>,
 
     /// Protester.
     #[serde(

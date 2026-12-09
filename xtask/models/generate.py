@@ -329,8 +329,8 @@ for _key, _doc in KEPT_FIELD_DOCS.items():
 
 RUST_SCALAR = {
     "str": ("String", "crate::models::de::string"),
-    "date": ("String", "crate::models::de::string"),
-    "datetime": ("String", "crate::models::de::string"),
+    "date": ("chrono::NaiveDate", "crate::models::de::date"),
+    "datetime": ("chrono::DateTime<chrono::Utc>", "crate::models::de::datetime"),
     "int": ("i64", "crate::models::de::int"),
     "float": ("f64", "crate::models::de::float"),
     "bool": ("bool", "crate::models::de::boolean"),
@@ -340,7 +340,7 @@ RUST_SCALAR = {
     "map_int": ("HashMap<String, i64>", None),
 }
 
-FORMAT_SUFFIX = {"date": "ISO 8601 date", "datetime": "ISO 8601 timestamp; UTC when it carries no offset"}
+FORMAT_SUFFIX = {"date": "ISO 8601 date", "datetime": "ISO 8601 timestamp, read as UTC when it carries no offset"}
 
 ACRONYMS = [
     ("uei", "UEI"), ("uri", "URI"), ("uuid", "UUID"), ("uii", "UII"), ("url", "URL"), ("id", "ID"), ("piid", "PIID"),
@@ -363,9 +363,11 @@ def field_doc(m, f):
     if f.kind != "scalar" or seen is None:
         return doc
     if f.scalar == "date" and "compact_date" in seen.kinds:
-        doc += " Some rows send it in the compact `YYYYMMDD` form."
+        doc += " Some rows send it in the compact `YYYYMMDD` form, which decodes the same."
     if f.scalar == "datetime" and seen.tz & {"naive", "mixed"} and "no offset" not in doc:
-        doc += " The API sends it with no UTC offset; it is UTC."
+        doc += " The API sends it with no UTC offset, so it is read as UTC."
+    if (m.name, f.name) in spec.HOUR_OFFSET_TIMESTAMPS:
+        doc += " The API sends it with an hours-only offset (`+00`), which decodes the same."
     return doc
 
 

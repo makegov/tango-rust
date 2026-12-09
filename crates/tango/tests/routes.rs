@@ -12,6 +12,12 @@ use tango::{
     ListSbirTopicsOptions,
 };
 
+fn utc(text: &str) -> Option<tango::chrono::DateTime<tango::chrono::Utc>> {
+    tango::chrono::DateTime::parse_from_rfc3339(text)
+        .ok()
+        .map(|t| t.with_timezone(&tango::chrono::Utc))
+}
+
 fn make_client(server: &MockServer) -> Client {
     Client::builder()
         .api_key("test-key")
@@ -1060,8 +1066,8 @@ async fn ebuy_opportunity_rows_decode_typed() {
         op.buyer_agency.as_deref(),
         Some("Federal Acquisition Service")
     );
-    assert_eq!(op.posted_at.as_deref(), Some("2026-11-02T14:30:00Z"));
-    assert_eq!(op.closes_at.as_deref(), Some("2026-11-20T21:00:00Z"));
+    assert_eq!(op.posted_at, utc("2026-11-02T14:30:00Z"));
+    assert_eq!(op.closes_at, utc("2026-11-20T21:00:00Z"));
     assert_eq!(op.extra.get("new_field"), Some(&json!("kept")));
 }
 
@@ -1395,7 +1401,7 @@ async fn list_api_keys_decodes_the_bare_array() {
     assert_eq!(keys.len(), 2);
     assert_eq!(keys[1].name.as_deref(), Some("ci"));
     assert_eq!(keys[1].is_active, Some(false));
-    assert_eq!(keys[1].created.as_deref(), Some("2026-02-03T04:05:06Z"));
+    assert_eq!(keys[1].created, utc("2026-02-03T04:05:06Z"));
 }
 
 #[tokio::test]

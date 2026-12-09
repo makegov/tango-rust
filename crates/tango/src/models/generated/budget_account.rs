@@ -278,10 +278,10 @@ pub struct BudgetAccountRecord {
     /// Standard timestamps.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::datetime",
         skip_serializing_if = "Option::is_none"
     )]
-    pub created: Option<String>,
+    pub created: Option<chrono::DateTime<chrono::Utc>>,
 
     /// File A fiscal period (1–12) the account-year's figures run through.
     #[serde(
@@ -363,13 +363,13 @@ pub struct BudgetAccountRecord {
     )]
     pub id: Option<i64>,
 
-    /// Modified (ISO 8601 timestamp; UTC when it carries no offset).
+    /// Modified (ISO 8601 timestamp, read as UTC when it carries no offset).
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::datetime",
         skip_serializing_if = "Option::is_none"
     )]
-    pub modified: Option<String>,
+    pub modified: Option<chrono::DateTime<chrono::Utc>>,
 
     /// Distinct contract count under this account-year.
     #[serde(
@@ -782,10 +782,10 @@ pub struct BudgetAccountNarrative {
     /// Date issued (ISO 8601 date).
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub date_issued: Option<String>,
+    pub date_issued: Option<chrono::NaiveDate>,
 
     /// Federal account symbol.
     #[serde(
@@ -1566,13 +1566,13 @@ pub struct BudgetFlowRecipient {
 /// One contract behind a [`BudgetAccountRecipient`] or [`EntityBudgetFlow`], in the minimal contract shape.
 #[derive(Debug, Clone, Default, Serialize, ShapedRecord, PartialEq)]
 pub struct BudgetFlowContract {
-    /// Award date (ISO 8601 date).
+    /// Award date.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub award_date: Option<String>,
+    pub award_date: Option<chrono::NaiveDate>,
 
     /// The contract's key.
     #[serde(

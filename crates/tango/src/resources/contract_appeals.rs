@@ -332,7 +332,10 @@ mod tests {
         );
         assert_eq!(rec.docket_source.as_deref(), Some("listing"));
         assert_eq!(rec.docket_raw.as_deref(), Some("CBCA 1234, 1235"));
-        assert_eq!(rec.decision_date.as_deref(), Some("2024-04-20"));
+        assert_eq!(
+            rec.decision_date,
+            chrono::NaiveDate::from_ymd_opt(2024, 4, 20)
+        );
         assert_eq!(rec.decision_date_raw.as_deref(), Some("April 20, 2024"));
         assert_eq!(rec.decision_date_repaired, Some(false));
         assert_eq!(rec.appellant.as_deref(), Some("Acme Construction"));
@@ -349,7 +352,12 @@ mod tests {
             Some("https://example.gov/decisions/2024")
         );
         assert_eq!(rec.listing_year, Some(2024));
-        assert_eq!(rec.first_listed_at.as_deref(), Some("2024-04-21T06:15:00Z"));
+        assert_eq!(
+            rec.first_listed_at,
+            chrono::DateTime::parse_from_rfc3339("2024-04-21T06:15:00Z")
+                .ok()
+                .map(|t| t.with_timezone(&chrono::Utc))
+        );
         assert_eq!(rec.listed, Some(true));
         assert_eq!(rec.text_status.as_deref(), Some("extracted"));
         assert_eq!(rec.text_char_count, Some(48213));

@@ -102,10 +102,10 @@ pub struct GrantRecord {
     /// Last updated timestamp.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::datetime",
         skip_serializing_if = "Option::is_none"
     )]
-    pub last_updated: Option<String>,
+    pub last_updated: Option<chrono::DateTime<chrono::Utc>>,
 
     /// History of changes to the opportunity.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -199,13 +199,13 @@ pub struct GrantAttachment {
     )]
     pub name: Option<String>,
 
-    /// Posted date (ISO 8601 timestamp; UTC when it carries no offset).
+    /// Posted date (ISO 8601 timestamp, read as UTC when it carries no offset).
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::datetime",
         skip_serializing_if = "Option::is_none"
     )]
-    pub posted_date: Option<String>,
+    pub posted_date: Option<chrono::DateTime<chrono::Utc>>,
 
     /// Resource ID.
     #[serde(
@@ -338,10 +338,10 @@ pub struct GrantImportantDates {
     /// Estimated application response date (ISO 8601 date).
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub estimated_application_response_date: Option<String>,
+    pub estimated_application_response_date: Option<chrono::NaiveDate>,
 
     /// Estimated application response date description.
     #[serde(
@@ -354,34 +354,34 @@ pub struct GrantImportantDates {
     /// Estimated project start date (ISO 8601 date).
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub estimated_project_start_date: Option<String>,
+    pub estimated_project_start_date: Option<chrono::NaiveDate>,
 
     /// Estimated synopsis post date (ISO 8601 date).
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub estimated_synopsis_post_date: Option<String>,
+    pub estimated_synopsis_post_date: Option<chrono::NaiveDate>,
 
     /// Posted date (ISO 8601 date).
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub posted_date: Option<String>,
+    pub posted_date: Option<chrono::NaiveDate>,
 
     /// Response date (ISO 8601 date).
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub response_date: Option<String>,
+    pub response_date: Option<chrono::NaiveDate>,
 
     /// Response date description.
     #[serde(

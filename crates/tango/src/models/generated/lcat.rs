@@ -31,18 +31,18 @@ pub struct LcatRecord {
     /// Contract period end date.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub contract_end: Option<String>,
+    pub contract_end: Option<chrono::NaiveDate>,
 
     /// Contract period start date.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub contract_start: Option<String>,
+    pub contract_start: Option<chrono::NaiveDate>,
 
     /// Current hourly rate.
     #[serde(
@@ -151,10 +151,10 @@ pub struct LcatIdv {
     /// Award date (ISO 8601 date).
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub award_date: Option<String>,
+    pub award_date: Option<chrono::NaiveDate>,
 
     /// Key.
     #[serde(

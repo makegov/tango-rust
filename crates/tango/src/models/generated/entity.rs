@@ -139,13 +139,13 @@ pub struct EntityRecord {
     )]
     pub entity_division_number: Option<String>,
 
-    /// Date the entity was started/established. Some rows send it in the compact `YYYYMMDD` form.
+    /// Date the entity was started/established. Some rows send it in the compact `YYYYMMDD` form, which decodes the same.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub entity_start_date: Option<String>,
+    pub entity_start_date: Option<chrono::NaiveDate>,
 
     /// Entity structure.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -242,10 +242,10 @@ pub struct EntityRecord {
     /// Date the entity record was last updated.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub last_update_date: Option<String>,
+    pub last_update_date: Option<chrono::NaiveDate>,
 
     /// Official legal business name as registered in SAM.
     #[serde(
@@ -350,26 +350,26 @@ pub struct EntityRecord {
     /// Date the entity's SAM registration was activated.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub sam_activation_date: Option<String>,
+    pub sam_activation_date: Option<chrono::NaiveDate>,
 
     /// Date the entity's SAM registration expires.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub sam_expiration_date: Option<String>,
+    pub sam_expiration_date: Option<chrono::NaiveDate>,
 
     /// Date the entity was registered in SAM.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub sam_registration_date: Option<String>,
+    pub sam_registration_date: Option<chrono::NaiveDate>,
 
     /// SBA certifications.
     #[serde(
@@ -394,10 +394,10 @@ pub struct EntityRecord {
     /// Registration submission date.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub submission_date: Option<String>,
+    pub submission_date: Option<chrono::NaiveDate>,
 
     /// Unique Entity Identifier.
     #[serde(
@@ -410,18 +410,18 @@ pub struct EntityRecord {
     /// UEI creation date, if applicable.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub uei_creation_date: Option<String>,
+    pub uei_creation_date: Option<chrono::NaiveDate>,
 
     /// UEI expiration date, if applicable.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub uei_expiration_date: Option<String>,
+    pub uei_expiration_date: Option<chrono::NaiveDate>,
 
     /// UEI status (e.g., "Active").
     #[serde(
@@ -699,21 +699,21 @@ pub struct EntitySbaBusinessType {
     )]
     pub description: Option<String>,
 
-    /// Entry date (ISO 8601 date). Some rows send it in the compact `YYYYMMDD` form.
+    /// Entry date (ISO 8601 date). Some rows send it in the compact `YYYYMMDD` form, which decodes the same.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub entry_date: Option<String>,
+    pub entry_date: Option<chrono::NaiveDate>,
 
-    /// Exit date (ISO 8601 date). Some rows send it in the compact `YYYYMMDD` form.
+    /// Exit date (ISO 8601 date). Some rows send it in the compact `YYYYMMDD` form, which decodes the same.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub exit_date: Option<String>,
+    pub exit_date: Option<chrono::NaiveDate>,
 
     /// Fields the SDK does not model or whose value doesn't fit the field's type, as the API sent them: a custom `shape` loses nothing.
     #[serde(flatten)]
@@ -726,10 +726,10 @@ pub struct EntityWorkforce {
     /// Last verified (ISO 8601 date).
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub last_verified: Option<String>,
+    pub last_verified: Option<chrono::NaiveDate>,
 
     /// Location count.
     #[serde(

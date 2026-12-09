@@ -51,10 +51,10 @@ pub struct AssistanceAwardRecord {
     /// ISO date of the award.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub award_date: Option<String>,
+    pub award_date: Option<chrono::NaiveDate>,
 
     /// How the recipient was selected (GSDM v1.2), from the most recent action that reports it.
     #[serde(
@@ -251,18 +251,18 @@ pub struct AssistanceAwardRecord {
     /// Date of the award's most recent action.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub last_action_date: Option<String>,
+    pub last_action_date: Option<chrono::NaiveDate>,
 
     /// The latest source modification time among the award's transactions.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::datetime",
         skip_serializing_if = "Option::is_none"
     )]
-    pub last_modified_date: Option<String>,
+    pub last_modified_date: Option<chrono::DateTime<chrono::Utc>>,
 
     /// The `listings` expand, one entry per item.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -466,13 +466,13 @@ pub struct AssistanceAwardListing {
     )]
     pub face_value_of_loan: Option<f64>,
 
-    /// ISO 8601 date of the first action under this listing.
+    /// Date of the first action under this listing.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub first_action_date: Option<String>,
+    pub first_action_date: Option<chrono::NaiveDate>,
 
     /// Federal share of indirect costs under this listing, in dollars.
     #[serde(
@@ -490,13 +490,13 @@ pub struct AssistanceAwardListing {
     )]
     pub is_primary: Option<bool>,
 
-    /// ISO 8601 date of the last action under this listing.
+    /// Date of the last action under this listing.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub last_action_date: Option<String>,
+    pub last_action_date: Option<chrono::NaiveDate>,
 
     /// Loan subsidy cost under this listing, in dollars.
     #[serde(
@@ -927,10 +927,10 @@ pub struct AssistanceTransaction {
     /// Timestamp the action was first reported.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::datetime",
         skip_serializing_if = "Option::is_none"
     )]
-    pub initial_report_date: Option<String>,
+    pub initial_report_date: Option<chrono::DateTime<chrono::Utc>>,
 
     /// The transaction's own key.
     #[serde(
@@ -943,10 +943,10 @@ pub struct AssistanceTransaction {
     /// Timestamp the action was last modified at the source.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::datetime",
         skip_serializing_if = "Option::is_none"
     )]
-    pub last_modified_date: Option<String>,
+    pub last_modified_date: Option<chrono::DateTime<chrono::Utc>>,
 
     /// Loan subsidy cost, in dollars.
     #[serde(
@@ -988,13 +988,13 @@ pub struct AssistanceTransaction {
     )]
     pub pragmatic_obligations: Option<f64>,
 
-    /// ISO 8601 date of the action.
+    /// Date of the action.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub transaction_date: Option<String>,
+    pub transaction_date: Option<chrono::NaiveDate>,
 
     /// Fields the SDK does not model or whose value doesn't fit the field's type, as the API sent them: a custom `shape` loses nothing.
     #[serde(flatten)]

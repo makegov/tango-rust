@@ -3,8 +3,10 @@
 //! Wire types are mirrored from `tango-node/src/models/Webhooks.ts`. Every
 //! struct carries `#[serde(flatten)] extra: HashMap<String, Value>` so a
 //! server-side schema addition surfaces as `extra["new_field"]` rather than
-//! being dropped during deserialization.
+//! being dropped during deserialization. Timestamps decode into UTC
+//! `chrono` values; the API sends them with no offset, and they are UTC.
 
+use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::HashMap;
@@ -32,12 +34,20 @@ pub struct WebhookEndpoint {
     /// Whether the endpoint is enabled.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub is_active: Option<bool>,
-    /// ISO timestamp the endpoint was created.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub created_at: Option<String>,
-    /// ISO timestamp the endpoint was last updated.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub updated_at: Option<String>,
+    /// When the endpoint was created.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::datetime",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub created_at: Option<DateTime<Utc>>,
+    /// When the endpoint was last updated.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::datetime",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub updated_at: Option<DateTime<Utc>>,
     /// Forward-compatible bucket.
     #[serde(flatten)]
     pub extra: HashMap<String, Value>,
@@ -125,9 +135,13 @@ pub struct WebhookEventTypesResponse {
 /// One timestamped batch of synthetic events in a sample-payload response.
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
 pub struct WebhookSampleDelivery {
-    /// ISO timestamp for the sample.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub timestamp: Option<String>,
+    /// When the sample was generated.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::datetime",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub timestamp: Option<DateTime<Utc>>,
     /// The events in this batch (each event is a free-form JSON object).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub events: Vec<Value>,
@@ -247,12 +261,20 @@ pub struct WebhookAlert {
     /// Lifecycle status (`"active"`, `"paused"`, …).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub status: Option<String>,
-    /// ISO timestamp the alert was created.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub created_at: Option<String>,
-    /// ISO timestamp the alert was last checked.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub last_checked_at: Option<String>,
+    /// When the alert was created.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::datetime",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub created_at: Option<DateTime<Utc>>,
+    /// When the alert was last checked.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::datetime",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub last_checked_at: Option<DateTime<Utc>>,
     /// Number of resources the alert has matched.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub match_count: Option<i64>,

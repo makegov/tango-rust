@@ -145,3 +145,6 @@ pub use version::VERSION;
 // Re-export the resource option types so callers can `use tango::Foo;`
 // without diving into module paths.
 pub use resources::*;
+
+/// The `chrono` crate the records' dates (`NaiveDate`) and timestamps (`DateTime<Utc>`) come from, so a caller can name those types without matching its version.
+pub use chrono;

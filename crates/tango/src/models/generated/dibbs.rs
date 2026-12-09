@@ -34,10 +34,10 @@ pub struct DibbsRfqRecord {
     /// DIBBS archive date (newest-wins arbitration signal).
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub issue_date: Option<String>,
+    pub issue_date: Option<chrono::NaiveDate>,
 
     /// Item nomenclature / description.
     #[serde(
@@ -86,10 +86,10 @@ pub struct DibbsRfqRecord {
     /// RFQ close date.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub return_by_date: Option<String>,
+    pub return_by_date: Option<chrono::NaiveDate>,
 
     /// Set-aside flag (`Y` / `N`; other values normalize to null).
     #[serde(
@@ -162,10 +162,10 @@ pub struct DibbsRfpRecord {
     /// Solicitation close date.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub closes_date: Option<String>,
+    pub closes_date: Option<chrono::NaiveDate>,
 
     /// Link to the solicitation document.
     #[serde(
@@ -186,10 +186,10 @@ pub struct DibbsRfpRecord {
     /// DIBBS posting date (newest-wins arbitration signal).
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub issued_date: Option<String>,
+    pub issued_date: Option<chrono::NaiveDate>,
 
     /// Item nomenclature / description.
     #[serde(
@@ -258,10 +258,10 @@ pub struct DibbsAwardRecord {
     /// Award date.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub award_date: Option<String>,
+    pub award_date: Option<chrono::NaiveDate>,
 
     /// Award or basic contract number; for a delivery order, its parent contract.
     #[serde(
@@ -302,10 +302,10 @@ pub struct DibbsAwardRecord {
     /// Last modification posting date (detail default only).
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub last_mod_posting_date: Option<String>,
+    pub last_mod_posting_date: Option<chrono::NaiveDate>,
 
     /// Item nomenclature / description.
     #[serde(
@@ -338,10 +338,10 @@ pub struct DibbsAwardRecord {
     /// DIBBS posting date (newest-wins arbitration signal).
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::date",
         skip_serializing_if = "Option::is_none"
     )]
-    pub posted_date: Option<String>,
+    pub posted_date: Option<chrono::NaiveDate>,
 
     /// Purchase request number (line-item-scoped).
     #[serde(

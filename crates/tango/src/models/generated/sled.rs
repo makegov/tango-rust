@@ -29,10 +29,10 @@ pub struct SledOpportunityRecord {
     /// Parsed bid-opening date.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::datetime",
         skip_serializing_if = "Option::is_none"
     )]
-    pub bid_opening_date: Option<String>,
+    pub bid_opening_date: Option<chrono::DateTime<chrono::Utc>>,
 
     /// The portal's own bid-opening string, verbatim.
     #[serde(
@@ -53,10 +53,10 @@ pub struct SledOpportunityRecord {
     /// When a complete crawl of the portal first found the solicitation gone, stamped only if that was before its deadline.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::datetime",
         skip_serializing_if = "Option::is_none"
     )]
-    pub delisted_at: Option<String>,
+    pub delisted_at: Option<chrono::DateTime<chrono::Utc>>,
 
     /// Free-text description.
     #[serde(
@@ -69,10 +69,10 @@ pub struct SledOpportunityRecord {
     /// When Tango first observed the solicitation.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::datetime",
         skip_serializing_if = "Option::is_none"
     )]
-    pub first_seen_at: Option<String>,
+    pub first_seen_at: Option<chrono::DateTime<chrono::Utc>>,
 
     /// Whether the solicitation advertises at least one document.
     #[serde(
@@ -93,18 +93,18 @@ pub struct SledOpportunityRecord {
     /// When Tango observed the newest substantive change.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::datetime",
         skip_serializing_if = "Option::is_none"
     )]
-    pub last_change_seen_at: Option<String>,
+    pub last_change_seen_at: Option<chrono::DateTime<chrono::Utc>>,
 
     /// The most recent scrape that observed it at all.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::datetime",
         skip_serializing_if = "Option::is_none"
     )]
-    pub last_seen_at: Option<String>,
+    pub last_seen_at: Option<chrono::DateTime<chrono::Utc>>,
 
     /// Denormalized counts.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -113,10 +113,10 @@ pub struct SledOpportunityRecord {
     /// When the Tango row last changed.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::datetime",
         skip_serializing_if = "Option::is_none"
     )]
-    pub modified: Option<String>,
+    pub modified: Option<chrono::DateTime<chrono::Utc>>,
 
     /// Tango-minted stable primary key; the detail lookup value.
     #[serde(
@@ -133,10 +133,10 @@ pub struct SledOpportunityRecord {
     /// When the portal published it, where it publishes a date.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::datetime",
         skip_serializing_if = "Option::is_none"
     )]
-    pub posted_date: Option<String>,
+    pub posted_date: Option<chrono::DateTime<chrono::Utc>>,
 
     /// The platform's unparsed payload.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -145,18 +145,18 @@ pub struct SledOpportunityRecord {
     /// Current response deadline.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::datetime",
         skip_serializing_if = "Option::is_none"
     )]
-    pub response_deadline: Option<String>,
+    pub response_deadline: Option<chrono::DateTime<chrono::Utc>>,
 
     /// The first deadline ever observed, which is what makes a moved deadline legible.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::datetime",
         skip_serializing_if = "Option::is_none"
     )]
-    pub response_deadline_original: Option<String>,
+    pub response_deadline_original: Option<chrono::DateTime<chrono::Utc>>,
 
     /// Observed amendment history.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -229,10 +229,10 @@ pub struct SledOpportunityRecord {
     /// When Tango last recomputed `status`.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::datetime",
         skip_serializing_if = "Option::is_none"
     )]
-    pub status_computed_at: Option<String>,
+    pub status_computed_at: Option<chrono::DateTime<chrono::Utc>>,
 
     /// Which input decided `status`: `deadline_future`, `deadline_past`, `no_deadline`, `source_terminal`, `delisted`.
     #[serde(
@@ -306,13 +306,13 @@ pub struct SledAttachment {
     )]
     pub extraction_status: Option<String>,
 
-    /// When Tango first observed this document on the record. The API sends it with no UTC offset; it is UTC.
+    /// When Tango first observed this document on the record. The API sends it with no UTC offset, so it is read as UTC.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::datetime",
         skip_serializing_if = "Option::is_none"
     )]
-    pub first_seen_at: Option<String>,
+    pub first_seen_at: Option<chrono::DateTime<chrono::Utc>>,
 
     /// The stored object's checksum disagrees with what this record advertised — another solicitation's bytes under the same key.
     #[serde(
@@ -510,13 +510,13 @@ pub struct SledRevision {
     )]
     pub kind: Option<String>,
 
-    /// The scrape that saw this change. The API sends it with no UTC offset; it is UTC.
+    /// The scrape that saw this change. The API sends it with no UTC offset, so it is read as UTC.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::datetime",
         skip_serializing_if = "Option::is_none"
     )]
-    pub observed_at: Option<String>,
+    pub observed_at: Option<chrono::DateTime<chrono::Utc>>,
 
     /// 1-based within the record; what to page the history by.
     #[serde(
@@ -593,10 +593,10 @@ pub struct SledForecastRecord {
     /// The start of the published quarter, not a posting date.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::datetime",
         skip_serializing_if = "Option::is_none"
     )]
-    pub estimated_advertisement_date: Option<String>,
+    pub estimated_advertisement_date: Option<chrono::DateTime<chrono::Utc>>,
 
     /// The portal's own words, verbatim — e.g.
     #[serde(
@@ -613,10 +613,10 @@ pub struct SledForecastRecord {
     /// When Tango first observed the forecast.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::datetime",
         skip_serializing_if = "Option::is_none"
     )]
-    pub first_seen_at: Option<String>,
+    pub first_seen_at: Option<chrono::DateTime<chrono::Utc>>,
 
     /// Tango-minted stable primary key; the detail lookup value.
     #[serde(
@@ -645,10 +645,10 @@ pub struct SledForecastRecord {
     /// The most recent scrape that observed it.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::datetime",
         skip_serializing_if = "Option::is_none"
     )]
-    pub last_seen_at: Option<String>,
+    pub last_seen_at: Option<chrono::DateTime<chrono::Utc>>,
 
     /// Published MBE/DBE participation goal.
     #[serde(
@@ -661,10 +661,10 @@ pub struct SledForecastRecord {
     /// When the Tango row last changed.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::datetime",
         skip_serializing_if = "Option::is_none"
     )]
-    pub modified: Option<String>,
+    pub modified: Option<chrono::DateTime<chrono::Utc>>,
 
     /// `state`, `level`, `agency` — narrower than a solicitation's, since the forecast feed carries no sub-state jurisdiction.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -818,13 +818,13 @@ pub struct SledCategoryCode {
 /// How many SLED solicitations Tango holds, overall and per state, returned by [`Client::get_sled_coverage`](crate::Client::get_sled_coverage).
 #[derive(Debug, Clone, Default, Serialize, ShapedRecord, PartialEq, Eq)]
 pub struct SledCoverage {
-    /// When the counts were computed (ISO 8601 timestamp).
+    /// When the counts were computed.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::datetime",
         skip_serializing_if = "Option::is_none"
     )]
-    pub generated_at: Option<String>,
+    pub generated_at: Option<chrono::DateTime<chrono::Utc>>,
 
     /// One entry per state, alphabetical.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -890,13 +890,13 @@ pub struct SledStateCoverage {
     )]
     pub jurisdictions: Option<Vec<String>>,
 
-    /// The latest scrape that saw a change in the state (ISO 8601 timestamp); a scrape date, not an amendment date.
+    /// The latest scrape that saw a change in the state: a scrape date, not an amendment date.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::datetime",
         skip_serializing_if = "Option::is_none"
     )]
-    pub last_change_observed_at: Option<String>,
+    pub last_change_observed_at: Option<chrono::DateTime<chrono::Utc>>,
 
     /// Two-letter state or territory code.
     #[serde(

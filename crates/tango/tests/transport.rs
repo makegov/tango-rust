@@ -28,7 +28,8 @@ async fn ok_response_decodes() {
         .mock_async(|when, then| {
             when.method(GET).path("/api/version/");
             then.status(200).json_body(serde_json::json!({
-                "version": "1.2.3"
+                "version": "1.2.3",
+                "date": "Fri, 27 Nov 2026 16:02:34 GMT"
             }));
         })
         .await;
@@ -36,6 +37,12 @@ async fn ok_response_decodes() {
     let client = make_client(&server);
     let v = client.get_version().await.expect("ok");
     assert_eq!(v.version.as_deref(), Some("1.2.3"));
+    assert_eq!(
+        v.date,
+        tango::chrono::DateTime::parse_from_rfc3339("2026-11-27T16:02:34Z")
+            .ok()
+            .map(|t| t.with_timezone(&tango::chrono::Utc))
+    );
 }
 
 #[tokio::test]

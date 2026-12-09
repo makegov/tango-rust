@@ -94,18 +94,18 @@ pub struct EbuyRequestRecord {
     /// When the request was cancelled, if it was.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::datetime",
         skip_serializing_if = "Option::is_none"
     )]
-    pub cancel_date: Option<String>,
+    pub cancel_date: Option<chrono::DateTime<chrono::Utc>>,
 
     /// The buyer's response deadline.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::datetime",
         skip_serializing_if = "Option::is_none"
     )]
-    pub close_date: Option<String>,
+    pub close_date: Option<chrono::DateTime<chrono::Utc>>,
 
     /// EBuy's commercial-item indicator.
     #[serde(
@@ -142,10 +142,10 @@ pub struct EbuyRequestRecord {
     /// When Tango first observed the request.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::datetime",
         skip_serializing_if = "Option::is_none"
     )]
-    pub first_seen: Option<String>,
+    pub first_seen: Option<chrono::DateTime<chrono::Utc>>,
 
     /// Whether the request is for follow-on work.
     #[serde(
@@ -158,26 +158,26 @@ pub struct EbuyRequestRecord {
     /// When the request was issued.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::datetime",
         skip_serializing_if = "Option::is_none"
     )]
-    pub issue_date: Option<String>,
+    pub issue_date: Option<chrono::DateTime<chrono::Utc>>,
 
     /// When the request was last modified in eBuy.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::datetime",
         skip_serializing_if = "Option::is_none"
     )]
-    pub last_mod_date: Option<String>,
+    pub last_mod_date: Option<chrono::DateTime<chrono::Utc>>,
 
     /// When Tango last observed the request.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::datetime",
         skip_serializing_if = "Option::is_none"
     )]
-    pub last_seen: Option<String>,
+    pub last_seen: Option<chrono::DateTime<chrono::Utc>>,
 
     /// Line items.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -286,18 +286,18 @@ pub struct EbuyRequestRecord {
     /// Period of performance end, where given.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::datetime",
         skip_serializing_if = "Option::is_none"
     )]
-    pub pop_end_date: Option<String>,
+    pub pop_end_date: Option<chrono::DateTime<chrono::Utc>>,
 
     /// Period of performance start, where given.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::datetime",
         skip_serializing_if = "Option::is_none"
     )]
-    pub pop_start_date: Option<String>,
+    pub pop_start_date: Option<chrono::DateTime<chrono::Utc>>,
 
     /// Number of question-and-answer documents.
     #[serde(
@@ -403,13 +403,13 @@ pub struct EbuyAttachment {
     )]
     pub doc_seq_num: Option<i64>,
 
-    /// Doc session date (ISO 8601 timestamp; UTC when it carries no offset).
+    /// Doc session date (ISO 8601 timestamp, read as UTC when it carries no offset).
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::datetime",
         skip_serializing_if = "Option::is_none"
     )]
-    pub doc_session_date: Option<String>,
+    pub doc_session_date: Option<chrono::DateTime<chrono::Utc>>,
 
     /// Doc type.
     #[serde(
