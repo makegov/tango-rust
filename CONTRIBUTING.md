@@ -72,7 +72,7 @@ TANGO_API_KEY=... just integration
 
 ## Releasing
 
-Releases are tag-driven. Pushing a `vX.Y.Z` tag triggers `.github/workflows/release.yml`, which runs the test suite, publishes both workspace crates to crates.io (`tango-webhooks` first, then `tango`), and creates a GitHub Release with auto-generated notes. Use `just release-check` to dry-run the publish flow before tagging.
+Releases are tag-driven. Pushing a `vX.Y.Z` tag triggers `.github/workflows/release.yml`, which runs the test suite, publishes the three workspace crates to crates.io (`tango-webhooks`, then `tango-derive`, then `tango`, which depends on it), and creates a GitHub Release with auto-generated notes. Use `just release-check` to dry-run the publish flow before tagging.
 
 ## Reporting issues
 

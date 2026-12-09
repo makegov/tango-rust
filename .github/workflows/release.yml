@@ -1,12 +1,10 @@
 name: Release
 
 # Tag-driven release.
-# Push a `vX.Y.Z` tag → run tests one last time, publish both workspace
-# crates to crates.io (makegov-tango-webhooks first since it's the leaf,
-# then makegov-tango), and create a GitHub Release with auto-generated notes.
+# Push a `vX.Y.Z` tag → run tests one last time, publish the three workspace crates to crates.io (makegov-tango-webhooks, then makegov-tango-derive, then makegov-tango, which depends on it), and create a GitHub Release with auto-generated notes.
 #
 # Required secrets:
-#   CARGO_REGISTRY_TOKEN — crates.io API token with publish scope.
+#   CARGO_REGISTRY_TOKEN — crates.io API token with publish-update scope on all three crates, plus publish-new for makegov-tango-derive's first release.
 #   GITHUB_TOKEN          — auto-provided by Actions.
 
 on:
@@ -38,6 +36,11 @@ jobs:
         env:
           CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
         run: cargo publish -p makegov-tango-webhooks
+
+      - name: Publish makegov-tango-derive to crates.io
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+        run: cargo publish -p makegov-tango-derive
 
       - name: Publish makegov-tango to crates.io
         env:

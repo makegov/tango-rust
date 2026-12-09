@@ -27,6 +27,7 @@ bon          = { workspace = true }
 futures      = { workspace = true }
 url          = { workspace = true }
 http         = { workspace = true }
+makegov-tango-derive = { workspace = true }
 
 [dev-dependencies]
 httpmock     = { workspace = true }

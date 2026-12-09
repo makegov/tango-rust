@@ -1,0 +1,36 @@
+[package]
+name          = "makegov-tango-derive"
+description   = "The tolerant Deserialize derive behind makegov-tango's typed records"
+version.workspace      = true
+edition.workspace      = true
+rust-version.workspace = true
+license.workspace      = true
+repository.workspace   = true
+homepage.workspace     = true
+authors.workspace      = true
+keywords      = ["tango", "serde", "derive", "deserialize"]
+categories    = ["encoding"]
+
+[lib]
+# Published as `makegov-tango-derive`; makegov-tango imports it as `tango_derive`.
+name          = "tango_derive"
+proc-macro    = true
+
+[dependencies]
+proc-macro2  = { workspace = true }
+quote        = { workspace = true }
+syn          = { workspace = true }
+
+[dev-dependencies]
+serde        = { workspace = true }
+serde_json   = { workspace = true }
+
+[lints.rust]
+unreachable_pub      = "warn"
+missing_docs         = "warn"
+missing_debug_implementations = "warn"
+
+[lints.clippy]
+all          = { level = "warn", priority = -1 }
+pedantic     = { level = "warn", priority = -1 }
+module_name_repetitions = "allow"

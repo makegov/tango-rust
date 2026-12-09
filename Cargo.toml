@@ -2,6 +2,7 @@
 resolver = "2"
 members = [
     "crates/tango",
+    "crates/tango-derive",
     "crates/tango-webhooks",
 ]
 exclude = ["examples"]
@@ -30,6 +31,11 @@ hmac         = "0.12"
 sha2         = "0.10"
 subtle       = "2"
 hex          = "0.4"
+makegov-tango-derive = { version = "0.4.0", path = "crates/tango-derive" }
+# tango-derive's deps: syn 3 is the major serde_derive builds, and each minimum here supports the 1.80 MSRV
+proc-macro2  = "1.0.107"
+quote        = "1.0.47"
+syn          = "3.0.6"
 # Dev deps used across crates
 httpmock     = "0.7"
 tokio-test   = "0.4"

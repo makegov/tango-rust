@@ -356,12 +356,13 @@ See [`docs/API_REFERENCE.md`](docs/API_REFERENCE.md) for full signatures, filter
 
 ## Workspace layout
 
-This is a Cargo workspace with two published crates:
+This is a Cargo workspace with three published crates:
 
 ```
 .
 ├── crates/
 │   ├── tango/             # main SDK
+│   ├── tango-derive/      # the ShapedRecord derive behind the typed records
 │   └── tango-webhooks/    # HMAC-SHA256 signing/verification (no transport deps)
 ├── docs/                  # in-repo guides
 ├── justfile               # task runner (test / fmt / lint / cover / release-check)

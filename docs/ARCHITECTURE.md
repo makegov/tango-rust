@@ -1,10 +1,10 @@
 # Architecture
 
-A walk-through of how the `tango` and `tango-webhooks` crates are laid out, why they're shaped the way they are, and what happens when you call a method on `Client`. Read this first if you want to extend the SDK; the other docs are reference material.
+A walk-through of how the `tango`, `tango-derive`, and `tango-webhooks` crates are laid out, why they're shaped the way they are, and what happens when you call a method on `Client`. Read this first if you want to extend the SDK; the other docs are reference material.
 
 ## Workspace + crate layout
 
-The repo is a Cargo workspace with two published members:
+The repo is a Cargo workspace with three published members:
 
 ```text
 tango-rust/                           (workspace root)
@@ -66,6 +66,9 @@ tango-rust/                           (workspace root)
 │   │           ├── resolve_validate.rs
 │   │           ├── webhooks_api.rs   # webhook endpoint + alert CRUD (server-side)
 │   │           └── meta.rs           # get_version + list_api_keys
+│   ├── tango-derive/                 # the ShapedRecord derive the typed records decode through
+│   │   ├── Cargo.toml
+│   │   └── src/lib.rs                # attribute parsing + the generated Deserialize
 │   └── tango-webhooks/               # signing + verification (no transport deps)
 │       ├── Cargo.toml
 │       └── src/lib.rs                # generate / verify / parse + constants
@@ -75,11 +78,13 @@ tango-rust/                           (workspace root)
 └── README.md
 ```
 
-### Why two crates?
+### Why three crates?
 
 `tango-webhooks` exists separately because signature verification has a fundamentally different consumer profile: a webhook receiver service shouldn't have to pull `reqwest`, the retry loop, the rate-limit state, or the resource methods just to compute an HMAC. Keeping the signing crate tiny — `hmac`, `sha2`, `subtle`, `hex`, and nothing else — keeps verifier builds fast and dependency surface auditable.
 
 The SDK crate doesn't depend on the webhooks crate (the signing primitives aren't needed inside the API client). The two are wire-compatible: a signature produced by `tango_webhooks::generate` verifies fine on the server, and vice versa.
+
+`tango-derive` holds the `ShapedRecord` derive (see [Typed records](#typed-records)), because a proc-macro has to be a crate of its own. It is published only because `tango` depends on it, and makes no API promise of its own.
 
 ### Why a single resource directory?
 
@@ -94,7 +99,8 @@ Every shaped resource has a record type in `models/` (`ContractRecord`, `EntityR
 - **Nested expands are records too**, and one record serves every payload the API reuses: `CodeDescription` for every choice-style expand, `OrganizationOfficePayload` for every office expand, `AwardRecipient`, `PeriodOfPerformance`, and so on (`models/common.rs`).
 - **Nothing is lost.** Every record carries `#[serde(flatten)] pub extra: HashMap<String, Value>`, so a key it does not model (a new server field, an alias in a custom shape, a `flat=true` key) lands there, and `serde_json::to_value(&record)` gives the JSON object back.
 - **Decoding is lenient about scalars** (`models/de.rs`): a count sent as `"12"`, a code sent as `97`, or a flag sent as `"Y"` decodes, and a bare leaf such as `set_aside` decodes into the same `CodeDescription` as its expand.
-- **A value of the wrong kind lands in `extra`.** Each record is declared through `shaped_record!` (`models/de.rs`), whose `Deserialize` decodes the object in one pass and, only when that fails, key by key: a key whose value doesn't fit its field (an object where a number belongs, a string where an expand belongs) leaves the field `None` and keeps the raw value in `extra`, so one unexpected value can't fail a page. Nested records decode the same way.
+- **A value of the wrong kind lands in `extra`.** Each record derives `ShapedRecord` (`crates/tango-derive`) in place of serde's `Deserialize`. The derived `Deserialize` reads the object into a `serde_json::Map` and decodes each field once, from its own key, with the field's `deserialize_with` decoder or its type's `Deserialize`. A value that doesn't fit (an object where a number belongs, a string where an expand belongs) leaves the field `None` and lands in `extra` under its JSON key, beside the keys no field reads, so one unexpected value can't fail a page. Nested records derive it too, so they decode the same way.
+- **The derive reads the fields' own `#[serde]` attributes**: `default`, `rename`, `deserialize_with`, and `flatten` (the `extra` field), and passes over the serialization-only ones. Any other `#[serde]` attribute is a compile error, as is a field without `#[serde(default)]`, the value a missing or mistyped key falls back to.
 
 The fixed-schema routes keep their hand-written types (`AssistanceTransaction`, `AssistanceAwardListing`, `EbuyAccess`, `ResolveResult`, `ValidateResult`, and the webhook models), and the routes without a shape (transactions, metrics, budget flows, budget quarters and recipients, SLED revisions and coverage, version, and API keys) return `Record`, an alias for `serde_json::Map<String, Value>`.
 
@@ -232,6 +238,6 @@ For typed return types (e.g. `get_agency` → `AgencyRecord`), the resource meth
 
 ## Versioning + release flow
 
-- `tango` and `tango-webhooks` share the workspace `version` field and ship together.
-- The release workflow publishes `tango-webhooks` first, then `tango`, on a `v*` tag.
+- `tango`, `tango-derive`, and `tango-webhooks` share the workspace `version` field and ship together. `tango` takes `tango-derive` through the `makegov-tango-derive` requirement in the root `Cargo.toml`, so a minor bump (`0.4` to `0.5`) bumps that requirement too; cargo refuses to build until it matches.
+- The release workflow publishes `tango-webhooks`, then `tango-derive`, then `tango` on a `v*` tag. `just release-check` dry-runs all three with `cargo publish --dry-run --workspace`, which verifies `tango` against the packaged `tango-derive` before that version is on crates.io.
 - Pre-1.0 the public surface is stabilizing; 1.0 will ship once the API matches sibling SDKs and the live-API smoke pass is clean.
