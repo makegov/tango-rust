@@ -10,9 +10,12 @@ use crate::internal::{
     apply_extra, deprecated_ignored_setters, push_opt, push_opt_bool, push_page, push_shaping,
     shape_options, Paging, DEFAULT_LIMIT,
 };
+use crate::models::{
+    AssistanceListingRecord, BusinessTypeRecord, DepartmentRecord, MasSinRecord, NaicsRecord,
+    OfficeRecord, OrganizationRecord, PscRecord,
+};
 use crate::pagination::{FetchFn, Page, PageStream};
 use crate::resources::agencies::urlencoding;
-use crate::Record;
 use bon::Builder;
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -645,15 +648,21 @@ impl Client {
     // ----- Organizations -----
 
     /// `GET /api/organizations/` — one page of organization records.
-    pub async fn list_organizations(&self, opts: ListOrganizationsOptions) -> Result<Page<Record>> {
+    pub async fn list_organizations(
+        &self,
+        opts: ListOrganizationsOptions,
+    ) -> Result<Page<OrganizationRecord>> {
         let q = opts.to_query();
         self.get_page("/api/organizations/", &q).await
     }
 
     /// Stream every organization record matching `opts`.
-    pub fn iterate_organizations(&self, opts: ListOrganizationsOptions) -> PageStream<Record> {
+    pub fn iterate_organizations(
+        &self,
+        opts: ListOrganizationsOptions,
+    ) -> PageStream<OrganizationRecord> {
         let opts = Arc::new(opts);
-        let fetch: FetchFn<Record> = Box::new(move |client, page, _cursor| {
+        let fetch: FetchFn<OrganizationRecord> = Box::new(move |client, page, _cursor| {
             let mut next = (*opts).clone();
             next.page = page;
             Box::pin(async move { client.list_organizations(next).await })
@@ -668,7 +677,7 @@ impl Client {
         &self,
         key: &str,
         opts: Option<GetOrganizationOptions>,
-    ) -> Result<Record> {
+    ) -> Result<OrganizationRecord> {
         if key.is_empty() {
             return Err(Error::Validation {
                 message: "get_organization: organization key is required".into(),
@@ -676,7 +685,7 @@ impl Client {
             });
         }
         let path = format!("/api/organizations/{}/", urlencoding(key));
-        self.get_json::<Record>(
+        self.get_json::<OrganizationRecord>(
             &path,
             &opts
                 .unwrap_or_default()
@@ -688,15 +697,15 @@ impl Client {
     // ----- NAICS -----
 
     /// `GET /api/naics/` — one page of NAICS records.
-    pub async fn list_naics(&self, opts: ListNaicsOptions) -> Result<Page<Record>> {
+    pub async fn list_naics(&self, opts: ListNaicsOptions) -> Result<Page<NaicsRecord>> {
         let q = opts.to_query();
         self.get_page("/api/naics/", &q).await
     }
 
     /// Stream every NAICS record matching `opts`.
-    pub fn iterate_naics(&self, opts: ListNaicsOptions) -> PageStream<Record> {
+    pub fn iterate_naics(&self, opts: ListNaicsOptions) -> PageStream<NaicsRecord> {
         let opts = Arc::new(opts);
-        let fetch: FetchFn<Record> = Box::new(move |client, page, _cursor| {
+        let fetch: FetchFn<NaicsRecord> = Box::new(move |client, page, _cursor| {
             let mut next = (*opts).clone();
             next.page = page;
             Box::pin(async move { client.list_naics(next).await })
@@ -705,7 +714,11 @@ impl Client {
     }
 
     /// `GET /api/naics/{code}/` — fetch a single NAICS record.
-    pub async fn get_naics(&self, code: &str, opts: Option<GetNaicsOptions>) -> Result<Record> {
+    pub async fn get_naics(
+        &self,
+        code: &str,
+        opts: Option<GetNaicsOptions>,
+    ) -> Result<NaicsRecord> {
         if code.is_empty() {
             return Err(Error::Validation {
                 message: "get_naics: NAICS code is required".into(),
@@ -713,22 +726,22 @@ impl Client {
             });
         }
         let path = format!("/api/naics/{}/", urlencoding(code));
-        self.get_json::<Record>(&path, &opts.unwrap_or_default().to_query(None))
+        self.get_json::<NaicsRecord>(&path, &opts.unwrap_or_default().to_query(None))
             .await
     }
 
     // ----- PSC -----
 
     /// `GET /api/psc/` — one page of PSC (Product/Service Code) records.
-    pub async fn list_psc(&self, opts: ListPscOptions) -> Result<Page<Record>> {
+    pub async fn list_psc(&self, opts: ListPscOptions) -> Result<Page<PscRecord>> {
         let q = opts.to_query();
         self.get_page("/api/psc/", &q).await
     }
 
     /// Stream every PSC record matching `opts`.
-    pub fn iterate_psc(&self, opts: ListPscOptions) -> PageStream<Record> {
+    pub fn iterate_psc(&self, opts: ListPscOptions) -> PageStream<PscRecord> {
         let opts = Arc::new(opts);
-        let fetch: FetchFn<Record> = Box::new(move |client, page, _cursor| {
+        let fetch: FetchFn<PscRecord> = Box::new(move |client, page, _cursor| {
             let mut next = (*opts).clone();
             next.page = page;
             Box::pin(async move { client.list_psc(next).await })
@@ -737,7 +750,7 @@ impl Client {
     }
 
     /// `GET /api/psc/{code}/` — fetch a single PSC record.
-    pub async fn get_psc(&self, code: &str, opts: Option<GetPscOptions>) -> Result<Record> {
+    pub async fn get_psc(&self, code: &str, opts: Option<GetPscOptions>) -> Result<PscRecord> {
         if code.is_empty() {
             return Err(Error::Validation {
                 message: "get_psc: PSC code is required".into(),
@@ -745,22 +758,22 @@ impl Client {
             });
         }
         let path = format!("/api/psc/{}/", urlencoding(code));
-        self.get_json::<Record>(&path, &opts.unwrap_or_default().to_query(None))
+        self.get_json::<PscRecord>(&path, &opts.unwrap_or_default().to_query(None))
             .await
     }
 
     // ----- MAS SINs -----
 
     /// `GET /api/mas_sins/` — one page of GSA MAS Special Item Number records.
-    pub async fn list_mas_sins(&self, opts: ListMasSinsOptions) -> Result<Page<Record>> {
+    pub async fn list_mas_sins(&self, opts: ListMasSinsOptions) -> Result<Page<MasSinRecord>> {
         let q = opts.to_query();
         self.get_page("/api/mas_sins/", &q).await
     }
 
     /// Stream every MAS SIN record matching `opts`.
-    pub fn iterate_mas_sins(&self, opts: ListMasSinsOptions) -> PageStream<Record> {
+    pub fn iterate_mas_sins(&self, opts: ListMasSinsOptions) -> PageStream<MasSinRecord> {
         let opts = Arc::new(opts);
-        let fetch: FetchFn<Record> = Box::new(move |client, page, _cursor| {
+        let fetch: FetchFn<MasSinRecord> = Box::new(move |client, page, _cursor| {
             let mut next = (*opts).clone();
             next.page = page;
             Box::pin(async move { client.list_mas_sins(next).await })
@@ -769,7 +782,11 @@ impl Client {
     }
 
     /// `GET /api/mas_sins/{sin}/` — fetch a single MAS SIN record.
-    pub async fn get_mas_sin(&self, sin: &str, opts: Option<GetMasSinOptions>) -> Result<Record> {
+    pub async fn get_mas_sin(
+        &self,
+        sin: &str,
+        opts: Option<GetMasSinOptions>,
+    ) -> Result<MasSinRecord> {
         if sin.is_empty() {
             return Err(Error::Validation {
                 message: "get_mas_sin: MAS SIN is required".into(),
@@ -777,7 +794,7 @@ impl Client {
             });
         }
         let path = format!("/api/mas_sins/{}/", urlencoding(sin));
-        self.get_json::<Record>(&path, &opts.unwrap_or_default().to_query(None))
+        self.get_json::<MasSinRecord>(&path, &opts.unwrap_or_default().to_query(None))
             .await
     }
 
@@ -787,7 +804,7 @@ impl Client {
     pub async fn list_assistance_listings(
         &self,
         opts: ListAssistanceListingsOptions,
-    ) -> Result<Page<Record>> {
+    ) -> Result<Page<AssistanceListingRecord>> {
         let q = opts.to_query();
         self.get_page("/api/assistance_listings/", &q).await
     }
@@ -796,9 +813,9 @@ impl Client {
     pub fn iterate_assistance_listings(
         &self,
         opts: ListAssistanceListingsOptions,
-    ) -> PageStream<Record> {
+    ) -> PageStream<AssistanceListingRecord> {
         let opts = Arc::new(opts);
-        let fetch: FetchFn<Record> = Box::new(move |client, page, _cursor| {
+        let fetch: FetchFn<AssistanceListingRecord> = Box::new(move |client, page, _cursor| {
             let mut next = (*opts).clone();
             next.page = page;
             Box::pin(async move { client.list_assistance_listings(next).await })
@@ -812,7 +829,7 @@ impl Client {
         &self,
         number: &str,
         opts: Option<GetAssistanceListingOptions>,
-    ) -> Result<Record> {
+    ) -> Result<AssistanceListingRecord> {
         if number.is_empty() {
             return Err(Error::Validation {
                 message: "get_assistance_listing: assistance listing number is required".into(),
@@ -820,7 +837,7 @@ impl Client {
             });
         }
         let path = format!("/api/assistance_listings/{}/", urlencoding(number));
-        self.get_json::<Record>(&path, &opts.unwrap_or_default().to_query(None))
+        self.get_json::<AssistanceListingRecord>(&path, &opts.unwrap_or_default().to_query(None))
             .await
     }
 
@@ -831,15 +848,18 @@ impl Client {
     pub async fn list_business_types(
         &self,
         opts: ListBusinessTypesOptions,
-    ) -> Result<Page<Record>> {
+    ) -> Result<Page<BusinessTypeRecord>> {
         let q = opts.to_query();
         self.get_page("/api/business_types/", &q).await
     }
 
     /// Stream every business-type record matching `opts`.
-    pub fn iterate_business_types(&self, opts: ListBusinessTypesOptions) -> PageStream<Record> {
+    pub fn iterate_business_types(
+        &self,
+        opts: ListBusinessTypesOptions,
+    ) -> PageStream<BusinessTypeRecord> {
         let opts = Arc::new(opts);
-        let fetch: FetchFn<Record> = Box::new(move |client, page, _cursor| {
+        let fetch: FetchFn<BusinessTypeRecord> = Box::new(move |client, page, _cursor| {
             let mut next = (*opts).clone();
             next.page = page;
             Box::pin(async move { client.list_business_types(next).await })
@@ -853,7 +873,7 @@ impl Client {
         &self,
         code: &str,
         opts: Option<GetBusinessTypeOptions>,
-    ) -> Result<Record> {
+    ) -> Result<BusinessTypeRecord> {
         if code.is_empty() {
             return Err(Error::Validation {
                 message: "get_business_type: business type code is required".into(),
@@ -861,22 +881,22 @@ impl Client {
             });
         }
         let path = format!("/api/business_types/{}/", urlencoding(code));
-        self.get_json::<Record>(&path, &opts.unwrap_or_default().to_query(None))
+        self.get_json::<BusinessTypeRecord>(&path, &opts.unwrap_or_default().to_query(None))
             .await
     }
 
     // ----- Offices -----
 
     /// `GET /api/offices/` — one page of federal contracting office records.
-    pub async fn list_offices(&self, opts: ListOfficesOptions) -> Result<Page<Record>> {
+    pub async fn list_offices(&self, opts: ListOfficesOptions) -> Result<Page<OfficeRecord>> {
         let q = opts.to_query();
         self.get_page("/api/offices/", &q).await
     }
 
     /// Stream every office record matching `opts`.
-    pub fn iterate_offices(&self, opts: ListOfficesOptions) -> PageStream<Record> {
+    pub fn iterate_offices(&self, opts: ListOfficesOptions) -> PageStream<OfficeRecord> {
         let opts = Arc::new(opts);
-        let fetch: FetchFn<Record> = Box::new(move |client, page, _cursor| {
+        let fetch: FetchFn<OfficeRecord> = Box::new(move |client, page, _cursor| {
             let mut next = (*opts).clone();
             next.page = page;
             Box::pin(async move { client.list_offices(next).await })
@@ -886,7 +906,7 @@ impl Client {
 
     /// `GET /api/offices/{code}/` — fetch a single office record by its
     /// FPDS-NG office code.
-    pub async fn get_office(&self, code: &str) -> Result<Record> {
+    pub async fn get_office(&self, code: &str) -> Result<OfficeRecord> {
         if code.is_empty() {
             return Err(Error::Validation {
                 message: "get_office: office code is required".into(),
@@ -894,7 +914,7 @@ impl Client {
             });
         }
         let path = format!("/api/offices/{}/", urlencoding(code));
-        self.get_json::<Record>(&path, &[]).await
+        self.get_json::<OfficeRecord>(&path, &[]).await
     }
 
     // ----- Departments -----
@@ -904,15 +924,21 @@ impl Client {
     /// Prefer [`Client::list_organizations`] with `level = "1"` for new code.
     /// The standalone `/api/departments/` endpoint is retained for backward
     /// compatibility.
-    pub async fn list_departments(&self, opts: ListDepartmentsOptions) -> Result<Page<Record>> {
+    pub async fn list_departments(
+        &self,
+        opts: ListDepartmentsOptions,
+    ) -> Result<Page<DepartmentRecord>> {
         let q = opts.to_query();
         self.get_page("/api/departments/", &q).await
     }
 
     /// Stream every department record matching `opts`.
-    pub fn iterate_departments(&self, opts: ListDepartmentsOptions) -> PageStream<Record> {
+    pub fn iterate_departments(
+        &self,
+        opts: ListDepartmentsOptions,
+    ) -> PageStream<DepartmentRecord> {
         let opts = Arc::new(opts);
-        let fetch: FetchFn<Record> = Box::new(move |client, page, _cursor| {
+        let fetch: FetchFn<DepartmentRecord> = Box::new(move |client, page, _cursor| {
             let mut next = (*opts).clone();
             next.page = page;
             Box::pin(async move { client.list_departments(next).await })
@@ -924,7 +950,7 @@ impl Client {
     ///
     /// The API's department `code` is an integer, so the returned record carries it as a JSON number (`97`), not a string.
     /// An agency's nested `department.code` is the same integer, while the agency's own `code` is a string (`"9700"`).
-    pub async fn get_department(&self, code: &str) -> Result<Record> {
+    pub async fn get_department(&self, code: &str) -> Result<DepartmentRecord> {
         if code.is_empty() {
             return Err(Error::Validation {
                 message: "get_department: department code is required".into(),
@@ -932,7 +958,7 @@ impl Client {
             });
         }
         let path = format!("/api/departments/{}/", urlencoding(code));
-        self.get_json::<Record>(&path, &[]).await
+        self.get_json::<DepartmentRecord>(&path, &[]).await
     }
 }
 

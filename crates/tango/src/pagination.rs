@@ -13,8 +13,8 @@
 //!     .awarding_agency("9700")
 //!     .build();
 //! let mut stream = client.iterate_contracts(opts);
-//! while let Some(record) = stream.try_next().await? {
-//!     println!("{:?}", record.get("piid"));
+//! while let Some(contract) = stream.try_next().await? {
+//!     println!("{:?}", contract.piid);
 //! }
 //! # Ok(()) }
 //! ```

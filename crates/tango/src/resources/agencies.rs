@@ -6,9 +6,8 @@ use crate::internal::{
     deprecated_ignored_setters, push_cursor, push_opt, push_page, push_shaping, shape_options,
     Paging, DEFAULT_LIMIT,
 };
-use crate::models::AgencyRecord;
+use crate::models::{AgencyRecord, ContractRecord};
 use crate::pagination::{FetchFn, Page, PageStream};
-use crate::Record;
 use bon::Builder;
 use std::sync::Arc;
 
@@ -115,15 +114,15 @@ shape_options!(
 
 impl Client {
     /// `GET /api/agencies/` — list federal agencies.
-    pub async fn list_agencies(&self, opts: ListAgenciesOptions) -> Result<Page<Record>> {
+    pub async fn list_agencies(&self, opts: ListAgenciesOptions) -> Result<Page<AgencyRecord>> {
         let q = opts.to_query();
         self.get_page("/api/agencies/", &q).await
     }
 
     /// Stream every agency matching `opts`, following the server's `page`.
-    pub fn iterate_agencies(&self, opts: ListAgenciesOptions) -> PageStream<Record> {
+    pub fn iterate_agencies(&self, opts: ListAgenciesOptions) -> PageStream<AgencyRecord> {
         let opts = Arc::new(opts);
-        let fetch: FetchFn<Record> = Box::new(move |client, page, _cursor| {
+        let fetch: FetchFn<AgencyRecord> = Box::new(move |client, page, _cursor| {
             let mut next = (*opts).clone();
             next.page = page;
             Box::pin(async move { client.list_agencies(next).await })
@@ -158,7 +157,7 @@ impl Client {
         &self,
         code: &str,
         opts: AgencyContractsOptions,
-    ) -> Result<Page<Record>> {
+    ) -> Result<Page<ContractRecord>> {
         list_agency_contracts(self, code, "awarding", opts).await
     }
 
@@ -168,7 +167,7 @@ impl Client {
         &self,
         code: &str,
         opts: AgencyContractsOptions,
-    ) -> Result<Page<Record>> {
+    ) -> Result<Page<ContractRecord>> {
         list_agency_contracts(self, code, "funding", opts).await
     }
 
@@ -177,7 +176,7 @@ impl Client {
         &self,
         code: &str,
         opts: AgencyContractsOptions,
-    ) -> PageStream<Record> {
+    ) -> PageStream<ContractRecord> {
         iterate_agency_contracts(self, code.to_string(), "awarding", opts)
     }
 
@@ -186,7 +185,7 @@ impl Client {
         &self,
         code: &str,
         opts: AgencyContractsOptions,
-    ) -> PageStream<Record> {
+    ) -> PageStream<ContractRecord> {
         iterate_agency_contracts(self, code.to_string(), "funding", opts)
     }
 }
@@ -196,7 +195,7 @@ async fn list_agency_contracts(
     code: &str,
     which: &str,
     opts: AgencyContractsOptions,
-) -> Result<Page<Record>> {
+) -> Result<Page<ContractRecord>> {
     if code.is_empty() {
         return Err(Error::Validation {
             message: "agency code is required".into(),
@@ -213,10 +212,10 @@ fn iterate_agency_contracts(
     code: String,
     which: &'static str,
     opts: AgencyContractsOptions,
-) -> PageStream<Record> {
+) -> PageStream<ContractRecord> {
     let opts = Arc::new(opts);
     let code = Arc::new(code);
-    let fetch: FetchFn<Record> = Box::new(move |client, _page, cursor| {
+    let fetch: FetchFn<ContractRecord> = Box::new(move |client, _page, cursor| {
         let opts = (*opts).clone();
         let mut next = opts;
         next.cursor = cursor;

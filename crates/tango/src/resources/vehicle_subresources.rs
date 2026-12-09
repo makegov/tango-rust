@@ -7,9 +7,9 @@ use crate::error::{Error, Result};
 use crate::internal::{
     deprecated_ignored_setters, push_opt, push_page, push_shaping, Paging, DEFAULT_LIMIT,
 };
+use crate::models::{ContractRecord, VehicleAwardeeRecord};
 use crate::pagination::{FetchFn, Page, PageStream};
 use crate::resources::agencies::urlencoding;
-use crate::Record;
 use bon::Builder;
 use std::sync::Arc;
 
@@ -131,7 +131,7 @@ impl Client {
         &self,
         uuid: &str,
         opts: ListVehicleAwardeesOptions,
-    ) -> Result<Page<Record>> {
+    ) -> Result<Page<VehicleAwardeeRecord>> {
         list_vehicle_awardees_inner(self, uuid, opts).await
     }
 
@@ -141,7 +141,7 @@ impl Client {
         &self,
         uuid: &str,
         opts: ListVehicleOrdersOptions,
-    ) -> Result<Page<Record>> {
+    ) -> Result<Page<ContractRecord>> {
         list_vehicle_orders_inner(self, uuid, opts).await
     }
 
@@ -150,10 +150,10 @@ impl Client {
         &self,
         uuid: &str,
         opts: ListVehicleAwardeesOptions,
-    ) -> PageStream<Record> {
+    ) -> PageStream<VehicleAwardeeRecord> {
         let opts = Arc::new(opts);
         let uuid = Arc::new(uuid.to_string());
-        let fetch: FetchFn<Record> = Box::new(move |client, page, _cursor| {
+        let fetch: FetchFn<VehicleAwardeeRecord> = Box::new(move |client, page, _cursor| {
             let mut next = (*opts).clone();
             next.page = page;
             let uuid = uuid.clone();
@@ -167,10 +167,10 @@ impl Client {
         &self,
         uuid: &str,
         opts: ListVehicleOrdersOptions,
-    ) -> PageStream<Record> {
+    ) -> PageStream<ContractRecord> {
         let opts = Arc::new(opts);
         let uuid = Arc::new(uuid.to_string());
-        let fetch: FetchFn<Record> = Box::new(move |client, page, _cursor| {
+        let fetch: FetchFn<ContractRecord> = Box::new(move |client, page, _cursor| {
             let mut next = (*opts).clone();
             next.page = page;
             let uuid = uuid.clone();
@@ -184,7 +184,7 @@ async fn list_vehicle_awardees_inner(
     client: &Client,
     uuid: &str,
     opts: ListVehicleAwardeesOptions,
-) -> Result<Page<Record>> {
+) -> Result<Page<VehicleAwardeeRecord>> {
     if uuid.is_empty() {
         return Err(Error::Validation {
             message: "list_vehicle_awardees: uuid is required".into(),
@@ -200,7 +200,7 @@ async fn list_vehicle_orders_inner(
     client: &Client,
     uuid: &str,
     opts: ListVehicleOrdersOptions,
-) -> Result<Page<Record>> {
+) -> Result<Page<ContractRecord>> {
     if uuid.is_empty() {
         return Err(Error::Validation {
             message: "list_vehicle_orders: uuid is required".into(),

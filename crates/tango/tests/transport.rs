@@ -328,7 +328,7 @@ async fn paginated_list_decodes() {
         .unwrap();
     assert_eq!(page.count, 2);
     assert_eq!(page.results.len(), 2);
-    assert_eq!(page.results[0]["piid"], "ABC1");
+    assert_eq!(page.results[0].piid.as_deref(), Some("ABC1"));
     assert!(page.cursor.is_none());
 }
 
@@ -392,7 +392,7 @@ async fn iterate_follows_the_cursor_on_a_keyset_route() {
         client.iterate_contracts(tango::ListContractsOptions::builder().limit(2u32).build());
     let mut piids = Vec::new();
     while let Some(record) = stream.try_next().await.unwrap() {
-        piids.push(record["piid"].as_str().unwrap().to_string());
+        piids.push(record.piid.unwrap());
     }
     assert_eq!(piids, vec!["P1", "P2", "P3", "P4"]);
     page1.assert_hits_async(1).await;
@@ -432,7 +432,7 @@ async fn iterate_follows_the_page_on_a_page_numbered_route() {
         .await
         .unwrap()
         .into_iter()
-        .map(|r| r["uei"].as_str().unwrap().to_string())
+        .map(|r| r.uei.unwrap())
         .collect();
     assert_eq!(ueis, vec!["U1", "U2", "U3"]);
     page1.assert_hits_async(1).await;

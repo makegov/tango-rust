@@ -6,9 +6,9 @@ use crate::internal::{
     apply_extra, deprecated_ignored_setters, push_cursor, push_opt, push_shaping, shape_options,
     Paging, DEFAULT_LIMIT,
 };
+use crate::models::IDVRecord;
 use crate::pagination::{FetchFn, Page, PageStream};
 use crate::resources::agencies::urlencoding;
-use crate::Record;
 use bon::Builder;
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -226,18 +226,15 @@ shape_options!(
 
 impl Client {
     /// `GET /api/idvs/` — one page of Indefinite Delivery Vehicle records.
-    pub async fn list_idvs(&self, opts: ListIDVsOptions) -> Result<Page<Record>> {
+    pub async fn list_idvs(&self, opts: ListIDVsOptions) -> Result<Page<IDVRecord>> {
         let q = opts.to_query();
         self.get_page("/api/idvs/", &q).await
     }
 
     /// `GET /api/idvs/{key}/` — fetch a single IDV by key.
     ///
-    /// Returns a free-form [`Record`]; deserialize into your own struct via
-    /// `serde_json::from_value(Value::Object(record))` if you need typed fields.
-    ///
     /// Sends [`SHAPE_IDVS_COMPREHENSIVE`](crate::SHAPE_IDVS_COMPREHENSIVE) unless `opts` names a `shape`.
-    pub async fn get_idv(&self, key: &str, opts: Option<GetIDVOptions>) -> Result<Record> {
+    pub async fn get_idv(&self, key: &str, opts: Option<GetIDVOptions>) -> Result<IDVRecord> {
         if key.is_empty() {
             return Err(Error::Validation {
                 message: "get_idv: key is required".into(),
@@ -248,14 +245,14 @@ impl Client {
             .unwrap_or_default()
             .to_query(Some(crate::SHAPE_IDVS_COMPREHENSIVE));
         let path = format!("/api/idvs/{}/", urlencoding(key));
-        self.get_json::<Record>(&path, &q).await
+        self.get_json::<IDVRecord>(&path, &q).await
     }
 
     /// Stream every IDV record matching `opts`. The stream follows `?cursor=`
     /// (or `?page=` fallback) on the server's `next` URL.
-    pub fn iterate_idvs(&self, opts: ListIDVsOptions) -> PageStream<Record> {
+    pub fn iterate_idvs(&self, opts: ListIDVsOptions) -> PageStream<IDVRecord> {
         let opts = Arc::new(opts);
-        let fetch: FetchFn<Record> = Box::new(move |client, _page, cursor| {
+        let fetch: FetchFn<IDVRecord> = Box::new(move |client, _page, cursor| {
             let mut next = (*opts).clone();
             next.cursor = cursor;
             Box::pin(async move { client.list_idvs(next).await })

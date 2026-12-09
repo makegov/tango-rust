@@ -29,8 +29,8 @@
 //!     )
 //!     .await?;
 //!
-//! for record in page.results {
-//!     println!("{:?}", record.get("piid"));
+//! for contract in page.results {
+//!     println!("{:?}", contract.piid);
 //! }
 //! # Ok(()) }
 //! ```
@@ -83,6 +83,9 @@
 //! returns. The SDK exposes ready-made presets — e.g.
 //! [`SHAPE_CONTRACTS_MINIMAL`] — and you can also pass a custom field list.
 //! See the [`shapes`] module.
+//!
+//! Every shaped resource decodes into a typed record from [`models`] (`ContractRecord`, `EntityRecord`, …) whose fields are all optional, since a shape can omit any of them.
+//! Keys a record does not model, such as an alias in a custom shape, land in its `extra` map.
 //!
 //! ## Webhook signing
 //!
@@ -146,10 +149,7 @@ pub use version::VERSION;
 // without diving into module paths.
 pub use resources::*;
 
-/// A free-form list result record. Used as the `T` for shape-driven list
-/// endpoints whose response schema depends on the requested `shape`.
+/// A raw JSON object, returned by the routes with no fixed record type: transactions, metrics, budget flows, budget quarters and recipients, and the like.
 ///
-/// `Record` is just a [`serde_json::Map`]. Use `record.get("field_name")` to
-/// pull a field, or `serde_json::from_value(Value::Object(record))` to
-/// deserialize into your own typed struct.
+/// `Record` is just a [`serde_json::Map`]. Use `record.get("field_name")` to pull a field, or `serde_json::from_value(Value::Object(record))` to deserialize into your own typed struct.
 pub type Record = serde_json::Map<String, serde_json::Value>;

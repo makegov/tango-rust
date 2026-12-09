@@ -22,7 +22,6 @@ use crate::internal::{
 use crate::models::{AssistanceAwardListing, AssistanceAwardRecord, AssistanceTransaction};
 use crate::pagination::{FetchFn, Page, PageStream};
 use crate::resources::agencies::urlencoding;
-use crate::Record;
 use bon::Builder;
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -276,7 +275,7 @@ impl Client {
         &self,
         group: &str,
         opts: ListAssistanceAwardsOptions,
-    ) -> Result<Page<Record>> {
+    ) -> Result<Page<AssistanceAwardRecord>> {
         let q = opts.to_query();
         self.get_page(&format!("/api/assistance/{group}/"), &q)
             .await
@@ -286,9 +285,9 @@ impl Client {
         &self,
         group: &'static str,
         opts: ListAssistanceAwardsOptions,
-    ) -> PageStream<Record> {
+    ) -> PageStream<AssistanceAwardRecord> {
         let opts = Arc::new(opts);
-        let fetch: FetchFn<Record> = Box::new(move |client, _page, cursor| {
+        let fetch: FetchFn<AssistanceAwardRecord> = Box::new(move |client, _page, cursor| {
             let mut next = (*opts).clone();
             next.cursor = cursor;
             Box::pin(async move { client.list_assistance_awards(group, next).await })
@@ -359,12 +358,10 @@ impl Client {
     // ----- Grants and cooperative agreements -----
 
     /// `GET /api/assistance/grants/` — one page of grant and cooperative-agreement awards (`F001`, `F002`).
-    ///
-    /// Decode a row with [`AssistanceAwardRecord::from_record`].
     pub async fn list_assistance_grants(
         &self,
         opts: ListAssistanceAwardsOptions,
-    ) -> Result<Page<Record>> {
+    ) -> Result<Page<AssistanceAwardRecord>> {
         self.list_assistance_awards(GRANTS, opts).await
     }
 
@@ -388,7 +385,7 @@ impl Client {
     pub fn iterate_assistance_grants(
         &self,
         opts: ListAssistanceAwardsOptions,
-    ) -> PageStream<Record> {
+    ) -> PageStream<AssistanceAwardRecord> {
         self.iterate_assistance_awards(GRANTS, opts)
     }
 
@@ -474,7 +471,7 @@ impl Client {
     pub async fn list_assistance_loans(
         &self,
         opts: ListAssistanceAwardsOptions,
-    ) -> Result<Page<Record>> {
+    ) -> Result<Page<AssistanceAwardRecord>> {
         self.list_assistance_awards(LOANS, opts).await
     }
 
@@ -482,7 +479,7 @@ impl Client {
     pub fn iterate_assistance_loans(
         &self,
         opts: ListAssistanceAwardsOptions,
-    ) -> PageStream<Record> {
+    ) -> PageStream<AssistanceAwardRecord> {
         self.iterate_assistance_awards(LOANS, opts)
     }
 
@@ -566,7 +563,7 @@ impl Client {
     pub async fn list_assistance_direct_payments(
         &self,
         opts: ListAssistanceAwardsOptions,
-    ) -> Result<Page<Record>> {
+    ) -> Result<Page<AssistanceAwardRecord>> {
         self.list_assistance_awards(DIRECT_PAYMENTS, opts).await
     }
 
@@ -574,7 +571,7 @@ impl Client {
     pub fn iterate_assistance_direct_payments(
         &self,
         opts: ListAssistanceAwardsOptions,
-    ) -> PageStream<Record> {
+    ) -> PageStream<AssistanceAwardRecord> {
         self.iterate_assistance_awards(DIRECT_PAYMENTS, opts)
     }
 
@@ -658,7 +655,7 @@ impl Client {
     pub async fn list_assistance_other(
         &self,
         opts: ListAssistanceAwardsOptions,
-    ) -> Result<Page<Record>> {
+    ) -> Result<Page<AssistanceAwardRecord>> {
         self.list_assistance_awards(OTHER, opts).await
     }
 
@@ -666,7 +663,7 @@ impl Client {
     pub fn iterate_assistance_other(
         &self,
         opts: ListAssistanceAwardsOptions,
-    ) -> PageStream<Record> {
+    ) -> PageStream<AssistanceAwardRecord> {
         self.iterate_assistance_awards(OTHER, opts)
     }
 

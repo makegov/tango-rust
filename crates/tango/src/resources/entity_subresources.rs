@@ -8,11 +8,15 @@ use crate::error::{Error, Result};
 use crate::internal::{
     apply_extra, push_cursor, push_opt, push_page, push_shaping, Paging, DEFAULT_LIMIT,
 };
+use crate::models::{
+    ContractRecord, IDVRecord, LcatRecord, OTARecord, OTIDVRecord, SubawardRecord,
+};
 use crate::pagination::{FetchFn, Page, PageStream};
 use crate::resources::agencies::urlencoding;
 use crate::resources::subawards::ListSubawardsOptions;
 use crate::Record;
 use bon::Builder;
+use serde::de::DeserializeOwned;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
@@ -123,7 +127,7 @@ impl Client {
         &self,
         uei: &str,
         opts: EntitySubresourceOptions,
-    ) -> Result<Page<Record>> {
+    ) -> Result<Page<ContractRecord>> {
         list_entity_subresource(
             self,
             uei,
@@ -140,7 +144,7 @@ impl Client {
         &self,
         uei: &str,
         opts: EntitySubresourceOptions,
-    ) -> PageStream<Record> {
+    ) -> PageStream<ContractRecord> {
         iterate_entity_subresource(
             self,
             uei.to_string(),
@@ -158,7 +162,7 @@ impl Client {
         &self,
         uei: &str,
         opts: EntitySubresourceOptions,
-    ) -> Result<Page<Record>> {
+    ) -> Result<Page<IDVRecord>> {
         list_entity_subresource(
             self,
             uei,
@@ -175,7 +179,7 @@ impl Client {
         &self,
         uei: &str,
         opts: EntitySubresourceOptions,
-    ) -> PageStream<Record> {
+    ) -> PageStream<IDVRecord> {
         iterate_entity_subresource(
             self,
             uei.to_string(),
@@ -194,7 +198,7 @@ impl Client {
         &self,
         uei: &str,
         opts: EntitySubresourceOptions,
-    ) -> Result<Page<Record>> {
+    ) -> Result<Page<OTARecord>> {
         list_entity_subresource(
             self,
             uei,
@@ -211,7 +215,7 @@ impl Client {
         &self,
         uei: &str,
         opts: EntitySubresourceOptions,
-    ) -> PageStream<Record> {
+    ) -> PageStream<OTARecord> {
         iterate_entity_subresource(
             self,
             uei.to_string(),
@@ -230,7 +234,7 @@ impl Client {
         &self,
         uei: &str,
         opts: EntitySubresourceOptions,
-    ) -> Result<Page<Record>> {
+    ) -> Result<Page<OTIDVRecord>> {
         list_entity_subresource(
             self,
             uei,
@@ -247,7 +251,7 @@ impl Client {
         &self,
         uei: &str,
         opts: EntitySubresourceOptions,
-    ) -> PageStream<Record> {
+    ) -> PageStream<OTIDVRecord> {
         iterate_entity_subresource(
             self,
             uei.to_string(),
@@ -264,7 +268,7 @@ impl Client {
         &self,
         uei: &str,
         opts: ListSubawardsOptions,
-    ) -> Result<Page<Record>> {
+    ) -> Result<Page<SubawardRecord>> {
         if uei.is_empty() {
             return Err(Error::Validation {
                 message: "list_entity_subawards: uei is required".into(),
@@ -281,10 +285,10 @@ impl Client {
         &self,
         uei: &str,
         opts: ListSubawardsOptions,
-    ) -> PageStream<Record> {
+    ) -> PageStream<SubawardRecord> {
         let opts = Arc::new(opts);
         let uei = Arc::new(uei.to_string());
-        let fetch: FetchFn<Record> = Box::new(move |client, page, _cursor| {
+        let fetch: FetchFn<SubawardRecord> = Box::new(move |client, page, _cursor| {
             let mut next = (*opts).clone();
             next.page = page;
             let uei = uei.clone();
@@ -299,7 +303,7 @@ impl Client {
         &self,
         uei: &str,
         opts: EntitySubresourceOptions,
-    ) -> Result<Page<Record>> {
+    ) -> Result<Page<LcatRecord>> {
         list_entity_subresource(self, uei, "lcats", opts, Paging::Page, None).await
     }
 
@@ -308,7 +312,7 @@ impl Client {
         &self,
         uei: &str,
         opts: EntitySubresourceOptions,
-    ) -> PageStream<Record> {
+    ) -> PageStream<LcatRecord> {
         iterate_entity_subresource(self, uei.to_string(), "lcats", opts, Paging::Page, None)
     }
 
@@ -388,14 +392,14 @@ impl Client {
     }
 }
 
-async fn list_entity_subresource(
+async fn list_entity_subresource<T: DeserializeOwned + Send + 'static>(
     client: &Client,
     uei: &str,
     segment: &str,
     opts: EntitySubresourceOptions,
     paging: Paging,
     default_shape: Option<&str>,
-) -> Result<Page<Record>> {
+) -> Result<Page<T>> {
     if uei.is_empty() {
         return Err(Error::Validation {
             message: "entity sub-resource: uei is required".into(),
@@ -407,17 +411,17 @@ async fn list_entity_subresource(
     client.get_page(&path, &q).await
 }
 
-fn iterate_entity_subresource(
+fn iterate_entity_subresource<T: DeserializeOwned + Send + 'static>(
     client: &Client,
     uei: String,
     segment: &'static str,
     opts: EntitySubresourceOptions,
     paging: Paging,
     default_shape: Option<&'static str>,
-) -> PageStream<Record> {
+) -> PageStream<T> {
     let opts = Arc::new(opts);
     let uei = Arc::new(uei);
-    let fetch: FetchFn<Record> = Box::new(move |client, page, cursor| {
+    let fetch: FetchFn<T> = Box::new(move |client, page, cursor| {
         let mut next = (*opts).clone();
         next.page = page;
         next.cursor = cursor;

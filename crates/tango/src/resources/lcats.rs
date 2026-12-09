@@ -15,10 +15,10 @@ use crate::internal::{
     apply_extra, deprecated_ignored_setters, push_opt, push_page, push_shaping, Paging,
     DEFAULT_LIMIT,
 };
+use crate::models::LcatRecord;
 use crate::pagination::{FetchFn, Page, PageStream};
 use crate::resources::entity_subresources::EntitySubresourceOptions;
 use crate::resources::idv_subresources::IdvSubresourceOptions;
-use crate::Record;
 use bon::Builder;
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -175,7 +175,7 @@ impl Client {
     /// - Else: returns [`Error::Validation`].
     ///
     /// When both are set, `uei` wins (mirrors the Go SDK).
-    pub async fn list_lcats(&self, opts: ListLcatsOptions) -> Result<Page<Record>> {
+    pub async fn list_lcats(&self, opts: ListLcatsOptions) -> Result<Page<LcatRecord>> {
         match opts.target().ok_or_else(validation_missing_owner)? {
             LcatsTarget::Entity(uei) => {
                 let sub_opts = opts.to_entity_opts();
@@ -191,9 +191,9 @@ impl Client {
     /// Stream every LCAT for the owner specified by `opts`. Same dispatch
     /// rules as [`Client::list_lcats`]; the validation error surfaces on
     /// the first poll.
-    pub fn iterate_lcats(&self, opts: ListLcatsOptions) -> PageStream<Record> {
+    pub fn iterate_lcats(&self, opts: ListLcatsOptions) -> PageStream<LcatRecord> {
         let opts = Arc::new(opts);
-        let fetch: FetchFn<Record> = Box::new(move |client, page, _cursor| {
+        let fetch: FetchFn<LcatRecord> = Box::new(move |client, page, _cursor| {
             let mut next = (*opts).clone();
             next.page = page;
             Box::pin(async move { client.list_lcats(next).await })

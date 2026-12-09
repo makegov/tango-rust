@@ -6,9 +6,9 @@ use crate::internal::{
     apply_extra, deprecated_ignored_setters, push_opt, push_page, push_shaping, shape_options,
     Paging, DEFAULT_LIMIT,
 };
+use crate::models::GsaElibraryContractRecord;
 use crate::pagination::{FetchFn, Page, PageStream};
 use crate::resources::agencies::urlencoding;
-use crate::Record;
 use bon::Builder;
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -114,7 +114,7 @@ impl Client {
     pub async fn list_gsa_elibrary_contracts(
         &self,
         opts: ListGsaElibraryContractsOptions,
-    ) -> Result<Page<Record>> {
+    ) -> Result<Page<GsaElibraryContractRecord>> {
         let q = opts.to_query();
         self.get_page("/api/gsa_elibrary_contracts/", &q).await
     }
@@ -127,7 +127,7 @@ impl Client {
         &self,
         uuid: &str,
         opts: Option<GetGsaElibraryContractOptions>,
-    ) -> Result<Record> {
+    ) -> Result<GsaElibraryContractRecord> {
         if uuid.is_empty() {
             return Err(Error::Validation {
                 message: "get_gsa_elibrary_contract: uuid is required".into(),
@@ -138,16 +138,16 @@ impl Client {
             .unwrap_or_default()
             .to_query(Some(crate::SHAPE_GSA_ELIBRARY_CONTRACTS_MINIMAL));
         let path = format!("/api/gsa_elibrary_contracts/{}/", urlencoding(uuid));
-        self.get_json::<Record>(&path, &q).await
+        self.get_json::<GsaElibraryContractRecord>(&path, &q).await
     }
 
     /// Stream every GSA eLibrary contract matching `opts`.
     pub fn iterate_gsa_elibrary_contracts(
         &self,
         opts: ListGsaElibraryContractsOptions,
-    ) -> PageStream<Record> {
+    ) -> PageStream<GsaElibraryContractRecord> {
         let opts = Arc::new(opts);
-        let fetch: FetchFn<Record> = Box::new(move |client, page, _cursor| {
+        let fetch: FetchFn<GsaElibraryContractRecord> = Box::new(move |client, page, _cursor| {
             let mut next = (*opts).clone();
             next.page = page;
             Box::pin(async move { client.list_gsa_elibrary_contracts(next).await })

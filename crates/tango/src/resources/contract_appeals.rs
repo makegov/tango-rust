@@ -13,7 +13,6 @@ use crate::internal::{
 use crate::models::ContractAppealRecord;
 use crate::pagination::{FetchFn, Page, PageStream};
 use crate::resources::agencies::urlencoding;
-use crate::Record;
 use bon::Builder;
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -146,7 +145,7 @@ impl Client {
     pub async fn list_contract_appeals(
         &self,
         opts: ListContractAppealsOptions,
-    ) -> Result<Page<Record>> {
+    ) -> Result<Page<ContractAppealRecord>> {
         let q = opts.to_query();
         self.get_page("/api/contract_appeals/", &q).await
     }
@@ -179,9 +178,12 @@ impl Client {
     }
 
     /// Stream every contract-appeal decision matching `opts`.
-    pub fn iterate_contract_appeals(&self, opts: ListContractAppealsOptions) -> PageStream<Record> {
+    pub fn iterate_contract_appeals(
+        &self,
+        opts: ListContractAppealsOptions,
+    ) -> PageStream<ContractAppealRecord> {
         let opts = Arc::new(opts);
-        let fetch: FetchFn<Record> = Box::new(move |client, page, _cursor| {
+        let fetch: FetchFn<ContractAppealRecord> = Box::new(move |client, page, _cursor| {
             let mut next = (*opts).clone();
             next.page = page;
             Box::pin(async move { client.list_contract_appeals(next).await })

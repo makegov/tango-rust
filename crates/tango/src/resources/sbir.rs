@@ -8,9 +8,9 @@ use crate::internal::{
     apply_extra, deprecated_ignored_setters, push_opt, push_opt_bool, push_page, push_shaping,
     shape_options, Paging, DEFAULT_LIMIT,
 };
+use crate::models::{SbirSolicitationRecord, SbirTopicRecord};
 use crate::pagination::{FetchFn, Page, PageStream};
 use crate::resources::agencies::urlencoding;
-use crate::Record;
 use bon::Builder;
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -273,7 +273,10 @@ shape_options!(
 
 impl Client {
     /// `GET /api/sbir/topics/` — one page of SBIR/STTR topic records.
-    pub async fn list_sbir_topics(&self, opts: ListSbirTopicsOptions) -> Result<Page<Record>> {
+    pub async fn list_sbir_topics(
+        &self,
+        opts: ListSbirTopicsOptions,
+    ) -> Result<Page<SbirTopicRecord>> {
         let q = opts.to_query();
         self.get_page("/api/sbir/topics/", &q).await
     }
@@ -285,7 +288,7 @@ impl Client {
         &self,
         topic_id: &str,
         opts: Option<GetSbirOptions>,
-    ) -> Result<Record> {
+    ) -> Result<SbirTopicRecord> {
         if topic_id.is_empty() {
             return Err(Error::Validation {
                 message: "get_sbir_topic: topic_id is required".into(),
@@ -296,13 +299,13 @@ impl Client {
             .unwrap_or_default()
             .to_query(Some(crate::SHAPE_SBIR_TOPICS_MINIMAL));
         let path = format!("/api/sbir/topics/{}/", urlencoding(topic_id));
-        self.get_json::<Record>(&path, &q).await
+        self.get_json::<SbirTopicRecord>(&path, &q).await
     }
 
     /// Stream every SBIR/STTR topic matching `opts`.
-    pub fn iterate_sbir_topics(&self, opts: ListSbirTopicsOptions) -> PageStream<Record> {
+    pub fn iterate_sbir_topics(&self, opts: ListSbirTopicsOptions) -> PageStream<SbirTopicRecord> {
         let opts = Arc::new(opts);
-        let fetch: FetchFn<Record> = Box::new(move |client, page, _cursor| {
+        let fetch: FetchFn<SbirTopicRecord> = Box::new(move |client, page, _cursor| {
             let mut next = (*opts).clone();
             next.page = page;
             Box::pin(async move { client.list_sbir_topics(next).await })
@@ -314,7 +317,7 @@ impl Client {
     pub async fn list_sbir_solicitations(
         &self,
         opts: ListSbirSolicitationsOptions,
-    ) -> Result<Page<Record>> {
+    ) -> Result<Page<SbirSolicitationRecord>> {
         let q = opts.to_query();
         self.get_page("/api/sbir/solicitations/", &q).await
     }
@@ -326,7 +329,7 @@ impl Client {
         &self,
         solicitation_id: &str,
         opts: Option<GetSbirOptions>,
-    ) -> Result<Record> {
+    ) -> Result<SbirSolicitationRecord> {
         if solicitation_id.is_empty() {
             return Err(Error::Validation {
                 message: "get_sbir_solicitation: solicitation_id is required".into(),
@@ -337,16 +340,16 @@ impl Client {
             .unwrap_or_default()
             .to_query(Some(crate::SHAPE_SBIR_SOLICITATIONS_MINIMAL));
         let path = format!("/api/sbir/solicitations/{}/", urlencoding(solicitation_id));
-        self.get_json::<Record>(&path, &q).await
+        self.get_json::<SbirSolicitationRecord>(&path, &q).await
     }
 
     /// Stream every DoD DSIP solicitation cycle matching `opts`.
     pub fn iterate_sbir_solicitations(
         &self,
         opts: ListSbirSolicitationsOptions,
-    ) -> PageStream<Record> {
+    ) -> PageStream<SbirSolicitationRecord> {
         let opts = Arc::new(opts);
-        let fetch: FetchFn<Record> = Box::new(move |client, page, _cursor| {
+        let fetch: FetchFn<SbirSolicitationRecord> = Box::new(move |client, page, _cursor| {
             let mut next = (*opts).clone();
             next.page = page;
             Box::pin(async move { client.list_sbir_solicitations(next).await })

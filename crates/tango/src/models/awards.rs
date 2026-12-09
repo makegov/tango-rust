@@ -10,7 +10,7 @@ use std::collections::HashMap;
 /// The expand sums the award's transactions per federal fiscal year (October 1 starts the next fiscal year), oldest year first, each rounded to cents.
 /// A de-obligation nets against its own year, so a year can be zero or negative.
 /// It is returned only when named in `shape`: no default shape includes it.
-/// Decode it from a contract, IDV, OTA or OT IDV record with [`FiscalYearObligation::from_record`].
+/// It is the element type of `obligations_by_fiscal_year` on [`ContractRecord`](crate::models::ContractRecord), [`IDVRecord`](crate::models::IDVRecord), [`OTARecord`](crate::models::OTARecord), and [`OTIDVRecord`](crate::models::OTIDVRecord); [`FiscalYearObligation::from_record`] decodes it from a raw row.
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
 pub struct FiscalYearObligation {
     /// The federal fiscal year, e.g. `2025` for October 2024 through September 2025.
@@ -20,7 +20,7 @@ pub struct FiscalYearObligation {
     /// Net obligations in that fiscal year, in dollars, rounded to cents.
     #[serde(
         default,
-        deserialize_with = "crate::models::budget::number_or_numeric_string",
+        deserialize_with = "crate::models::de::float",
         skip_serializing_if = "Option::is_none"
     )]
     pub obligated: Option<f64>,
@@ -31,7 +31,7 @@ pub struct FiscalYearObligation {
 }
 
 impl FiscalYearObligation {
-    /// Decode the `obligations_by_fiscal_year` field of an award [`Record`].
+    /// Decode the `obligations_by_fiscal_year` field of a raw award [`Record`].
     ///
     /// Returns `Ok(None)` when the field is absent (not in the requested shape) or null.
     /// It is always null on IDVs and OT IDVs, whose transactions report a running lifetime total rather than each action's obligation, and null on a contract or OTA with no dated transactions.

@@ -17,10 +17,9 @@ use crate::internal::{
     apply_extra, deprecated_ignored_setters, push_opt, push_page, push_shaping, shape_options,
     Paging, DEFAULT_LIMIT,
 };
-use crate::models::EbuyAccess;
+use crate::models::{EbuyAccess, EbuyRequestRecord};
 use crate::pagination::{FetchFn, Page, PageStream};
 use crate::resources::agencies::urlencoding;
-use crate::Record;
 use bon::Builder;
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -162,7 +161,10 @@ impl Client {
     /// `GET /api/ebuy/requests/` — one page of the eBuy requests visible to your account.
     ///
     /// Requires the Pro plan (below it the API returns 403). With no linked schedule contract the page is empty rather than an error; call [`get_ebuy_access`](Self::get_ebuy_access) to tell the two apart.
-    pub async fn list_ebuy_requests(&self, opts: ListEbuyRequestsOptions) -> Result<Page<Record>> {
+    pub async fn list_ebuy_requests(
+        &self,
+        opts: ListEbuyRequestsOptions,
+    ) -> Result<Page<EbuyRequestRecord>> {
         let q = opts.to_query();
         self.get_page("/api/ebuy/requests/", &q).await
     }
@@ -185,7 +187,7 @@ impl Client {
         &self,
         rfq_id: &str,
         opts: Option<GetEbuyRequestOptions>,
-    ) -> Result<Record> {
+    ) -> Result<EbuyRequestRecord> {
         if rfq_id.is_empty() {
             return Err(Error::Validation {
                 message: "get_ebuy_request: rfq_id is required".into(),
@@ -196,7 +198,7 @@ impl Client {
             .unwrap_or_default()
             .to_query(Some(crate::SHAPE_EBUY_REQUESTS_COMPREHENSIVE));
         let path = format!("/api/ebuy/requests/{}/", urlencoding(rfq_id));
-        self.get_json::<Record>(&path, &q).await
+        self.get_json::<EbuyRequestRecord>(&path, &q).await
     }
 
     /// `GET /api/ebuy/requests/{rfq_id}/attachments/{doc_seq_num}/download/` — a short-lived download URL for one stored attachment.
@@ -247,9 +249,12 @@ impl Client {
     }
 
     /// Stream every eBuy request matching `opts`.
-    pub fn iterate_ebuy_requests(&self, opts: ListEbuyRequestsOptions) -> PageStream<Record> {
+    pub fn iterate_ebuy_requests(
+        &self,
+        opts: ListEbuyRequestsOptions,
+    ) -> PageStream<EbuyRequestRecord> {
         let opts = Arc::new(opts);
-        let fetch: FetchFn<Record> = Box::new(move |client, page, _cursor| {
+        let fetch: FetchFn<EbuyRequestRecord> = Box::new(move |client, page, _cursor| {
             let mut next = (*opts).clone();
             next.page = page;
             Box::pin(async move { client.list_ebuy_requests(next).await })

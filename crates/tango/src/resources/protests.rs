@@ -9,7 +9,6 @@ use crate::internal::{
 use crate::models::ProtestRecord;
 use crate::pagination::{FetchFn, Page, PageStream};
 use crate::resources::agencies::urlencoding;
-use crate::Record;
 use bon::Builder;
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -157,7 +156,7 @@ shape_options!(
 
 impl Client {
     /// `GET /api/protests/` — one page of bid-protest records.
-    pub async fn list_protests(&self, opts: ListProtestsOptions) -> Result<Page<Record>> {
+    pub async fn list_protests(&self, opts: ListProtestsOptions) -> Result<Page<ProtestRecord>> {
         let q = opts.to_query();
         self.get_page("/api/protests/", &q).await
     }
@@ -187,9 +186,9 @@ impl Client {
     }
 
     /// Stream every protest matching `opts`.
-    pub fn iterate_protests(&self, opts: ListProtestsOptions) -> PageStream<Record> {
+    pub fn iterate_protests(&self, opts: ListProtestsOptions) -> PageStream<ProtestRecord> {
         let opts = Arc::new(opts);
-        let fetch: FetchFn<Record> = Box::new(move |client, page, _cursor| {
+        let fetch: FetchFn<ProtestRecord> = Box::new(move |client, page, _cursor| {
             let mut next = (*opts).clone();
             next.page = page;
             Box::pin(async move { client.list_protests(next).await })
@@ -327,7 +326,7 @@ mod tests {
             "outcome": "Sustained",
             "filed_date": "2024-01-15",
             "decision_date": "2024-04-20",
-            "agency": {"code": "9700", "name": "DoD"},
+            "agency": "Department of Defense",
             "future_field": "still here"
         });
         let rec: ProtestRecord = serde_json::from_value(value).expect("decode");
@@ -338,8 +337,7 @@ mod tests {
         assert_eq!(rec.outcome.as_deref(), Some("Sustained"));
         assert_eq!(rec.filed_date.as_deref(), Some("2024-01-15"));
         assert_eq!(rec.decision_date.as_deref(), Some("2024-04-20"));
-        // Unknown / not-first-classed fields land in `extra` via #[serde(flatten)].
-        assert!(rec.extra.contains_key("agency"));
+        assert_eq!(rec.agency.as_deref(), Some("Department of Defense"));
         assert_eq!(
             rec.extra.get("future_field").and_then(|v| v.as_str()),
             Some("still here")

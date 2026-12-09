@@ -16,9 +16,9 @@ use crate::internal::{
     apply_extra, push_opt, push_opt_bool, push_page, push_shaping, shape_options, Paging,
     DEFAULT_LIMIT,
 };
+use crate::models::AwardAnnouncementRecord;
 use crate::pagination::{FetchFn, Page, PageStream};
 use crate::resources::agencies::urlencoding;
-use crate::Record;
 use bon::Builder;
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -170,7 +170,7 @@ impl Client {
     pub async fn list_award_announcements(
         &self,
         opts: ListAwardAnnouncementsOptions,
-    ) -> Result<Page<Record>> {
+    ) -> Result<Page<AwardAnnouncementRecord>> {
         let q = opts.to_query();
         self.get_page("/api/news/award_announcements/", &q).await
     }
@@ -184,7 +184,7 @@ impl Client {
         &self,
         announcement_uuid: &str,
         opts: Option<GetAwardAnnouncementOptions>,
-    ) -> Result<Record> {
+    ) -> Result<AwardAnnouncementRecord> {
         if announcement_uuid.is_empty() {
             return Err(Error::Validation {
                 message: "get_award_announcement: announcement_uuid is required".into(),
@@ -198,16 +198,16 @@ impl Client {
             "/api/news/award_announcements/{}/",
             urlencoding(announcement_uuid)
         );
-        self.get_json::<Record>(&path, &q).await
+        self.get_json::<AwardAnnouncementRecord>(&path, &q).await
     }
 
     /// Stream every award announcement matching `opts`.
     pub fn iterate_award_announcements(
         &self,
         opts: ListAwardAnnouncementsOptions,
-    ) -> PageStream<Record> {
+    ) -> PageStream<AwardAnnouncementRecord> {
         let opts = Arc::new(opts);
-        let fetch: FetchFn<Record> = Box::new(move |client, page, _cursor| {
+        let fetch: FetchFn<AwardAnnouncementRecord> = Box::new(move |client, page, _cursor| {
             let mut next = (*opts).clone();
             next.page = page;
             Box::pin(async move { client.list_award_announcements(next).await })

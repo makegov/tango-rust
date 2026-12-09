@@ -23,12 +23,19 @@ tango-rust/                           (workspace root)
 │   │       ├── internal.rs           # per-route paging, shaping, and query-string helpers
 │   │       ├── version.rs            # VERSION const
 │   │       ├── models/               # Typed input/output structs
-│   │       │   ├── agency.rs
+│   │       │   ├── de.rs             # Lenient field decoders the records share
+│   │       │   ├── common.rs         # CodeDescription, OrganizationOfficePayload, shared award expands
+│   │       │   ├── agency.rs         # AgencyRecord, DepartmentRecord, OfficeRecord
 │   │       │   ├── assistance.rs     # AssistanceAwardRecord, transactions, listings
 │   │       │   ├── awards.rs         # FiscalYearObligation
-│   │       │   ├── budget.rs         # BudgetSourceAnomaly
+│   │       │   ├── budget.rs         # BudgetAccountRecord, BudgetSourceAnomaly
+│   │       │   ├── contract.rs       # ContractRecord
+│   │       │   ├── idv.rs / ota.rs   # IDVRecord, OTARecord, OTIDVRecord
+│   │       │   ├── subaward.rs / subgrant.rs
+│   │       │   ├── vehicle.rs        # VehicleRecord, VehicleAwardeeRecord
+│   │       │   ├── entity.rs / opportunity.rs / …  # one file per resource family
+│   │       │   ├── reference.rs      # NAICS, PSC, MAS SINs, business types, assistance listings
 │   │       │   ├── ebuy.rs
-│   │       │   ├── protest.rs
 │   │       │   ├── resolve.rs
 │   │       │   ├── validate.rs
 │   │       │   └── webhook.rs
@@ -78,30 +85,21 @@ The SDK crate doesn't depend on the webhooks crate (the signing primitives aren'
 
 Idiomatic Rust HTTP SDKs (e.g. `octocrab`, `aws-sdk-rust`) keep the public surface flat on a single `Client` type so callers can write `client.list_contracts(...)` rather than `client.contracts().list(...)`. The internal layout — one file per resource family — is purely organizational; nothing in the public surface reflects it.
 
-### Typed structs vs. `Record`
+### Typed records
 
-Most list/get methods return `Record` (an alias for `serde_json::Map<String, Value>`) or `Page<Record>`. The dynamic-shape feature means the response schema varies per call — generating a typed struct per shape is unprofitable.
+Every shaped resource has a record type in `models/` (`ContractRecord`, `EntityRecord`, `VehicleRecord`, …), and its list, iterate, and get methods return it: `Page<ContractRecord>`, `PageStream<ContractRecord>`, `ContractRecord`.
 
-A small hand-picked set of methods return typed structs where the sibling SDKs already define them and the schema is stable:
+- **Fields are the API's shape vocabulary.** Each record carries every field the API's `shape` accepts for that resource (the prod shape contract's `runtime.shape` tree), so any shape, the default one included, decodes into it.
+- **Every field is optional.** A shape can omit anything, and an omitted field is absent rather than null.
+- **Nested expands are records too**, and one record serves every payload the API reuses: `CodeDescription` for every choice-style expand, `OrganizationOfficePayload` for every office expand, `AwardRecipient`, `PeriodOfPerformance`, and so on (`models/common.rs`).
+- **Nothing is lost.** Every record carries `#[serde(flatten)] pub extra: HashMap<String, Value>`, so a key it does not model (a new server field, an alias in a custom shape, a `flat=true` key) lands there, and `serde_json::to_value(&record)` gives the JSON object back.
+- **Decoding is lenient about scalars** (`models/de.rs`): a count sent as `"12"`, a code sent as `97`, or a flag sent as `"Y"` decodes, and a bare leaf such as `set_aside` decodes into the same `CodeDescription` as its expand.
 
-| Method | Return type |
-| ------ | ----------- |
-| `get_agency` | `AgencyRecord` |
-| `get_protest` | `ProtestRecord` |
-| `get_assistance_grant` / `_loan` / `_direct_payment` / `_other` | `AssistanceAwardRecord` |
-| `list_assistance_*_transactions` / `list_assistance_*_listings` | `Page<AssistanceTransaction>` / `Page<AssistanceAwardListing>` |
-| `get_ebuy_access` | `EbuyAccess` |
-| `resolve` | `ResolveResult` (with `Vec<ResolveCandidate>`) |
-| `validate` | `ValidateResult` |
-| `list_webhook_endpoints` / `get_*` / `create_*` / `update_*` | `Page<WebhookEndpoint>` / `WebhookEndpoint` |
-| `list_webhook_alerts` / `get_*` / `create_*` / `update_*` | `Page<WebhookAlert>` / `WebhookAlert` |
-| `list_webhook_event_types` | `WebhookEventTypesResponse` |
-| `get_webhook_sample_payload` | `WebhookSamplePayloadResponse` |
-| `test_webhook_endpoint` | `WebhookTestDeliveryResult` |
+The fixed-schema routes keep their hand-written types (`AssistanceTransaction`, `AssistanceAwardListing`, `EbuyAccess`, `ResolveResult`, `ValidateResult`, and the webhook models), and the routes without a shape (transactions, metrics, budget flows, budget quarters and recipients, SLED revisions and coverage, version, and API keys) return `Record`, an alias for `serde_json::Map<String, Value>`.
 
-Every typed struct carries `#[serde(flatten)] pub extra: HashMap<String, Value>` so forward-compatible fields the server adds are preserved without dropping back to `Record`. See `models/` for the pattern.
+`tests/records.rs` decodes a row for every record built from the shape contract (`tests/fixtures/records.json`): a full row with every field, which must round-trip with nothing left in `extra`, and each top-level record's server default shape.
 
-A few typed models decode from a `Record` the caller already holds rather than being returned directly: `EbuyOpportunity::from_record` (an eBuy row of `list_opportunities`, `Ok(None)` for any other row), `FiscalYearObligation::from_record`, and `BudgetSourceAnomaly::from_record`.
+A few typed models also decode from a raw `Record`: `EbuyOpportunity::from_record` (and `from_opportunity` for an `OpportunityRecord` row), `FiscalYearObligation::from_record`, `BudgetSourceAnomaly::from_record`, and `AssistanceAwardRecord::from_record`.
 
 ## Major components
 
@@ -220,7 +218,7 @@ unfolds as:
 3. `send_with_retries` runs `attempt_once` up to `retries + 1` times.
 4. `attempt_once` builds the `reqwest::Request`, sends it, captures headers/body, and either returns bytes (2xx) or constructs the appropriate `Error` variant (non-2xx).
 5. On a retryable error, the retry loop sleeps `min(backoff(attempt), MAX_BACKOFF)` (or `Retry-After` if set) and tries again.
-6. `list_contracts` calls `Page::<Record>::decode(&bytes)` and returns the typed page.
+6. `list_contracts` calls `Page::<ContractRecord>::decode(&bytes)` and returns the typed page.
 
 For typed return types (e.g. `get_agency` → `AgencyRecord`), the resource method calls `Client::get_json::<AgencyRecord>(path, &q)` which serializes the path/query the same way and decodes via `serde_json::from_slice`.
 

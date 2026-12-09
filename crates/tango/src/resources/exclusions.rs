@@ -9,9 +9,9 @@ use crate::internal::{
     apply_extra, deprecated_ignored_setters, push_opt, push_opt_bool, push_page, push_shaping,
     shape_options, Paging, DEFAULT_LIMIT,
 };
+use crate::models::ExclusionRecord;
 use crate::pagination::{FetchFn, Page, PageStream};
 use crate::resources::agencies::urlencoding;
-use crate::Record;
 use bon::Builder;
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -197,7 +197,10 @@ shape_options!(
 
 impl Client {
     /// `GET /api/exclusions/` — one page of exclusion records.
-    pub async fn list_exclusions(&self, opts: ListExclusionsOptions) -> Result<Page<Record>> {
+    pub async fn list_exclusions(
+        &self,
+        opts: ListExclusionsOptions,
+    ) -> Result<Page<ExclusionRecord>> {
         let q = opts.to_query();
         self.get_page("/api/exclusions/", &q).await
     }
@@ -209,7 +212,7 @@ impl Client {
         &self,
         exclusion_key: &str,
         opts: Option<GetExclusionOptions>,
-    ) -> Result<Record> {
+    ) -> Result<ExclusionRecord> {
         if exclusion_key.is_empty() {
             return Err(Error::Validation {
                 message: "get_exclusion: exclusion_key is required".into(),
@@ -220,13 +223,13 @@ impl Client {
             .unwrap_or_default()
             .to_query(Some(crate::SHAPE_EXCLUSIONS_MINIMAL));
         let path = format!("/api/exclusions/{}/", urlencoding(exclusion_key));
-        self.get_json::<Record>(&path, &q).await
+        self.get_json::<ExclusionRecord>(&path, &q).await
     }
 
     /// Stream every exclusion matching `opts`.
-    pub fn iterate_exclusions(&self, opts: ListExclusionsOptions) -> PageStream<Record> {
+    pub fn iterate_exclusions(&self, opts: ListExclusionsOptions) -> PageStream<ExclusionRecord> {
         let opts = Arc::new(opts);
-        let fetch: FetchFn<Record> = Box::new(move |client, page, _cursor| {
+        let fetch: FetchFn<ExclusionRecord> = Box::new(move |client, page, _cursor| {
             let mut next = (*opts).clone();
             next.page = page;
             Box::pin(async move { client.list_exclusions(next).await })
