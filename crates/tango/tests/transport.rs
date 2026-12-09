@@ -421,3 +421,147 @@ async fn empty_api_key_falls_through_to_request_anyway() {
         other => panic!("expected Auth, got {other:?}"),
     }
 }
+
+fn retrying_client(server: &MockServer) -> Client {
+    Client::builder()
+        .api_key("x")
+        .base_url(server.base_url())
+        .retries(3u32)
+        .retry_backoff(Duration::from_millis(1))
+        .timeout(Duration::from_secs(5))
+        .build()
+        .unwrap()
+}
+
+#[tokio::test]
+async fn post_patch_and_delete_are_never_retried() {
+    let server = MockServer::start_async().await;
+    let post = server
+        .mock_async(|when, then| {
+            when.method(POST).path("/api/webhooks/endpoints/");
+            then.status(503).body("unavailable");
+        })
+        .await;
+    let patch = server
+        .mock_async(|when, then| {
+            when.method(httpmock::Method::PATCH)
+                .path("/api/webhooks/endpoints/e1/");
+            then.status(502).body("bad gateway");
+        })
+        .await;
+    let delete = server
+        .mock_async(|when, then| {
+            when.method(DELETE).path("/api/webhooks/endpoints/e1/");
+            then.status(500).body("fail");
+        })
+        .await;
+
+    let client = retrying_client(&server);
+    let create = tango::models::WebhookEndpointCreateInput {
+        name: "n".into(),
+        callback_url: "https://example.test/hook".into(),
+        is_active: None,
+        event_types: Vec::new(),
+    };
+    assert!(matches!(
+        client.create_webhook_endpoint(create).await,
+        Err(Error::Api { status: 503, .. })
+    ));
+    assert!(matches!(
+        client
+            .update_webhook_endpoint("e1", tango::models::WebhookEndpointUpdateInput::default())
+            .await,
+        Err(Error::Api { status: 502, .. })
+    ));
+    assert!(matches!(
+        client.delete_webhook_endpoint("e1").await,
+        Err(Error::Api { status: 500, .. })
+    ));
+    post.assert_hits_async(1).await;
+    patch.assert_hits_async(1).await;
+    delete.assert_hits_async(1).await;
+}
+
+#[tokio::test]
+async fn daily_lockout_is_raised_at_once_with_the_full_wait() {
+    let server = MockServer::start_async().await;
+    let m = server
+        .mock_async(|when, then| {
+            when.method(GET).path("/api/version/");
+            then.status(429).header("retry-after", "61080").json_body(serde_json::json!({
+                "detail": "Rate limit exceeded for daily. Please try again in 16 hours, 58 minutes.",
+                "wait_in_seconds": 61080
+            }));
+        })
+        .await;
+
+    match retrying_client(&server).get_version().await {
+        Err(Error::RateLimit {
+            retry_after,
+            limit_type,
+            ..
+        }) => {
+            assert_eq!(retry_after, 61080);
+            assert_eq!(limit_type.as_deref(), Some("daily"));
+        }
+        other => panic!("expected RateLimit, got {other:?}"),
+    }
+    m.assert_hits_async(1).await;
+}
+
+#[tokio::test]
+async fn short_rate_limit_wait_is_retried() {
+    let server = MockServer::start_async().await;
+    let m = server
+        .mock_async(|when, then| {
+            when.method(GET).path("/api/version/");
+            then.status(429)
+                .header("retry-after", "1")
+                .json_body(serde_json::json!({
+                    "detail": "Rate limit exceeded for burst. Please try again in 1 second.",
+                    "wait_in_seconds": 1
+                }));
+        })
+        .await;
+
+    let client = Client::builder()
+        .api_key("x")
+        .base_url(server.base_url())
+        .retries(1u32)
+        .retry_backoff(Duration::from_millis(1))
+        .build()
+        .unwrap();
+    match client.get_version().await {
+        Err(Error::RateLimit { limit_type, .. }) => {
+            assert_eq!(limit_type.as_deref(), Some("burst"));
+        }
+        other => panic!("expected RateLimit, got {other:?}"),
+    }
+    m.assert_hits_async(2).await;
+}
+
+#[tokio::test]
+async fn premium_daily_limit_type() {
+    let server = MockServer::start_async().await;
+    let _m = server
+        .mock_async(|when, then| {
+            when.method(GET).path("/api/version/");
+            then.status(429).json_body(serde_json::json!({
+                "detail": "Rate limit exceeded for premium_daily. Please try again in 3 hours.",
+                "wait_in_seconds": 10800
+            }));
+        })
+        .await;
+
+    match make_client(&server).get_version().await {
+        Err(Error::RateLimit {
+            retry_after,
+            limit_type,
+            ..
+        }) => {
+            assert_eq!(retry_after, 10800);
+            assert_eq!(limit_type.as_deref(), Some("premium_daily"));
+        }
+        other => panic!("expected RateLimit, got {other:?}"),
+    }
+}

@@ -82,13 +82,13 @@ pub enum Error {
 
     /// HTTP 429 — the caller exceeded a rate limit.
     ///
-    /// `retry_after` is populated from the `Retry-After` header when present (in seconds, capped at 10s by the retry loop).
-    /// `limit_type` is `"daily"` or `"burst"`, read from the rate the API names in the body's `detail`; an `X-RateLimit-Type` header takes precedence when the server sets one, and it is `None` when neither names a limit.
+    /// `retry_after` is the server's full wait in seconds, uncapped: the body's `wait_in_seconds`, else the `Retry-After` header, else 0. A daily lockout reports hours here, and the retry loop raises it at once rather than waiting.
+    /// `limit_type` is `"daily"`, `"burst"`, or `"premium_daily"` (a per-feature daily budget), read from the rate the API names in the body's `detail`; an `X-RateLimit-Type` header takes precedence when the server sets one, and it is `None` when neither names a limit.
     #[error("tango: rate limit exceeded (status 429); retry after {retry_after}s")]
     RateLimit {
-        /// Seconds to wait before retrying, as suggested by the server.
+        /// Seconds to wait before retrying, as the server reports it (never capped).
         retry_after: u32,
-        /// Which limit was hit (`"daily"` or `"burst"`), when the response says.
+        /// Which limit was hit (`"daily"`, `"burst"`, or `"premium_daily"`), when the response says.
         limit_type: Option<String>,
         /// The parsed error body, when one was returned.
         response: Option<ErrorBody>,
@@ -143,8 +143,10 @@ impl Error {
 
     /// Returns `true` if this error is one the SDK's retry loop will recover from.
     ///
+    /// The loop retries only GET requests; a POST, PATCH, or DELETE is never retried, whatever this returns.
+    ///
     /// Retryable:
-    /// - `RateLimit` (429)
+    /// - `RateLimit` (429) whose `retry_after` is at most 10 seconds; a longer wait (a daily lockout) is not
     /// - `Timeout` (transport-level deadline)
     /// - `Api { status: 5xx }` (server-side faults)
     /// - `Api { status: 408 }` (request timeout reported by server)
@@ -157,7 +159,10 @@ impl Error {
     #[must_use]
     pub fn is_retryable(&self) -> bool {
         match self {
-            Self::RateLimit { .. } | Self::Timeout { .. } | Self::Transport(_) => true,
+            Self::RateLimit { retry_after, .. } => {
+                u64::from(*retry_after) <= crate::transport::MAX_BACKOFF.as_secs()
+            }
+            Self::Timeout { .. } | Self::Transport(_) => true,
             Self::Api { status, .. } => *status == 408 || (500..600).contains(status),
             Self::Auth { .. }
             | Self::NotFound { .. }
@@ -250,6 +255,19 @@ mod tests {
         assert!(Error::Api {
             status: 408,
             message: "x".into(),
+            response: None
+        }
+        .is_retryable());
+
+        assert!(Error::RateLimit {
+            retry_after: 10,
+            limit_type: None,
+            response: None
+        }
+        .is_retryable());
+        assert!(!Error::RateLimit {
+            retry_after: 61_080,
+            limit_type: Some("daily".into()),
             response: None
         }
         .is_retryable());

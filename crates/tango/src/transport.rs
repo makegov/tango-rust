@@ -61,21 +61,27 @@ fn parse_int_header(h: &HeaderMap, key: &str) -> Option<i64> {
         .and_then(|s| s.parse::<i64>().ok())
 }
 
-/// Parse the `Retry-After` header into a duration. Accepts both delta-seconds
-/// and HTTP-date forms; returns `Duration::ZERO` on parse failure. The value
-/// is capped at [`MAX_BACKOFF`].
+/// Parse the `Retry-After` header's delta-seconds, uncapped; `Duration::ZERO` when absent or unparseable.
+///
+/// The HTTP-date form also reads as zero: the Tango API sends delta-seconds, and the retry loop falls back to its own backoff.
 pub(crate) fn parse_retry_after(h: &HeaderMap) -> Duration {
-    let Some(raw) = h.get(RETRY_AFTER_HDR).and_then(|v| v.to_str().ok()) else {
-        return Duration::ZERO;
-    };
-    let raw = raw.trim();
-    if let Ok(secs) = raw.parse::<u64>() {
-        return Duration::from_secs(secs).min(MAX_BACKOFF);
-    }
-    // HTTP-date form. We don't pull in chrono; httpdate would be a dep we want
-    // to avoid. The Tango server emits delta-seconds in practice, so we accept
-    // a parse failure here and let the exponential backoff take over.
-    Duration::ZERO
+    h.get(RETRY_AFTER_HDR)
+        .and_then(|v| v.to_str().ok())
+        .and_then(|raw| raw.trim().parse::<u64>().ok())
+        .map_or(Duration::ZERO, Duration::from_secs)
+}
+
+/// Seconds a 429 asks the caller to wait: the body's `wait_in_seconds`, else `Retry-After`, never capped.
+fn rate_limit_wait(headers: &HeaderMap, body: Option<&Value>) -> u32 {
+    let from_body = body
+        .and_then(|v| v.get("wait_in_seconds"))
+        .and_then(|w| match w {
+            Value::Number(n) => n.as_u64(),
+            Value::String(s) => s.trim().parse::<u64>().ok(),
+            _ => None,
+        });
+    let secs = from_body.unwrap_or_else(|| parse_retry_after(headers).as_secs());
+    u32::try_from(secs).unwrap_or(u32::MAX)
 }
 
 /// Extract a human-readable validation message from a 400 response body.
@@ -148,7 +154,8 @@ pub(crate) async fn send_with_retries_and_headers(
         Body::None => None,
         Body::Json(v) => Some(serde_json::to_vec(v)?),
     };
-    retry(inner, || {
+    let idempotent = method == Method::GET || method == Method::HEAD;
+    retry(inner, idempotent, || {
         attempt_once(inner, method.clone(), url.clone(), body_bytes.as_deref())
     })
     .await
@@ -160,15 +167,24 @@ pub(crate) async fn redirect_location_with_retries(
     inner: &crate::client::ClientInner,
     url: reqwest::Url,
 ) -> Result<String> {
-    retry(inner, || attempt_redirect(inner, url.clone())).await
+    retry(inner, true, || attempt_redirect(inner, url.clone())).await
 }
 
-async fn retry<T, F, Fut>(inner: &crate::client::ClientInner, mut op: F) -> Result<T>
+/// Run `op`, retrying a retryable error only when the request is `idempotent` (GET or HEAD): a POST, PATCH, or DELETE is sent once.
+async fn retry<T, F, Fut>(
+    inner: &crate::client::ClientInner,
+    idempotent: bool,
+    mut op: F,
+) -> Result<T>
 where
     F: FnMut() -> Fut,
     Fut: std::future::Future<Output = Result<T>>,
 {
-    let max_attempts = inner.retries.saturating_add(1);
+    let max_attempts = if idempotent {
+        inner.retries.saturating_add(1)
+    } else {
+        1
+    };
     let mut attempt: u32 = 0;
 
     loop {
@@ -181,15 +197,12 @@ where
             return Err(err);
         }
 
-        let wait = if let Error::RateLimit { retry_after, .. } = &err {
-            let r = u64::from(*retry_after);
-            if r > 0 {
-                Duration::from_secs(r).min(MAX_BACKOFF)
-            } else {
-                backoff_for(inner.retry_backoff, attempt)
+        // `is_retryable` already refused a 429 whose wait exceeds `MAX_BACKOFF`.
+        let wait = match &err {
+            Error::RateLimit { retry_after, .. } if *retry_after > 0 => {
+                Duration::from_secs(u64::from(*retry_after)).min(MAX_BACKOFF)
             }
-        } else {
-            backoff_for(inner.retry_backoff, attempt)
+            _ => backoff_for(inner.retry_backoff, attempt),
         };
 
         tokio::time::sleep(wait).await;
@@ -325,13 +338,12 @@ fn decode_error(status: StatusCode, headers: &HeaderMap, body: &[u8]) -> Error {
             response,
         },
         429 => {
-            let retry_after = parse_retry_after(headers).as_secs();
             let detail = parsed_value
                 .as_ref()
                 .and_then(|v| v.get("detail"))
                 .and_then(Value::as_str);
             Error::RateLimit {
-                retry_after: u32::try_from(retry_after).unwrap_or(u32::MAX),
+                retry_after: rate_limit_wait(headers, parsed_value.as_ref()),
                 limit_type: headers
                     .get(RATE_LIMIT_TYPE_HDR)
                     .and_then(|v| v.to_str().ok())
@@ -350,7 +362,7 @@ fn decode_error(status: StatusCode, headers: &HeaderMap, body: &[u8]) -> Error {
     }
 }
 
-/// Which limit a 429 tripped, read from the API's detail: `"daily"`, `"burst"`, or `None` when the detail names neither.
+/// Which limit a 429 tripped, read from the API's detail: `"daily"`, `"burst"`, `"premium_daily"`, or `None` when the detail names none of them.
 ///
 /// The API names the rate in `Rate limit exceeded for daily. Please try again in 16 hours, 58 minutes.`, so only the name after `exceeded for` is read: the wait can say "minutes" on a daily lockout.
 fn limit_type_from_detail(detail: &str) -> Option<&'static str> {
@@ -362,6 +374,9 @@ fn limit_type_from_detail(detail: &str) -> Option<&'static str> {
         let end = rest.find(|c: char| !is_name_char(c)).unwrap_or(rest.len());
         (end > 0).then(|| &rest[..end])
     });
+    if name == Some("premium_daily") {
+        return Some("premium_daily");
+    }
     let text = name.unwrap_or(&lower);
     if text.contains("daily") || contains_word(text, "day") {
         Some("daily")
@@ -509,7 +524,7 @@ mod tests {
             ),
             (
                 "Rate limit exceeded for premium_daily. Please try again in 3 hours.",
-                Some("daily"),
+                Some("premium_daily"),
             ),
             (
                 "Rate limit exceeded for burst. Please try again in 1 day.",
@@ -537,6 +552,33 @@ mod tests {
             rate_limit_type(&HeaderMap::new(), body).as_deref(),
             Some("daily")
         );
+    }
+
+    fn rate_limit_wait_of(headers: &HeaderMap, body: &[u8]) -> u32 {
+        match decode_error(StatusCode::TOO_MANY_REQUESTS, headers, body) {
+            Error::RateLimit { retry_after, .. } => retry_after,
+            other => panic!("expected Error::RateLimit, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn rate_limit_wait_is_uncapped_and_prefers_the_body() {
+        let mut h = HeaderMap::new();
+        h.insert(RETRY_AFTER_HDR, "61080".parse().unwrap());
+        assert_eq!(rate_limit_wait_of(&h, b""), 61080);
+        assert_eq!(
+            rate_limit_wait_of(&h, br#"{"detail": "x", "wait_in_seconds": 7}"#),
+            7
+        );
+        assert_eq!(
+            rate_limit_wait_of(&HeaderMap::new(), br#"{"wait_in_seconds": 61080}"#),
+            61080
+        );
+        assert_eq!(
+            rate_limit_wait_of(&h, br#"{"wait_in_seconds": null}"#),
+            61080
+        );
+        assert_eq!(rate_limit_wait_of(&HeaderMap::new(), b"{}"), 0);
     }
 
     #[test]

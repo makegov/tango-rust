@@ -115,13 +115,9 @@ impl Client {
         /// Per-request timeout. Defaults to 30 seconds. `Duration::ZERO`
         /// disables the deadline.
         timeout: Option<Duration>,
-        /// Number of retries on retryable failures (5xx / 408 / 429 /
-        /// transport). The first attempt is not counted, so the total
-        /// attempt count is `retries + 1`. Defaults to 3.
+        /// Number of retries on retryable failures (5xx / 408 / transport, and a 429 whose wait is at most 10 seconds). Only GET requests are retried; a POST, PATCH, or DELETE is sent once. The first attempt is not counted, so the total attempt count is `retries + 1`. Defaults to 3.
         retries: Option<u32>,
-        /// Initial backoff between retries; doubles each attempt, capped
-        /// at 10 seconds. The server's `Retry-After` header overrides
-        /// this. Defaults to 250ms.
+        /// Initial backoff between retries; doubles each attempt, capped at 10 seconds. A 429's wait overrides this. Defaults to 250ms.
         retry_backoff: Option<Duration>,
         /// Custom `User-Agent`. Defaults to `tango-rust/<version>`.
         #[builder(into)]
