@@ -197,6 +197,9 @@ pub struct GetVehicleOptions {
     /// Separator between flattened keys, sent only with [`flat`](Self::flat); the API defaults to `.`.
     #[builder(into)]
     pub joiner: Option<String>,
+    /// Narrows the `awardees(...)` expand to awards matching this text; the vehicle itself is returned either way.
+    #[builder(into)]
+    pub search: Option<String>,
 }
 
 impl GetVehicleOptions {
@@ -210,6 +213,7 @@ impl GetVehicleOptions {
             self.flat_lists,
             self.joiner.as_deref(),
         );
+        push_opt(&mut q, "search", self.search.as_deref());
         q
     }
 }

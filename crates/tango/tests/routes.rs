@@ -2074,3 +2074,32 @@ async fn list_metrics_sends_fiscal_year_group_by_and_rolling() {
     entity.assert_async().await;
     naics.assert_async().await;
 }
+
+#[tokio::test]
+async fn get_vehicle_sends_search_for_the_awardees_expand() {
+    let server = MockServer::start_async().await;
+    let m = server
+        .mock_async(|when, then| {
+            when.method(GET).path("/api/vehicles/V1/").matches(|req| {
+                query_is(
+                    req,
+                    &[("shape", "uuid,awardees(uei,name)"), ("search", "cloud")],
+                )
+            });
+            then.status(200).json_body(json!({"uuid": "V1"}));
+        })
+        .await;
+    make_client(&server)
+        .get_vehicle(
+            "V1",
+            Some(
+                tango::GetVehicleOptions::builder()
+                    .shape("uuid,awardees(uei,name)")
+                    .search("cloud")
+                    .build(),
+            ),
+        )
+        .await
+        .expect("vehicle");
+    m.assert_async().await;
+}
