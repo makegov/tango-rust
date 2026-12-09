@@ -133,48 +133,35 @@ paged!(page: ListSubgrantsOptions);
 impl Client {
     async fn list_subgrants_at(
         &self,
-        method: &str,
-        path: Option<String>,
+        path: Result<String>,
         opts: ListSubgrantsOptions,
     ) -> Result<Page<SubgrantRecord>> {
-        let Some(path) = path else {
-            return Err(Error::Validation {
-                message: format!("{method}: key is required"),
-                response: None,
-            });
-        };
-        self.get_page(&path, &opts.to_query()?).await
+        self.get_page(&path?, &opts.to_query()?).await
     }
 
     fn iterate_subgrants_at(
         &self,
-        method: &'static str,
-        path: Option<String>,
+        path: Result<String>,
         opts: ListSubgrantsOptions,
     ) -> PageStream<SubgrantRecord> {
-        PageStream::over(self, opts, move |client, next| {
-            let path = path.clone();
-            async move { client.list_subgrants_at(method, path, next).await }
-        })
+        match path {
+            Ok(path) => PageStream::over(self, opts, move |client, next| {
+                let path = path.clone();
+                async move { client.get_page(&path, &next.to_query()?).await }
+            }),
+            Err(err) => PageStream::failed(self, err),
+        }
     }
 
     /// `GET /api/assistance/subgrants/` — one page of subgrants across every assistance award.
     pub async fn list_subgrants(&self, opts: ListSubgrantsOptions) -> Result<Page<SubgrantRecord>> {
-        self.list_subgrants_at(
-            "list_subgrants",
-            Some("/api/assistance/subgrants/".into()),
-            opts,
-        )
-        .await
+        self.list_subgrants_at(Ok("/api/assistance/subgrants/".into()), opts)
+            .await
     }
 
     /// Stream every subgrant matching `opts`, following the server's `page`.
     pub fn iterate_subgrants(&self, opts: ListSubgrantsOptions) -> PageStream<SubgrantRecord> {
-        self.iterate_subgrants_at(
-            "iterate_subgrants",
-            Some("/api/assistance/subgrants/".into()),
-            opts,
-        )
+        self.iterate_subgrants_at(Ok("/api/assistance/subgrants/".into()), opts)
     }
 
     /// `GET /api/assistance/subgrants/{key}/` — one subgrant report by its UUID; a retired report resolves too.
@@ -205,8 +192,7 @@ impl Client {
         opts: ListSubgrantsOptions,
     ) -> Result<Page<SubgrantRecord>> {
         self.list_subgrants_at(
-            "list_assistance_grant_subgrants",
-            award_subgrants_path("grants", key),
+            award_subgrants_path("list_assistance_grant_subgrants", "grants", key),
             opts,
         )
         .await
@@ -219,8 +205,7 @@ impl Client {
         opts: ListSubgrantsOptions,
     ) -> PageStream<SubgrantRecord> {
         self.iterate_subgrants_at(
-            "iterate_assistance_grant_subgrants",
-            award_subgrants_path("grants", key),
+            award_subgrants_path("iterate_assistance_grant_subgrants", "grants", key),
             opts,
         )
     }
@@ -232,8 +217,7 @@ impl Client {
         opts: ListSubgrantsOptions,
     ) -> Result<Page<SubgrantRecord>> {
         self.list_subgrants_at(
-            "list_assistance_loan_subgrants",
-            award_subgrants_path("loans", key),
+            award_subgrants_path("list_assistance_loan_subgrants", "loans", key),
             opts,
         )
         .await
@@ -246,8 +230,7 @@ impl Client {
         opts: ListSubgrantsOptions,
     ) -> PageStream<SubgrantRecord> {
         self.iterate_subgrants_at(
-            "iterate_assistance_loan_subgrants",
-            award_subgrants_path("loans", key),
+            award_subgrants_path("iterate_assistance_loan_subgrants", "loans", key),
             opts,
         )
     }
@@ -259,8 +242,11 @@ impl Client {
         opts: ListSubgrantsOptions,
     ) -> Result<Page<SubgrantRecord>> {
         self.list_subgrants_at(
-            "list_assistance_direct_payment_subgrants",
-            award_subgrants_path("direct_payments", key),
+            award_subgrants_path(
+                "list_assistance_direct_payment_subgrants",
+                "direct_payments",
+                key,
+            ),
             opts,
         )
         .await
@@ -273,8 +259,11 @@ impl Client {
         opts: ListSubgrantsOptions,
     ) -> PageStream<SubgrantRecord> {
         self.iterate_subgrants_at(
-            "iterate_assistance_direct_payment_subgrants",
-            award_subgrants_path("direct_payments", key),
+            award_subgrants_path(
+                "iterate_assistance_direct_payment_subgrants",
+                "direct_payments",
+                key,
+            ),
             opts,
         )
     }
@@ -286,8 +275,7 @@ impl Client {
         opts: ListSubgrantsOptions,
     ) -> Result<Page<SubgrantRecord>> {
         self.list_subgrants_at(
-            "list_assistance_other_subgrants",
-            award_subgrants_path("other", key),
+            award_subgrants_path("list_assistance_other_subgrants", "other", key),
             opts,
         )
         .await
@@ -300,8 +288,7 @@ impl Client {
         opts: ListSubgrantsOptions,
     ) -> PageStream<SubgrantRecord> {
         self.iterate_subgrants_at(
-            "iterate_assistance_other_subgrants",
-            award_subgrants_path("other", key),
+            award_subgrants_path("iterate_assistance_other_subgrants", "other", key),
             opts,
         )
     }
@@ -312,7 +299,7 @@ impl Client {
         uei: &str,
         opts: ListSubgrantsOptions,
     ) -> Result<Page<SubgrantRecord>> {
-        self.list_subgrants_at("list_entity_subgrants", entity_subgrants_path(uei), opts)
+        self.list_subgrants_at(entity_subgrants_path("list_entity_subgrants", uei), opts)
             .await
     }
 
@@ -322,21 +309,39 @@ impl Client {
         uei: &str,
         opts: ListSubgrantsOptions,
     ) -> PageStream<SubgrantRecord> {
-        self.iterate_subgrants_at("iterate_entity_subgrants", entity_subgrants_path(uei), opts)
+        self.iterate_subgrants_at(entity_subgrants_path("iterate_entity_subgrants", uei), opts)
     }
 }
 
-fn award_subgrants_path(group: &str, key: &str) -> Option<String> {
-    (!key.is_empty()).then(|| format!("/api/assistance/{group}/{}/subgrants/", urlencoding(key)))
+/// The award's subgrants path, or the error naming `method` when `key` is empty.
+fn award_subgrants_path(method: &str, group: &str, key: &str) -> Result<String> {
+    required(method, "key", key)?;
+    Ok(format!(
+        "/api/assistance/{group}/{}/subgrants/",
+        urlencoding(key)
+    ))
 }
 
-fn entity_subgrants_path(uei: &str) -> Option<String> {
-    (!uei.is_empty()).then(|| format!("/api/entities/{}/subgrants/", urlencoding(uei)))
+/// The subgrantee's subgrants path, or the error naming `method` when `uei` is empty.
+fn entity_subgrants_path(method: &str, uei: &str) -> Result<String> {
+    required(method, "uei", uei)?;
+    Ok(format!("/api/entities/{}/subgrants/", urlencoding(uei)))
+}
+
+fn required(method: &str, arg: &str, value: &str) -> Result<()> {
+    if value.is_empty() {
+        return Err(Error::Validation {
+            message: format!("{method}: {arg} is required"),
+            response: None,
+        });
+    }
+    Ok(())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use futures::TryStreamExt;
 
     #[test]
     fn unset_options_send_only_the_defaults() {
@@ -356,12 +361,21 @@ mod tests {
             matches!(&err, Error::Validation { message, .. } if message.contains("list_assistance_loan_subgrants")),
             "{err:?}"
         );
-        assert!(matches!(
-            client
-                .list_entity_subgrants("", ListSubgrantsOptions::default())
-                .await,
-            Err(Error::Validation { .. })
-        ));
+        let err = client
+            .list_entity_subgrants("", ListSubgrantsOptions::default())
+            .await
+            .expect_err("must error");
+        assert!(
+            matches!(&err, Error::Validation { message, .. } if message == "list_entity_subgrants: uei is required"),
+            "{err:?}"
+        );
+        let mut stream = client.iterate_entity_subgrants("", ListSubgrantsOptions::default());
+        let err = stream.try_next().await.expect_err("must error");
+        assert!(
+            matches!(&err, Error::Validation { message, .. } if message == "iterate_entity_subgrants: uei is required"),
+            "{err:?}"
+        );
+        assert!(stream.try_next().await.expect("ended").is_none());
         assert!(matches!(
             client.get_subgrant("", None).await,
             Err(Error::Validation { .. })

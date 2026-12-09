@@ -285,6 +285,19 @@ where
         }
     }
 
+    /// A stream that yields `err` and ends, for an `iterate_*` whose arguments failed validation before any request.
+    pub(crate) fn failed(client: &Client, err: Error) -> Self {
+        Self {
+            client: client.clone(),
+            fetch: Box::new(|_, _| unreachable!("a failed stream never fetches")),
+            next: Position::Page(None),
+            buf: Vec::new().into_iter(),
+            stuck: Some(err),
+            done: true,
+            in_flight: None,
+        }
+    }
+
     /// Drain the stream into a single `Vec<T>`.
     ///
     /// Convenience for callers who want every result. For huge result sets,
