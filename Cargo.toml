@@ -4,6 +4,7 @@ members = [
     "crates/tango",
     "crates/tango-derive",
     "crates/tango-webhooks",
+    "xtask",
 ]
 exclude = ["examples"]
 
