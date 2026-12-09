@@ -250,6 +250,18 @@ def add_leaf_records():
 add_leaf_records()
 
 
+def add_unlisted_fields():
+    """Leaves the API sends that the contract's shape tree doesn't list (`spec.UNLISTED_FIELDS`)."""
+    for (name, fname), kind in spec.UNLISTED_FIELDS.items():
+        fld = MODELS[name].fields.setdefault(fname, Field(fname))
+        fld.kind = "scalar"
+        fld.scalar = kind
+        fld.sources.append((name, "override"))
+
+
+add_unlisted_fields()
+
+
 def assign_files():
     for name, mm in MODELS.items():
         mm.file = mm.file or spec.FILES.get(name)
@@ -339,7 +351,10 @@ SCALAR_TARGETS = set()
 def emit_field(m, f):
     lines = [f"    /// {dl}".rstrip() for dl in field_doc(m, f).split("\n")]
     attrs = ["default"]
-    if f.kind == "scalar" and f.scalar.startswith("rust:"):
+    if (m.name, f.name) in spec.JSON_TEXT:
+        attrs.append('deserialize_with = "crate::models::de::object_or_json_text"')
+        ty = f"Option<{f.scalar[5:] if f.kind == 'scalar' else f.model}>"
+    elif f.kind == "scalar" and f.scalar.startswith("rust:"):
         ty = f"Option<{f.scalar[5:]}>"
         if f.scalar[5:] in spec.SCALAR_FIELD:
             attrs.append('deserialize_with = "crate::models::de::object_or_scalar"')
@@ -350,7 +365,9 @@ def emit_field(m, f):
             attrs.append(f'deserialize_with = "{de}"')
         ty = f"Option<{rty}>"
     elif f.kind == "object":
-        if f.leaf_scalar:
+        if (m.name, f.name) in spec.DESCRIPTION_LEAVES:
+            attrs.append('deserialize_with = "crate::models::de::object_or_description"')
+        elif f.leaf_scalar:
             attrs.append('deserialize_with = "crate::models::de::object_or_scalar"')
             SCALAR_TARGETS.add(f.model)
         ty = f"Option<{f.model}>"

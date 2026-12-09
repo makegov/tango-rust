@@ -5,7 +5,7 @@
     "abbreviation": "Sample abbreviation",
     "code": "097",
     "department": {
-     "code": "097",
+     "code": "12",
      "name": "Sample name"
     },
     "name": "Sample name"
@@ -14,7 +14,7 @@
     "abbreviation": "Sample abbreviation",
     "code": "097",
     "department": {
-     "code": "097",
+     "code": 12,
      "name": "Sample name"
     },
     "name": "Sample name"
@@ -27,7 +27,7 @@
     "department": {
      "abbreviation": "Sample abbreviation",
      "cgac": "Sample cgac",
-     "code": "097",
+     "code": "12",
      "congressional_justification": "Sample congressional justification",
      "description": "Sample description",
      "name": "Sample name",
@@ -41,13 +41,43 @@
     "department": {
      "abbreviation": "Sample abbreviation",
      "cgac": "Sample cgac",
-     "code": "097",
+     "code": 12,
      "congressional_justification": "Sample congressional justification",
      "description": "Sample description",
      "name": "Sample name",
      "website": "Sample website"
     },
     "name": "Sample name"
+   }
+  }
+ },
+ "AssistanceAwardListing": {
+  "full": {
+   "decoded": {
+    "cfda_number": "Sample cfda number",
+    "face_value_of_loan": 1250.75,
+    "first_action_date": "2024-03-31",
+    "indirect_cost_federal_share_amount": 1250.75,
+    "is_primary": true,
+    "last_action_date": "2024-03-31",
+    "loan_subsidy_cost": 1250.75,
+    "non_federal_funding_amount": 1250.75,
+    "obligated": 1250.75,
+    "pragmatic_obligations": 1250.75,
+    "transactions_count": 12
+   },
+   "sent": {
+    "cfda_number": "Sample cfda number",
+    "face_value_of_loan": 1250.75,
+    "first_action_date": "2024-03-31",
+    "indirect_cost_federal_share_amount": 1250.75,
+    "is_primary": true,
+    "last_action_date": "2024-03-31",
+    "loan_subsidy_cost": 1250.75,
+    "non_federal_funding_amount": 1250.75,
+    "obligated": 1250.75,
+    "pragmatic_obligations": 1250.75,
+    "transactions_count": 12
    }
   }
  },
@@ -119,6 +149,7 @@
      "county": "Sample county",
      "duns": "Sample duns",
      "highest_owner": {
+      "duns": "080037478",
       "legal_business_name": "OWNER HOLDINGS",
       "legal_business_name_raw": "Owner Holdings",
       "uei": "OWNER1UEI000"
@@ -198,6 +229,7 @@
      "county": "Sample county",
      "duns": "Sample duns",
      "highest_owner": {
+      "duns": "080037478",
       "legal_business_name": "OWNER HOLDINGS",
       "legal_business_name_raw": "Owner Holdings",
       "uei": "OWNER1UEI000"
@@ -274,16 +306,16 @@
     "listings": [
      {
       "cfda_number": "Sample cfda number",
-      "face_value_of_loan": "Sample face value of loan",
+      "face_value_of_loan": 1250.75,
       "first_action_date": "2024-03-31",
-      "indirect_cost_federal_share_amount": "Sample indirect cost federal share amount",
-      "is_primary": "Sample is primary",
+      "indirect_cost_federal_share_amount": 1250.75,
+      "is_primary": true,
       "last_action_date": "2024-03-31",
-      "loan_subsidy_cost": "Sample loan subsidy cost",
-      "non_federal_funding_amount": "Sample non federal funding amount",
-      "obligated": "Sample obligated",
-      "pragmatic_obligations": "Sample pragmatic obligations",
-      "transactions_count": "Sample transactions count"
+      "loan_subsidy_cost": 1250.75,
+      "non_federal_funding_amount": 1250.75,
+      "obligated": 1250.75,
+      "pragmatic_obligations": 1250.75,
+      "transactions_count": 12
      }
     ],
     "listings_count": 12,
@@ -293,8 +325,8 @@
     "obligated": 1250.75,
     "obligations_by_fiscal_year": [
      {
-      "fiscal_year": "Sample fiscal year",
-      "obligated": "Sample obligated"
+      "fiscal_year": 2024,
+      "obligated": 1250.75
      }
     ],
     "officers": {
@@ -342,6 +374,7 @@
      "county": "Sample county",
      "duns": "Sample duns",
      "highest_owner": {
+      "duns": "080037478",
       "legal_business_name": "OWNER HOLDINGS",
       "legal_business_name_raw": "Owner Holdings",
       "uei": "OWNER1UEI000"
@@ -373,7 +406,7 @@
     "title": "Sample title",
     "transactions": [
      {
-      "action_date_fiscal_year": "Sample action date fiscal year",
+      "action_date_fiscal_year": 2024,
       "action_type": "Sample action type",
       "assistance_type_code": "097",
       "award_amount_basis": "Sample award amount basis",
@@ -387,9 +420,9 @@
       "last_modified_date": "2024-03-31",
       "loan_subsidy_cost": 1250.75,
       "modification_number": "Sample modification number",
-      "non_federal_funding_amount": "Sample non federal funding amount",
-      "obligated": "Sample obligated",
-      "pragmatic_obligations": "Sample pragmatic obligations",
+      "non_federal_funding_amount": 1250.75,
+      "obligated": 1250.75,
+      "pragmatic_obligations": 1250.75,
       "transaction_date": "2024-03-31"
      }
     ],
@@ -458,16 +491,16 @@
     "listings": [
      {
       "cfda_number": "Sample cfda number",
-      "face_value_of_loan": "Sample face value of loan",
+      "face_value_of_loan": 1250.75,
       "first_action_date": "2024-03-31",
-      "indirect_cost_federal_share_amount": "Sample indirect cost federal share amount",
-      "is_primary": "Sample is primary",
+      "indirect_cost_federal_share_amount": 1250.75,
+      "is_primary": true,
       "last_action_date": "2024-03-31",
-      "loan_subsidy_cost": "Sample loan subsidy cost",
-      "non_federal_funding_amount": "Sample non federal funding amount",
-      "obligated": "Sample obligated",
-      "pragmatic_obligations": "Sample pragmatic obligations",
-      "transactions_count": "Sample transactions count"
+      "loan_subsidy_cost": 1250.75,
+      "non_federal_funding_amount": 1250.75,
+      "obligated": 1250.75,
+      "pragmatic_obligations": 1250.75,
+      "transactions_count": 12
      }
     ],
     "listings_count": 12,
@@ -477,8 +510,8 @@
     "obligated": 1250.75,
     "obligations_by_fiscal_year": [
      {
-      "fiscal_year": "Sample fiscal year",
-      "obligated": "Sample obligated"
+      "fiscal_year": 2024,
+      "obligated": 1250.75
      }
     ],
     "officers": {
@@ -526,6 +559,7 @@
      "county": "Sample county",
      "duns": "Sample duns",
      "highest_owner": {
+      "duns": "080037478",
       "legal_business_name": "OWNER HOLDINGS",
       "legal_business_name_raw": "Owner Holdings",
       "uei": "OWNER1UEI000"
@@ -557,7 +591,7 @@
     "title": "Sample title",
     "transactions": [
      {
-      "action_date_fiscal_year": "Sample action date fiscal year",
+      "action_date_fiscal_year": 2024,
       "action_type": "Sample action type",
       "assistance_type_code": "097",
       "award_amount_basis": "Sample award amount basis",
@@ -571,9 +605,9 @@
       "last_modified_date": "2024-03-31",
       "loan_subsidy_cost": 1250.75,
       "modification_number": "Sample modification number",
-      "non_federal_funding_amount": "Sample non federal funding amount",
-      "obligated": "Sample obligated",
-      "pragmatic_obligations": "Sample pragmatic obligations",
+      "non_federal_funding_amount": 1250.75,
+      "obligated": 1250.75,
+      "pragmatic_obligations": 1250.75,
       "transaction_date": "2024-03-31"
      }
     ],
@@ -675,6 +709,7 @@
     "county": "Sample county",
     "duns": "Sample duns",
     "highest_owner": {
+     "duns": "080037478",
      "legal_business_name": "OWNER HOLDINGS",
      "legal_business_name_raw": "Owner Holdings",
      "uei": "OWNER1UEI000"
@@ -696,6 +731,7 @@
     "county": "Sample county",
     "duns": "Sample duns",
     "highest_owner": {
+     "duns": "080037478",
      "legal_business_name": "OWNER HOLDINGS",
      "legal_business_name_raw": "Owner Holdings",
      "uei": "OWNER1UEI000"
@@ -740,6 +776,66 @@
     "state_or_province_code": "097",
     "zip_code": "097",
     "zip_code_plus4": "Sample zip code plus4"
+   }
+  }
+ },
+ "AssistanceRecipientOwner": {
+  "full": {
+   "decoded": {
+    "duns": "080037478",
+    "legal_business_name": "OWNER HOLDINGS",
+    "legal_business_name_raw": "Owner Holdings",
+    "uei": "OWNER1UEI000"
+   },
+   "sent": {
+    "duns": "080037478",
+    "legal_business_name": "OWNER HOLDINGS",
+    "legal_business_name_raw": "Owner Holdings",
+    "uei": "OWNER1UEI000"
+   }
+  }
+ },
+ "AssistanceTransaction": {
+  "full": {
+   "decoded": {
+    "action_date_fiscal_year": 2024,
+    "action_type": "Sample action type",
+    "assistance_type_code": "097",
+    "award_amount_basis": "Sample award amount basis",
+    "award_recipient_basis": "Sample award recipient basis",
+    "cfda_number": "Sample cfda number",
+    "correction_delete_indicator": "Sample correction delete indicator",
+    "face_value_of_loan": 1250.75,
+    "indirect_cost_federal_share_amount": 1250.75,
+    "initial_report_date": "2024-03-31",
+    "key": "Sample key",
+    "last_modified_date": "2024-03-31",
+    "loan_subsidy_cost": 1250.75,
+    "modification_number": "Sample modification number",
+    "non_federal_funding_amount": 1250.75,
+    "obligated": 1250.75,
+    "pragmatic_obligations": 1250.75,
+    "transaction_date": "2024-03-31"
+   },
+   "sent": {
+    "action_date_fiscal_year": 2024,
+    "action_type": "Sample action type",
+    "assistance_type_code": "097",
+    "award_amount_basis": "Sample award amount basis",
+    "award_recipient_basis": "Sample award recipient basis",
+    "cfda_number": "Sample cfda number",
+    "correction_delete_indicator": "Sample correction delete indicator",
+    "face_value_of_loan": 1250.75,
+    "indirect_cost_federal_share_amount": 1250.75,
+    "initial_report_date": "2024-03-31",
+    "key": "Sample key",
+    "last_modified_date": "2024-03-31",
+    "loan_subsidy_cost": 1250.75,
+    "modification_number": "Sample modification number",
+    "non_federal_funding_amount": 1250.75,
+    "obligated": 1250.75,
+    "pragmatic_obligations": 1250.75,
+    "transaction_date": "2024-03-31"
    }
   }
  },
@@ -976,22 +1072,46 @@
  "AwardCompetition": {
   "full": {
    "decoded": {
-    "contract_type": "Sample contract type",
-    "extent_competed": "Sample extent competed",
+    "contract_type": {
+     "code": "A",
+     "description": "Sample description"
+    },
+    "extent_competed": {
+     "code": "A",
+     "description": "Sample description"
+    },
     "number_of_offers_received": 12,
-    "other_than_full_and_open_competition": "Sample other than full and open competition",
+    "other_than_full_and_open_competition": {
+     "code": "A",
+     "description": "Sample description"
+    },
     "solicitation_date": "2024-03-31",
     "solicitation_identifier": "Sample solicitation identifier",
-    "solicitation_procedures": "Sample solicitation procedures"
+    "solicitation_procedures": {
+     "code": "A",
+     "description": "Sample description"
+    }
    },
    "sent": {
-    "contract_type": "Sample contract type",
-    "extent_competed": "Sample extent competed",
+    "contract_type": {
+     "code": "A",
+     "description": "Sample description"
+    },
+    "extent_competed": {
+     "code": "A",
+     "description": "Sample description"
+    },
     "number_of_offers_received": 12,
-    "other_than_full_and_open_competition": "Sample other than full and open competition",
+    "other_than_full_and_open_competition": {
+     "code": "A",
+     "description": "Sample description"
+    },
     "solicitation_date": "2024-03-31",
     "solicitation_identifier": "Sample solicitation identifier",
-    "solicitation_procedures": "Sample solicitation procedures"
+    "solicitation_procedures": {
+     "code": "A",
+     "description": "Sample description"
+    }
    }
   }
  },
@@ -1727,6 +1847,66 @@
    }
   }
  },
+ "BudgetSourceAnomaly": {
+  "full": {
+   "decoded": {
+    "action": "capped",
+    "affected_fields": [
+     "contract_obligated",
+     "contract_share_of_obligated_capped"
+    ],
+    "bound_field": "obligated_total",
+    "code": "contract_exceeds_obligations",
+    "field": "contract_obligated",
+    "likely_cause": "unit error",
+    "message": "reported contracts exceed obligations",
+    "reported_value": 73470455401.8,
+    "served_value": 4748670061.77,
+    "source": {
+     "dataset": "file_c",
+     "fiscal_year": 2025,
+     "rows": [
+      {
+       "file_c_source": "award_financial",
+       "fiscal_period": 6,
+       "piid": "P1",
+       "reporting_agency_id": "020",
+       "tas": "020-2025/2025-4159",
+       "transaction_obligated_amount": 68721785340.03
+      }
+     ]
+    }
+   },
+   "sent": {
+    "action": "capped",
+    "affected_fields": [
+     "contract_obligated",
+     "contract_share_of_obligated_capped"
+    ],
+    "bound_field": "obligated_total",
+    "code": "contract_exceeds_obligations",
+    "field": "contract_obligated",
+    "likely_cause": "unit error",
+    "message": "reported contracts exceed obligations",
+    "reported_value": 73470455401.8,
+    "served_value": 4748670061.77,
+    "source": {
+     "dataset": "file_c",
+     "fiscal_year": 2025,
+     "rows": [
+      {
+       "file_c_source": "award_financial",
+       "fiscal_period": 6,
+       "piid": "P1",
+       "reporting_agency_id": "020",
+       "tas": "020-2025/2025-4159",
+       "transaction_obligated_amount": 68721785340.03
+      }
+     ]
+    }
+   }
+  }
+ },
  "BusinessTypeRecord": {
   "default": {
    "decoded": {
@@ -1876,13 +2056,31 @@
     },
     "key": "Sample key",
     "legislative_mandates": {
-     "clinger_cohen_act_planning": "Sample clinger cohen act planning",
-     "construction_wage_rate_requirements": "Sample construction wage rate requirements",
+     "clinger_cohen_act_planning": {
+      "code": "A",
+      "description": "Sample description"
+     },
+     "construction_wage_rate_requirements": {
+      "code": "A",
+      "description": "Sample description"
+     },
      "employment_eligibility_verification": true,
-     "interagency_contracting_authority": "Sample interagency contracting authority",
-     "labor_standards": "Sample labor standards",
-     "materials_supplies_articles_equipment": "Sample materials supplies articles equipment",
-     "other_statutory_authority": "Sample other statutory authority",
+     "interagency_contracting_authority": {
+      "code": "A",
+      "description": "Sample description"
+     },
+     "labor_standards": {
+      "code": "A",
+      "description": "Sample description"
+     },
+     "materials_supplies_articles_equipment": {
+      "code": "A",
+      "description": "Sample description"
+     },
+     "other_statutory_authority": {
+      "code": "A",
+      "description": "Sample description"
+     },
      "service_contract_inventory": true
     },
     "naics_code": 12,
@@ -1952,13 +2150,31 @@
     },
     "key": "Sample key",
     "legislative_mandates": {
-     "clinger_cohen_act_planning": "Sample clinger cohen act planning",
-     "construction_wage_rate_requirements": "Sample construction wage rate requirements",
+     "clinger_cohen_act_planning": {
+      "code": "A",
+      "description": "Sample description"
+     },
+     "construction_wage_rate_requirements": {
+      "code": "A",
+      "description": "Sample description"
+     },
      "employment_eligibility_verification": true,
-     "interagency_contracting_authority": "Sample interagency contracting authority",
-     "labor_standards": "Sample labor standards",
-     "materials_supplies_articles_equipment": "Sample materials supplies articles equipment",
-     "other_statutory_authority": "Sample other statutory authority",
+     "interagency_contracting_authority": {
+      "code": "A",
+      "description": "Sample description"
+     },
+     "labor_standards": {
+      "code": "A",
+      "description": "Sample description"
+     },
+     "materials_supplies_articles_equipment": {
+      "code": "A",
+      "description": "Sample description"
+     },
+     "other_statutory_authority": {
+      "code": "A",
+      "description": "Sample description"
+     },
      "service_contract_inventory": true
     },
     "naics_code": 12,
@@ -2020,13 +2236,25 @@
      "description": "Sample description"
     },
     "competition": {
-     "contract_type": "Sample contract type",
-     "extent_competed": "Sample extent competed",
+     "contract_type": {
+      "code": "A",
+      "description": "Sample description"
+     },
+     "extent_competed": {
+      "code": "A",
+      "description": "Sample description"
+     },
      "number_of_offers_received": 12,
-     "other_than_full_and_open_competition": "Sample other than full and open competition",
+     "other_than_full_and_open_competition": {
+      "code": "A",
+      "description": "Sample description"
+     },
      "solicitation_date": "2024-03-31",
      "solicitation_identifier": "Sample solicitation identifier",
-     "solicitation_procedures": "Sample solicitation procedures"
+     "solicitation_procedures": {
+      "code": "A",
+      "description": "Sample description"
+     }
     },
     "consolidated_contract": {
      "code": "097",
@@ -2097,19 +2325,37 @@
     },
     "key": "Sample key",
     "legislative_mandates": {
-     "clinger_cohen_act_planning": "Sample clinger cohen act planning",
-     "construction_wage_rate_requirements": "Sample construction wage rate requirements",
+     "clinger_cohen_act_planning": {
+      "code": "A",
+      "description": "Sample description"
+     },
+     "construction_wage_rate_requirements": {
+      "code": "A",
+      "description": "Sample description"
+     },
      "employment_eligibility_verification": true,
-     "interagency_contracting_authority": "Sample interagency contracting authority",
-     "labor_standards": "Sample labor standards",
-     "materials_supplies_articles_equipment": "Sample materials supplies articles equipment",
-     "other_statutory_authority": "Sample other statutory authority",
+     "interagency_contracting_authority": {
+      "code": "A",
+      "description": "Sample description"
+     },
+     "labor_standards": {
+      "code": "A",
+      "description": "Sample description"
+     },
+     "materials_supplies_articles_equipment": {
+      "code": "A",
+      "description": "Sample description"
+     },
+     "other_statutory_authority": {
+      "code": "A",
+      "description": "Sample description"
+     },
      "service_contract_inventory": true
     },
     "local_area_set_aside": "Sample local area set aside",
     "major_program": "Sample major program",
     "naics": {
-     "code": "097",
+     "code": "12",
      "description": "Sample description"
     },
     "naics_code": 12,
@@ -2118,8 +2364,8 @@
     "obligated": 1250.75,
     "obligations_by_fiscal_year": [
      {
-      "fiscal_year": "Sample fiscal year",
-      "obligated": "Sample obligated"
+      "fiscal_year": 2024,
+      "obligated": 1250.75
      }
     ],
     "officers": {
@@ -2264,13 +2510,25 @@
      "description": "Sample description"
     },
     "competition": {
-     "contract_type": "Sample contract type",
-     "extent_competed": "Sample extent competed",
+     "contract_type": {
+      "code": "A",
+      "description": "Sample description"
+     },
+     "extent_competed": {
+      "code": "A",
+      "description": "Sample description"
+     },
      "number_of_offers_received": 12,
-     "other_than_full_and_open_competition": "Sample other than full and open competition",
+     "other_than_full_and_open_competition": {
+      "code": "A",
+      "description": "Sample description"
+     },
      "solicitation_date": "2024-03-31",
      "solicitation_identifier": "Sample solicitation identifier",
-     "solicitation_procedures": "Sample solicitation procedures"
+     "solicitation_procedures": {
+      "code": "A",
+      "description": "Sample description"
+     }
     },
     "consolidated_contract": {
      "code": "097",
@@ -2341,19 +2599,37 @@
     },
     "key": "Sample key",
     "legislative_mandates": {
-     "clinger_cohen_act_planning": "Sample clinger cohen act planning",
-     "construction_wage_rate_requirements": "Sample construction wage rate requirements",
+     "clinger_cohen_act_planning": {
+      "code": "A",
+      "description": "Sample description"
+     },
+     "construction_wage_rate_requirements": {
+      "code": "A",
+      "description": "Sample description"
+     },
      "employment_eligibility_verification": true,
-     "interagency_contracting_authority": "Sample interagency contracting authority",
-     "labor_standards": "Sample labor standards",
-     "materials_supplies_articles_equipment": "Sample materials supplies articles equipment",
-     "other_statutory_authority": "Sample other statutory authority",
+     "interagency_contracting_authority": {
+      "code": "A",
+      "description": "Sample description"
+     },
+     "labor_standards": {
+      "code": "A",
+      "description": "Sample description"
+     },
+     "materials_supplies_articles_equipment": {
+      "code": "A",
+      "description": "Sample description"
+     },
+     "other_statutory_authority": {
+      "code": "A",
+      "description": "Sample description"
+     },
      "service_contract_inventory": true
     },
     "local_area_set_aside": "Sample local area set aside",
     "major_program": "Sample major program",
     "naics": {
-     "code": "097",
+     "code": 12,
      "description": "Sample description"
     },
     "naics_code": 12,
@@ -2362,8 +2638,8 @@
     "obligated": 1250.75,
     "obligations_by_fiscal_year": [
      {
-      "fiscal_year": "Sample fiscal year",
-      "obligated": "Sample obligated"
+      "fiscal_year": 2024,
+      "obligated": 1250.75
      }
     ],
     "officers": {
@@ -2493,12 +2769,12 @@
   "default": {
    "decoded": {
     "abbreviation": "Sample abbreviation",
-    "code": "097",
+    "code": "12",
     "name": "Sample name"
    },
    "sent": {
     "abbreviation": "Sample abbreviation",
-    "code": "097",
+    "code": 12,
     "name": "Sample name"
    }
   },
@@ -2506,7 +2782,7 @@
    "decoded": {
     "abbreviation": "Sample abbreviation",
     "cgac": "Sample cgac",
-    "code": "097",
+    "code": "12",
     "congressional_justification": "Sample congressional justification",
     "description": "Sample description",
     "name": "Sample name",
@@ -2515,7 +2791,7 @@
    "sent": {
     "abbreviation": "Sample abbreviation",
     "cgac": "Sample cgac",
-    "code": "097",
+    "code": 12,
     "congressional_justification": "Sample congressional justification",
     "description": "Sample description",
     "name": "Sample name",
@@ -3073,7 +3349,7 @@
    },
    "sent": {
     "code": "097",
-    "sba_small_business": true
+    "sba_small_business": "Y"
    }
   }
  },
@@ -3570,7 +3846,7 @@
     "naics_codes": [
      {
       "code": "097",
-      "sba_small_business": true
+      "sba_small_business": "Y"
      }
     ],
     "naics_small_codes": [
@@ -4128,6 +4404,18 @@
     "type": "Sample type",
     "uuid": "4c3a9f1e-6b2d-4f0a-9c1e-2d7b8a5e3f10",
     "volume": 12
+   }
+  }
+ },
+ "FiscalYearObligation": {
+  "full": {
+   "decoded": {
+    "fiscal_year": 2024,
+    "obligated": 1250.75
+   },
+   "sent": {
+    "fiscal_year": 2024,
+    "obligated": 1250.75
    }
   }
  },
@@ -5053,13 +5341,31 @@
     },
     "key": "Sample key",
     "legislative_mandates": {
-     "clinger_cohen_act_planning": "Sample clinger cohen act planning",
-     "construction_wage_rate_requirements": "Sample construction wage rate requirements",
+     "clinger_cohen_act_planning": {
+      "code": "A",
+      "description": "Sample description"
+     },
+     "construction_wage_rate_requirements": {
+      "code": "A",
+      "description": "Sample description"
+     },
      "employment_eligibility_verification": true,
-     "interagency_contracting_authority": "Sample interagency contracting authority",
-     "labor_standards": "Sample labor standards",
-     "materials_supplies_articles_equipment": "Sample materials supplies articles equipment",
-     "other_statutory_authority": "Sample other statutory authority",
+     "interagency_contracting_authority": {
+      "code": "A",
+      "description": "Sample description"
+     },
+     "labor_standards": {
+      "code": "A",
+      "description": "Sample description"
+     },
+     "materials_supplies_articles_equipment": {
+      "code": "A",
+      "description": "Sample description"
+     },
+     "other_statutory_authority": {
+      "code": "A",
+      "description": "Sample description"
+     },
      "service_contract_inventory": true
     },
     "multiple_or_single_award_idv": {
@@ -5156,13 +5462,31 @@
     },
     "key": "Sample key",
     "legislative_mandates": {
-     "clinger_cohen_act_planning": "Sample clinger cohen act planning",
-     "construction_wage_rate_requirements": "Sample construction wage rate requirements",
+     "clinger_cohen_act_planning": {
+      "code": "A",
+      "description": "Sample description"
+     },
+     "construction_wage_rate_requirements": {
+      "code": "A",
+      "description": "Sample description"
+     },
      "employment_eligibility_verification": true,
-     "interagency_contracting_authority": "Sample interagency contracting authority",
-     "labor_standards": "Sample labor standards",
-     "materials_supplies_articles_equipment": "Sample materials supplies articles equipment",
-     "other_statutory_authority": "Sample other statutory authority",
+     "interagency_contracting_authority": {
+      "code": "A",
+      "description": "Sample description"
+     },
+     "labor_standards": {
+      "code": "A",
+      "description": "Sample description"
+     },
+     "materials_supplies_articles_equipment": {
+      "code": "A",
+      "description": "Sample description"
+     },
+     "other_statutory_authority": {
+      "code": "A",
+      "description": "Sample description"
+     },
      "service_contract_inventory": true
     },
     "multiple_or_single_award_idv": {
@@ -5247,13 +5571,25 @@
     ],
     "commercial_item_acquisition_procedures": "Sample commercial item acquisition procedures",
     "competition": {
-     "contract_type": "Sample contract type",
-     "extent_competed": "Sample extent competed",
+     "contract_type": {
+      "code": "A",
+      "description": "Sample description"
+     },
+     "extent_competed": {
+      "code": "A",
+      "description": "Sample description"
+     },
      "number_of_offers_received": 12,
-     "other_than_full_and_open_competition": "Sample other than full and open competition",
+     "other_than_full_and_open_competition": {
+      "code": "A",
+      "description": "Sample description"
+     },
      "solicitation_date": "2024-03-31",
      "solicitation_identifier": "Sample solicitation identifier",
-     "solicitation_procedures": "Sample solicitation procedures"
+     "solicitation_procedures": {
+      "code": "A",
+      "description": "Sample description"
+     }
     },
     "consolidated_contract": "Sample consolidated contract",
     "contingency_humanitarian_or_peacekeeping_operation": "Sample contingency humanitarian or peacekeeping operation",
@@ -5313,13 +5649,31 @@
     "inherently_governmental_functions": "Sample inherently governmental functions",
     "key": "Sample key",
     "legislative_mandates": {
-     "clinger_cohen_act_planning": "Sample clinger cohen act planning",
-     "construction_wage_rate_requirements": "Sample construction wage rate requirements",
+     "clinger_cohen_act_planning": {
+      "code": "A",
+      "description": "Sample description"
+     },
+     "construction_wage_rate_requirements": {
+      "code": "A",
+      "description": "Sample description"
+     },
      "employment_eligibility_verification": true,
-     "interagency_contracting_authority": "Sample interagency contracting authority",
-     "labor_standards": "Sample labor standards",
-     "materials_supplies_articles_equipment": "Sample materials supplies articles equipment",
-     "other_statutory_authority": "Sample other statutory authority",
+     "interagency_contracting_authority": {
+      "code": "A",
+      "description": "Sample description"
+     },
+     "labor_standards": {
+      "code": "A",
+      "description": "Sample description"
+     },
+     "materials_supplies_articles_equipment": {
+      "code": "A",
+      "description": "Sample description"
+     },
+     "other_statutory_authority": {
+      "code": "A",
+      "description": "Sample description"
+     },
      "service_contract_inventory": true
     },
     "local_area_set_aside": "Sample local area set aside",
@@ -5329,7 +5683,7 @@
      "description": "Sample description"
     },
     "naics": {
-     "code": "097",
+     "code": "12",
      "description": "Sample description"
     },
     "naics_code": 12,
@@ -5338,8 +5692,8 @@
     "obligated": 1250.75,
     "obligations_by_fiscal_year": [
      {
-      "fiscal_year": "Sample fiscal year",
-      "obligated": "Sample obligated"
+      "fiscal_year": 2024,
+      "obligated": 1250.75
      }
     ],
     "officers": {
@@ -5458,13 +5812,25 @@
     ],
     "commercial_item_acquisition_procedures": "Sample commercial item acquisition procedures",
     "competition": {
-     "contract_type": "Sample contract type",
-     "extent_competed": "Sample extent competed",
+     "contract_type": {
+      "code": "A",
+      "description": "Sample description"
+     },
+     "extent_competed": {
+      "code": "A",
+      "description": "Sample description"
+     },
      "number_of_offers_received": 12,
-     "other_than_full_and_open_competition": "Sample other than full and open competition",
+     "other_than_full_and_open_competition": {
+      "code": "A",
+      "description": "Sample description"
+     },
      "solicitation_date": "2024-03-31",
      "solicitation_identifier": "Sample solicitation identifier",
-     "solicitation_procedures": "Sample solicitation procedures"
+     "solicitation_procedures": {
+      "code": "A",
+      "description": "Sample description"
+     }
     },
     "consolidated_contract": "Sample consolidated contract",
     "contingency_humanitarian_or_peacekeeping_operation": "Sample contingency humanitarian or peacekeeping operation",
@@ -5524,13 +5890,31 @@
     "inherently_governmental_functions": "Sample inherently governmental functions",
     "key": "Sample key",
     "legislative_mandates": {
-     "clinger_cohen_act_planning": "Sample clinger cohen act planning",
-     "construction_wage_rate_requirements": "Sample construction wage rate requirements",
+     "clinger_cohen_act_planning": {
+      "code": "A",
+      "description": "Sample description"
+     },
+     "construction_wage_rate_requirements": {
+      "code": "A",
+      "description": "Sample description"
+     },
      "employment_eligibility_verification": true,
-     "interagency_contracting_authority": "Sample interagency contracting authority",
-     "labor_standards": "Sample labor standards",
-     "materials_supplies_articles_equipment": "Sample materials supplies articles equipment",
-     "other_statutory_authority": "Sample other statutory authority",
+     "interagency_contracting_authority": {
+      "code": "A",
+      "description": "Sample description"
+     },
+     "labor_standards": {
+      "code": "A",
+      "description": "Sample description"
+     },
+     "materials_supplies_articles_equipment": {
+      "code": "A",
+      "description": "Sample description"
+     },
+     "other_statutory_authority": {
+      "code": "A",
+      "description": "Sample description"
+     },
      "service_contract_inventory": true
     },
     "local_area_set_aside": "Sample local area set aside",
@@ -5540,7 +5924,7 @@
      "description": "Sample description"
     },
     "naics": {
-     "code": "097",
+     "code": 12,
      "description": "Sample description"
     },
     "naics_code": 12,
@@ -5549,8 +5933,8 @@
     "obligated": 1250.75,
     "obligations_by_fiscal_year": [
      {
-      "fiscal_year": "Sample fiscal year",
-      "obligated": "Sample obligated"
+      "fiscal_year": 2024,
+      "obligated": 1250.75
      }
     ],
     "officers": {
@@ -5642,11 +6026,11 @@
     "change_in_status": "Sample change in status",
     "current_uii": "Sample current uii",
     "investment_description": "Sample investment description",
-    "it_infrastructure_and_management_type": "Sample it infrastructure and management type",
+    "it_infrastructure_and_management_type": "12",
     "last_updated": "Sample last updated",
-    "mission_delivery_and_management_support_area": "Sample mission delivery and management support area",
+    "mission_delivery_and_management_support_area": "12",
     "mission_support_investment_categories": "Sample mission support investment categories",
-    "national_security_system_identifier": "Sample national security system identifier",
+    "national_security_system_identifier": "12",
     "previous_uii": "Sample previous uii",
     "public_urls": "Sample public urls",
     "shared_services_category": "Sample shared services category",
@@ -5657,11 +6041,11 @@
     "change_in_status": "Sample change in status",
     "current_uii": "Sample current uii",
     "investment_description": "Sample investment description",
-    "it_infrastructure_and_management_type": "Sample it infrastructure and management type",
+    "it_infrastructure_and_management_type": 12,
     "last_updated": "Sample last updated",
-    "mission_delivery_and_management_support_area": "Sample mission delivery and management support area",
+    "mission_delivery_and_management_support_area": 12,
     "mission_support_investment_categories": "Sample mission support investment categories",
-    "national_security_system_identifier": "Sample national security system identifier",
+    "national_security_system_identifier": 12,
     "previous_uii": "Sample previous uii",
     "public_urls": "Sample public urls",
     "shared_services_category": "Sample shared services category",
@@ -5769,11 +6153,11 @@
      "change_in_status": "Sample change in status",
      "current_uii": "Sample current uii",
      "investment_description": "Sample investment description",
-     "it_infrastructure_and_management_type": "Sample it infrastructure and management type",
+     "it_infrastructure_and_management_type": "12",
      "last_updated": "Sample last updated",
-     "mission_delivery_and_management_support_area": "Sample mission delivery and management support area",
+     "mission_delivery_and_management_support_area": "12",
      "mission_support_investment_categories": "Sample mission support investment categories",
-     "national_security_system_identifier": "Sample national security system identifier",
+     "national_security_system_identifier": "12",
      "previous_uii": "Sample previous uii",
      "public_urls": "Sample public urls",
      "shared_services_category": "Sample shared services category",
@@ -5861,11 +6245,11 @@
      "change_in_status": "Sample change in status",
      "current_uii": "Sample current uii",
      "investment_description": "Sample investment description",
-     "it_infrastructure_and_management_type": "Sample it infrastructure and management type",
+     "it_infrastructure_and_management_type": 12,
      "last_updated": "Sample last updated",
-     "mission_delivery_and_management_support_area": "Sample mission delivery and management support area",
+     "mission_delivery_and_management_support_area": 12,
      "mission_support_investment_categories": "Sample mission support investment categories",
-     "national_security_system_identifier": "Sample national security system identifier",
+     "national_security_system_identifier": 12,
      "previous_uii": "Sample previous uii",
      "public_urls": "Sample public urls",
      "shared_services_category": "Sample shared services category",
@@ -6080,23 +6464,59 @@
  "LegislativeMandates": {
   "full": {
    "decoded": {
-    "clinger_cohen_act_planning": "Sample clinger cohen act planning",
-    "construction_wage_rate_requirements": "Sample construction wage rate requirements",
+    "clinger_cohen_act_planning": {
+     "code": "A",
+     "description": "Sample description"
+    },
+    "construction_wage_rate_requirements": {
+     "code": "A",
+     "description": "Sample description"
+    },
     "employment_eligibility_verification": true,
-    "interagency_contracting_authority": "Sample interagency contracting authority",
-    "labor_standards": "Sample labor standards",
-    "materials_supplies_articles_equipment": "Sample materials supplies articles equipment",
-    "other_statutory_authority": "Sample other statutory authority",
+    "interagency_contracting_authority": {
+     "code": "A",
+     "description": "Sample description"
+    },
+    "labor_standards": {
+     "code": "A",
+     "description": "Sample description"
+    },
+    "materials_supplies_articles_equipment": {
+     "code": "A",
+     "description": "Sample description"
+    },
+    "other_statutory_authority": {
+     "code": "A",
+     "description": "Sample description"
+    },
     "service_contract_inventory": true
    },
    "sent": {
-    "clinger_cohen_act_planning": "Sample clinger cohen act planning",
-    "construction_wage_rate_requirements": "Sample construction wage rate requirements",
+    "clinger_cohen_act_planning": {
+     "code": "A",
+     "description": "Sample description"
+    },
+    "construction_wage_rate_requirements": {
+     "code": "A",
+     "description": "Sample description"
+    },
     "employment_eligibility_verification": true,
-    "interagency_contracting_authority": "Sample interagency contracting authority",
-    "labor_standards": "Sample labor standards",
-    "materials_supplies_articles_equipment": "Sample materials supplies articles equipment",
-    "other_statutory_authority": "Sample other statutory authority",
+    "interagency_contracting_authority": {
+     "code": "A",
+     "description": "Sample description"
+    },
+    "labor_standards": {
+     "code": "A",
+     "description": "Sample description"
+    },
+    "materials_supplies_articles_equipment": {
+     "code": "A",
+     "description": "Sample description"
+    },
+    "other_statutory_authority": {
+     "code": "A",
+     "description": "Sample description"
+    },
     "service_contract_inventory": true
    }
   }
@@ -6305,7 +6725,7 @@
    },
    "sent": {
     "deleted": true,
-    "index": 12,
+    "index": "12",
     "latest": true,
     "notice_id": "Sample notice id",
     "notice_type_code": "097",
@@ -6817,8 +7237,8 @@
     "obligated": 1250.75,
     "obligations_by_fiscal_year": [
      {
-      "fiscal_year": "Sample fiscal year",
-      "obligated": "Sample obligated"
+      "fiscal_year": 2024,
+      "obligated": 1250.75
      }
     ],
     "parent_award": {
@@ -6907,8 +7327,8 @@
     "obligated": 1250.75,
     "obligations_by_fiscal_year": [
      {
-      "fiscal_year": "Sample fiscal year",
-      "obligated": "Sample obligated"
+      "fiscal_year": 2024,
+      "obligated": 1250.75
      }
     ],
     "parent_award": {
@@ -7112,8 +7532,8 @@
     "obligated": 1250.75,
     "obligations_by_fiscal_year": [
      {
-      "fiscal_year": "Sample fiscal year",
-      "obligated": "Sample obligated"
+      "fiscal_year": 2024,
+      "obligated": 1250.75
      }
     ],
     "period_of_performance": {
@@ -7194,8 +7614,8 @@
     "obligated": 1250.75,
     "obligations_by_fiscal_year": [
      {
-      "fiscal_year": "Sample fiscal year",
-      "obligated": "Sample obligated"
+      "fiscal_year": 2024,
+      "obligated": 1250.75
      }
     ],
     "period_of_performance": {
@@ -7291,7 +7711,7 @@
     "department": {
      "abbreviation": "Sample abbreviation",
      "cgac": "Sample cgac",
-     "code": "097",
+     "code": "12",
      "congressional_justification": "Sample congressional justification",
      "description": "Sample description",
      "name": "Sample name",
@@ -7315,7 +7735,7 @@
     "department": {
      "abbreviation": "Sample abbreviation",
      "cgac": "Sample cgac",
-     "code": "097",
+     "code": 12,
      "congressional_justification": "Sample congressional justification",
      "description": "Sample description",
      "name": "Sample name",
@@ -7477,7 +7897,6 @@
     "response_deadline": "2024-03-31T14:05:09+00:00",
     "sam_url": "https://www.example.gov/sam_url",
     "set_aside": {
-     "code": "097",
      "description": "Sample description"
     },
     "solicitation_number": "Sample solicitation number",
@@ -7520,10 +7939,7 @@
     "psc_code": "097",
     "response_deadline": "2024-03-31T14:05:09+00:00",
     "sam_url": "https://www.example.gov/sam_url",
-    "set_aside": {
-     "code": "097",
-     "description": "Sample description"
-    },
+    "set_aside": "Sample description",
     "solicitation_number": "Sample solicitation number",
     "title": "Sample title"
    }
@@ -7575,7 +7991,7 @@
     "department": {
      "abbreviation": "Sample abbreviation",
      "cgac": "Sample cgac",
-     "code": "097",
+     "code": "12",
      "congressional_justification": "Sample congressional justification",
      "description": "Sample description",
      "name": "Sample name",
@@ -7705,7 +8121,7 @@
     "department": {
      "abbreviation": "Sample abbreviation",
      "cgac": "Sample cgac",
-     "code": "097",
+     "code": 12,
      "congressional_justification": "Sample congressional justification",
      "description": "Sample description",
      "name": "Sample name",
@@ -7734,7 +8150,7 @@
     "notice_history": [
      {
       "deleted": true,
-      "index": 12,
+      "index": "12",
       "latest": true,
       "notice_id": "Sample notice id",
       "notice_type_code": "097",
@@ -8419,6 +8835,7 @@
   "full": {
    "decoded": {
     "agency": "Sample agency",
+    "base_case_number": "Sample base case number",
     "case_number": "Sample case number",
     "case_type": "Sample case type",
     "challenged_party": "Sample challenged party",
@@ -8452,6 +8869,7 @@
    },
    "sent": {
     "agency": "Sample agency",
+    "base_case_number": "Sample base case number",
     "case_number": "Sample case number",
     "case_type": "Sample case type",
     "challenged_party": "Sample challenged party",
@@ -8566,6 +8984,7 @@
     "dockets": [
      {
       "agency": "Sample agency",
+      "base_case_number": "Sample base case number",
       "case_number": "Sample case number",
       "case_type": "Sample case type",
       "challenged_party": "Sample challenged party",
@@ -8657,6 +9076,7 @@
     "dockets": [
      {
       "agency": "Sample agency",
+      "base_case_number": "Sample base case number",
       "case_number": "Sample case number",
       "case_type": "Sample case type",
       "challenged_party": "Sample challenged party",
@@ -8784,17 +9204,15 @@
    "decoded": {
     "category": "Sample category",
     "code": "097",
-    "current": [
-     {
-      "active": true,
-      "description": "Sample description",
-      "end_date": "2024-03-31",
-      "excludes": "Sample excludes",
-      "includes": "Sample includes",
-      "name": "Sample name",
-      "start_date": "2024-03-31"
-     }
-    ],
+    "current": {
+     "active": true,
+     "description": "Sample description",
+     "end_date": "2024-03-31",
+     "excludes": "Sample excludes",
+     "includes": "Sample includes",
+     "name": "Sample name",
+     "start_date": "2024-03-31"
+    },
     "level_1_category": "Sample level 1 category",
     "level_1_category_code": 12,
     "level_2_category": "Sample level 2 category",
@@ -8804,17 +9222,15 @@
    "sent": {
     "category": "Sample category",
     "code": "097",
-    "current": [
-     {
-      "active": true,
-      "description": "Sample description",
-      "end_date": "2024-03-31",
-      "excludes": "Sample excludes",
-      "includes": "Sample includes",
-      "name": "Sample name",
-      "start_date": "2024-03-31"
-     }
-    ],
+    "current": {
+     "active": true,
+     "description": "Sample description",
+     "end_date": "2024-03-31",
+     "excludes": "Sample excludes",
+     "includes": "Sample includes",
+     "name": "Sample name",
+     "start_date": "2024-03-31"
+    },
     "level_1_category": "Sample level 1 category",
     "level_1_category_code": 12,
     "level_2_category": "Sample level 2 category",
@@ -8826,17 +9242,15 @@
    "decoded": {
     "category": "Sample category",
     "code": "097",
-    "current": [
-     {
-      "active": true,
-      "description": "Sample description",
-      "end_date": "2024-03-31",
-      "excludes": "Sample excludes",
-      "includes": "Sample includes",
-      "name": "Sample name",
-      "start_date": "2024-03-31"
-     }
-    ],
+    "current": {
+     "active": true,
+     "description": "Sample description",
+     "end_date": "2024-03-31",
+     "excludes": "Sample excludes",
+     "includes": "Sample includes",
+     "name": "Sample name",
+     "start_date": "2024-03-31"
+    },
     "historical": [
      {
       "active": true,
@@ -8857,17 +9271,15 @@
    "sent": {
     "category": "Sample category",
     "code": "097",
-    "current": [
-     {
-      "active": true,
-      "description": "Sample description",
-      "end_date": "2024-03-31",
-      "excludes": "Sample excludes",
-      "includes": "Sample includes",
-      "name": "Sample name",
-      "start_date": "2024-03-31"
-     }
-    ],
+    "current": {
+     "active": true,
+     "description": "Sample description",
+     "end_date": "2024-03-31",
+     "excludes": "Sample excludes",
+     "includes": "Sample includes",
+     "name": "Sample name",
+     "start_date": "2024-03-31"
+    },
     "historical": [
      {
       "active": true,
@@ -10416,8 +10828,7 @@
      "department_code": "036",
      "department_name": "VETERANS AFFAIRS, DEPARTMENT OF",
      "office_code": "36C255",
-     "office_name": "NETWORK CONTRACT OFFICE 15",
-     "organization_id": "4c3a9f1e-6b2d-4f0a-9c1e-2d7b8a5e3f10"
+     "office_name": "NETWORK CONTRACT OFFICE 15"
     },
     "funding_office": {
      "agency_code": "3600",
@@ -10425,29 +10836,12 @@
      "department_code": "036",
      "department_name": "VETERANS AFFAIRS, DEPARTMENT OF",
      "office_code": "36C255",
-     "office_name": "NETWORK CONTRACT OFFICE 15",
-     "organization_id": "4c3a9f1e-6b2d-4f0a-9c1e-2d7b8a5e3f10"
+     "office_name": "NETWORK CONTRACT OFFICE 15"
     }
    },
    "sent": {
-    "awarding_office": {
-     "agency_code": "3600",
-     "agency_name": "VETERANS AFFAIRS, DEPARTMENT OF",
-     "department_code": "036",
-     "department_name": "VETERANS AFFAIRS, DEPARTMENT OF",
-     "office_code": "36C255",
-     "office_name": "NETWORK CONTRACT OFFICE 15",
-     "organization_id": "4c3a9f1e-6b2d-4f0a-9c1e-2d7b8a5e3f10"
-    },
-    "funding_office": {
-     "agency_code": "3600",
-     "agency_name": "VETERANS AFFAIRS, DEPARTMENT OF",
-     "department_code": "036",
-     "department_name": "VETERANS AFFAIRS, DEPARTMENT OF",
-     "office_code": "36C255",
-     "office_name": "NETWORK CONTRACT OFFICE 15",
-     "organization_id": "4c3a9f1e-6b2d-4f0a-9c1e-2d7b8a5e3f10"
-    }
+    "awarding_office": "{\"agency_code\": \"3600\", \"agency_name\": \"VETERANS AFFAIRS, DEPARTMENT OF\", \"office_code\": \"36C255\", \"office_name\": \"NETWORK CONTRACT OFFICE 15\", \"department_code\": \"036\", \"department_name\": \"VETERANS AFFAIRS, DEPARTMENT OF\"}",
+    "funding_office": "{\"agency_code\": \"3600\", \"agency_name\": \"VETERANS AFFAIRS, DEPARTMENT OF\", \"office_code\": \"36C255\", \"office_name\": \"NETWORK CONTRACT OFFICE 15\", \"department_code\": \"036\", \"department_name\": \"VETERANS AFFAIRS, DEPARTMENT OF\"}"
    }
   }
  },
@@ -10496,13 +10890,25 @@
     },
     "commercial_item_acquisition_procedures": "Sample commercial item acquisition procedures",
     "competition": {
-     "contract_type": "Sample contract type",
-     "extent_competed": "Sample extent competed",
+     "contract_type": {
+      "code": "A",
+      "description": "Sample description"
+     },
+     "extent_competed": {
+      "code": "A",
+      "description": "Sample description"
+     },
      "number_of_offers_received": 12,
-     "other_than_full_and_open_competition": "Sample other than full and open competition",
+     "other_than_full_and_open_competition": {
+      "code": "A",
+      "description": "Sample description"
+     },
      "solicitation_date": "2024-03-31",
      "solicitation_identifier": "Sample solicitation identifier",
-     "solicitation_procedures": "Sample solicitation procedures"
+     "solicitation_procedures": {
+      "code": "A",
+      "description": "Sample description"
+     }
     },
     "consolidated_contract": "Sample consolidated contract",
     "contingency_humanitarian_or_peacekeeping_operation": "Sample contingency humanitarian or peacekeeping operation",
@@ -10564,13 +10970,31 @@
     "inherently_governmental_functions": "Sample inherently governmental functions",
     "key": "Sample key",
     "legislative_mandates": {
-     "clinger_cohen_act_planning": "Sample clinger cohen act planning",
-     "construction_wage_rate_requirements": "Sample construction wage rate requirements",
+     "clinger_cohen_act_planning": {
+      "code": "A",
+      "description": "Sample description"
+     },
+     "construction_wage_rate_requirements": {
+      "code": "A",
+      "description": "Sample description"
+     },
      "employment_eligibility_verification": true,
-     "interagency_contracting_authority": "Sample interagency contracting authority",
-     "labor_standards": "Sample labor standards",
-     "materials_supplies_articles_equipment": "Sample materials supplies articles equipment",
-     "other_statutory_authority": "Sample other statutory authority",
+     "interagency_contracting_authority": {
+      "code": "A",
+      "description": "Sample description"
+     },
+     "labor_standards": {
+      "code": "A",
+      "description": "Sample description"
+     },
+     "materials_supplies_articles_equipment": {
+      "code": "A",
+      "description": "Sample description"
+     },
+     "other_statutory_authority": {
+      "code": "A",
+      "description": "Sample description"
+     },
      "service_contract_inventory": true
     },
     "local_area_set_aside": "Sample local area set aside",
@@ -10580,7 +11004,7 @@
      "description": "Sample description"
     },
     "naics": {
-     "code": "097",
+     "code": "12",
      "description": "Sample description"
     },
     "naics_code": 12,
@@ -10589,8 +11013,8 @@
     "obligated": 1250.75,
     "obligations_by_fiscal_year": [
      {
-      "fiscal_year": "Sample fiscal year",
-      "obligated": "Sample obligated"
+      "fiscal_year": 2024,
+      "obligated": 1250.75
      }
     ],
     "officers": {
@@ -10629,13 +11053,25 @@
        "description": "Sample description"
       },
       "competition": {
-       "contract_type": "Sample contract type",
-       "extent_competed": "Sample extent competed",
+       "contract_type": {
+        "code": "A",
+        "description": "Sample description"
+       },
+       "extent_competed": {
+        "code": "A",
+        "description": "Sample description"
+       },
        "number_of_offers_received": 12,
-       "other_than_full_and_open_competition": "Sample other than full and open competition",
+       "other_than_full_and_open_competition": {
+        "code": "A",
+        "description": "Sample description"
+       },
        "solicitation_date": "2024-03-31",
        "solicitation_identifier": "Sample solicitation identifier",
-       "solicitation_procedures": "Sample solicitation procedures"
+       "solicitation_procedures": {
+        "code": "A",
+        "description": "Sample description"
+       }
       },
       "consolidated_contract": {
        "code": "097",
@@ -10706,19 +11142,37 @@
       },
       "key": "Sample key",
       "legislative_mandates": {
-       "clinger_cohen_act_planning": "Sample clinger cohen act planning",
-       "construction_wage_rate_requirements": "Sample construction wage rate requirements",
+       "clinger_cohen_act_planning": {
+        "code": "A",
+        "description": "Sample description"
+       },
+       "construction_wage_rate_requirements": {
+        "code": "A",
+        "description": "Sample description"
+       },
        "employment_eligibility_verification": true,
-       "interagency_contracting_authority": "Sample interagency contracting authority",
-       "labor_standards": "Sample labor standards",
-       "materials_supplies_articles_equipment": "Sample materials supplies articles equipment",
-       "other_statutory_authority": "Sample other statutory authority",
+       "interagency_contracting_authority": {
+        "code": "A",
+        "description": "Sample description"
+       },
+       "labor_standards": {
+        "code": "A",
+        "description": "Sample description"
+       },
+       "materials_supplies_articles_equipment": {
+        "code": "A",
+        "description": "Sample description"
+       },
+       "other_statutory_authority": {
+        "code": "A",
+        "description": "Sample description"
+       },
        "service_contract_inventory": true
       },
       "local_area_set_aside": "Sample local area set aside",
       "major_program": "Sample major program",
       "naics": {
-       "code": "097",
+       "code": "12",
        "description": "Sample description"
       },
       "naics_code": 12,
@@ -10727,8 +11181,8 @@
       "obligated": 1250.75,
       "obligations_by_fiscal_year": [
        {
-        "fiscal_year": "Sample fiscal year",
-        "obligated": "Sample obligated"
+        "fiscal_year": 2024,
+        "obligated": 1250.75
        }
       ],
       "officers": {
@@ -10935,13 +11389,25 @@
     },
     "commercial_item_acquisition_procedures": "Sample commercial item acquisition procedures",
     "competition": {
-     "contract_type": "Sample contract type",
-     "extent_competed": "Sample extent competed",
+     "contract_type": {
+      "code": "A",
+      "description": "Sample description"
+     },
+     "extent_competed": {
+      "code": "A",
+      "description": "Sample description"
+     },
      "number_of_offers_received": 12,
-     "other_than_full_and_open_competition": "Sample other than full and open competition",
+     "other_than_full_and_open_competition": {
+      "code": "A",
+      "description": "Sample description"
+     },
      "solicitation_date": "2024-03-31",
      "solicitation_identifier": "Sample solicitation identifier",
-     "solicitation_procedures": "Sample solicitation procedures"
+     "solicitation_procedures": {
+      "code": "A",
+      "description": "Sample description"
+     }
     },
     "consolidated_contract": "Sample consolidated contract",
     "contingency_humanitarian_or_peacekeeping_operation": "Sample contingency humanitarian or peacekeeping operation",
@@ -11003,13 +11469,31 @@
     "inherently_governmental_functions": "Sample inherently governmental functions",
     "key": "Sample key",
     "legislative_mandates": {
-     "clinger_cohen_act_planning": "Sample clinger cohen act planning",
-     "construction_wage_rate_requirements": "Sample construction wage rate requirements",
+     "clinger_cohen_act_planning": {
+      "code": "A",
+      "description": "Sample description"
+     },
+     "construction_wage_rate_requirements": {
+      "code": "A",
+      "description": "Sample description"
+     },
      "employment_eligibility_verification": true,
-     "interagency_contracting_authority": "Sample interagency contracting authority",
-     "labor_standards": "Sample labor standards",
-     "materials_supplies_articles_equipment": "Sample materials supplies articles equipment",
-     "other_statutory_authority": "Sample other statutory authority",
+     "interagency_contracting_authority": {
+      "code": "A",
+      "description": "Sample description"
+     },
+     "labor_standards": {
+      "code": "A",
+      "description": "Sample description"
+     },
+     "materials_supplies_articles_equipment": {
+      "code": "A",
+      "description": "Sample description"
+     },
+     "other_statutory_authority": {
+      "code": "A",
+      "description": "Sample description"
+     },
      "service_contract_inventory": true
     },
     "local_area_set_aside": "Sample local area set aside",
@@ -11019,7 +11503,7 @@
      "description": "Sample description"
     },
     "naics": {
-     "code": "097",
+     "code": 12,
      "description": "Sample description"
     },
     "naics_code": 12,
@@ -11028,8 +11512,8 @@
     "obligated": 1250.75,
     "obligations_by_fiscal_year": [
      {
-      "fiscal_year": "Sample fiscal year",
-      "obligated": "Sample obligated"
+      "fiscal_year": 2024,
+      "obligated": 1250.75
      }
     ],
     "officers": {
@@ -11068,13 +11552,25 @@
        "description": "Sample description"
       },
       "competition": {
-       "contract_type": "Sample contract type",
-       "extent_competed": "Sample extent competed",
+       "contract_type": {
+        "code": "A",
+        "description": "Sample description"
+       },
+       "extent_competed": {
+        "code": "A",
+        "description": "Sample description"
+       },
        "number_of_offers_received": 12,
-       "other_than_full_and_open_competition": "Sample other than full and open competition",
+       "other_than_full_and_open_competition": {
+        "code": "A",
+        "description": "Sample description"
+       },
        "solicitation_date": "2024-03-31",
        "solicitation_identifier": "Sample solicitation identifier",
-       "solicitation_procedures": "Sample solicitation procedures"
+       "solicitation_procedures": {
+        "code": "A",
+        "description": "Sample description"
+       }
       },
       "consolidated_contract": {
        "code": "097",
@@ -11145,19 +11641,37 @@
       },
       "key": "Sample key",
       "legislative_mandates": {
-       "clinger_cohen_act_planning": "Sample clinger cohen act planning",
-       "construction_wage_rate_requirements": "Sample construction wage rate requirements",
+       "clinger_cohen_act_planning": {
+        "code": "A",
+        "description": "Sample description"
+       },
+       "construction_wage_rate_requirements": {
+        "code": "A",
+        "description": "Sample description"
+       },
        "employment_eligibility_verification": true,
-       "interagency_contracting_authority": "Sample interagency contracting authority",
-       "labor_standards": "Sample labor standards",
-       "materials_supplies_articles_equipment": "Sample materials supplies articles equipment",
-       "other_statutory_authority": "Sample other statutory authority",
+       "interagency_contracting_authority": {
+        "code": "A",
+        "description": "Sample description"
+       },
+       "labor_standards": {
+        "code": "A",
+        "description": "Sample description"
+       },
+       "materials_supplies_articles_equipment": {
+        "code": "A",
+        "description": "Sample description"
+       },
+       "other_statutory_authority": {
+        "code": "A",
+        "description": "Sample description"
+       },
        "service_contract_inventory": true
       },
       "local_area_set_aside": "Sample local area set aside",
       "major_program": "Sample major program",
       "naics": {
-       "code": "097",
+       "code": 12,
        "description": "Sample description"
       },
       "naics_code": 12,
@@ -11166,8 +11680,8 @@
       "obligated": 1250.75,
       "obligations_by_fiscal_year": [
        {
-        "fiscal_year": "Sample fiscal year",
-        "obligated": "Sample obligated"
+        "fiscal_year": 2024,
+        "obligated": 1250.75
        }
       ],
       "officers": {
@@ -11470,6 +11984,12 @@
     "order_count": 12,
     "order_winner_count": 12,
     "organization": {
+     "agency_code": "097",
+     "agency_name": "Sample agency name",
+     "department_code": "097",
+     "department_name": "Sample department name",
+     "office_code": "097",
+     "office_name": "Sample office name",
      "organization_id": "4c3a9f1e-6b2d-4f0a-9c1e-2d7b8a5e3f10"
     },
     "program_acronym": "Sample program acronym",
@@ -11535,7 +12055,15 @@
     "name": "Sample name",
     "order_count": 12,
     "order_winner_count": 12,
-    "organization": "4c3a9f1e-6b2d-4f0a-9c1e-2d7b8a5e3f10",
+    "organization": {
+     "agency_code": "097",
+     "agency_name": "Sample agency name",
+     "department_code": "097",
+     "department_name": "Sample department name",
+     "office_code": "097",
+     "office_name": "Sample office name",
+     "organization_id": "4c3a9f1e-6b2d-4f0a-9c1e-2d7b8a5e3f10"
+    },
     "program_acronym": "Sample program acronym",
     "psc_code": "097",
     "set_aside": "Sample set aside",
@@ -11569,8 +12097,7 @@
       "department_code": "036",
       "department_name": "VETERANS AFFAIRS, DEPARTMENT OF",
       "office_code": "36C255",
-      "office_name": "NETWORK CONTRACT OFFICE 15",
-      "organization_id": "4c3a9f1e-6b2d-4f0a-9c1e-2d7b8a5e3f10"
+      "office_name": "NETWORK CONTRACT OFFICE 15"
      },
      "funding_office": {
       "agency_code": "3600",
@@ -11578,8 +12105,7 @@
       "department_code": "036",
       "department_name": "VETERANS AFFAIRS, DEPARTMENT OF",
       "office_code": "36C255",
-      "office_name": "NETWORK CONTRACT OFFICE 15",
-      "organization_id": "4c3a9f1e-6b2d-4f0a-9c1e-2d7b8a5e3f10"
+      "office_name": "NETWORK CONTRACT OFFICE 15"
      }
     },
     "agency_id": "Sample agency id",
@@ -11622,13 +12148,25 @@
       ],
       "commercial_item_acquisition_procedures": "Sample commercial item acquisition procedures",
       "competition": {
-       "contract_type": "Sample contract type",
-       "extent_competed": "Sample extent competed",
+       "contract_type": {
+        "code": "A",
+        "description": "Sample description"
+       },
+       "extent_competed": {
+        "code": "A",
+        "description": "Sample description"
+       },
        "number_of_offers_received": 12,
-       "other_than_full_and_open_competition": "Sample other than full and open competition",
+       "other_than_full_and_open_competition": {
+        "code": "A",
+        "description": "Sample description"
+       },
        "solicitation_date": "2024-03-31",
        "solicitation_identifier": "Sample solicitation identifier",
-       "solicitation_procedures": "Sample solicitation procedures"
+       "solicitation_procedures": {
+        "code": "A",
+        "description": "Sample description"
+       }
       },
       "consolidated_contract": "Sample consolidated contract",
       "contingency_humanitarian_or_peacekeeping_operation": "Sample contingency humanitarian or peacekeeping operation",
@@ -11688,13 +12226,31 @@
       "inherently_governmental_functions": "Sample inherently governmental functions",
       "key": "Sample key",
       "legislative_mandates": {
-       "clinger_cohen_act_planning": "Sample clinger cohen act planning",
-       "construction_wage_rate_requirements": "Sample construction wage rate requirements",
+       "clinger_cohen_act_planning": {
+        "code": "A",
+        "description": "Sample description"
+       },
+       "construction_wage_rate_requirements": {
+        "code": "A",
+        "description": "Sample description"
+       },
        "employment_eligibility_verification": true,
-       "interagency_contracting_authority": "Sample interagency contracting authority",
-       "labor_standards": "Sample labor standards",
-       "materials_supplies_articles_equipment": "Sample materials supplies articles equipment",
-       "other_statutory_authority": "Sample other statutory authority",
+       "interagency_contracting_authority": {
+        "code": "A",
+        "description": "Sample description"
+       },
+       "labor_standards": {
+        "code": "A",
+        "description": "Sample description"
+       },
+       "materials_supplies_articles_equipment": {
+        "code": "A",
+        "description": "Sample description"
+       },
+       "other_statutory_authority": {
+        "code": "A",
+        "description": "Sample description"
+       },
        "service_contract_inventory": true
       },
       "local_area_set_aside": "Sample local area set aside",
@@ -11704,7 +12260,7 @@
        "description": "Sample description"
       },
       "naics": {
-       "code": "097",
+       "code": "12",
        "description": "Sample description"
       },
       "naics_code": 12,
@@ -11713,8 +12269,8 @@
       "obligated": 1250.75,
       "obligations_by_fiscal_year": [
        {
-        "fiscal_year": "Sample fiscal year",
-        "obligated": "Sample obligated"
+        "fiscal_year": 2024,
+        "obligated": 1250.75
        }
       ],
       "officers": {
@@ -11752,13 +12308,25 @@
          "description": "Sample description"
         },
         "competition": {
-         "contract_type": "Sample contract type",
-         "extent_competed": "Sample extent competed",
+         "contract_type": {
+          "code": "A",
+          "description": "Sample description"
+         },
+         "extent_competed": {
+          "code": "A",
+          "description": "Sample description"
+         },
          "number_of_offers_received": 12,
-         "other_than_full_and_open_competition": "Sample other than full and open competition",
+         "other_than_full_and_open_competition": {
+          "code": "A",
+          "description": "Sample description"
+         },
          "solicitation_date": "2024-03-31",
          "solicitation_identifier": "Sample solicitation identifier",
-         "solicitation_procedures": "Sample solicitation procedures"
+         "solicitation_procedures": {
+          "code": "A",
+          "description": "Sample description"
+         }
         },
         "consolidated_contract": {
          "code": "097",
@@ -11829,19 +12397,37 @@
         },
         "key": "Sample key",
         "legislative_mandates": {
-         "clinger_cohen_act_planning": "Sample clinger cohen act planning",
-         "construction_wage_rate_requirements": "Sample construction wage rate requirements",
+         "clinger_cohen_act_planning": {
+          "code": "A",
+          "description": "Sample description"
+         },
+         "construction_wage_rate_requirements": {
+          "code": "A",
+          "description": "Sample description"
+         },
          "employment_eligibility_verification": true,
-         "interagency_contracting_authority": "Sample interagency contracting authority",
-         "labor_standards": "Sample labor standards",
-         "materials_supplies_articles_equipment": "Sample materials supplies articles equipment",
-         "other_statutory_authority": "Sample other statutory authority",
+         "interagency_contracting_authority": {
+          "code": "A",
+          "description": "Sample description"
+         },
+         "labor_standards": {
+          "code": "A",
+          "description": "Sample description"
+         },
+         "materials_supplies_articles_equipment": {
+          "code": "A",
+          "description": "Sample description"
+         },
+         "other_statutory_authority": {
+          "code": "A",
+          "description": "Sample description"
+         },
          "service_contract_inventory": true
         },
         "local_area_set_aside": "Sample local area set aside",
         "major_program": "Sample major program",
         "naics": {
-         "code": "097",
+         "code": "12",
          "description": "Sample description"
         },
         "naics_code": 12,
@@ -11850,8 +12436,8 @@
         "obligated": 1250.75,
         "obligations_by_fiscal_year": [
          {
-          "fiscal_year": "Sample fiscal year",
-          "obligated": "Sample obligated"
+          "fiscal_year": 2024,
+          "obligated": 1250.75
          }
         ],
         "officers": {
@@ -12137,7 +12723,7 @@
      "department": {
       "abbreviation": "Sample abbreviation",
       "cgac": "Sample cgac",
-      "code": "097",
+      "code": "12",
       "congressional_justification": "Sample congressional justification",
       "description": "Sample description",
       "name": "Sample name",
@@ -12260,24 +12846,8 @@
    },
    "sent": {
     "agency_details": {
-     "awarding_office": {
-      "agency_code": "3600",
-      "agency_name": "VETERANS AFFAIRS, DEPARTMENT OF",
-      "department_code": "036",
-      "department_name": "VETERANS AFFAIRS, DEPARTMENT OF",
-      "office_code": "36C255",
-      "office_name": "NETWORK CONTRACT OFFICE 15",
-      "organization_id": "4c3a9f1e-6b2d-4f0a-9c1e-2d7b8a5e3f10"
-     },
-     "funding_office": {
-      "agency_code": "3600",
-      "agency_name": "VETERANS AFFAIRS, DEPARTMENT OF",
-      "department_code": "036",
-      "department_name": "VETERANS AFFAIRS, DEPARTMENT OF",
-      "office_code": "36C255",
-      "office_name": "NETWORK CONTRACT OFFICE 15",
-      "organization_id": "4c3a9f1e-6b2d-4f0a-9c1e-2d7b8a5e3f10"
-     }
+     "awarding_office": "{\"agency_code\": \"3600\", \"agency_name\": \"VETERANS AFFAIRS, DEPARTMENT OF\", \"office_code\": \"36C255\", \"office_name\": \"NETWORK CONTRACT OFFICE 15\", \"department_code\": \"036\", \"department_name\": \"VETERANS AFFAIRS, DEPARTMENT OF\"}",
+     "funding_office": "{\"agency_code\": \"3600\", \"agency_name\": \"VETERANS AFFAIRS, DEPARTMENT OF\", \"office_code\": \"36C255\", \"office_name\": \"NETWORK CONTRACT OFFICE 15\", \"department_code\": \"036\", \"department_name\": \"VETERANS AFFAIRS, DEPARTMENT OF\"}"
     },
     "agency_id": "Sample agency id",
     "award_date": "2024-03-31",
@@ -12319,13 +12889,25 @@
       ],
       "commercial_item_acquisition_procedures": "Sample commercial item acquisition procedures",
       "competition": {
-       "contract_type": "Sample contract type",
-       "extent_competed": "Sample extent competed",
+       "contract_type": {
+        "code": "A",
+        "description": "Sample description"
+       },
+       "extent_competed": {
+        "code": "A",
+        "description": "Sample description"
+       },
        "number_of_offers_received": 12,
-       "other_than_full_and_open_competition": "Sample other than full and open competition",
+       "other_than_full_and_open_competition": {
+        "code": "A",
+        "description": "Sample description"
+       },
        "solicitation_date": "2024-03-31",
        "solicitation_identifier": "Sample solicitation identifier",
-       "solicitation_procedures": "Sample solicitation procedures"
+       "solicitation_procedures": {
+        "code": "A",
+        "description": "Sample description"
+       }
       },
       "consolidated_contract": "Sample consolidated contract",
       "contingency_humanitarian_or_peacekeeping_operation": "Sample contingency humanitarian or peacekeeping operation",
@@ -12385,13 +12967,31 @@
       "inherently_governmental_functions": "Sample inherently governmental functions",
       "key": "Sample key",
       "legislative_mandates": {
-       "clinger_cohen_act_planning": "Sample clinger cohen act planning",
-       "construction_wage_rate_requirements": "Sample construction wage rate requirements",
+       "clinger_cohen_act_planning": {
+        "code": "A",
+        "description": "Sample description"
+       },
+       "construction_wage_rate_requirements": {
+        "code": "A",
+        "description": "Sample description"
+       },
        "employment_eligibility_verification": true,
-       "interagency_contracting_authority": "Sample interagency contracting authority",
-       "labor_standards": "Sample labor standards",
-       "materials_supplies_articles_equipment": "Sample materials supplies articles equipment",
-       "other_statutory_authority": "Sample other statutory authority",
+       "interagency_contracting_authority": {
+        "code": "A",
+        "description": "Sample description"
+       },
+       "labor_standards": {
+        "code": "A",
+        "description": "Sample description"
+       },
+       "materials_supplies_articles_equipment": {
+        "code": "A",
+        "description": "Sample description"
+       },
+       "other_statutory_authority": {
+        "code": "A",
+        "description": "Sample description"
+       },
        "service_contract_inventory": true
       },
       "local_area_set_aside": "Sample local area set aside",
@@ -12401,7 +13001,7 @@
        "description": "Sample description"
       },
       "naics": {
-       "code": "097",
+       "code": 12,
        "description": "Sample description"
       },
       "naics_code": 12,
@@ -12410,8 +13010,8 @@
       "obligated": 1250.75,
       "obligations_by_fiscal_year": [
        {
-        "fiscal_year": "Sample fiscal year",
-        "obligated": "Sample obligated"
+        "fiscal_year": 2024,
+        "obligated": 1250.75
        }
       ],
       "officers": {
@@ -12449,13 +13049,25 @@
          "description": "Sample description"
         },
         "competition": {
-         "contract_type": "Sample contract type",
-         "extent_competed": "Sample extent competed",
+         "contract_type": {
+          "code": "A",
+          "description": "Sample description"
+         },
+         "extent_competed": {
+          "code": "A",
+          "description": "Sample description"
+         },
          "number_of_offers_received": 12,
-         "other_than_full_and_open_competition": "Sample other than full and open competition",
+         "other_than_full_and_open_competition": {
+          "code": "A",
+          "description": "Sample description"
+         },
          "solicitation_date": "2024-03-31",
          "solicitation_identifier": "Sample solicitation identifier",
-         "solicitation_procedures": "Sample solicitation procedures"
+         "solicitation_procedures": {
+          "code": "A",
+          "description": "Sample description"
+         }
         },
         "consolidated_contract": {
          "code": "097",
@@ -12526,19 +13138,37 @@
         },
         "key": "Sample key",
         "legislative_mandates": {
-         "clinger_cohen_act_planning": "Sample clinger cohen act planning",
-         "construction_wage_rate_requirements": "Sample construction wage rate requirements",
+         "clinger_cohen_act_planning": {
+          "code": "A",
+          "description": "Sample description"
+         },
+         "construction_wage_rate_requirements": {
+          "code": "A",
+          "description": "Sample description"
+         },
          "employment_eligibility_verification": true,
-         "interagency_contracting_authority": "Sample interagency contracting authority",
-         "labor_standards": "Sample labor standards",
-         "materials_supplies_articles_equipment": "Sample materials supplies articles equipment",
-         "other_statutory_authority": "Sample other statutory authority",
+         "interagency_contracting_authority": {
+          "code": "A",
+          "description": "Sample description"
+         },
+         "labor_standards": {
+          "code": "A",
+          "description": "Sample description"
+         },
+         "materials_supplies_articles_equipment": {
+          "code": "A",
+          "description": "Sample description"
+         },
+         "other_statutory_authority": {
+          "code": "A",
+          "description": "Sample description"
+         },
          "service_contract_inventory": true
         },
         "local_area_set_aside": "Sample local area set aside",
         "major_program": "Sample major program",
         "naics": {
-         "code": "097",
+         "code": 12,
          "description": "Sample description"
         },
         "naics_code": 12,
@@ -12547,8 +13177,8 @@
         "obligated": 1250.75,
         "obligations_by_fiscal_year": [
          {
-          "fiscal_year": "Sample fiscal year",
-          "obligated": "Sample obligated"
+          "fiscal_year": 2024,
+          "obligated": 1250.75
          }
         ],
         "officers": {
@@ -12834,7 +13464,7 @@
      "department": {
       "abbreviation": "Sample abbreviation",
       "cgac": "Sample cgac",
-      "code": "097",
+      "code": 12,
       "congressional_justification": "Sample congressional justification",
       "description": "Sample description",
       "name": "Sample name",
@@ -12863,7 +13493,7 @@
      "notice_history": [
       {
        "deleted": true,
-       "index": 12,
+       "index": "12",
        "latest": true,
        "notice_id": "Sample notice id",
        "notice_type_code": "097",

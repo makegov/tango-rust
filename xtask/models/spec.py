@@ -425,7 +425,9 @@ LEAF_RECORDS = {
     },
 }
 
-LEAF_SCALAR = {("ProtestRecord", "organization"), ("ProtestDocket", "organization"), ("VehicleRecord", "organization")}
+LEAF_SCALAR = {("ProtestRecord", "organization"), ("ProtestDocket", "organization"), ("OpportunityRecord", "set_aside")}
+# Bare leaves that send the description rather than the code: an opportunity's `set_aside` sends its label.
+DESCRIPTION_LEAVES = {("OpportunityRecord", "set_aside")}
 SCALAR_FIELD = {OFFICE: "organization_id", "CodeDescription": "code"}
 HINT_MODELS["LegislativeMandates"] = ["Contract"]
 HINT_MODELS["AssistanceRecipient"] = ["Recipient"]
@@ -581,5 +583,44 @@ FIELD_DOCS.update({
     ("OrganizationOfficePayload", "department_name"): "Department name.",
 })
 TYPES[("BudgetAccountRecord", "source_anomalies")] = "rust:Vec<BudgetSourceAnomaly>"
+# The award serializers render these choice fields as `{code, description}`, as the prod samples show.
+for f in ("contract_type", "extent_competed", "other_than_full_and_open_competition", "solicitation_procedures"):
+    TYPES[("AwardCompetition", f)] = CODE
+for f in ("clinger_cohen_act_planning", "construction_wage_rate_requirements", "interagency_contracting_authority",
+          "labor_standards", "materials_supplies_articles_equipment", "other_statutory_authority"):
+    TYPES[("LegislativeMandates", f)] = CODE
+# A PSC's `current` description is one object; only `historical` is a list.
+KINDS[("PscRecord", "current")] = "object"
+
+# Leaves the API sends that the contract's shape tree doesn't list, with their kind: `dockets(*)` renders every column of the docket model.
+UNLISTED_FIELDS = {("ProtestDocket", "base_case_number"): "str"}
+FIELD_DOCS[("ProtestDocket", "base_case_number")] = "The case number every docket of the protest shares (e.g. `b-421000`)."
+
+# Leaves the API sends as JSON text holding an object, with the keys that object carries; the record decodes the text or the object.
+JSON_TEXT = {
+    ("VehicleAgencyDetails", f): ("agency_code", "agency_name", "office_code", "office_name", "department_code", "department_name")
+    for f in ("awarding_office", "funding_office")
+}
+
+# The kind of value the API sends where it differs from the record's type, or where no other input names one, from the prod samples; the decode fixtures send it ahead of every other source.
+# Keyed by (top-level record, dotted path) for one resource, (record, "expand.field") for a shared record that one expand fills differently, or (record, field).
+SENT_KINDS = {
+    ("DepartmentRecord", "code"): "int",
+    ("OrganizationRecord", "department.code"): "str",
+    ("CodeDescription", "naics.code"): "int",
+    ("NoticeHistoryEntry", "index"): "digits",
+    ("EntityNaicsCode", "sba_small_business"): "flag_text",
+    **{("ITDashboardInvestmentDetails", f): "int" for f in (
+        "it_infrastructure_and_management_type", "mission_delivery_and_management_support_area", "national_security_system_identifier")},
+    ("FiscalYearObligation", "fiscal_year"): "int",
+    ("FiscalYearObligation", "obligated"): "float",
+    ("AssistanceTransaction", "action_date_fiscal_year"): "int",
+    **{("AssistanceTransaction", f): "float" for f in (
+        "obligated", "pragmatic_obligations", "non_federal_funding_amount", "indirect_cost_federal_share_amount", "face_value_of_loan", "loan_subsidy_cost")},
+    **{("AssistanceAwardListing", f): "float" for f in (
+        "obligated", "pragmatic_obligations", "non_federal_funding_amount", "indirect_cost_federal_share_amount", "face_value_of_loan", "loan_subsidy_cost")},
+    ("AssistanceAwardListing", "is_primary"): "bool",
+    ("AssistanceAwardListing", "transactions_count"): "int",
+}
 TYPES[("OpportunityRecord", "awarded")] = "bool"
 TYPES[("BudgetAccountAppendix", "request")] = "rust:BudgetAccountRequest"

@@ -295,6 +295,14 @@ pub struct ProtestDocket {
     )]
     pub agency: Option<String>,
 
+    /// The case number every docket of the protest shares (e.g. `b-421000`).
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub base_case_number: Option<String>,
+
     /// Case number.
     #[serde(
         default,

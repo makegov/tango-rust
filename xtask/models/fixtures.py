@@ -1,6 +1,7 @@
 """Build `crates/tango/tests/fixtures/records.json` and `crates/tango/tests/records.rs`, the decode tests for every generated record.
 
-A record's `sent` row is what the API sends: it walks the contract's shape tree for the resource, and each leaf gets a value of the kind the API sends for it, from the first source that names one: the spec's type override, the Django field type behind the leaf (on this path, or on the record's own resource when it is nested), the data dictionary, `spec.WIRE_KINDS`, else text.
+A record's `sent` row is what the API sends: it walks the contract's shape tree for the resource, plus `spec.UNLISTED_FIELDS`, and each leaf gets a value of the kind the API sends for it, from the first source that names one: `spec.SENT_KINDS` (what the prod samples show), the spec's type override, the Django field type behind the leaf (on this path, or on the record's own resource when it is nested), the data dictionary, `spec.WIRE_KINDS`, else text.
+A `spec.JSON_TEXT` leaf goes out as the JSON text of its object, as the API sends it.
 It never reads the generated records' field types, so a record whose type disagrees with what those sources say the API sends fails its test.
 The `decoded` row is what the record re-encodes to: `sent` with the lenient decoders' normalizations applied (a number in a text field comes back as text, a bare leaf as its object, an integer in an amount as a float, a null as an absent key).
 """
@@ -27,7 +28,7 @@ WIRE_OBJECTS = {
         "department_code": "036",
         "department_name": "VETERANS AFFAIRS, DEPARTMENT OF",
     },
-    "AssistanceRecipientOwner": {"uei": "OWNER1UEI000", "legal_business_name": "OWNER HOLDINGS", "legal_business_name_raw": "Owner Holdings"},
+    "AssistanceRecipientOwner": {"uei": "OWNER1UEI000", "duns": "080037478", "legal_business_name": "OWNER HOLDINGS", "legal_business_name_raw": "Owner Holdings"},
     "BudgetSourceAnomaly": {
         "code": "contract_exceeds_obligations",
         "field": "contract_obligated",
@@ -96,6 +97,10 @@ def scalar_value(kind, name):
         return [541511, 541512]
     if kind == "list_json":
         return [{"source_key": "source value"}]
+    if kind == "digits":
+        return "12"
+    if kind == "flag_text":
+        return "Y"
     raise ValueError(f"{name}: no sample for kind {kind}")
 
 
@@ -110,6 +115,9 @@ class Builder:
     def wire_kind(self, top, mname, path, items):
         """The kind of value the API sends for a leaf, from the sources the module docstring lists in order."""
         name = path[-1]
+        for key in ((top, ".".join(path)), (mname, ".".join(path[-2:])), (mname, name)):
+            if key in spec.SENT_KINDS:
+                return spec.SENT_KINDS[key]
         for key in ((mname, name), (top, ".".join(path))):
             if key in spec.TYPES:
                 return spec.TYPES[key]
@@ -163,10 +171,14 @@ class Builder:
 
     def sent(self, top, tree, mname, path, items):
         row = {}
-        for f in tree["fields"]:
+        unlisted = [f for (m, f) in spec.UNLISTED_FIELDS if m == mname]
+        for f in [*tree["fields"], *unlisted]:
             if f == "*" or f in tree["expands"]:
                 continue
             row[f] = self.typed_value(self.wire_kind(top, mname, path + [f], items), f)
+            if (mname, f) in spec.JSON_TEXT:
+                payload = row[f]
+                row[f] = json.dumps({k: payload.get(k) for k in spec.JSON_TEXT[(mname, f)]})
         for e, sub in tree["expands"].items():
             epath = path + [e]
             child_fields = [x for x in sub["fields"] if x != "*"] + list(sub["expands"])
@@ -184,7 +196,7 @@ class Builder:
     def bare_leaf(self, mname, name, expanded, path):
         """The scalar the API sends for an expand named without parentheses, or None when it sends the object."""
         field = self.models[mname].fields[name]
-        target = spec.SCALAR_FIELD.get(field.model)
+        target = "description" if (mname, name) in spec.DESCRIPTION_LEAVES else spec.SCALAR_FIELD.get(field.model)
         if target is None or not isinstance(expanded, dict):
             return None
         leaf_type = next((i["type"] for i in self.gen.SHAPE_TYPES[self.resource] if i["kind"] == "leaf" and tuple(i["path"]) == tuple(path)), None)
@@ -192,6 +204,16 @@ class Builder:
             value = expanded.get(target, text_value(target))
             return int(value) if leaf_type in ("int", "fk:int") and str(value).isdigit() else value
         return None
+
+    def text_as_objects(self, mname, row):
+        """`row` with its `spec.JSON_TEXT` leaves as objects: a bare expand in a default shape renders them that way."""
+        if not isinstance(row, dict) or not any((mname, k) in spec.JSON_TEXT for k in row):
+            return row
+        out = dict(row)
+        for k in out:
+            if (mname, k) in spec.JSON_TEXT:
+                out[k] = self.typed_value(spec.TYPES[(mname, k)], k)
+        return out
 
     def project(self, mname, shape, sent, path):
         row = {}
@@ -211,17 +233,25 @@ class Builder:
                 bare = self.bare_leaf(mname, name, value, path + [name])
                 if bare is not None:
                     value = bare
+                else:
+                    value = self.text_as_objects(field.model, value)
             row[name] = value
         return row
 
     def normalize(self, mname, sent):
         if mname in spec.HAND_WRITTEN or mname not in self.models:
-            return copy.deepcopy(sent)
+            # A hand-written record's fixture sends each leaf as its field type, so it re-encodes unchanged.
+            decoded = copy.deepcopy(sent)
+            if mname in spec.HAND_WRITTEN:
+                self.examples.setdefault(mname, (sent, decoded))
+            return decoded
         out = {}
         for key, value in sent.items():
             field = self.models[mname].fields.get(key)
+            if (mname, key) in spec.JSON_TEXT and isinstance(value, str):
+                value = json.loads(value)
             try:
-                decoded = copy.deepcopy(value) if field is None else self.normalize_field(field, value)
+                decoded = copy.deepcopy(value) if field is None else self.normalize_field(mname, field, value)
             except ValueError as e:
                 self.mismatches.append(f"{mname}.{key}: {e}")
                 continue
@@ -230,7 +260,7 @@ class Builder:
         self.examples.setdefault(mname, (sent, out))
         return out
 
-    def normalize_field(self, f, value):
+    def normalize_field(self, owner, f, value):
         """The field's re-encoded value, or `ValueError` where its decoder rejects `value` and the record would keep it in `extra`."""
         if value is None:
             return None
@@ -249,7 +279,7 @@ class Builder:
         scalar_target = spec.SCALAR_FIELD.get(f.model, "code")
         if f.kind == "object":
             if f.leaf_scalar and is_scalar(value):
-                return {scalar_target: text(value)}
+                return {"description" if (owner, f.name) in spec.DESCRIPTION_LEAVES else scalar_target: text(value)}
             return self.normalize(f.model, expect_object(value))
         if f.code_list and isinstance(value, dict):
             return [{scalar_target: code} for code, set_flag in value.items() if flag_is_set(set_flag)]
@@ -535,7 +565,7 @@ def write(root, gen):
         }
     if builder.mismatches:
         raise SystemExit("records whose field type rejects what the API sends:\n" + "\n".join(sorted(set(builder.mismatches))))
-    nested = [name for name in gen.MODELS if name not in fixtures]
+    nested = [name for name in gen.MODELS if name not in fixtures] + sorted(spec.HAND_WRITTEN)
     missing = [name for name in nested if name not in builder.examples]
     if missing:
         raise SystemExit(f"no payload of {missing} in any full row")

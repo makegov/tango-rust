@@ -93,7 +93,7 @@ pub struct PscRecord {
 
     /// Full current description record (`name`, `description`, dates, includes/excludes).
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub current: Option<Vec<PscDescription>>,
+    pub current: Option<PscDescription>,
 
     /// Historical descriptions.
     #[serde(default, skip_serializing_if = "Option::is_none")]

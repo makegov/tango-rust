@@ -315,7 +315,7 @@ pub struct VehicleAgencyDetails {
     /// Awarding office.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::object_or_scalar",
+        deserialize_with = "crate::models::de::object_or_json_text",
         skip_serializing_if = "Option::is_none"
     )]
     pub awarding_office: Option<OrganizationOfficePayload>,
@@ -323,7 +323,7 @@ pub struct VehicleAgencyDetails {
     /// Funding office.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::object_or_scalar",
+        deserialize_with = "crate::models::de::object_or_json_text",
         skip_serializing_if = "Option::is_none"
     )]
     pub funding_office: Option<OrganizationOfficePayload>,

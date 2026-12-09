@@ -29,6 +29,8 @@ This project follows [Semantic Versioning](https://semver.org/).
 - **`ListMetricsOptions` holds its `fiscal_year`, `group_by`, and `rolling` in `metrics: MetricsOptions`**, set with `.metrics(...)`, instead of copying the three fields.
 - **Generated records moved under a `generated` module**: `models::assistance::AssistanceAwardRecord`, `models::budget::BudgetAccountRecord`, and `models::ebuy::EbuyRequestRecord` are now `models::AssistanceAwardRecord` and so on.
 - **64 record fields that were `serde_json::Value` are typed**, among them forecast display and contact, IT Dashboard details, code lists as `Vec<String>`, and new records such as `ObligationTotals` and `ForecastContact`. `Value` stays only on upstream-source JSON.
+- **`AwardCompetition`'s `contract_type`, `extent_competed`, `other_than_full_and_open_competition`, and `solicitation_procedures`, and six `LegislativeMandates` fields, are `CodeDescription`**: the API sends each as `{code, description}`, so the `String` fields left every value in `extra`.
+- **`PscRecord::current` is one `PscDescription`**, as the API sends it, not a `Vec`.
 - **Records that now hold an `f64` no longer derive `Eq`**: `FederalObligations`, `EntityRecord`, `EntityPastPerformance`, `BudgetAccountAppendix`, `ITDashboardInvestmentRecord`, `ITDashboardInvestmentFunding`, `OrganizationBudgetAppropriation`, `OrganizationBudgetSpending`.
 
 #### Added
@@ -36,6 +38,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 - **Subgrants**: `list_subgrants`, `get_subgrant`, `list_assistance_{grant,loan,direct_payment,other}_subgrants`, and `list_entity_subgrants`, each list with an iterator, all returning `SubgrantRecord`, plus `ListSubgrantsOptions` and `SHAPE_SUBGRANTS_MINIMAL`.
 - **17 more iterators** (listed in `docs/API_REFERENCE.md`), among them `iterate_agencies`, the assistance transaction and listing iterators, `iterate_contract_transactions`, `iterate_budget_account_quarters`, and `iterate_webhook_alerts`.
 - **`joiner` wherever the API takes `shape`**, sent only with `flat`: every shaped list and detail options type has it now.
+- **`ProtestDocket::base_case_number`**, which `dockets(*)` returns though the API's shape contract doesn't list it.
 - **`ListAgenciesOptions` takes `shape`, `flat`, `flat_lists`, and `joiner`**, which `/api/agencies/` reads; unset sends no shape, as before.
 - **`exact`** on the assistance award lists, contracts, IDVs, notices, and opportunities asks for a real `count` instead of the estimate the API reports past 1,000 matches.
 - **Budget account filters**: an exact-match filter on each of the 26 numeric lifecycle and ratio fields, plus `agency_code_in`, `bea_category_in`, `bureau_name_icontains`, `bureau_name_in`, `federal_account_symbol_in`, `fiscal_year_in`, and `subfunction_code_in`.
@@ -87,6 +90,8 @@ This project follows [Semantic Versioning](https://semver.org/).
 - **`list_entity_subgrants` with an empty `uei` says `uei is required`**, not `key`.
 - **A code list's `{code: flag}` form reads flags like a boolean field**: `"N"`, `0`, and `"false"` no longer mark a code set, and an unreadable flag keeps the value in `extra`.
 - **`joiner` goes out only with `flat`.** The vehicle and OTA lists sent it on every call.
+- **A vehicle's `agency_details` offices decode the JSON text a full shape returns**, into the office fields; the text landed in `organization_id`.
+- **An opportunity's bare `set_aside` decodes into `description`**, since that leaf sends the label (`"SDVOSB Sole Source"`), not the code.
 
 ### `makegov-tango-webhooks`
 

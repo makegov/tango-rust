@@ -234,7 +234,7 @@ pub struct OpportunityRecord {
     /// Set-aside code.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::object_or_scalar",
+        deserialize_with = "crate::models::de::object_or_description",
         skip_serializing_if = "Option::is_none"
     )]
     pub set_aside: Option<CodeDescription>,

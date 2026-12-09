@@ -187,6 +187,51 @@ where
     }
 }
 
+/// A code/description expand, or the bare leaf where it sends the description: an opportunity's `set_aside` alone sends its label.
+pub(crate) fn object_or_description<'de, D>(
+    deserializer: D,
+) -> Result<Option<crate::models::CodeDescription>, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    match Option::<Value>::deserialize(deserializer)? {
+        None | Some(Value::Null) => Ok(None),
+        Some(v @ Value::Object(_)) => serde_json::from_value(v)
+            .map(Some)
+            .map_err(D::Error::custom),
+        Some(v) => Ok(scalar_text(v)
+            .map_err(D::Error::custom)?
+            .map(|description| crate::models::CodeDescription {
+                description: Some(description),
+                ..Default::default()
+            })),
+    }
+}
+
+/// An object, or JSON text holding one: the vehicle `agency_details` offices arrive as text today.
+pub(crate) fn object_or_json_text<'de, D, T>(deserializer: D) -> Result<Option<T>, D::Error>
+where
+    D: Deserializer<'de>,
+    T: DeserializeOwned,
+{
+    let object = match Option::<Value>::deserialize(deserializer)? {
+        None | Some(Value::Null) => return Ok(None),
+        Some(Value::String(text)) => match serde_json::from_str::<Value>(&text) {
+            Ok(v @ Value::Object(_)) => v,
+            _ => return Err(D::Error::custom("expected an object or JSON text of one")),
+        },
+        Some(v @ Value::Object(_)) => v,
+        Some(other) => {
+            return Err(D::Error::custom(format!(
+                "expected an object or JSON text of one, got {other}"
+            )))
+        }
+    };
+    serde_json::from_value(object)
+        .map(Some)
+        .map_err(D::Error::custom)
+}
+
 /// A list of code records from a normalized expand (`[{code, …}]`) or a raw leaf: a list of bare codes, or a `{code: flag}` map of the codes that apply.
 ///
 /// A map's flags read like [`boolean`]: a code applies when its flag reads as true, and a flag that doesn't read as a boolean fails the list.
@@ -367,6 +412,22 @@ mod tests {
             .expect("object");
         assert_eq!(expanded.description.as_deref(), Some("Small Business"));
         assert!(fails(json!({"o": ["SBA"]})));
+    }
+
+    #[test]
+    fn object_or_json_text_reads_the_object_or_its_text() {
+        #[derive(Debug, Deserialize)]
+        struct Held {
+            #[serde(default, deserialize_with = "object_or_json_text")]
+            o: Option<Code>,
+        }
+        let held = |v: Value| serde_json::from_value::<Held>(json!({ "o": v }));
+        let text = held(json!(r#"{"code": "36C255", "description": null}"#)).expect("text");
+        assert_eq!(text.o.and_then(|c| c.code).as_deref(), Some("36C255"));
+        let object = held(json!({"code": "36C255"})).expect("object");
+        assert_eq!(object.o.and_then(|c| c.code).as_deref(), Some("36C255"));
+        assert!(held(json!("36C255")).is_err());
+        assert!(held(json!(["36C255"])).is_err());
     }
 
     #[test]

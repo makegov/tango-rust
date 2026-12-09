@@ -277,6 +277,11 @@ records! {
     organization_budget_spending_account: OrganizationBudgetSpendingAccount,
     award_announcement_correction: AwardAnnouncementCorrection,
     sled_category_code: SledCategoryCode,
+    assistance_award_listing: AssistanceAwardListing,
+    assistance_recipient_owner: AssistanceRecipientOwner,
+    assistance_transaction: AssistanceTransaction,
+    budget_source_anomaly: BudgetSourceAnomaly,
+    fiscal_year_obligation: FiscalYearObligation,
 }
 
 #[test]

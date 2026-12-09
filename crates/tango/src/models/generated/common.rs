@@ -103,18 +103,18 @@ pub struct AwardCompetition {
     /// Contract type.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::object_or_scalar",
         skip_serializing_if = "Option::is_none"
     )]
-    pub contract_type: Option<String>,
+    pub contract_type: Option<CodeDescription>,
 
     /// Extent competed.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::object_or_scalar",
         skip_serializing_if = "Option::is_none"
     )]
-    pub extent_competed: Option<String>,
+    pub extent_competed: Option<CodeDescription>,
 
     /// Number of offers received.
     #[serde(
@@ -127,10 +127,10 @@ pub struct AwardCompetition {
     /// Other than full and open competition.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::object_or_scalar",
         skip_serializing_if = "Option::is_none"
     )]
-    pub other_than_full_and_open_competition: Option<String>,
+    pub other_than_full_and_open_competition: Option<CodeDescription>,
 
     /// Solicitation date (ISO 8601 date).
     #[serde(
@@ -151,10 +151,10 @@ pub struct AwardCompetition {
     /// Solicitation procedures.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::object_or_scalar",
         skip_serializing_if = "Option::is_none"
     )]
-    pub solicitation_procedures: Option<String>,
+    pub solicitation_procedures: Option<CodeDescription>,
 
     /// Fields the SDK does not model or whose value doesn't fit the field's type, as the API sent them: a custom `shape` loses nothing.
     #[serde(flatten)]
@@ -167,18 +167,18 @@ pub struct LegislativeMandates {
     /// Clinger cohen act planning.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::object_or_scalar",
         skip_serializing_if = "Option::is_none"
     )]
-    pub clinger_cohen_act_planning: Option<String>,
+    pub clinger_cohen_act_planning: Option<CodeDescription>,
 
     /// Construction wage rate requirements.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::object_or_scalar",
         skip_serializing_if = "Option::is_none"
     )]
-    pub construction_wage_rate_requirements: Option<String>,
+    pub construction_wage_rate_requirements: Option<CodeDescription>,
 
     /// Employment eligibility verification.
     #[serde(
@@ -191,34 +191,34 @@ pub struct LegislativeMandates {
     /// Interagency contracting authority.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::object_or_scalar",
         skip_serializing_if = "Option::is_none"
     )]
-    pub interagency_contracting_authority: Option<String>,
+    pub interagency_contracting_authority: Option<CodeDescription>,
 
     /// Labor standards.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::object_or_scalar",
         skip_serializing_if = "Option::is_none"
     )]
-    pub labor_standards: Option<String>,
+    pub labor_standards: Option<CodeDescription>,
 
     /// Materials supplies articles equipment.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::object_or_scalar",
         skip_serializing_if = "Option::is_none"
     )]
-    pub materials_supplies_articles_equipment: Option<String>,
+    pub materials_supplies_articles_equipment: Option<CodeDescription>,
 
     /// Other statutory authority.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::string",
+        deserialize_with = "crate::models::de::object_or_scalar",
         skip_serializing_if = "Option::is_none"
     )]
-    pub other_statutory_authority: Option<String>,
+    pub other_statutory_authority: Option<CodeDescription>,
 
     /// Service contract inventory.
     #[serde(
