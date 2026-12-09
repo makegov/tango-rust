@@ -74,7 +74,7 @@ pub struct ListOrganizationsOptions {
 }
 
 impl ListOrganizationsOptions {
-    fn to_query(&self) -> Query {
+    fn to_query(&self) -> Result<Query> {
         let mut q = Query::default();
         push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         push_shaping(
@@ -93,8 +93,8 @@ impl ListOrganizationsOptions {
         push_opt(&mut q, "cgac", self.cgac.as_deref());
         push_opt(&mut q, "parent", self.parent.as_deref());
         push_opt_bool(&mut q, "include_inactive", self.include_inactive);
-        apply_extra(&mut q, &self.extra);
-        q
+        apply_extra(&mut q, &self.extra)?;
+        Ok(q)
     }
 }
 
@@ -154,7 +154,7 @@ pub struct ListNaicsOptions {
 }
 
 impl ListNaicsOptions {
-    fn to_query(&self) -> Query {
+    fn to_query(&self) -> Result<Query> {
         let mut q = Query::default();
         push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         push_shaping(
@@ -188,8 +188,8 @@ impl ListNaicsOptions {
             "employee_limit_lte",
             self.employee_limit_lte.as_deref(),
         );
-        apply_extra(&mut q, &self.extra);
-        q
+        apply_extra(&mut q, &self.extra)?;
+        Ok(q)
     }
 }
 
@@ -230,7 +230,7 @@ pub struct ListPscOptions {
 }
 
 impl ListPscOptions {
-    fn to_query(&self) -> Query {
+    fn to_query(&self) -> Result<Query> {
         let mut q = Query::default();
         push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         push_shaping(
@@ -242,8 +242,8 @@ impl ListPscOptions {
             self.joiner.as_deref(),
         );
         push_opt_bool(&mut q, "has_awards", self.has_awards);
-        apply_extra(&mut q, &self.extra);
-        q
+        apply_extra(&mut q, &self.extra)?;
+        Ok(q)
     }
 }
 
@@ -285,7 +285,7 @@ pub struct ListMasSinsOptions {
 }
 
 impl ListMasSinsOptions {
-    fn to_query(&self) -> Query {
+    fn to_query(&self) -> Result<Query> {
         let mut q = Query::default();
         push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         push_shaping(
@@ -297,8 +297,8 @@ impl ListMasSinsOptions {
             self.joiner.as_deref(),
         );
         push_opt(&mut q, "search", self.search.as_deref());
-        apply_extra(&mut q, &self.extra);
-        q
+        apply_extra(&mut q, &self.extra)?;
+        Ok(q)
     }
 }
 
@@ -336,7 +336,7 @@ pub struct ListAssistanceListingsOptions {
 }
 
 impl ListAssistanceListingsOptions {
-    fn to_query(&self) -> Query {
+    fn to_query(&self) -> Result<Query> {
         let mut q = Query::default();
         push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         push_shaping(
@@ -347,8 +347,8 @@ impl ListAssistanceListingsOptions {
             self.flat_lists,
             self.joiner.as_deref(),
         );
-        apply_extra(&mut q, &self.extra);
-        q
+        apply_extra(&mut q, &self.extra)?;
+        Ok(q)
     }
 }
 
@@ -386,7 +386,7 @@ pub struct ListBusinessTypesOptions {
 }
 
 impl ListBusinessTypesOptions {
-    fn to_query(&self) -> Query {
+    fn to_query(&self) -> Result<Query> {
         let mut q = Query::default();
         push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         push_shaping(
@@ -397,8 +397,8 @@ impl ListBusinessTypesOptions {
             self.flat_lists,
             self.joiner.as_deref(),
         );
-        apply_extra(&mut q, &self.extra);
-        q
+        apply_extra(&mut q, &self.extra)?;
+        Ok(q)
     }
 }
 
@@ -440,7 +440,7 @@ pub struct ListOfficesOptions {
 }
 
 impl ListOfficesOptions {
-    fn to_query(&self) -> Query {
+    fn to_query(&self) -> Result<Query> {
         let mut q = Query::default();
         push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         push_shaping(
@@ -452,8 +452,8 @@ impl ListOfficesOptions {
             self.joiner.as_deref(),
         );
         push_opt(&mut q, "search", self.search.as_deref());
-        apply_extra(&mut q, &self.extra);
-        q
+        apply_extra(&mut q, &self.extra)?;
+        Ok(q)
     }
 }
 
@@ -495,7 +495,7 @@ pub struct ListDepartmentsOptions {
 }
 
 impl ListDepartmentsOptions {
-    fn to_query(&self) -> Query {
+    fn to_query(&self) -> Result<Query> {
         let mut q = Query::default();
         push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         push_shaping(
@@ -506,8 +506,8 @@ impl ListDepartmentsOptions {
             self.flat_lists,
             self.joiner.as_deref(),
         );
-        apply_extra(&mut q, &self.extra);
-        q
+        apply_extra(&mut q, &self.extra)?;
+        Ok(q)
     }
 }
 
@@ -553,7 +553,7 @@ impl Client {
         &self,
         opts: ListOrganizationsOptions,
     ) -> Result<Page<OrganizationRecord>> {
-        let q = opts.to_query();
+        let q = opts.to_query()?;
         self.get_page("/api/organizations/", &q).await
     }
 
@@ -599,7 +599,7 @@ impl Client {
 
     /// `GET /api/naics/` — one page of NAICS records.
     pub async fn list_naics(&self, opts: ListNaicsOptions) -> Result<Page<NaicsRecord>> {
-        let q = opts.to_query();
+        let q = opts.to_query()?;
         self.get_page("/api/naics/", &q).await
     }
 
@@ -635,7 +635,7 @@ impl Client {
 
     /// `GET /api/psc/` — one page of PSC (Product/Service Code) records.
     pub async fn list_psc(&self, opts: ListPscOptions) -> Result<Page<PscRecord>> {
-        let q = opts.to_query();
+        let q = opts.to_query()?;
         self.get_page("/api/psc/", &q).await
     }
 
@@ -667,7 +667,7 @@ impl Client {
 
     /// `GET /api/mas_sins/` — one page of GSA MAS Special Item Number records.
     pub async fn list_mas_sins(&self, opts: ListMasSinsOptions) -> Result<Page<MasSinRecord>> {
-        let q = opts.to_query();
+        let q = opts.to_query()?;
         self.get_page("/api/mas_sins/", &q).await
     }
 
@@ -706,7 +706,7 @@ impl Client {
         &self,
         opts: ListAssistanceListingsOptions,
     ) -> Result<Page<AssistanceListingRecord>> {
-        let q = opts.to_query();
+        let q = opts.to_query()?;
         self.get_page("/api/assistance_listings/", &q).await
     }
 
@@ -750,7 +750,7 @@ impl Client {
         &self,
         opts: ListBusinessTypesOptions,
     ) -> Result<Page<BusinessTypeRecord>> {
-        let q = opts.to_query();
+        let q = opts.to_query()?;
         self.get_page("/api/business_types/", &q).await
     }
 
@@ -790,7 +790,7 @@ impl Client {
 
     /// `GET /api/offices/` — one page of federal contracting office records.
     pub async fn list_offices(&self, opts: ListOfficesOptions) -> Result<Page<OfficeRecord>> {
-        let q = opts.to_query();
+        let q = opts.to_query()?;
         self.get_page("/api/offices/", &q).await
     }
 
@@ -830,7 +830,7 @@ impl Client {
         &self,
         opts: ListDepartmentsOptions,
     ) -> Result<Page<DepartmentRecord>> {
-        let q = opts.to_query();
+        let q = opts.to_query()?;
         self.get_page("/api/departments/", &q).await
     }
 
@@ -878,10 +878,11 @@ mod tests {
         let q = ListPscOptions::builder()
             .has_awards(true)
             .build()
-            .to_query();
+            .to_query()
+            .expect("query");
         assert_eq!(get_q(&q, "has_awards").as_deref(), Some("true"));
         assert_eq!(
-            ListPscOptions::builder().build().to_query(),
+            ListPscOptions::builder().build().to_query().expect("query"),
             vec![("limit".to_string(), "25".to_string())]
         );
     }
@@ -898,7 +899,7 @@ mod tests {
             .parent("DOD")
             .include_inactive(false)
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "search").as_deref(), Some("Defense"));
         assert_eq!(get_q(&q, "type").as_deref(), Some("AGENCY"));
         assert_eq!(get_q(&q, "level").as_deref(), Some("1"));
@@ -923,7 +924,7 @@ mod tests {
             .revenue_limit_gte("1000000")
             .employee_limit_lte("500")
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "search").as_deref(), Some("software"));
         assert_eq!(get_q(&q, "revenue_limit_gte").as_deref(), Some("1000000"));
         assert_eq!(get_q(&q, "employee_limit_lte").as_deref(), Some("500"));
@@ -950,7 +951,7 @@ mod tests {
     #[test]
     fn mas_sins_emits_search() {
         let opts = ListMasSinsOptions::builder().search("54151S").build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "search").as_deref(), Some("54151S"));
     }
 
@@ -969,7 +970,7 @@ mod tests {
             .page(2u32)
             .limit(50u32)
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "page").as_deref(), Some("2"));
         assert_eq!(get_q(&q, "limit").as_deref(), Some("50"));
     }
@@ -991,7 +992,7 @@ mod tests {
         let opts = ListBusinessTypesOptions::builder()
             .shape("code,name")
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "shape").as_deref(), Some("code,name"));
     }
 
@@ -1007,7 +1008,7 @@ mod tests {
     #[test]
     fn offices_emits_search() {
         let opts = ListOfficesOptions::builder().search("FA8650").build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "search").as_deref(), Some("FA8650"));
     }
 
@@ -1034,7 +1035,7 @@ mod tests {
         let mut extra = BTreeMap::new();
         extra.insert("custom".into(), "value".into());
         let opts = ListNaicsOptions::builder().extra(extra).build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "custom").as_deref(), Some("value"));
     }
 
@@ -1043,7 +1044,7 @@ mod tests {
         let mut extra = BTreeMap::new();
         extra.insert("skip".into(), String::new());
         let opts = ListPscOptions::builder().extra(extra).build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "skip"), None);
     }
 }

@@ -98,7 +98,7 @@ pub struct ListDibbsRfqsOptions {
 }
 
 impl ListDibbsRfqsOptions {
-    pub(crate) fn to_query(&self) -> Query {
+    pub(crate) fn to_query(&self) -> Result<Query> {
         let mut q = Query::default();
         push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         push_shaping(
@@ -138,8 +138,8 @@ impl ListDibbsRfqsOptions {
         );
         push_opt(&mut q, "search", self.search.as_deref());
         push_opt(&mut q, "ordering", self.ordering.as_deref());
-        apply_extra(&mut q, &self.extra);
-        q
+        apply_extra(&mut q, &self.extra)?;
+        Ok(q)
     }
 }
 
@@ -213,7 +213,7 @@ pub struct ListDibbsRfpsOptions {
 }
 
 impl ListDibbsRfpsOptions {
-    pub(crate) fn to_query(&self) -> Query {
+    pub(crate) fn to_query(&self) -> Result<Query> {
         let mut q = Query::default();
         push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         push_shaping(
@@ -253,8 +253,8 @@ impl ListDibbsRfpsOptions {
         );
         push_opt(&mut q, "search", self.search.as_deref());
         push_opt(&mut q, "ordering", self.ordering.as_deref());
-        apply_extra(&mut q, &self.extra);
-        q
+        apply_extra(&mut q, &self.extra)?;
+        Ok(q)
     }
 }
 
@@ -346,7 +346,7 @@ pub struct ListDibbsAwardsOptions {
 }
 
 impl ListDibbsAwardsOptions {
-    pub(crate) fn to_query(&self) -> Query {
+    pub(crate) fn to_query(&self) -> Result<Query> {
         let mut q = Query::default();
         push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         push_shaping(
@@ -399,8 +399,8 @@ impl ListDibbsAwardsOptions {
         );
         push_opt(&mut q, "search", self.search.as_deref());
         push_opt(&mut q, "ordering", self.ordering.as_deref());
-        apply_extra(&mut q, &self.extra);
-        q
+        apply_extra(&mut q, &self.extra)?;
+        Ok(q)
     }
 }
 
@@ -415,7 +415,7 @@ impl Client {
         &self,
         opts: ListDibbsRfqsOptions,
     ) -> Result<Page<DibbsRfqRecord>> {
-        let q = opts.to_query();
+        let q = opts.to_query()?;
         self.get_page("/api/dibbs/rfqs/", &q).await
     }
 
@@ -456,7 +456,7 @@ impl Client {
         &self,
         opts: ListDibbsRfpsOptions,
     ) -> Result<Page<DibbsRfpRecord>> {
-        let q = opts.to_query();
+        let q = opts.to_query()?;
         self.get_page("/api/dibbs/rfps/", &q).await
     }
 
@@ -497,7 +497,7 @@ impl Client {
         &self,
         opts: ListDibbsAwardsOptions,
     ) -> Result<Page<DibbsAwardRecord>> {
-        let q = opts.to_query();
+        let q = opts.to_query()?;
         self.get_page("/api/dibbs/awards/", &q).await
     }
 
@@ -566,7 +566,7 @@ mod tests {
             .search("v-search")
             .ordering("v-ordering")
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "open").as_deref(), Some("true"));
         assert_eq!(get_q(&q, "nsn").as_deref(), Some("v-nsn"));
         assert_eq!(get_q(&q, "fsc").as_deref(), Some("v-fsc"));
@@ -605,12 +605,18 @@ mod tests {
     #[test]
     fn list_dibbs_rfqs_open_false_is_a_filter_not_an_absence() {
         let opts = ListDibbsRfqsOptions::builder().open(false).build();
-        assert_eq!(get_q(&opts.to_query(), "open").as_deref(), Some("false"));
+        assert_eq!(
+            get_q(&opts.to_query().expect("query"), "open").as_deref(),
+            Some("false")
+        );
     }
 
     #[test]
     fn list_dibbs_rfqs_unset_options_send_only_the_defaults() {
-        let q = ListDibbsRfqsOptions::builder().build().to_query();
+        let q = ListDibbsRfqsOptions::builder()
+            .build()
+            .to_query()
+            .expect("query");
         assert_eq!(q.default_shape(), Some(crate::SHAPE_DIBBS_RFQS_MINIMAL));
         assert_eq!(q, vec![("limit".to_string(), "25".to_string())]);
     }
@@ -621,7 +627,7 @@ mod tests {
             .page(3u32)
             .shape(crate::SHAPE_DIBBS_RFQS_MINIMAL)
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "page").as_deref(), Some("3"));
         assert_eq!(
             get_q(&q, "shape").as_deref(),
@@ -636,7 +642,8 @@ mod tests {
         let q = ListDibbsRfqsOptions::builder()
             .extra(extra)
             .build()
-            .to_query();
+            .to_query()
+            .expect("query");
         assert!(q.contains(&("custom_x".into(), "xv".into())));
     }
 
@@ -669,7 +676,7 @@ mod tests {
             .search("v-search")
             .ordering("v-ordering")
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "open").as_deref(), Some("true"));
         assert_eq!(get_q(&q, "nsn").as_deref(), Some("v-nsn"));
         assert_eq!(get_q(&q, "fsc").as_deref(), Some("v-fsc"));
@@ -701,12 +708,18 @@ mod tests {
     #[test]
     fn list_dibbs_rfps_open_false_is_a_filter_not_an_absence() {
         let opts = ListDibbsRfpsOptions::builder().open(false).build();
-        assert_eq!(get_q(&opts.to_query(), "open").as_deref(), Some("false"));
+        assert_eq!(
+            get_q(&opts.to_query().expect("query"), "open").as_deref(),
+            Some("false")
+        );
     }
 
     #[test]
     fn list_dibbs_rfps_unset_options_send_only_the_defaults() {
-        let q = ListDibbsRfpsOptions::builder().build().to_query();
+        let q = ListDibbsRfpsOptions::builder()
+            .build()
+            .to_query()
+            .expect("query");
         assert_eq!(q.default_shape(), Some(crate::SHAPE_DIBBS_RFPS_MINIMAL));
         assert_eq!(q, vec![("limit".to_string(), "25".to_string())]);
     }
@@ -717,7 +730,7 @@ mod tests {
             .page(3u32)
             .shape(crate::SHAPE_DIBBS_RFPS_MINIMAL)
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "page").as_deref(), Some("3"));
         assert_eq!(
             get_q(&q, "shape").as_deref(),
@@ -732,7 +745,8 @@ mod tests {
         let q = ListDibbsRfpsOptions::builder()
             .extra(extra)
             .build()
-            .to_query();
+            .to_query()
+            .expect("query");
         assert!(q.contains(&("custom_x".into(), "xv".into())));
     }
 
@@ -770,7 +784,7 @@ mod tests {
             .search("v-search")
             .ordering("v-ordering")
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "nsn").as_deref(), Some("v-nsn"));
         assert_eq!(get_q(&q, "fsc").as_deref(), Some("v-fsc"));
         assert_eq!(get_q(&q, "part_number").as_deref(), Some("v-part_number"));
@@ -818,7 +832,10 @@ mod tests {
 
     #[test]
     fn list_dibbs_awards_unset_options_send_only_the_defaults() {
-        let q = ListDibbsAwardsOptions::builder().build().to_query();
+        let q = ListDibbsAwardsOptions::builder()
+            .build()
+            .to_query()
+            .expect("query");
         assert_eq!(q.default_shape(), Some(crate::SHAPE_DIBBS_AWARDS_MINIMAL));
         assert_eq!(q, vec![("limit".to_string(), "25".to_string())]);
     }
@@ -829,7 +846,7 @@ mod tests {
             .page(3u32)
             .shape(crate::SHAPE_DIBBS_AWARDS_MINIMAL)
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "page").as_deref(), Some("3"));
         assert_eq!(
             get_q(&q, "shape").as_deref(),
@@ -844,7 +861,8 @@ mod tests {
         let q = ListDibbsAwardsOptions::builder()
             .extra(extra)
             .build()
-            .to_query();
+            .to_query()
+            .expect("query");
         assert!(q.contains(&("custom_x".into(), "xv".into())));
     }
 

@@ -92,7 +92,7 @@ pub struct ListSbirTopicsOptions {
 }
 
 impl ListSbirTopicsOptions {
-    pub(crate) fn to_query(&self) -> Query {
+    pub(crate) fn to_query(&self) -> Result<Query> {
         let mut q = Query::default();
         push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         push_shaping(
@@ -134,8 +134,8 @@ impl ListSbirTopicsOptions {
         );
         push_opt(&mut q, "search", self.search.as_deref());
         push_opt(&mut q, "ordering", self.ordering.as_deref());
-        apply_extra(&mut q, &self.extra);
-        q
+        apply_extra(&mut q, &self.extra)?;
+        Ok(q)
     }
 }
 
@@ -209,7 +209,7 @@ pub struct ListSbirSolicitationsOptions {
 }
 
 impl ListSbirSolicitationsOptions {
-    pub(crate) fn to_query(&self) -> Query {
+    pub(crate) fn to_query(&self) -> Result<Query> {
         let mut q = Query::default();
         push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         push_shaping(
@@ -245,8 +245,8 @@ impl ListSbirSolicitationsOptions {
         push_opt(&mut q, "end_date_before", self.end_date_before.as_deref());
         push_opt(&mut q, "search", self.search.as_deref());
         push_opt(&mut q, "ordering", self.ordering.as_deref());
-        apply_extra(&mut q, &self.extra);
-        q
+        apply_extra(&mut q, &self.extra)?;
+        Ok(q)
     }
 }
 
@@ -261,7 +261,7 @@ impl Client {
         &self,
         opts: ListSbirTopicsOptions,
     ) -> Result<Page<SbirTopicRecord>> {
-        let q = opts.to_query();
+        let q = opts.to_query()?;
         self.get_page("/api/sbir/topics/", &q).await
     }
 
@@ -302,7 +302,7 @@ impl Client {
         &self,
         opts: ListSbirSolicitationsOptions,
     ) -> Result<Page<SbirSolicitationRecord>> {
-        let q = opts.to_query();
+        let q = opts.to_query()?;
         self.get_page("/api/sbir/solicitations/", &q).await
     }
 
@@ -368,7 +368,7 @@ mod tests {
             .search("v-search")
             .ordering("v-ordering")
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "activity").as_deref(), Some("v-activity"));
         assert_eq!(get_q(&q, "agency").as_deref(), Some("v-agency"));
         assert_eq!(get_q(&q, "topic_number").as_deref(), Some("v-topic_number"));
@@ -409,7 +409,10 @@ mod tests {
 
     #[test]
     fn list_sbir_topics_unset_options_send_only_the_defaults() {
-        let q = ListSbirTopicsOptions::builder().build().to_query();
+        let q = ListSbirTopicsOptions::builder()
+            .build()
+            .to_query()
+            .expect("query");
         assert_eq!(q.default_shape(), Some(crate::SHAPE_SBIR_TOPICS_MINIMAL));
         assert_eq!(q, vec![("limit".to_string(), "25".to_string())]);
     }
@@ -420,7 +423,7 @@ mod tests {
             .page(3u32)
             .shape(crate::SHAPE_SBIR_TOPICS_MINIMAL)
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "page").as_deref(), Some("3"));
         assert_eq!(
             get_q(&q, "shape").as_deref(),
@@ -435,7 +438,8 @@ mod tests {
         let q = ListSbirTopicsOptions::builder()
             .extra(extra)
             .build()
-            .to_query();
+            .to_query()
+            .expect("query");
         assert!(q.contains(&("custom_x".into(), "xv".into())));
     }
 
@@ -468,7 +472,7 @@ mod tests {
             .search("v-search")
             .ordering("v-ordering")
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "activity").as_deref(), Some("v-activity"));
         assert_eq!(get_q(&q, "program").as_deref(), Some("v-program"));
         assert_eq!(
@@ -509,14 +513,17 @@ mod tests {
             .out_of_cycle(false)
             .build();
         assert_eq!(
-            get_q(&opts.to_query(), "out_of_cycle").as_deref(),
+            get_q(&opts.to_query().expect("query"), "out_of_cycle").as_deref(),
             Some("false")
         );
     }
 
     #[test]
     fn list_sbir_solicitations_unset_options_send_only_the_defaults() {
-        let q = ListSbirSolicitationsOptions::builder().build().to_query();
+        let q = ListSbirSolicitationsOptions::builder()
+            .build()
+            .to_query()
+            .expect("query");
         assert_eq!(
             q.default_shape(),
             Some(crate::SHAPE_SBIR_SOLICITATIONS_MINIMAL)
@@ -530,7 +537,7 @@ mod tests {
             .page(3u32)
             .shape(crate::SHAPE_SBIR_SOLICITATIONS_MINIMAL)
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "page").as_deref(), Some("3"));
         assert_eq!(
             get_q(&q, "shape").as_deref(),
@@ -545,7 +552,8 @@ mod tests {
         let q = ListSbirSolicitationsOptions::builder()
             .extra(extra)
             .build()
-            .to_query();
+            .to_query()
+            .expect("query");
         assert!(q.contains(&("custom_x".into(), "xv".into())));
     }
 
@@ -579,7 +587,8 @@ mod tests {
         let q = ListSbirTopicsOptions::builder()
             .cycle_name("DOD_SBIR_2026_P1_CBZ")
             .build()
-            .to_query();
+            .to_query()
+            .expect("query");
         assert_eq!(
             get_q(&q, "cycle_name").as_deref(),
             Some("DOD_SBIR_2026_P1_CBZ")

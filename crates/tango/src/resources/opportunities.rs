@@ -117,7 +117,7 @@ pub struct ListOpportunitiesOptions {
 }
 
 impl ListOpportunitiesOptions {
-    fn to_query(&self) -> Query {
+    fn to_query(&self) -> Result<Query> {
         let mut q = Query::default();
         push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         push_shaping(
@@ -183,8 +183,8 @@ impl ListOpportunitiesOptions {
             "solicitation_number",
             self.solicitation_number.as_deref(),
         );
-        apply_extra(&mut q, &self.extra);
-        q
+        apply_extra(&mut q, &self.extra)?;
+        Ok(q)
     }
 }
 
@@ -266,7 +266,7 @@ pub struct ListNoticesOptions {
 }
 
 impl ListNoticesOptions {
-    fn to_query(&self) -> Query {
+    fn to_query(&self) -> Result<Query> {
         let mut q = Query::default();
         push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         push_shaping(
@@ -312,8 +312,8 @@ impl ListNoticesOptions {
             "solicitation_number",
             self.solicitation_number.as_deref(),
         );
-        apply_extra(&mut q, &self.extra);
-        q
+        apply_extra(&mut q, &self.extra)?;
+        Ok(q)
     }
 }
 
@@ -400,7 +400,7 @@ pub struct ListForecastsOptions {
 }
 
 impl ListForecastsOptions {
-    fn to_query(&self) -> Query {
+    fn to_query(&self) -> Result<Query> {
         let mut q = Query::default();
         push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         push_shaping(
@@ -434,8 +434,8 @@ impl ListForecastsOptions {
         push_opt(&mut q, "id", self.id.as_deref());
         push_opt(&mut q, "source_system", self.source_system.as_deref());
         push_opt(&mut q, "status", self.status.as_deref());
-        apply_extra(&mut q, &self.extra);
-        q
+        apply_extra(&mut q, &self.extra)?;
+        Ok(q)
     }
 }
 
@@ -518,7 +518,7 @@ pub struct ListGrantsOptions {
 }
 
 impl ListGrantsOptions {
-    fn to_query(&self) -> Query {
+    fn to_query(&self) -> Result<Query> {
         let mut q = Query::default();
         push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         push_shaping(
@@ -571,8 +571,8 @@ impl ListGrantsOptions {
         );
         push_opt(&mut q, "search", self.search.as_deref());
         push_opt(&mut q, "status", self.status.as_deref());
-        apply_extra(&mut q, &self.extra);
-        q
+        apply_extra(&mut q, &self.extra)?;
+        Ok(q)
     }
 }
 
@@ -615,7 +615,7 @@ impl Client {
         &self,
         opts: ListOpportunitiesOptions,
     ) -> Result<Page<OpportunityRecord>> {
-        let q = opts.to_query();
+        let q = opts.to_query()?;
         self.get_page("/api/opportunities/", &q).await
     }
 
@@ -639,7 +639,7 @@ impl Client {
     ///
     /// The shape leaves documented on [`get_notice`](Self::get_notice) are accepted on the list too.
     pub async fn list_notices(&self, opts: ListNoticesOptions) -> Result<Page<NoticeRecord>> {
-        let q = opts.to_query();
+        let q = opts.to_query()?;
         self.get_page("/api/notices/", &q).await
     }
 
@@ -656,7 +656,7 @@ impl Client {
 
     /// `GET /api/forecasts/` — one page of forecast records.
     pub async fn list_forecasts(&self, opts: ListForecastsOptions) -> Result<Page<ForecastRecord>> {
-        let q = opts.to_query();
+        let q = opts.to_query()?;
         self.get_page("/api/forecasts/", &q).await
     }
 
@@ -673,7 +673,7 @@ impl Client {
 
     /// `GET /api/grants/` — one page of grant records.
     pub async fn list_grants(&self, opts: ListGrantsOptions) -> Result<Page<GrantRecord>> {
-        let q = opts.to_query();
+        let q = opts.to_query()?;
         self.get_page("/api/grants/", &q).await
     }
 
@@ -822,7 +822,7 @@ mod tests {
             .set_aside("8A")
             .solicitation_number("W15P7T24R0001")
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "active").as_deref(), Some("true"));
         assert_eq!(get_q(&q, "agency").as_deref(), Some("9700"));
         assert_eq!(
@@ -849,7 +849,7 @@ mod tests {
     #[test]
     fn opportunities_active_false_emits_false() {
         let opts = ListOpportunitiesOptions::builder().active(false).build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "active").as_deref(), Some("false"));
     }
 
@@ -859,13 +859,16 @@ mod tests {
             .awarded(false)
             .awardee_uei("ABCDEF123456|ZYXWVU654321")
             .build()
-            .to_query();
+            .to_query()
+            .expect("query");
         assert_eq!(get_q(&q, "awarded").as_deref(), Some("false"));
         assert_eq!(
             get_q(&q, "awardee_uei").as_deref(),
             Some("ABCDEF123456|ZYXWVU654321")
         );
-        let q = ListOpportunitiesOptions::default().to_query();
+        let q = ListOpportunitiesOptions::default()
+            .to_query()
+            .expect("query");
         assert!(!q.iter().any(|(k, _)| k == "awarded" || k == "awardee_uei"));
     }
 
@@ -874,16 +877,19 @@ mod tests {
         let q = ListOpportunitiesOptions::builder()
             .domain("sam")
             .build()
-            .to_query();
+            .to_query()
+            .expect("query");
         assert_eq!(get_q(&q, "domain").as_deref(), Some("sam"));
-        let q = ListOpportunitiesOptions::default().to_query();
+        let q = ListOpportunitiesOptions::default()
+            .to_query()
+            .expect("query");
         assert!(!q.iter().any(|(k, _)| k == "domain"));
     }
 
     #[test]
     fn opportunities_active_none_omits() {
         let opts = ListOpportunitiesOptions::default();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert!(!q.iter().any(|(k, _)| k == "active"));
     }
 
@@ -898,7 +904,7 @@ mod tests {
             .posted_date_before("2024-12-31")
             .search("cybersecurity")
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "active").as_deref(), Some("true"));
         assert_eq!(get_q(&q, "agency").as_deref(), Some("9700"));
         assert_eq!(get_q(&q, "notice_type").as_deref(), Some("AWARD"));
@@ -918,7 +924,7 @@ mod tests {
             .source_system("SAM")
             .status("active")
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "agency").as_deref(), Some("9700"));
         assert_eq!(get_q(&q, "fiscal_year").as_deref(), Some("2024"));
         assert_eq!(get_q(&q, "naics_starts_with").as_deref(), Some("5415"));
@@ -942,7 +948,7 @@ mod tests {
             .search("environment")
             .status("posted")
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "applicant_types").as_deref(), Some("11"));
         assert_eq!(get_q(&q, "cfda_number").as_deref(), Some("10.001"));
         assert_eq!(get_q(&q, "grant_id").as_deref(), Some("GRANT-123"));
@@ -1000,9 +1006,14 @@ mod tests {
         let q = ListOpportunitiesOptions::builder()
             .opportunity_id("o1")
             .build()
-            .to_query();
+            .to_query()
+            .expect("query");
         assert_eq!(get_q(&q, "opportunity_id").as_deref(), Some("o1"));
-        let q = ListForecastsOptions::builder().id("42").build().to_query();
+        let q = ListForecastsOptions::builder()
+            .id("42")
+            .build()
+            .to_query()
+            .expect("query");
         assert_eq!(get_q(&q, "id").as_deref(), Some("42"));
     }
 }

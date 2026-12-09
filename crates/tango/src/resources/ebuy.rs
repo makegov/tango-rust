@@ -104,7 +104,7 @@ pub struct ListEbuyRequestsOptions {
 }
 
 impl ListEbuyRequestsOptions {
-    pub(crate) fn to_query(&self) -> Query {
+    pub(crate) fn to_query(&self) -> Result<Query> {
         let mut q = Query::default();
         push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         push_shaping(
@@ -138,8 +138,8 @@ impl ListEbuyRequestsOptions {
             self.close_date_before.as_deref(),
         );
         push_opt(&mut q, "ordering", self.ordering.as_deref());
-        apply_extra(&mut q, &self.extra);
-        q
+        apply_extra(&mut q, &self.extra)?;
+        Ok(q)
     }
 }
 
@@ -156,7 +156,7 @@ impl Client {
         &self,
         opts: ListEbuyRequestsOptions,
     ) -> Result<Page<EbuyRequestRecord>> {
-        let q = opts.to_query();
+        let q = opts.to_query()?;
         self.get_page("/api/ebuy/requests/", &q).await
     }
 
@@ -282,7 +282,7 @@ mod tests {
             .close_date_before("2026-07-31")
             .ordering("-close_date")
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         for (k, v) in [
             ("search", "cybersecurity"),
             ("rfq_id", "RFQ1835158"),
@@ -307,7 +307,10 @@ mod tests {
 
     #[test]
     fn list_ebuy_requests_unset_options_send_only_the_defaults() {
-        let q = ListEbuyRequestsOptions::builder().build().to_query();
+        let q = ListEbuyRequestsOptions::builder()
+            .build()
+            .to_query()
+            .expect("query");
         assert_eq!(q.default_shape(), Some(crate::SHAPE_EBUY_REQUESTS_MINIMAL));
         assert_eq!(q, vec![("limit".to_string(), "25".to_string())]);
     }

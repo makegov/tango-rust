@@ -120,7 +120,7 @@ pub struct ListVehiclesOptions {
 }
 
 impl ListVehiclesOptions {
-    fn to_query(&self) -> Query {
+    fn to_query(&self) -> Result<Query> {
         let mut q = Query::default();
         push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         push_shaping(
@@ -175,8 +175,8 @@ impl ListVehiclesOptions {
         );
         push_opt(&mut q, "ordering", self.ordering.as_deref());
 
-        apply_extra(&mut q, &self.extra);
-        q
+        apply_extra(&mut q, &self.extra)?;
+        Ok(q)
     }
 }
 
@@ -222,7 +222,7 @@ impl GetVehicleOptions {
 impl Client {
     /// `GET /api/vehicles/` — one page of contracting-vehicle records.
     pub async fn list_vehicles(&self, opts: ListVehiclesOptions) -> Result<Page<VehicleRecord>> {
-        let q = opts.to_query();
+        let q = opts.to_query()?;
         self.get_page("/api/vehicles/", &q).await
     }
 
@@ -281,7 +281,7 @@ mod tests {
             .fiscal_year("2024")
             .ordering("total_obligated")
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "search").as_deref(), Some("oasis"));
         assert_eq!(get_q(&q, "vehicle_type").as_deref(), Some("IDC"));
         assert_eq!(get_q(&q, "type_of_idc").as_deref(), Some("GWAC"));
@@ -302,7 +302,7 @@ mod tests {
             .order_count_min(100u32)
             .order_count_max(9999u32)
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "idv_count_min").as_deref(), Some("3"));
         assert_eq!(get_q(&q, "idv_count_max").as_deref(), Some("50"));
         assert_eq!(get_q(&q, "order_count_min").as_deref(), Some("100"));
@@ -315,7 +315,7 @@ mod tests {
             .idv_count_min(0u32)
             .order_count_max(0u32)
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert!(!q.iter().any(|(k, _)| k == "idv_count_min"));
         assert!(!q.iter().any(|(k, _)| k == "order_count_max"));
     }
@@ -325,7 +325,7 @@ mod tests {
         let mut extra = BTreeMap::new();
         extra.insert("version".to_string(), "v2".to_string());
         let opts = ListVehiclesOptions::builder().extra(extra).build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "version").as_deref(), Some("v2"));
     }
 

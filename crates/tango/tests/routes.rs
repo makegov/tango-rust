@@ -2952,3 +2952,47 @@ async fn get_contract_keeps_mistyped_fields_in_extra() {
         .expect("get");
     assert_mistyped_fields_in_extra(&rec);
 }
+
+#[tokio::test]
+async fn extra_cannot_pin_an_iterator_to_one_page() {
+    let server = MockServer::start_async().await;
+    let any = server
+        .mock_async(|when, then| {
+            when.method(GET);
+            then.status(200).json_body(json!({
+                "count": 2,
+                "next": format!("{}/api/contracts/?cursor=next", server.base_url()),
+                "previous": null,
+                "results": [{"key": "C1"}]
+            }));
+        })
+        .await;
+    let c = make_client(&server);
+    let mut keyset = c.iterate_contracts(
+        tango::ListContractsOptions::builder()
+            .extra(std::collections::BTreeMap::from([(
+                "cursor".to_string(),
+                "abc".to_string(),
+            )]))
+            .build(),
+    );
+    match keyset.try_next().await {
+        Err(Error::Validation { message, .. }) => assert!(message.contains("`cursor` option")),
+        other => panic!("expected a validation error, got {other:?}"),
+    }
+    assert!(keyset.try_next().await.expect("ended").is_none());
+    let mut paged = c.iterate_entities(
+        tango::ListEntitiesOptions::builder()
+            .extra(std::collections::BTreeMap::from([(
+                "page".to_string(),
+                "2".to_string(),
+            )]))
+            .build(),
+    );
+    match paged.try_next().await {
+        Err(Error::Validation { message, .. }) => assert!(message.contains("`page` option")),
+        other => panic!("expected a validation error, got {other:?}"),
+    }
+    assert!(paged.try_next().await.expect("ended").is_none());
+    any.assert_hits_async(0).await;
+}

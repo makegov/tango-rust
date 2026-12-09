@@ -86,7 +86,7 @@ pub struct ListSubgrantsOptions {
 }
 
 impl ListSubgrantsOptions {
-    pub(crate) fn to_query(&self) -> Query {
+    pub(crate) fn to_query(&self) -> Result<Query> {
         let mut q = Query::default();
         push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         push_shaping(
@@ -118,8 +118,8 @@ impl ListSubgrantsOptions {
         push_opt(&mut q, "recipient", self.recipient.as_deref());
         push_opt(&mut q, "sub_uei", self.sub_uei.as_deref());
         push_opt(&mut q, "ordering", self.ordering.as_deref());
-        apply_extra(&mut q, &self.extra);
-        q
+        apply_extra(&mut q, &self.extra)?;
+        Ok(q)
     }
 }
 
@@ -141,7 +141,7 @@ impl Client {
                 response: None,
             });
         };
-        self.get_page(&path, &opts.to_query()).await
+        self.get_page(&path, &opts.to_query()?).await
     }
 
     fn iterate_subgrants_at(
@@ -342,7 +342,7 @@ mod tests {
 
     #[test]
     fn unset_options_send_only_the_defaults() {
-        let q = ListSubgrantsOptions::default().to_query();
+        let q = ListSubgrantsOptions::default().to_query().expect("query");
         assert_eq!(q.default_shape(), Some(crate::SHAPE_SUBGRANTS_MINIMAL));
         assert_eq!(q, vec![("limit".to_string(), "25".to_string())]);
     }

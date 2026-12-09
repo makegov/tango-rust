@@ -128,7 +128,7 @@ pub struct ListOTAsOptions {
 }
 
 impl ListOTAsOptions {
-    pub(crate) fn to_query(&self) -> Query {
+    pub(crate) fn to_query(&self) -> Result<Query> {
         let mut q = Query::default();
         push_cursor(
             &mut q,
@@ -173,8 +173,8 @@ impl ListOTAsOptions {
         push_opt(&mut q, "psc", self.psc.as_deref());
         push_opt(&mut q, "search", self.search.as_deref());
         push_opt(&mut q, "ordering", self.ordering.as_deref());
-        apply_extra(&mut q, &self.extra);
-        q
+        apply_extra(&mut q, &self.extra)?;
+        Ok(q)
     }
 }
 
@@ -293,7 +293,7 @@ pub struct ListOTIDVsOptions {
 }
 
 impl ListOTIDVsOptions {
-    pub(crate) fn to_query(&self) -> Query {
+    pub(crate) fn to_query(&self) -> Result<Query> {
         let mut q = Query::default();
         push_cursor(
             &mut q,
@@ -338,8 +338,8 @@ impl ListOTIDVsOptions {
         push_opt(&mut q, "psc", self.psc.as_deref());
         push_opt(&mut q, "search", self.search.as_deref());
         push_opt(&mut q, "ordering", self.ordering.as_deref());
-        apply_extra(&mut q, &self.extra);
-        q
+        apply_extra(&mut q, &self.extra)?;
+        Ok(q)
     }
 }
 
@@ -457,7 +457,7 @@ pub struct ListOTIDVAwardsOptions {
 }
 
 impl ListOTIDVAwardsOptions {
-    pub(crate) fn to_query(&self) -> Query {
+    pub(crate) fn to_query(&self) -> Result<Query> {
         let mut q = Query::default();
         push_cursor(
             &mut q,
@@ -502,8 +502,8 @@ impl ListOTIDVAwardsOptions {
         push_opt(&mut q, "psc", self.psc.as_deref());
         push_opt(&mut q, "search", self.search.as_deref());
         push_opt(&mut q, "ordering", self.ordering.as_deref());
-        apply_extra(&mut q, &self.extra);
-        q
+        apply_extra(&mut q, &self.extra)?;
+        Ok(q)
     }
 }
 
@@ -514,7 +514,7 @@ impl ListOTIDVAwardsOptions {
 impl Client {
     /// `GET /api/otas/` — one page of Other Transaction Authority award actions.
     pub async fn list_otas(&self, opts: ListOTAsOptions) -> Result<Page<OTARecord>> {
-        let q = opts.to_query();
+        let q = opts.to_query()?;
         self.get_page("/api/otas/", &q).await
     }
 
@@ -548,7 +548,7 @@ impl Client {
 
     /// `GET /api/otidvs/` — one page of Other Transaction IDV parent records.
     pub async fn list_otidvs(&self, opts: ListOTIDVsOptions) -> Result<Page<OTIDVRecord>> {
-        let q = opts.to_query();
+        let q = opts.to_query()?;
         self.get_page("/api/otidvs/", &q).await
     }
 
@@ -592,7 +592,7 @@ impl Client {
                 response: None,
             });
         }
-        let q = opts.to_query();
+        let q = opts.to_query()?;
         let path = format!("/api/otidvs/{}/awards/", urlencoding(key));
         self.get_page(&path, &q).await
     }
@@ -647,7 +647,7 @@ mod tests {
             .search("hypersonics")
             .ordering("-award_date")
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "awarding_agency").as_deref(), Some("9700"));
         assert_eq!(get_q(&q, "funding_agency").as_deref(), Some("9800"));
         assert_eq!(get_q(&q, "piid").as_deref(), Some("FA8650"));
@@ -665,7 +665,7 @@ mod tests {
     #[test]
     fn list_otas_unset_options_send_only_the_defaults() {
         let opts = ListOTAsOptions::builder().build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(q.default_shape(), Some(crate::SHAPE_OTAS_MINIMAL));
         assert_eq!(q, vec![("limit".to_string(), "25".to_string())]);
     }
@@ -675,14 +675,14 @@ mod tests {
         let mut extra = BTreeMap::new();
         extra.insert("custom_x".to_string(), "xval".to_string());
         let opts = ListOTAsOptions::builder().extra(extra).build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert!(q.contains(&("custom_x".into(), "xval".into())));
     }
 
     #[test]
     fn list_otas_sends_cursor() {
         let opts = ListOTAsOptions::builder().cursor("abc".to_string()).build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "cursor").as_deref(), Some("abc"));
     }
 
@@ -694,7 +694,7 @@ mod tests {
             .flat_lists(true)
             .joiner("__")
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(
             get_q(&q, "shape").as_deref(),
             Some(crate::SHAPE_OTAS_MINIMAL)
@@ -715,7 +715,7 @@ mod tests {
             .search("hypersonics")
             .ordering("-award_date")
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "awarding_agency").as_deref(), Some("9700"));
         assert_eq!(get_q(&q, "piid").as_deref(), Some("FA8650"));
         assert_eq!(get_q(&q, "uei").as_deref(), Some("UEI123"));
@@ -732,7 +732,7 @@ mod tests {
             .recipient("Acme")
             .search("kw")
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "awarding_agency").as_deref(), Some("9700"));
         assert_eq!(get_q(&q, "recipient").as_deref(), Some("Acme"));
         assert_eq!(get_q(&q, "search").as_deref(), Some("kw"));
@@ -779,14 +779,23 @@ mod tests {
 
     #[test]
     fn ota_family_key_filter_emits() {
-        let q = ListOTAsOptions::builder().key("K1").build().to_query();
+        let q = ListOTAsOptions::builder()
+            .key("K1")
+            .build()
+            .to_query()
+            .expect("query");
         assert_eq!(get_q(&q, "key").as_deref(), Some("K1"));
-        let q = ListOTIDVsOptions::builder().key("K2").build().to_query();
+        let q = ListOTIDVsOptions::builder()
+            .key("K2")
+            .build()
+            .to_query()
+            .expect("query");
         assert_eq!(get_q(&q, "key").as_deref(), Some("K2"));
         let q = ListOTIDVAwardsOptions::builder()
             .key("K3")
             .build()
-            .to_query();
+            .to_query()
+            .expect("query");
         assert_eq!(get_q(&q, "key").as_deref(), Some("K3"));
     }
 }

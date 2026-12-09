@@ -167,7 +167,7 @@ pub struct ListAssistanceAwardsOptions {
 }
 
 impl ListAssistanceAwardsOptions {
-    pub(crate) fn to_query(&self) -> Query {
+    pub(crate) fn to_query(&self) -> Result<Query> {
         let mut q = Query::default();
         push_cursor(
             &mut q,
@@ -226,8 +226,8 @@ impl ListAssistanceAwardsOptions {
         ] {
             push_opt(&mut q, name, value.as_deref());
         }
-        apply_extra(&mut q, &self.extra);
-        q
+        apply_extra(&mut q, &self.extra)?;
+        Ok(q)
     }
 }
 
@@ -276,7 +276,7 @@ impl Client {
         group: &str,
         opts: ListAssistanceAwardsOptions,
     ) -> Result<Page<AssistanceAwardRecord>> {
-        let q = opts.to_query();
+        let q = opts.to_query()?;
         self.get_page(&format!("/api/assistance/{group}/"), &q)
             .await
     }
@@ -784,7 +784,7 @@ mod tests {
             .search("port infrastructure")
             .ordering("-pragmatic_obligations")
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         let want = [
             ("key", "K1|K2"),
             ("fain", "693JF72640002"),
@@ -825,7 +825,10 @@ mod tests {
 
     #[test]
     fn unset_options_send_only_the_defaults() {
-        let q = ListAssistanceAwardsOptions::builder().build().to_query();
+        let q = ListAssistanceAwardsOptions::builder()
+            .build()
+            .to_query()
+            .expect("query");
         assert_eq!(
             q.default_shape(),
             Some(crate::SHAPE_ASSISTANCE_AWARDS_MINIMAL)
@@ -840,7 +843,8 @@ mod tests {
             .cursor("WyIyMDI2LTEwLTE2Il0".to_string())
             .shape(crate::SHAPE_ASSISTANCE_AWARDS_MINIMAL)
             .build()
-            .to_query();
+            .to_query()
+            .expect("query");
         assert_eq!(get_q(&q, "limit").as_deref(), Some("50"));
         assert_eq!(get_q(&q, "cursor").as_deref(), Some("WyIyMDI2LTEwLTE2Il0"));
         assert_eq!(
@@ -854,7 +858,8 @@ mod tests {
         let q = ListAssistanceAwardsOptions::builder()
             .joiner("__")
             .build()
-            .to_query();
+            .to_query()
+            .expect("query");
         assert!(!q.iter().any(|(k, _)| k == "joiner"));
         let q = ListAssistanceAwardsOptions::builder()
             .shape("key,recipient(uei)")
@@ -862,7 +867,8 @@ mod tests {
             .flat_lists(true)
             .joiner("__")
             .build()
-            .to_query();
+            .to_query()
+            .expect("query");
         assert_eq!(get_q(&q, "flat").as_deref(), Some("true"));
         assert_eq!(get_q(&q, "flat_lists").as_deref(), Some("true"));
         assert_eq!(get_q(&q, "joiner").as_deref(), Some("__"));
@@ -875,7 +881,8 @@ mod tests {
         let q = ListAssistanceAwardsOptions::builder()
             .extra(extra)
             .build()
-            .to_query();
+            .to_query()
+            .expect("query");
         assert_eq!(
             q.default_shape(),
             Some(crate::SHAPE_ASSISTANCE_AWARDS_MINIMAL)

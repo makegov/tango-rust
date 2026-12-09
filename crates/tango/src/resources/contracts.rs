@@ -174,7 +174,7 @@ pub struct ListContractsOptions {
 }
 
 impl ListContractsOptions {
-    fn to_query(&self) -> Query {
+    fn to_query(&self) -> Result<Query> {
         let mut q = Query::default();
         push_cursor(
             &mut q,
@@ -272,8 +272,8 @@ impl ListContractsOptions {
             push_opt(&mut q, "ordering", self.ordering.as_deref());
         }
 
-        apply_extra(&mut q, &self.extra);
-        q
+        apply_extra(&mut q, &self.extra)?;
+        Ok(q)
     }
 }
 
@@ -314,7 +314,7 @@ impl Client {
     /// Name `obligations_by_fiscal_year(fiscal_year,obligated)` in `shape` for the award's obligations per federal fiscal year (Tango API 5.11.0), which decodes into [`ContractRecord::obligations_by_fiscal_year`](crate::models::ContractRecord::obligations_by_fiscal_year).
     /// The same expand works on the IDV, OTA and OT IDV lists and every award `get_*`, but it is always null on IDVs and OT IDVs.
     pub async fn list_contracts(&self, opts: ListContractsOptions) -> Result<Page<ContractRecord>> {
-        let q = opts.to_query();
+        let q = opts.to_query()?;
         self.get_page("/api/contracts/", &q).await
     }
 
@@ -352,7 +352,7 @@ impl Client {
                 response: None,
             });
         }
-        let q = opts.unwrap_or_default().to_query();
+        let q = opts.unwrap_or_default().to_query()?;
         let path = format!("/api/contracts/{}/subawards/", urlencoding(key));
         self.get_page(&path, &q).await
     }
@@ -449,14 +449,14 @@ mod tests {
             .naics_code("541512")
             .naics("999999")
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "naics").as_deref(), Some("541512"));
     }
 
     #[test]
     fn alias_falls_through_to_canonical() {
         let opts = ListContractsOptions::builder().naics("541512").build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "naics").as_deref(), Some("541512"));
     }
 
@@ -466,14 +466,14 @@ mod tests {
             .sort("obligated")
             .order("desc")
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "ordering").as_deref(), Some("-obligated"));
     }
 
     #[test]
     fn sort_without_order_defaults_ascending() {
         let opts = ListContractsOptions::builder().sort("award_date").build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "ordering").as_deref(), Some("award_date"));
     }
 
@@ -482,7 +482,7 @@ mod tests {
         let opts = ListContractsOptions::builder()
             .cursor("abc".to_string())
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "cursor").as_deref(), Some("abc"));
     }
 
@@ -491,7 +491,7 @@ mod tests {
         let opts = ListContractsOptions::builder()
             .shape(crate::SHAPE_CONTRACTS_MINIMAL)
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(
             get_q(&q, "shape").as_deref(),
             Some(crate::SHAPE_CONTRACTS_MINIMAL)
@@ -539,7 +539,8 @@ mod tests {
         let q = ListContractsOptions::builder()
             .key("K1|K2")
             .build()
-            .to_query();
+            .to_query()
+            .expect("query");
         assert_eq!(get_q(&q, "key").as_deref(), Some("K1|K2"));
     }
 
@@ -548,7 +549,8 @@ mod tests {
         let q = ListContractsOptions::builder()
             .commercial_item_acquisition_procedures("A|E")
             .build()
-            .to_query();
+            .to_query()
+            .expect("query");
         assert_eq!(
             get_q(&q, "commercial_item_acquisition_procedures").as_deref(),
             Some("A|E")

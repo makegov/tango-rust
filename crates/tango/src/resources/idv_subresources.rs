@@ -133,7 +133,7 @@ pub struct ListIdvAwardsOptions {
 }
 
 impl ListIdvAwardsOptions {
-    pub(crate) fn to_query(&self) -> Query {
+    pub(crate) fn to_query(&self) -> Result<Query> {
         let mut q = Query::default();
         push_cursor(
             &mut q,
@@ -188,8 +188,8 @@ impl ListIdvAwardsOptions {
         push_opt(&mut q, "uei", self.uei.as_deref());
         push_opt(&mut q, "search", self.search.as_deref());
         push_opt(&mut q, "ordering", self.ordering.as_deref());
-        apply_extra(&mut q, &self.extra);
-        q
+        apply_extra(&mut q, &self.extra)?;
+        Ok(q)
     }
 }
 
@@ -302,7 +302,7 @@ pub struct ListIdvChildIdvsOptions {
 }
 
 impl ListIdvChildIdvsOptions {
-    pub(crate) fn to_query(&self) -> Query {
+    pub(crate) fn to_query(&self) -> Result<Query> {
         let mut q = Query::default();
         push_cursor(
             &mut q,
@@ -363,8 +363,8 @@ impl ListIdvChildIdvsOptions {
         push_opt(&mut q, "uei", self.uei.as_deref());
         push_opt(&mut q, "search", self.search.as_deref());
         push_opt(&mut q, "ordering", self.ordering.as_deref());
-        apply_extra(&mut q, &self.extra);
-        q
+        apply_extra(&mut q, &self.extra)?;
+        Ok(q)
     }
 }
 
@@ -375,7 +375,7 @@ impl Client {
         key: &str,
         opts: ListIdvAwardsOptions,
     ) -> Result<Page<ContractRecord>> {
-        list_idv_child(self, key, "awards", opts.to_query()).await
+        list_idv_child(self, key, "awards", opts.to_query()?).await
     }
 
     /// Stream every task-order award under `key`.
@@ -401,7 +401,7 @@ impl Client {
         key: &str,
         opts: ListIdvChildIdvsOptions,
     ) -> Result<Page<IDVRecord>> {
-        list_idv_child(self, key, "idvs", opts.to_query()).await
+        list_idv_child(self, key, "idvs", opts.to_query()?).await
     }
 
     /// Stream every child IDV under `key`.
@@ -481,7 +481,7 @@ async fn list_idv_subresource<T: DeserializeOwned + Send + 'static>(
     segment: &str,
     opts: LcatSubresourceOptions,
 ) -> Result<Page<T>> {
-    list_idv_child(client, key, segment, opts.to_query()).await
+    list_idv_child(client, key, segment, opts.to_query()?).await
 }
 
 async fn list_idv_child<T: DeserializeOwned + Send + 'static>(

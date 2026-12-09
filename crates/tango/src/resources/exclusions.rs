@@ -106,7 +106,7 @@ pub struct ListExclusionsOptions {
 }
 
 impl ListExclusionsOptions {
-    pub(crate) fn to_query(&self) -> Query {
+    pub(crate) fn to_query(&self) -> Result<Query> {
         let mut q = Query::default();
         push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         push_shaping(
@@ -177,8 +177,8 @@ impl ListExclusionsOptions {
         );
         push_opt(&mut q, "search", self.search.as_deref());
         push_opt(&mut q, "ordering", self.ordering.as_deref());
-        apply_extra(&mut q, &self.extra);
-        q
+        apply_extra(&mut q, &self.extra)?;
+        Ok(q)
     }
 }
 
@@ -193,7 +193,7 @@ impl Client {
         &self,
         opts: ListExclusionsOptions,
     ) -> Result<Page<ExclusionRecord>> {
-        let q = opts.to_query();
+        let q = opts.to_query()?;
         self.get_page("/api/exclusions/", &q).await
     }
 
@@ -261,7 +261,7 @@ mod tests {
             .search("v-search")
             .ordering("v-ordering")
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "active").as_deref(), Some("true"));
         assert_eq!(get_q(&q, "delisted").as_deref(), Some("true"));
         assert_eq!(
@@ -320,12 +320,18 @@ mod tests {
     #[test]
     fn list_exclusions_active_false_is_a_filter_not_an_absence() {
         let opts = ListExclusionsOptions::builder().active(false).build();
-        assert_eq!(get_q(&opts.to_query(), "active").as_deref(), Some("false"));
+        assert_eq!(
+            get_q(&opts.to_query().expect("query"), "active").as_deref(),
+            Some("false")
+        );
     }
 
     #[test]
     fn list_exclusions_unset_options_send_only_the_defaults() {
-        let q = ListExclusionsOptions::builder().build().to_query();
+        let q = ListExclusionsOptions::builder()
+            .build()
+            .to_query()
+            .expect("query");
         assert_eq!(q.default_shape(), Some(crate::SHAPE_EXCLUSIONS_MINIMAL));
         assert_eq!(q, vec![("limit".to_string(), "25".to_string())]);
     }
@@ -336,7 +342,7 @@ mod tests {
             .page(3u32)
             .shape(crate::SHAPE_EXCLUSIONS_MINIMAL)
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "page").as_deref(), Some("3"));
         assert_eq!(
             get_q(&q, "shape").as_deref(),
@@ -351,7 +357,8 @@ mod tests {
         let q = ListExclusionsOptions::builder()
             .extra(extra)
             .build()
-            .to_query();
+            .to_query()
+            .expect("query");
         assert!(q.contains(&("custom_x".into(), "xv".into())));
     }
 
@@ -385,7 +392,8 @@ mod tests {
         let q = ListExclusionsOptions::builder()
             .agency("DOD|HHS")
             .build()
-            .to_query();
+            .to_query()
+            .expect("query");
         assert_eq!(get_q(&q, "agency").as_deref(), Some("DOD|HHS"));
     }
 }

@@ -133,7 +133,7 @@ pub struct ListIDVsOptions {
 }
 
 impl ListIDVsOptions {
-    pub(crate) fn to_query(&self) -> Query {
+    pub(crate) fn to_query(&self) -> Result<Query> {
         let mut q = Query::default();
         push_cursor(
             &mut q,
@@ -204,8 +204,8 @@ impl ListIDVsOptions {
             self.commercial_item_acquisition_procedures.as_deref(),
         );
 
-        apply_extra(&mut q, &self.extra);
-        q
+        apply_extra(&mut q, &self.extra)?;
+        Ok(q)
     }
 }
 
@@ -218,7 +218,7 @@ shape_options!(
 impl Client {
     /// `GET /api/idvs/` — one page of Indefinite Delivery Vehicle records.
     pub async fn list_idvs(&self, opts: ListIDVsOptions) -> Result<Page<IDVRecord>> {
-        let q = opts.to_query();
+        let q = opts.to_query()?;
         self.get_page("/api/idvs/", &q).await
     }
 
@@ -277,7 +277,7 @@ mod tests {
             .uei("UEI12345")
             .ordering("-award_date")
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "award_date").as_deref(), Some("2024-01-01"));
         assert_eq!(get_q(&q, "awarding_agency").as_deref(), Some("9700"));
         assert_eq!(get_q(&q, "funding_agency").as_deref(), Some("9800"));
@@ -299,7 +299,7 @@ mod tests {
     #[test]
     fn list_idvs_unset_options_send_only_the_defaults() {
         let opts = ListIDVsOptions::builder().build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(q.default_shape(), Some(crate::SHAPE_IDVS_MINIMAL));
         assert_eq!(q, vec![("limit".to_string(), "25".to_string())]);
     }
@@ -309,14 +309,14 @@ mod tests {
         let mut extra = BTreeMap::new();
         extra.insert("custom_x".to_string(), "xval".to_string());
         let opts = ListIDVsOptions::builder().extra(extra).build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert!(q.contains(&("custom_x".into(), "xval".into())));
     }
 
     #[test]
     fn list_idvs_sends_cursor() {
         let opts = ListIDVsOptions::builder().cursor("abc".to_string()).build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "cursor").as_deref(), Some("abc"));
     }
 
@@ -347,7 +347,11 @@ mod tests {
 
     #[test]
     fn list_idvs_key_filter_emits() {
-        let q = ListIDVsOptions::builder().key("K1").build().to_query();
+        let q = ListIDVsOptions::builder()
+            .key("K1")
+            .build()
+            .to_query()
+            .expect("query");
         assert_eq!(get_q(&q, "key").as_deref(), Some("K1"));
     }
 
@@ -356,7 +360,8 @@ mod tests {
         let q = ListIDVsOptions::builder()
             .commercial_item_acquisition_procedures("A|E")
             .build()
-            .to_query();
+            .to_query()
+            .expect("query");
         assert_eq!(
             get_q(&q, "commercial_item_acquisition_procedures").as_deref(),
             Some("A|E")

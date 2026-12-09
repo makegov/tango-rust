@@ -79,7 +79,7 @@ pub struct ListSubawardsOptions {
 }
 
 impl ListSubawardsOptions {
-    pub(crate) fn to_query(&self) -> Query {
+    pub(crate) fn to_query(&self) -> Result<Query> {
         let mut q = Query::default();
         push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         push_shaping(
@@ -100,8 +100,8 @@ impl ListSubawardsOptions {
         push_opt(&mut q, "fiscal_year_lte", self.fiscal_year_lte.as_deref());
         push_opt(&mut q, "recipient", self.recipient.as_deref());
         push_opt(&mut q, "ordering", self.ordering.as_deref());
-        apply_extra(&mut q, &self.extra);
-        q
+        apply_extra(&mut q, &self.extra)?;
+        Ok(q)
     }
 }
 
@@ -113,7 +113,7 @@ shape_options!(
 impl Client {
     /// `GET /api/subawards/` — one page of subaward records.
     pub async fn list_subawards(&self, opts: ListSubawardsOptions) -> Result<Page<SubawardRecord>> {
-        let q = opts.to_query();
+        let q = opts.to_query()?;
         self.get_page("/api/subawards/", &q).await
     }
 
@@ -172,7 +172,7 @@ mod tests {
             .recipient("Acme Inc")
             .ordering("-last_modified_date")
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "award_key").as_deref(), Some("PIID-123"));
         assert_eq!(get_q(&q, "prime_uei").as_deref(), Some("UEI-PRIME"));
         assert_eq!(get_q(&q, "sub_uei").as_deref(), Some("UEI-SUB"));
@@ -195,7 +195,7 @@ mod tests {
             .limit(50u32)
             .shape(crate::SHAPE_SUBAWARDS_MINIMAL)
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "page").as_deref(), Some("2"));
         assert_eq!(get_q(&q, "limit").as_deref(), Some("50"));
         assert_eq!(
@@ -209,7 +209,7 @@ mod tests {
         let mut extra = BTreeMap::new();
         extra.insert("x".to_string(), "y".to_string());
         let opts = ListSubawardsOptions::builder().extra(extra).build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "x").as_deref(), Some("y"));
     }
 

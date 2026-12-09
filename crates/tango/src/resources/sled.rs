@@ -194,7 +194,7 @@ pub struct ListSledOpportunitiesOptions {
 }
 
 impl ListSledOpportunitiesOptions {
-    pub(crate) fn to_query(&self) -> Query {
+    pub(crate) fn to_query(&self) -> Result<Query> {
         let mut q = Query::default();
         push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         push_shaping(
@@ -258,8 +258,8 @@ impl ListSledOpportunitiesOptions {
         push_opt(&mut q, "search", self.search.as_deref());
         push_opt_bool(&mut q, "verbose", self.verbose);
         push_opt(&mut q, "ordering", self.ordering.as_deref());
-        apply_extra(&mut q, &self.extra);
-        q
+        apply_extra(&mut q, &self.extra)?;
+        Ok(q)
     }
 }
 
@@ -300,15 +300,15 @@ pub struct ListSledOpportunityRevisionsOptions {
 }
 
 impl ListSledOpportunityRevisionsOptions {
-    pub(crate) fn to_query(&self) -> Query {
+    pub(crate) fn to_query(&self) -> Result<Query> {
         let mut q = Query::default();
         push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         push_opt(&mut q, "kind", self.kind.as_deref());
         push_opt_bool(&mut q, "source_declared", self.source_declared);
         push_opt(&mut q, "observed_after", self.observed_after.as_deref());
         push_opt(&mut q, "observed_before", self.observed_before.as_deref());
-        apply_extra(&mut q, &self.extra);
-        q
+        apply_extra(&mut q, &self.extra)?;
+        Ok(q)
     }
 }
 
@@ -400,7 +400,7 @@ pub struct ListSledForecastsOptions {
 }
 
 impl ListSledForecastsOptions {
-    pub(crate) fn to_query(&self) -> Query {
+    pub(crate) fn to_query(&self) -> Result<Query> {
         let mut q = Query::default();
         push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         push_shaping(
@@ -445,8 +445,8 @@ impl ListSledForecastsOptions {
         push_opt(&mut q, "modified_before", self.modified_before.as_deref());
         push_opt(&mut q, "search", self.search.as_deref());
         push_opt(&mut q, "ordering", self.ordering.as_deref());
-        apply_extra(&mut q, &self.extra);
-        q
+        apply_extra(&mut q, &self.extra)?;
+        Ok(q)
     }
 }
 
@@ -469,7 +469,7 @@ impl Client {
         &self,
         opts: ListSledOpportunitiesOptions,
     ) -> Result<Page<SledOpportunityRecord>> {
-        let q = opts.to_query();
+        let q = opts.to_query()?;
         self.get_page("/api/sled/opportunities/", &q).await
     }
 
@@ -533,7 +533,7 @@ impl Client {
                 response: None,
             });
         }
-        let q = opts.to_query();
+        let q = opts.to_query()?;
         let path = format!(
             "/api/sled/opportunities/{}/revisions/",
             urlencoding(opportunity_id)
@@ -578,7 +578,7 @@ impl Client {
         &self,
         opts: ListSledForecastsOptions,
     ) -> Result<Page<SledForecastRecord>> {
-        let q = opts.to_query();
+        let q = opts.to_query()?;
         self.get_page("/api/sled/forecasts/", &q).await
     }
 
@@ -672,7 +672,7 @@ mod tests {
             .search("environmental mitigation")
             .ordering("response_deadline")
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         for (key, want) in [
             ("state", "TX|OK"),
             ("jurisdiction", "local|education"),
@@ -712,7 +712,7 @@ mod tests {
     #[test]
     fn no_liveness_filter_is_sent_when_none_requested() {
         let opts = ListSledOpportunitiesOptions::builder().state("TX").build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "state").as_deref(), Some("TX"));
         assert_eq!(get_q(&q, "status"), None);
         assert_eq!(get_q(&q, "active"), None);
@@ -723,7 +723,10 @@ mod tests {
         let opts = ListSledOpportunitiesOptions::builder()
             .active(false)
             .build();
-        assert_eq!(get_q(&opts.to_query(), "active").as_deref(), Some("false"));
+        assert_eq!(
+            get_q(&opts.to_query().expect("query"), "active").as_deref(),
+            Some("false")
+        );
     }
 
     #[test]
@@ -732,7 +735,7 @@ mod tests {
             .has_documents(false)
             .build();
         assert_eq!(
-            get_q(&opts.to_query(), "has_documents").as_deref(),
+            get_q(&opts.to_query().expect("query"), "has_documents").as_deref(),
             Some("false")
         );
     }
@@ -744,7 +747,7 @@ mod tests {
         let opts = ListSledOpportunitiesOptions::builder()
             .status("closed")
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "status").as_deref(), Some("closed"));
         assert_eq!(get_q(&q, "source_status"), None);
     }
@@ -752,7 +755,7 @@ mod tests {
     #[test]
     fn list_sled_opportunities_unset_options_send_only_the_defaults() {
         let opts = ListSledOpportunitiesOptions::builder().build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(
             q.default_shape(),
             Some(crate::SHAPE_SLED_OPPORTUNITIES_MINIMAL)
@@ -765,7 +768,10 @@ mod tests {
         let mut extra = BTreeMap::new();
         extra.insert("verbose".to_string(), "true".to_string());
         let opts = ListSledOpportunitiesOptions::builder().extra(extra).build();
-        assert!(opts.to_query().contains(&("verbose".into(), "true".into())));
+        assert!(opts
+            .to_query()
+            .expect("query")
+            .contains(&("verbose".into(), "true".into())));
     }
 
     #[test]
@@ -776,7 +782,7 @@ mod tests {
             .observed_after("2026-09-01")
             .observed_before("2026-09-30")
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "kind").as_deref(), Some("deadline_change"));
         assert_eq!(get_q(&q, "source_declared").as_deref(), Some("true"));
         assert_eq!(get_q(&q, "observed_after").as_deref(), Some("2026-09-01"));
@@ -791,7 +797,7 @@ mod tests {
             .kind("enrichment")
             .build();
         assert_eq!(
-            get_q(&opts.to_query(), "kind").as_deref(),
+            get_q(&opts.to_query().expect("query"), "kind").as_deref(),
             Some("enrichment")
         );
     }
@@ -871,7 +877,7 @@ mod tests {
             .search("data center")
             .ordering("estimated_advertisement_date")
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "state").as_deref(), Some("MD"));
         assert_eq!(
             get_q(&q, "procurement_method").as_deref(),
@@ -906,7 +912,7 @@ mod tests {
     #[test]
     fn sends_page() {
         let opts = ListSledOpportunitiesOptions::builder().page(2u32).build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "page").as_deref(), Some("2"));
     }
 
@@ -954,9 +960,13 @@ mod tests {
         let q = ListSledOpportunitiesOptions::builder()
             .verbose(true)
             .build()
-            .to_query();
+            .to_query()
+            .expect("query");
         assert_eq!(get_q(&q, "verbose").as_deref(), Some("true"));
-        let q = ListSledOpportunitiesOptions::builder().build().to_query();
+        let q = ListSledOpportunitiesOptions::builder()
+            .build()
+            .to_query()
+            .expect("query");
         assert_eq!(get_q(&q, "verbose"), None);
     }
 }

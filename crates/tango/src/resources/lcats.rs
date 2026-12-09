@@ -55,7 +55,7 @@ pub struct LcatSubresourceOptions {
 }
 
 impl LcatSubresourceOptions {
-    pub(crate) fn to_query(&self) -> Query {
+    pub(crate) fn to_query(&self) -> Result<Query> {
         let mut q = Query::default();
         push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         push_shaping(
@@ -68,8 +68,8 @@ impl LcatSubresourceOptions {
         );
         push_opt(&mut q, "ordering", self.ordering.as_deref());
         push_opt(&mut q, "search", self.search.as_deref());
-        apply_extra(&mut q, &self.extra);
-        q
+        apply_extra(&mut q, &self.extra)?;
+        Ok(q)
     }
 }
 
@@ -285,7 +285,8 @@ mod tests {
             .ordering("labor_category")
             .search("software engineer")
             .build()
-            .to_query();
+            .to_query()
+            .expect("query");
         assert_eq!(q.default_shape(), None);
         assert_eq!(
             q,
@@ -306,7 +307,8 @@ mod tests {
         let q = LcatSubresourceOptions::builder()
             .joiner("__")
             .build()
-            .to_query();
+            .to_query()
+            .expect("query");
         assert!(!q.iter().any(|(k, _)| k == "joiner"));
     }
 }

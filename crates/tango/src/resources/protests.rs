@@ -94,7 +94,7 @@ pub struct ListProtestsOptions {
 }
 
 impl ListProtestsOptions {
-    pub(crate) fn to_query(&self) -> Query {
+    pub(crate) fn to_query(&self) -> Result<Query> {
         let mut q = Query::default();
         push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         push_shaping(
@@ -134,8 +134,8 @@ impl ListProtestsOptions {
             "decision_date_before",
             self.decision_date_before.as_deref(),
         );
-        apply_extra(&mut q, &self.extra);
-        q
+        apply_extra(&mut q, &self.extra)?;
+        Ok(q)
     }
 }
 
@@ -148,7 +148,7 @@ shape_options!(
 impl Client {
     /// `GET /api/protests/` — one page of bid-protest records.
     pub async fn list_protests(&self, opts: ListProtestsOptions) -> Result<Page<ProtestRecord>> {
-        let q = opts.to_query();
+        let q = opts.to_query()?;
         self.get_page("/api/protests/", &q).await
     }
 
@@ -212,7 +212,7 @@ mod tests {
             .decision_date_after("2024-02-01")
             .decision_date_before("2024-12-31")
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "source_system").as_deref(), Some("gao"));
         assert_eq!(get_q(&q, "outcome").as_deref(), Some("Sustained"));
         assert_eq!(get_q(&q, "case_type").as_deref(), Some("Bid Protest"));
@@ -239,14 +239,14 @@ mod tests {
     #[test]
     fn list_protests_naics_code_emits() {
         let opts = ListProtestsOptions::builder().naics_code("541512").build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "naics_code").as_deref(), Some("541512"));
     }
 
     #[test]
     fn list_protests_unset_options_send_only_the_defaults() {
         let opts = ListProtestsOptions::builder().build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(q.default_shape(), Some(crate::SHAPE_PROTESTS_MINIMAL));
         assert_eq!(q, vec![("limit".to_string(), "25".to_string())]);
     }
@@ -254,7 +254,7 @@ mod tests {
     #[test]
     fn list_protests_sends_page() {
         let opts = ListProtestsOptions::builder().page(2u32).build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "page").as_deref(), Some("2"));
     }
 
@@ -264,7 +264,7 @@ mod tests {
             .shape(crate::SHAPE_PROTESTS_MINIMAL)
             .flat(true)
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(
             get_q(&q, "shape").as_deref(),
             Some(crate::SHAPE_PROTESTS_MINIMAL)
@@ -277,7 +277,7 @@ mod tests {
         let mut extra = BTreeMap::new();
         extra.insert("custom_x".to_string(), "xv".to_string());
         let opts = ListProtestsOptions::builder().extra(extra).build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert!(q.contains(&("custom_x".into(), "xv".into())));
     }
 

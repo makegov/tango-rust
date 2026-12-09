@@ -1,5 +1,6 @@
 //! Internal helpers shared across resource modules: per-route paging and shaping params, `extra` passthrough, and the shape-options macro.
 
+use crate::error::{Error, Result};
 use crate::shapes::DefaultShapeMode;
 use std::collections::BTreeMap;
 
@@ -75,11 +76,12 @@ pub(crate) enum Paging {
 
 /// Paging params for a page-numbered list: `page` when > 0, then `limit` as [`push_limit`] sends it.
 pub(crate) fn push_page(
-    q: &mut Vec<(String, String)>,
+    q: &mut Query,
     page: Option<u32>,
     limit: Option<u32>,
     default_limit: Option<u32>,
 ) {
+    q.paging_keys = &["page", "limit"];
     if let Some(p) = page.filter(|p| *p > 0) {
         q.push(("page".into(), p.to_string()));
     }
@@ -88,11 +90,12 @@ pub(crate) fn push_page(
 
 /// Paging params for a keyset list: `cursor` when non-empty, then `limit` as [`push_limit`] sends it.
 pub(crate) fn push_cursor(
-    q: &mut Vec<(String, String)>,
+    q: &mut Query,
     cursor: Option<&str>,
     limit: Option<u32>,
     default_limit: Option<u32>,
 ) {
+    q.paging_keys = &["cursor", "limit"];
     push_opt(q, "cursor", cursor);
     push_limit(q, limit, default_limit);
 }
@@ -102,6 +105,7 @@ pub(crate) fn push_cursor(
 pub(crate) struct Query {
     pairs: Vec<(String, String)>,
     default_shape: Option<&'static str>,
+    paging_keys: &'static [&'static str],
 }
 
 impl Query {
@@ -129,7 +133,7 @@ impl From<Vec<(String, String)>> for Query {
     fn from(pairs: Vec<(String, String)>) -> Self {
         Self {
             pairs,
-            default_shape: None,
+            ..Self::default()
         }
     }
 }
@@ -217,12 +221,23 @@ macro_rules! shape_options {
 }
 pub(crate) use shape_options;
 
-/// Append the caller's `extra` pairs, each replacing any first-class pair with the same key so no key is sent twice.
-pub(crate) fn apply_extra(q: &mut Vec<(String, String)>, extra: &BTreeMap<String, String>) {
+/// Append the caller's `extra` pairs, each replacing any typed pair with the same key so no key is sent twice.
+///
+/// A key the query's paging already sends (`page` or `cursor`, and `limit`) is an error naming the typed option to use instead: an `iterate_*` stream overwrites that option on every fetch, so an `extra` copy would pin every request to one page.
+pub(crate) fn apply_extra(q: &mut Query, extra: &BTreeMap<String, String>) -> Result<()> {
+    if let Some(key) = extra.keys().find(|k| q.paging_keys.contains(&k.as_str())) {
+        return Err(Error::Validation {
+            message: format!(
+                "extra[\"{key}\"] sets the route's paging param; use the `{key}` option instead"
+            ),
+            response: None,
+        });
+    }
     for (k, v) in extra.iter().filter(|(_, v)| !v.is_empty()) {
         q.retain(|(existing, _)| existing != k);
         q.push((k.clone(), v.clone()));
     }
+    Ok(())
 }
 
 /// Push a `(key, value)` pair when `value` is `Some` and non-empty.
@@ -325,7 +340,8 @@ mod tests {
         apply_extra(
             &mut extra_shape,
             &BTreeMap::from([("shape".to_string(), "uei".to_string())]),
-        );
+        )
+        .expect("shape is not a paging param");
         for mode in [DefaultShapeMode::Minimal, DefaultShapeMode::ApiDefault] {
             assert_eq!(
                 wire(&explicit, mode),
@@ -340,24 +356,52 @@ mod tests {
     }
 
     #[test]
-    fn extra_replaces_a_first_class_key() {
-        let mut q = Query::from(vec![
-            ("limit".to_string(), "25".to_string()),
-            ("shape".to_string(), "key".to_string()),
-        ]);
+    fn extra_replaces_a_typed_key() {
+        let mut q = Query::default();
+        push_shaping(&mut q, Some("key"), None, false, false, None);
         let mut extra = BTreeMap::new();
         extra.insert("shape".to_string(), "key,piid".to_string());
         extra.insert("new_filter".to_string(), "x".to_string());
-        extra.insert("limit".to_string(), String::new());
-        apply_extra(&mut q, &extra);
+        apply_extra(&mut q, &extra).expect("no paging key");
         assert_eq!(
             q,
             vec![
-                ("limit".to_string(), "25".to_string()),
                 ("new_filter".to_string(), "x".to_string()),
                 ("shape".to_string(), "key,piid".to_string()),
             ]
         );
+    }
+
+    #[test]
+    fn extra_cannot_set_the_routes_paging_params() {
+        for (paging, key) in [
+            (Paging::Page, "page"),
+            (Paging::Page, "limit"),
+            (Paging::Cursor, "cursor"),
+            (Paging::Cursor, "limit"),
+        ] {
+            let mut q = Query::default();
+            match paging {
+                Paging::Page => push_page(&mut q, None, None, Some(25)),
+                Paging::Cursor => push_cursor(&mut q, None, None, Some(25)),
+            }
+            let extra = BTreeMap::from([(key.to_string(), "2".to_string())]);
+            match apply_extra(&mut q, &extra) {
+                Err(Error::Validation { message, .. }) => {
+                    assert!(message.contains(&format!("`{key}` option")), "{message}");
+                }
+                other => panic!("{key}: expected a validation error, got {other:?}"),
+            }
+        }
+        let mut q = Query::default();
+        push_cursor(&mut q, None, None, Some(25));
+        let extra = BTreeMap::from([("page".to_string(), "2".to_string())]);
+        apply_extra(&mut q, &extra).expect("a keyset route reads no page param");
+        assert_eq!(get(&q, "page"), Some("2"));
+    }
+
+    fn get<'a>(q: &'a Query, key: &str) -> Option<&'a str> {
+        q.iter().find(|(k, _)| k == key).map(|(_, v)| v.as_str())
     }
 
     #[test]

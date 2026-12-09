@@ -71,7 +71,7 @@ pub struct ListGsaElibraryContractsOptions {
 }
 
 impl ListGsaElibraryContractsOptions {
-    pub(crate) fn to_query(&self) -> Query {
+    pub(crate) fn to_query(&self) -> Result<Query> {
         let mut q = Query::default();
         push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         push_shaping(
@@ -90,8 +90,8 @@ impl ListGsaElibraryContractsOptions {
         push_opt(&mut q, "sin", self.sin.as_deref());
         push_opt(&mut q, "search", self.search.as_deref());
         push_opt(&mut q, "ordering", self.ordering.as_deref());
-        apply_extra(&mut q, &self.extra);
-        q
+        apply_extra(&mut q, &self.extra)?;
+        Ok(q)
     }
 }
 
@@ -106,7 +106,7 @@ impl Client {
         &self,
         opts: ListGsaElibraryContractsOptions,
     ) -> Result<Page<GsaElibraryContractRecord>> {
-        let q = opts.to_query();
+        let q = opts.to_query()?;
         self.get_page("/api/gsa_elibrary_contracts/", &q).await
     }
 
@@ -167,7 +167,7 @@ mod tests {
             .search("cyber")
             .ordering("-contract_number")
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "schedule").as_deref(), Some("MAS"));
         assert_eq!(
             get_q(&q, "contract_number").as_deref(),
@@ -184,7 +184,7 @@ mod tests {
     #[test]
     fn list_gsa_unset_options_send_only_the_defaults() {
         let opts = ListGsaElibraryContractsOptions::builder().build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(
             q.default_shape(),
             Some(crate::SHAPE_GSA_ELIBRARY_CONTRACTS_MINIMAL)
@@ -197,7 +197,7 @@ mod tests {
         let opts = ListGsaElibraryContractsOptions::builder()
             .shape(crate::SHAPE_GSA_ELIBRARY_CONTRACTS_MINIMAL)
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(
             get_q(&q, "shape").as_deref(),
             Some(crate::SHAPE_GSA_ELIBRARY_CONTRACTS_MINIMAL)
@@ -209,7 +209,7 @@ mod tests {
         let opts = ListGsaElibraryContractsOptions::builder()
             .page(4u32)
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "page").as_deref(), Some("4"));
     }
 
@@ -220,7 +220,7 @@ mod tests {
         let opts = ListGsaElibraryContractsOptions::builder()
             .extra(extra)
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert!(q.contains(&("custom_x".into(), "xv".into())));
     }
 

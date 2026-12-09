@@ -117,7 +117,7 @@ pub struct ListAwardAnnouncementsOptions {
 }
 
 impl ListAwardAnnouncementsOptions {
-    pub(crate) fn to_query(&self) -> Query {
+    pub(crate) fn to_query(&self) -> Result<Query> {
         let mut q = Query::default();
         push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         push_shaping(
@@ -153,8 +153,8 @@ impl ListAwardAnnouncementsOptions {
         push_opt_bool(&mut q, "is_multiple_award", self.is_multiple_award);
         push_opt_bool(&mut q, "include_withdrawn", self.include_withdrawn);
         push_opt(&mut q, "ordering", self.ordering.as_deref());
-        apply_extra(&mut q, &self.extra);
-        q
+        apply_extra(&mut q, &self.extra)?;
+        Ok(q)
     }
 }
 
@@ -171,7 +171,7 @@ impl Client {
         &self,
         opts: ListAwardAnnouncementsOptions,
     ) -> Result<Page<AwardAnnouncementRecord>> {
-        let q = opts.to_query();
+        let q = opts.to_query()?;
         self.get_page("/api/news/award_announcements/", &q).await
     }
 
@@ -249,7 +249,7 @@ mod tests {
             .include_withdrawn(true)
             .ordering("-amount")
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         for (k, v) in [
             ("search", "\"hypersonic\""),
             ("source", "official_release"),
@@ -280,7 +280,10 @@ mod tests {
 
     #[test]
     fn list_award_announcements_unset_options_send_only_the_defaults() {
-        let q = ListAwardAnnouncementsOptions::builder().build().to_query();
+        let q = ListAwardAnnouncementsOptions::builder()
+            .build()
+            .to_query()
+            .expect("query");
         assert_eq!(
             q.default_shape(),
             Some(crate::SHAPE_AWARD_ANNOUNCEMENTS_MINIMAL)

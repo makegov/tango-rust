@@ -86,7 +86,7 @@ pub struct EntitySubresourceOptions {
 }
 
 impl EntitySubresourceOptions {
-    pub(crate) fn to_query(&self, default_shape: Option<&'static str>) -> Query {
+    pub(crate) fn to_query(&self, default_shape: Option<&'static str>) -> Result<Query> {
         let mut q = Query::default();
         push_cursor(
             &mut q,
@@ -104,8 +104,8 @@ impl EntitySubresourceOptions {
         );
         push_opt(&mut q, "ordering", self.ordering.as_deref());
         push_opt(&mut q, "search", self.search.as_deref());
-        apply_extra(&mut q, &self.extra);
-        q
+        apply_extra(&mut q, &self.extra)?;
+        Ok(q)
     }
 }
 
@@ -236,7 +236,7 @@ impl Client {
                 response: None,
             });
         }
-        let q = opts.to_query();
+        let q = opts.to_query()?;
         let path = format!("/api/entities/{}/subawards/", urlencoding(uei));
         self.get_page(&path, &q).await
     }
@@ -272,7 +272,7 @@ impl Client {
             });
         }
         let path = format!("/api/entities/{}/lcats/", urlencoding(uei));
-        self.get_page(&path, &opts.to_query()).await
+        self.get_page(&path, &opts.to_query()?).await
     }
 
     /// Stream every LCAT advertised by `uei`.
@@ -383,7 +383,7 @@ async fn list_entity_subresource<T: DeserializeOwned + Send + 'static>(
             response: None,
         });
     }
-    let q = opts.to_query(default_shape);
+    let q = opts.to_query(default_shape)?;
     let path = format!("/api/entities/{}/{segment}/", urlencoding(uei));
     client.get_page(&path, &q).await
 }
@@ -424,7 +424,7 @@ mod tests {
             .ordering("-award_date")
             .search("software")
             .build();
-        let q = opts.to_query(None);
+        let q = opts.to_query(None).expect("query");
         assert_eq!(get_q(&q, "limit").as_deref(), Some("10"));
         assert_eq!(get_q(&q, "shape").as_deref(), Some("contracts(minimal)"));
         assert_eq!(get_q(&q, "ordering").as_deref(), Some("-award_date"));
@@ -437,14 +437,14 @@ mod tests {
         let opts = EntitySubresourceOptions::builder()
             .joiner("__".to_string())
             .build();
-        let q = opts.to_query(None);
+        let q = opts.to_query(None).expect("query");
         assert!(!q.iter().any(|(k, _)| k == "joiner"));
 
         let opts = EntitySubresourceOptions::builder()
             .flat(true)
             .joiner("__".to_string())
             .build();
-        let q = opts.to_query(None);
+        let q = opts.to_query(None).expect("query");
         assert!(q.contains(&("joiner".into(), "__".into())));
     }
 
@@ -453,7 +453,7 @@ mod tests {
         let mut extra = BTreeMap::new();
         extra.insert("custom_x".to_string(), "val".to_string());
         let opts = EntitySubresourceOptions::builder().extra(extra).build();
-        let q = opts.to_query(None);
+        let q = opts.to_query(None).expect("query");
         assert!(q.contains(&("custom_x".into(), "val".into())));
     }
 

@@ -88,7 +88,7 @@ pub struct ListEntitiesOptions {
 }
 
 impl ListEntitiesOptions {
-    pub(crate) fn to_query(&self) -> Query {
+    pub(crate) fn to_query(&self) -> Result<Query> {
         let mut q = Query::default();
         push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         push_shaping(
@@ -125,8 +125,8 @@ impl ListEntitiesOptions {
         push_opt(&mut q, "uei", self.uei.as_deref());
         push_opt(&mut q, "zip_code", self.zip_code.as_deref());
 
-        apply_extra(&mut q, &self.extra);
-        q
+        apply_extra(&mut q, &self.extra)?;
+        Ok(q)
     }
 }
 
@@ -138,7 +138,7 @@ shape_options!(
 impl Client {
     /// `GET /api/entities/` — one page of entity records.
     pub async fn list_entities(&self, opts: ListEntitiesOptions) -> Result<Page<EntityRecord>> {
-        let q = opts.to_query();
+        let q = opts.to_query()?;
         self.get_page("/api/entities/", &q).await
     }
 
@@ -200,7 +200,7 @@ mod tests {
             .uei("UEI123456789")
             .zip_code("22201")
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "search").as_deref(), Some("Acme"));
         assert_eq!(get_q(&q, "cage_code").as_deref(), Some("1ABC5"));
         assert_eq!(get_q(&q, "cage").as_deref(), Some("1ABC5"));
@@ -228,7 +228,7 @@ mod tests {
     #[test]
     fn list_entities_unset_options_send_only_the_defaults() {
         let opts = ListEntitiesOptions::builder().build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(q.default_shape(), Some(crate::SHAPE_ENTITIES_MINIMAL));
         assert_eq!(q, vec![("limit".to_string(), "25".to_string())]);
     }
@@ -239,7 +239,7 @@ mod tests {
             .page(2u32)
             .limit(25u32)
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "page").as_deref(), Some("2"));
         assert_eq!(get_q(&q, "limit").as_deref(), Some("25"));
     }

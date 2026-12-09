@@ -221,7 +221,7 @@ pub struct ListBudgetAccountsOptions {
 }
 
 impl ListBudgetAccountsOptions {
-    fn to_query(&self) -> Query {
+    fn to_query(&self) -> Result<Query> {
         let mut q = Query::default();
         push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         push_shaping(
@@ -404,8 +404,8 @@ impl ListBudgetAccountsOptions {
         push_opt(&mut q, "unobligated_pct", self.unobligated_pct.as_deref());
         push_opt(&mut q, "search", self.search.as_deref());
         push_opt(&mut q, "ordering", self.ordering.as_deref());
-        apply_extra(&mut q, &self.extra);
-        q
+        apply_extra(&mut q, &self.extra)?;
+        Ok(q)
     }
 }
 
@@ -474,7 +474,7 @@ impl Client {
         &self,
         opts: ListBudgetAccountsOptions,
     ) -> Result<Page<BudgetAccountRecord>> {
-        let q = opts.to_query();
+        let q = opts.to_query()?;
         self.get_page("/api/budget/accounts/", &q).await
     }
 
@@ -618,7 +618,7 @@ mod tests {
             .search("operations")
             .ordering("-enacted_ba")
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(
             get_q(&q, "federal_account_symbol").as_deref(),
             Some("097-0100")
@@ -664,7 +664,7 @@ mod tests {
             .limit(50u32)
             .shape(crate::SHAPE_BUDGET_ACCOUNTS_MINIMAL)
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "page").as_deref(), Some("2"));
         assert_eq!(get_q(&q, "limit").as_deref(), Some("50"));
         assert_eq!(
@@ -692,7 +692,7 @@ mod tests {
         let mut extra = BTreeMap::new();
         extra.insert("enacted_ba__gte".to_string(), "1000000".to_string());
         let opts = ListBudgetAccountsOptions::builder().extra(extra).build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "enacted_ba__gte").as_deref(), Some("1000000"));
     }
 
@@ -772,7 +772,8 @@ mod tests {
         let q = ListBudgetAccountsOptions::builder()
             .agency("EPA")
             .build()
-            .to_query();
+            .to_query()
+            .expect("query");
         assert_eq!(get_q(&q, "agency").as_deref(), Some("EPA"));
     }
 }

@@ -105,7 +105,7 @@ pub struct ListFederalRegisterDocumentsOptions {
 }
 
 impl ListFederalRegisterDocumentsOptions {
-    pub(crate) fn to_query(&self) -> Query {
+    pub(crate) fn to_query(&self) -> Result<Query> {
         let mut q = Query::default();
         push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         push_shaping(
@@ -142,8 +142,8 @@ impl ListFederalRegisterDocumentsOptions {
             self.executive_order_number.as_deref(),
         );
         push_opt(&mut q, "ordering", self.ordering.as_deref());
-        apply_extra(&mut q, &self.extra);
-        q
+        apply_extra(&mut q, &self.extra)?;
+        Ok(q)
     }
 }
 
@@ -158,7 +158,7 @@ impl Client {
         &self,
         opts: ListFederalRegisterDocumentsOptions,
     ) -> Result<Page<FederalRegisterDocumentRecord>> {
-        let q = opts.to_query();
+        let q = opts.to_query()?;
         self.get_page("/api/federal_register/", &q).await
     }
 
@@ -233,7 +233,7 @@ mod tests {
             .executive_order_number("14028")
             .ordering("rank")
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         for (k, v) in [
             ("search", "\"air quality\""),
             ("document_number", "2016-31922"),
@@ -263,7 +263,8 @@ mod tests {
     fn list_federal_register_documents_unset_options_send_only_the_defaults() {
         let q = ListFederalRegisterDocumentsOptions::builder()
             .build()
-            .to_query();
+            .to_query()
+            .expect("query");
         assert_eq!(
             q.default_shape(),
             Some(crate::SHAPE_FEDERAL_REGISTER_MINIMAL)

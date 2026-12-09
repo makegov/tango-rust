@@ -91,7 +91,7 @@ pub struct ListContractAppealsOptions {
 }
 
 impl ListContractAppealsOptions {
-    pub(crate) fn to_query(&self) -> Query {
+    pub(crate) fn to_query(&self) -> Result<Query> {
         let mut q = Query::default();
         push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         push_shaping(
@@ -121,8 +121,8 @@ impl ListContractAppealsOptions {
             self.decision_date_before.as_deref(),
         );
         push_opt(&mut q, "ordering", self.ordering.as_deref());
-        apply_extra(&mut q, &self.extra);
-        q
+        apply_extra(&mut q, &self.extra)?;
+        Ok(q)
     }
 }
 
@@ -138,7 +138,7 @@ impl Client {
         &self,
         opts: ListContractAppealsOptions,
     ) -> Result<Page<ContractAppealRecord>> {
-        let q = opts.to_query();
+        let q = opts.to_query()?;
         self.get_page("/api/contract_appeals/", &q).await
     }
 
@@ -207,7 +207,7 @@ mod tests {
             .decision_date_before("2024-12-31")
             .ordering("-decision_date")
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(
             get_q(&q, "search").as_deref(),
             Some("differing site conditions")
@@ -233,14 +233,14 @@ mod tests {
     #[test]
     fn list_contract_appeals_listed_false_is_a_filter_not_an_absence() {
         let opts = ListContractAppealsOptions::builder().listed(false).build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "listed").as_deref(), Some("false"));
     }
 
     #[test]
     fn list_contract_appeals_unset_options_send_only_the_defaults() {
         let opts = ListContractAppealsOptions::builder().build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(
             q.default_shape(),
             Some(crate::SHAPE_CONTRACT_APPEALS_MINIMAL)
@@ -251,7 +251,7 @@ mod tests {
     #[test]
     fn list_contract_appeals_sends_page() {
         let opts = ListContractAppealsOptions::builder().page(2u32).build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "page").as_deref(), Some("2"));
     }
 
@@ -261,7 +261,7 @@ mod tests {
             .shape(crate::SHAPE_CONTRACT_APPEALS_MINIMAL)
             .flat(true)
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(
             get_q(&q, "shape").as_deref(),
             Some(crate::SHAPE_CONTRACT_APPEALS_MINIMAL)
@@ -274,7 +274,7 @@ mod tests {
         let mut extra = BTreeMap::new();
         extra.insert("custom_x".to_string(), "xv".to_string());
         let opts = ListContractAppealsOptions::builder().extra(extra).build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert!(q.contains(&("custom_x".into(), "xv".into())));
     }
 

@@ -93,7 +93,7 @@ pub struct ListItdashboardOptions {
 }
 
 impl ListItdashboardOptions {
-    pub(crate) fn to_query(&self) -> Query {
+    pub(crate) fn to_query(&self) -> Result<Query> {
         let mut q = Query::default();
         push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         push_shaping(
@@ -127,8 +127,8 @@ impl ListItdashboardOptions {
         push_opt(&mut q, "cio_rating", self.cio_rating.as_deref());
         push_opt(&mut q, "cio_rating_max", self.cio_rating_max.as_deref());
         push_opt(&mut q, "performance_risk", self.performance_risk.as_deref());
-        apply_extra(&mut q, &self.extra);
-        q
+        apply_extra(&mut q, &self.extra)?;
+        Ok(q)
     }
 }
 
@@ -143,7 +143,7 @@ impl Client {
         &self,
         opts: ListItdashboardOptions,
     ) -> Result<Page<ITDashboardInvestmentRecord>> {
-        let q = opts.to_query();
+        let q = opts.to_query()?;
         self.get_page("/api/itdashboard/", &q).await
     }
 
@@ -206,7 +206,7 @@ mod tests {
             .cio_rating_max("5")
             .performance_risk("2")
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "search").as_deref(), Some("cloud"));
         assert_eq!(get_q(&q, "agency_code").as_deref(), Some("009"));
         assert_eq!(
@@ -230,7 +230,7 @@ mod tests {
     #[test]
     fn list_itdashboard_unset_options_send_only_the_defaults() {
         let opts = ListItdashboardOptions::builder().build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(
             q.default_shape(),
             Some(crate::SHAPE_ITDASHBOARD_INVESTMENTS_MINIMAL)
@@ -243,7 +243,7 @@ mod tests {
         let opts = ListItdashboardOptions::builder()
             .shape(crate::SHAPE_ITDASHBOARD_INVESTMENTS_MINIMAL)
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(
             get_q(&q, "shape").as_deref(),
             Some(crate::SHAPE_ITDASHBOARD_INVESTMENTS_MINIMAL)
@@ -253,7 +253,7 @@ mod tests {
     #[test]
     fn list_itdashboard_sends_page() {
         let opts = ListItdashboardOptions::builder().page(3u32).build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "page").as_deref(), Some("3"));
     }
 
@@ -262,7 +262,7 @@ mod tests {
         let mut extra = BTreeMap::new();
         extra.insert("custom_x".to_string(), "xv".to_string());
         let opts = ListItdashboardOptions::builder().extra(extra).build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert!(q.contains(&("custom_x".into(), "xv".into())));
     }
 
@@ -283,7 +283,8 @@ mod tests {
         let q = ListItdashboardOptions::builder()
             .previous_uii("015-000000100")
             .build()
-            .to_query();
+            .to_query()
+            .expect("query");
         assert_eq!(get_q(&q, "previous_uii").as_deref(), Some("015-000000100"));
     }
 
@@ -292,7 +293,8 @@ mod tests {
         let q = ListItdashboardOptions::builder()
             .agency("DOT")
             .build()
-            .to_query();
+            .to_query()
+            .expect("query");
         assert_eq!(get_q(&q, "agency").as_deref(), Some("DOT"));
     }
 }
