@@ -48,6 +48,7 @@ Public surface:
 | `generate(body, secret) -> String` | Produce a wire-format `sha256=<hex>` signature (handy in tests). |
 | `verify(body, header, secret) -> bool` | Constant-time check; never panics; returns false on absent / malformed / mismatched. |
 | `parse(header) -> Option<ParsedSignature>` | Decompose a header value (algorithm + hex digest) for debugging. |
+| `verify_request(&http::Request<B>, secret) -> bool` | Behind the `http` feature: reads `X-Tango-Signature` off the request and verifies it against the body bytes (`B: AsRef<[u8]>`, such as `Vec<u8>` or `Bytes`). |
 | `ParsedSignature { algorithm, signature }` | The decomposed form. |
 
 ### Verifying a delivery
@@ -60,6 +61,20 @@ fn handle(raw_body: &[u8], header_value: &str, secret: &str) -> Result<(), &'sta
         return Err("invalid signature");
     }
     // raw_body is now trusted; parse it and act on it.
+    Ok(())
+}
+```
+
+With the `http` feature on, a framework built on the `http` crate can verify the whole request in one call once its body is buffered:
+
+```rust,ignore
+// Cargo.toml: makegov-tango-webhooks = { version = "...", features = ["http"] }
+use tango_webhooks::verify_request;
+
+fn handle(request: &http::Request<Vec<u8>>, secret: &str) -> Result<(), &'static str> {
+    if !verify_request(request, secret) {
+        return Err("invalid signature");
+    }
     Ok(())
 }
 ```
@@ -176,7 +191,7 @@ These methods live on `tango::Client`:
 | Method | Endpoint | Returns |
 | ------ | -------- | ------- |
 | `list_webhook_event_types()` | `GET /api/webhooks/event-types/` | `WebhookEventTypesResponse` |
-| `list_webhook_endpoints(opts)` | `GET /api/webhooks/endpoints/` | `Page<WebhookEndpoint>` |
+| `list_webhook_endpoints(opts)` / `iterate_webhook_endpoints(opts)` | `GET /api/webhooks/endpoints/` | `Page<WebhookEndpoint>` / `PageStream<WebhookEndpoint>` |
 | `get_webhook_endpoint(id)` | `GET /api/webhooks/endpoints/{id}/` | `WebhookEndpoint` |
 | `create_webhook_endpoint(input)` | `POST /api/webhooks/endpoints/` | `WebhookEndpoint` |
 | `update_webhook_endpoint(id, input)` | `PATCH /api/webhooks/endpoints/{id}/` | `WebhookEndpoint` |
@@ -190,7 +205,7 @@ Client-side validation rejects empty `name` or `callback_url` on `create_webhook
 
 | Method | Endpoint | Returns |
 | ------ | -------- | ------- |
-| `list_webhook_alerts(opts)` | `GET /api/webhooks/alerts/` | `Page<WebhookAlert>` |
+| `list_webhook_alerts(opts)` / `iterate_webhook_alerts(opts)` | `GET /api/webhooks/alerts/` | `Page<WebhookAlert>` / `PageStream<WebhookAlert>` |
 | `get_webhook_alert(id)` | `GET /api/webhooks/alerts/{id}/` | `WebhookAlert` |
 | `create_webhook_alert(input)` | `POST /api/webhooks/alerts/` | `WebhookAlert` |
 | `update_webhook_alert(id, input)` | `PATCH /api/webhooks/alerts/{id}/` | `WebhookAlert` |
@@ -215,12 +230,12 @@ use tango::{Client, models::WebhookEndpointCreateInput};
 # async fn run() -> tango::Result<()> {
 let client = Client::from_env()?;
 
-let endpoint = client.create_webhook_endpoint(WebhookEndpointCreateInput {
-    name: "my-service-prod".into(),
-    callback_url: "https://my-service.example.com/tango".into(),
-    is_active: Some(true),
-    event_types: vec!["alerts.contract.match".into()],
-}).await?;
+let endpoint = client
+    .create_webhook_endpoint(WebhookEndpointCreateInput::new(
+        "my-service-prod",
+        "https://my-service.example.com/tango",
+    ))
+    .await?;
 
 // The secret is only surfaced on creation — save it!
 let secret = endpoint.secret.expect("server returns secret on create");

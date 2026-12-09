@@ -20,7 +20,7 @@ tango-rust/                           (workspace root)
 │   │       ├── error.rs              # Error enum (thiserror) + helpers
 │   │       ├── pagination.rs         # Page<T> + PageStream<T>
 │   │       ├── shapes.rs             # SHAPE_* constants + DEFAULT_BASE_URL
-│   │       ├── internal.rs           # ListOptions + query-string helpers
+│   │       ├── internal.rs           # per-route paging, shaping, and query-string helpers
 │   │       ├── version.rs            # VERSION const
 │   │       ├── models/               # Typed input/output structs
 │   │       │   ├── agency.rs
@@ -46,6 +46,7 @@ tango-rust/                           (workspace root)
 │   │           ├── opportunities.rs   # opps / notices / forecasts / grants
 │   │           ├── otas.rs            # OTAs + OTIDVs
 │   │           ├── subawards.rs
+│   │           ├── subgrants.rs
 │   │           ├── gsa.rs
 │   │           ├── protests.rs
 │   │           ├── ebuy.rs            # GSA eBuy requests + attachment URL + access
@@ -131,7 +132,7 @@ The request loop is `send_with_retries(inner, method, url, body)`. Each attempt:
 4. Snapshots the response headers (rate-limit + everything else) for `client.rate_limit_info()` and `client.last_response_headers()`.
 5. Returns `Ok(bytes)` on 2xx, or maps the non-2xx status to the appropriate `Error` variant.
 
-Retries fire on `5xx`, `408`, `429`, transport errors (DNS / TLS / TCP), and timeouts. Backoff is exponential (`retry_backoff × 2^attempt`) capped at 10s. The server's `Retry-After` header (delta-seconds form) overrides the computed backoff when present on 429.
+Retries apply to GET requests only; a POST, PATCH, or DELETE is sent once. They fire on `5xx`, `408`, a `429` whose wait is at most 10s, transport errors (DNS / TLS / TCP), and timeouts. Backoff is exponential (`retry_backoff × 2^attempt`) capped at 10s. A 429's wait (the body's `wait_in_seconds`, else `Retry-After`) overrides the computed backoff; a longer wait is raised at once.
 
 The body of a POST/PATCH is serialized once and re-used across retry attempts — we don't re-encode on each try.
 
@@ -144,7 +145,7 @@ All fallible calls return `Result<T, Error>` where `Error` is a single `thiserro
 | `Auth { response }` | HTTP 401 | no |
 | `NotFound { response }` | HTTP 404 | no |
 | `Validation { message, response }` | HTTP 400 | no |
-| `RateLimit { retry_after, limit_type, response }` | HTTP 429 | **yes** |
+| `RateLimit { retry_after, limit_type, response }` | HTTP 429 | **yes** when `retry_after` ≤ 10s |
 | `Timeout { timeout }` | per-request deadline elapsed | **yes** |
 | `Api { status, message, response }` | other non-2xx | **yes** for 5xx / 408 |
 | `Transport(reqwest::Error)` | DNS / TLS / TCP failure | **yes** |
@@ -179,8 +180,8 @@ pub struct Page<T> {
 1. On the first poll, it kicks off the first fetch.
 2. When the fetch completes, it buffers `results` and inspects `next`:
    - If `next` is `None`, it sets `done = true` (but keeps the buffer).
-   - If `next` carries a `?cursor=` query param, it stores the cursor for the next fetch.
-   - Else, if `next` carries `?page=N`, it stores `N`.
+   - On a keyset route it stores the `?cursor=` from `next`; on a page-numbered route, the `?page=N`. Each `iterate_*` method fixes which one when it builds the stream.
+   - If `next` carries neither, it sets `done = true`.
 3. Subsequent polls yield buffered items first, then kick off the next fetch when the buffer drains.
 
 **Buffer-drain-before-honoring-done** is the same bug fix the Go SDK applied (Go's F1 fix): the last page legitimately holds results even after `next=null`, so yielding them before checking `done` is what makes single-page-N-items and last-page-N-items iteration correct.
@@ -200,7 +201,7 @@ let opts = ListContractsOptions::builder()
     .build();
 ```
 
-Top-level pagination fields (`page`, `limit`, `cursor`, `shape`, `flat`, `flat_lists`) are flattened onto every list-options builder for call-site brevity. The `internal::apply_pagination` helper handles the conversion to query params consistently.
+Top-level pagination and shaping fields (`page` or `cursor`, `limit`, `shape`, `flat`, `flat_lists`, `joiner`) sit directly on each list-options builder. Each `to_query` calls `internal::push_page` or `internal::push_cursor` for its route's paging (with the route's default `limit`) and `internal::push_shaping` with the route's default `SHAPE_*`; `internal::apply_extra` appends `extra` last, replacing any typed param of the same key. Detail routes share the `shape_options!` macro, whose `to_query(default_shape)` the method calls.
 
 ## Request lifecycle
 

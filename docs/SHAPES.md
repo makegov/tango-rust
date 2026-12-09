@@ -2,7 +2,7 @@
 
 Dynamic response shaping is the Tango API's signature feature: instead of always receiving every field on a resource, you tell the server exactly which fields you want, and it returns only those. Payloads stay small, responses stay fast, and the SDK doesn't have to chase schema drift.
 
-This guide covers the shape grammar, the 34 built-in `SHAPE_*` constants, the `flat` / `flat_lists` modifiers, and the trade-offs to think about when picking a shape.
+This guide covers the shape grammar, the default shape each method sends, the 42 built-in `SHAPE_*` constants, the `flat` / `flat_lists` / `joiner` modifiers, and the trade-offs to think about when picking a shape.
 
 ## What is a shape?
 
@@ -62,7 +62,7 @@ let page = client.list_contracts(
 # Ok(()) }
 ```
 
-For convenience, the SDK ships 34 preset constants. Use them when you don't need a custom selector:
+For convenience, the SDK ships 42 preset constants. Use them when you don't need a custom selector:
 
 ```rust
 use tango::{Client, ListContractsOptions, SHAPE_CONTRACTS_MINIMAL};
@@ -74,52 +74,59 @@ let page = client.list_contracts(
 # Ok(()) }
 ```
 
+## Default shapes
+
+When you leave `shape` unset, the method sends its route's preset, the same default tango-python and tango-node send, so the call returns the preset's fields rather than the API's own (usually wider) default. The table below names the preset each method sends. To get the API's own default instead, pass an empty shape: `.shape("")` sends no `shape` parameter at all. Routes with no preset (agencies, the lookups other than organizations, LCATs, transactions, and the assistance transactions and listings sub-routes) send no shape.
+
 ## Shape preset constants
 
-All 40 constants live in `shapes.rs` and are re-exported at the crate root. They mirror the `ShapeConfig.*` enums in `tango-node` and `tango-python` exactly — same names, same field selectors, same intent.
+All 43 constants live in `shapes.rs` and are re-exported at the crate root; `SHAPE_SLED_REVISIONS_MINIMAL` is deprecated. They mirror the `ShapeConfig.*` values in `tango-python`: same names, same field selectors, same intent.
 
-| Constant | Intended use | Notes |
+| Constant | Sent by default on | Notes |
 | -------- | ------------ | ----- |
-| `SHAPE_CONTRACTS_MINIMAL` | `list_contracts` | key, piid, award_date, recipient (name), description, total_contract_value |
+| `SHAPE_CONTRACTS_MINIMAL` | `list_contracts`, `get_contract`, `list_agency_awarding_contracts`, `list_agency_funding_contracts`, `list_entity_contracts`, `list_idv_awards`, `list_otidv_awards` | key, piid, award_date, recipient (name), description, total_contract_value |
 | `SHAPE_ENTITIES_MINIMAL` | `list_entities` | uei, legal_business_name, cage_code, business_types |
 | `SHAPE_ENTITIES_COMPREHENSIVE` | `get_entity` | UEI + names + NAICS/PSC + addresses + federal_obligations + congressional district |
-| `SHAPE_FORECASTS_MINIMAL` | `list_forecasts` | id, title, anticipated_award_date, fiscal_year, naics_code, status |
-| `SHAPE_OPPORTUNITIES_MINIMAL` | `list_opportunities` | opportunity_id, title, solicitation_number, response_deadline, active |
-| `SHAPE_NOTICES_MINIMAL` | `list_notices` | notice_id, title, solicitation_number, posted_date |
-| `SHAPE_PROTESTS_MINIMAL` | `list_protests` | case_id, case_number, title, source_system, outcome, filed_date |
-| `SHAPE_GRANTS_MINIMAL` | `list_grants` | grant_id, opportunity_number, title, status(*), agency_code |
-| `SHAPE_IDVS_MINIMAL` | `list_idvs` | key, piid, award_date, recipient(name,uei), description, totals, idv_type |
+| `SHAPE_FORECASTS_MINIMAL` | `list_forecasts`, `get_forecast` | id, title, anticipated_award_date, fiscal_year, naics_code, status |
+| `SHAPE_OPPORTUNITIES_MINIMAL` | `list_opportunities`, `get_opportunity` | opportunity_id, title, solicitation_number, response_deadline, active |
+| `SHAPE_NOTICES_MINIMAL` | `list_notices`, `get_notice` | notice_id, title, solicitation_number, posted_date |
+| `SHAPE_PROTESTS_MINIMAL` | `list_protests`, `get_protest` | case_id, case_number, title, source_system, outcome, filed_date |
+| `SHAPE_GRANTS_MINIMAL` | `list_grants`, `get_grant` | grant_id, opportunity_number, title, status(*), agency_code |
+| `SHAPE_IDVS_MINIMAL` | `list_idvs`, `list_entity_idvs`, `list_idv_child_idvs` | key, piid, award_date, recipient(name,uei), description, totals, idv_type |
 | `SHAPE_IDVS_COMPREHENSIVE` | `get_idv` | all the above + period_of_performance, awarding/funding office, transactions, parent award |
 | `SHAPE_VEHICLES_MINIMAL` | `list_vehicles` | uuid + solicitation + program + counts + obligations |
 | `SHAPE_VEHICLES_COMPREHENSIVE` | `get_vehicle` | the above + agency_id + naics/psc + metrics |
 | `SHAPE_VEHICLE_AWARDEES_MINIMAL` | `list_vehicle_awardees` | per-awardee summary across orders |
 | `SHAPE_VEHICLE_ORDERS_MINIMAL` | `list_vehicle_orders` | per-order summary |
-| `SHAPE_ORGANIZATIONS_MINIMAL` | `list_organizations` | key, fh_key, name, level, type, short_name |
-| `SHAPE_OTAS_MINIMAL` | `list_otas` | OTA awards (mirror of contracts minimal) |
-| `SHAPE_OTIDVS_MINIMAL` | `list_otidvs` | OTA IDVs |
-| `SHAPE_SUBAWARDS_MINIMAL` | `list_subawards` | award_key + prime/sub recipient (id and amount NOT allowed) |
-| `SHAPE_GSA_ELIBRARY_CONTRACTS_MINIMAL` | `list_gsa_elibrary_contracts` | uuid + contract_number + schedule + recipient + idv |
+| `SHAPE_ORGANIZATIONS_MINIMAL` | `list_organizations`, `get_organization` | key, fh_key, name, level, type, short_name |
+| `SHAPE_OTAS_MINIMAL` | `list_otas`, `get_ota`, `list_entity_otas` | OTA awards (mirror of contracts minimal) |
+| `SHAPE_OTIDVS_MINIMAL` | `list_otidvs`, `get_otidv`, `list_entity_otidvs` | OTA IDVs |
+| `SHAPE_SUBAWARDS_MINIMAL` | `list_subawards`, `get_subaward`, `list_contract_subawards`, `list_entity_subawards` | award_key + prime/sub recipient (id and amount NOT allowed) |
+| `SHAPE_SUBGRANTS_MINIMAL` | `list_subgrants`, `get_subgrant`, and the per-award and per-entity subgrant lists | award_key + prime and subgrant recipient (uei, display_name): the subgrant twin of `SHAPE_SUBAWARDS_MINIMAL` |
+| `SHAPE_GSA_ELIBRARY_CONTRACTS_MINIMAL` | `list_gsa_elibrary_contracts`, `get_gsa_elibrary_contract` | uuid + contract_number + schedule + recipient + idv |
 | `SHAPE_ITDASHBOARD_INVESTMENTS_MINIMAL` | `list_itdashboard` | matches `INVESTMENT_LIST_DEFAULT_SHAPE` server-side |
 | `SHAPE_ITDASHBOARD_INVESTMENTS_COMPREHENSIVE` | `get_itdashboard` | matches `INVESTMENT_RETRIEVE_DEFAULT_SHAPE` server-side |
-| `SHAPE_CONTRACT_APPEALS_MINIMAL` | `list_contract_appeals` | uuid, board, dockets, decision date, appellant, judge, decision type, url, listed (never `decision_text`) |
+| `SHAPE_CONTRACT_APPEALS_MINIMAL` | `list_contract_appeals` | uuid, board, dockets, decision date, appellant, judge, decision type, url: the API's list default (never `decision_text`) |
+| `SHAPE_CONTRACT_APPEALS_COMPREHENSIVE` | `get_contract_appeal` | the API's detail default: the list fields + raw docket and date strings, docket source, listing year, first listed, `listed`, text status and character count (never `decision_text`) |
 | `SHAPE_SLED_OPPORTUNITIES_MINIMAL` | `list_sled_opportunities` | solicitation identity, jurisdiction, status, dates, source URL |
 | `SHAPE_SLED_OPPORTUNITIES_COMPREHENSIVE` | `get_sled_opportunity` | the above + description, contact, attachments metadata |
-| `SHAPE_SLED_REVISIONS_MINIMAL` | `list_sled_opportunity_revisions` | observed_at, sequence, kind, changed_fields, source_declared |
+| `SHAPE_SLED_REVISIONS_MINIMAL` | none (deprecated: the revisions route is unshaped) | observed_at, sequence, kind, changed_fields, source_declared |
 | `SHAPE_SLED_FORECASTS_MINIMAL` | `list_sled_forecasts` | forecast identity, agency, advertisement estimate, value band |
 | `SHAPE_SLED_FORECASTS_COMPREHENSIVE` | `get_sled_forecast` | the above + description, organization, contact |
-| `SHAPE_BUDGET_ACCOUNTS_MINIMAL` | `list_budget_accounts` | the API's default: identity (including `data_through_period` and `account_category`) + lifecycle dollars + attribution status + capped ratios + `source_anomalies` |
+| `SHAPE_BUDGET_ACCOUNTS_MINIMAL` | `list_budget_accounts`, `get_budget_account` | the API's default: identity (including `data_through_period` and `account_category`) + lifecycle dollars + attribution status + capped ratios + `source_anomalies` |
 | `SHAPE_FEDERAL_REGISTER_MINIMAL` | `list_federal_register_documents` | the API's default: uuid, document number, publication date, type, title, abstract, action, agencies, CFR references, citation, significance, comment and effective dates, links |
 | `SHAPE_FEDERAL_REGISTER_COMPREHENSIVE` | `get_federal_register_document` | the API's detail default: the above + dates, pages, dockets, RINs, topics, corrections, presidential document numbers, comment and text URLs (never `full_text`, which can run to several MB and must be named) |
 | `SHAPE_AWARD_ANNOUNCEMENTS_MINIMAL` | `list_award_announcements` | the API's default: uuid, source, publication and award dates, title, amount, value kind, action and announcement types, awardee count, PIIDs, modification, multiple-award and withdrawn flags, `awardees(*)` (never `text`, which can run past 16,000 characters and must be named) |
 | `SHAPE_AWARD_ANNOUNCEMENTS_COMPREHENSIVE` | `get_award_announcement` | the API's detail default: the above + `text`, source record id, obligated at award, award kind, award UUIDs, civilian flag, component, contracting activity, corrections, `awardees(*)`, `organization(*)` |
 | `SHAPE_EBUY_REQUESTS_MINIMAL` | `list_ebuy_requests` | the API's default: request identity, schedule/SIN, frozen status, buyer, dates, attachment and link counts, last_seen (never the attachment text: name `attachments(extracted_text)`, which `attachments(*)` does not carry and which is absent on an attachment with no text) |
+| `SHAPE_EBUY_REQUESTS_COMPREHENSIVE` | `get_ebuy_request` | the API's detail default: the list fields + description, buyer and contracting-officer contacts, dates, amendments, line items, addresses, `organization(*)`, named attachment fields (never `extracted_text`) |
 | `SHAPE_ASSISTANCE_AWARDS_MINIMAL` | `list_assistance_*` / `get_assistance_*` | the API's default for list and detail: key, FAIN/URI, award date, fiscal year, assistance type, record type, CFDA number + listing, title, obligation and loan amounts, awarding/funding office, recipient, place and period of performance; exactly the fields `AssistanceAwardRecord` types |
-| `SHAPE_DIBBS_RFQS_MINIMAL` | `list_dibbs_rfqs` | uuid, solicitation, NSN, part number, nomenclature, quantity, dates, is_open |
-| `SHAPE_DIBBS_RFPS_MINIMAL` | `list_dibbs_rfps` | uuid, solicitation, NSN, part number, nomenclature, dates, is_open |
-| `SHAPE_DIBBS_AWARDS_MINIMAL` | `list_dibbs_awards` | uuid, award number, solicitation, NSN, part, awardee CAGE, award date, order total |
-| `SHAPE_EXCLUSIONS_MINIMAL` | `list_exclusions` | exclusion_key, names, UEI, classification, type, excluding agency, dates, is_currently_excluded |
-| `SHAPE_SBIR_TOPICS_MINIMAL` | `list_sbir_topics` | topic identity, agency, activity, year, solicitation, open/close dates |
-| `SHAPE_SBIR_SOLICITATIONS_MINIMAL` | `list_sbir_solicitations` | solicitation identity, program, activity, cycle, status, year, dates |
+| `SHAPE_DIBBS_RFQS_MINIMAL` | `list_dibbs_rfqs`, `get_dibbs_rfq` | uuid, solicitation, NSN, part number, nomenclature, quantity, dates, is_open |
+| `SHAPE_DIBBS_RFPS_MINIMAL` | `list_dibbs_rfps`, `get_dibbs_rfp` | uuid, solicitation, NSN, part number, nomenclature, dates, is_open |
+| `SHAPE_DIBBS_AWARDS_MINIMAL` | `list_dibbs_awards`, `get_dibbs_award` | uuid, award number, solicitation, NSN, part, awardee CAGE, award date, order total |
+| `SHAPE_EXCLUSIONS_MINIMAL` | `list_exclusions`, `get_exclusion` | exclusion_key, names, UEI, classification, type, excluding agency, dates, is_currently_excluded |
+| `SHAPE_SBIR_TOPICS_MINIMAL` | `list_sbir_topics`, `get_sbir_topic` | topic identity, agency, activity, year, solicitation, open/close dates |
+| `SHAPE_SBIR_SOLICITATIONS_MINIMAL` | `list_sbir_solicitations`, `get_sbir_solicitation` | solicitation identity, program, activity, cycle, status, year, dates |
 
 ## `flat` and `flat_lists` modifiers
 
@@ -150,6 +157,8 @@ With `flat=false` (default), arrays of nested objects come back as arrays. With 
 "period_of_performance.1.start_date": "...",
 ...
 ```
+
+`joiner` changes the separator between flattened keys (the API defaults to `.`); the SDK sends it only together with `flat`.
 
 Most callers want `flat=false`. The `flat` family exists for spreadsheet exporters and downstream systems that can't handle JSON nesting.
 
