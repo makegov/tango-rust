@@ -37,6 +37,7 @@ pub struct ListFederalRegisterDocumentsOptions {
     #[builder(into, setters(vis = "", name = cursor_internal))]
     pub cursor: Option<String>,
     /// Comma-separated field selector. Use [`SHAPE_FEDERAL_REGISTER_MINIMAL`](crate::SHAPE_FEDERAL_REGISTER_MINIMAL) or roll your own. `full_text` is not available on the list.
+    /// Unset sends [`SHAPE_FEDERAL_REGISTER_MINIMAL`](crate::SHAPE_FEDERAL_REGISTER_MINIMAL); an empty string sends no `shape`, so the API applies its own default.
     #[builder(into)]
     pub shape: Option<String>,
     /// Collapse nested objects into dot-separated keys.
@@ -117,7 +118,7 @@ impl ListFederalRegisterDocumentsOptions {
         push_shaping(
             &mut q,
             self.shape.as_deref(),
-            None,
+            Some(crate::SHAPE_FEDERAL_REGISTER_MINIMAL),
             self.flat,
             self.flat_lists,
             self.joiner.as_deref(),
@@ -172,6 +173,8 @@ impl Client {
     ///
     /// The route takes the `uuid`, not the `document_number`, which is not unique on its own; find a document by number with [`list_federal_register_documents`](Self::list_federal_register_documents) and [`ListFederalRegisterDocumentsOptions::document_number`].
     /// `full_text` is returned only when named in `shape`.
+    ///
+    /// Sends [`SHAPE_FEDERAL_REGISTER_COMPREHENSIVE`](crate::SHAPE_FEDERAL_REGISTER_COMPREHENSIVE) unless `opts` names a `shape`.
     pub async fn get_federal_register_document(
         &self,
         document_uuid: &str,
@@ -183,7 +186,9 @@ impl Client {
                 response: None,
             });
         }
-        let q = opts.unwrap_or_default().to_query(None);
+        let q = opts
+            .unwrap_or_default()
+            .to_query(Some(crate::SHAPE_FEDERAL_REGISTER_COMPREHENSIVE));
         let path = format!("/api/federal_register/{}/", urlencoding(document_uuid));
         self.get_json::<Record>(&path, &q).await
     }
@@ -256,15 +261,20 @@ mod tests {
         ] {
             assert_eq!(get_q(&q, k).as_deref(), Some(v), "{k}");
         }
-        assert_eq!(q.len(), 18);
+        assert_eq!(q.len(), 19);
     }
 
     #[test]
-    fn list_federal_register_documents_zero_value_omitted() {
-        assert!(ListFederalRegisterDocumentsOptions::builder()
-            .build()
-            .to_query()
-            .is_empty());
+    fn list_federal_register_documents_unset_options_send_only_the_defaults() {
+        assert_eq!(
+            ListFederalRegisterDocumentsOptions::builder()
+                .build()
+                .to_query(),
+            vec![(
+                "shape".to_string(),
+                crate::SHAPE_FEDERAL_REGISTER_MINIMAL.to_string()
+            )]
+        );
     }
 
     #[test]

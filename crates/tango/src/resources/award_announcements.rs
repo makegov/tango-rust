@@ -36,6 +36,7 @@ pub struct ListAwardAnnouncementsOptions {
     #[builder(into)]
     pub limit: Option<u32>,
     /// Comma-separated field selector. Use [`SHAPE_AWARD_ANNOUNCEMENTS_MINIMAL`](crate::SHAPE_AWARD_ANNOUNCEMENTS_MINIMAL) or roll your own. Name `text` to get the announcement body on a list.
+    /// Unset sends [`SHAPE_AWARD_ANNOUNCEMENTS_MINIMAL`](crate::SHAPE_AWARD_ANNOUNCEMENTS_MINIMAL); an empty string sends no `shape`, so the API applies its own default.
     #[builder(into)]
     pub shape: Option<String>,
     /// Collapse nested objects into dot-separated keys.
@@ -120,7 +121,7 @@ impl ListAwardAnnouncementsOptions {
         push_shaping(
             &mut q,
             self.shape.as_deref(),
-            None,
+            Some(crate::SHAPE_AWARD_ANNOUNCEMENTS_MINIMAL),
             self.flat,
             self.flat_lists,
             self.joiner.as_deref(),
@@ -175,6 +176,8 @@ impl Client {
     /// `GET /api/news/award_announcements/{uuid}/` — one award announcement by its `uuid`, including one DoD later withdrew.
     ///
     /// `makegov_generated` rows are written by MakeGov from FPDS data with a language model and are not government text.
+    ///
+    /// Sends [`SHAPE_AWARD_ANNOUNCEMENTS_COMPREHENSIVE`](crate::SHAPE_AWARD_ANNOUNCEMENTS_COMPREHENSIVE) unless `opts` names a `shape`.
     pub async fn get_award_announcement(
         &self,
         announcement_uuid: &str,
@@ -186,7 +189,9 @@ impl Client {
                 response: None,
             });
         }
-        let q = opts.unwrap_or_default().to_query(None);
+        let q = opts
+            .unwrap_or_default()
+            .to_query(Some(crate::SHAPE_AWARD_ANNOUNCEMENTS_COMPREHENSIVE));
         let path = format!(
             "/api/news/award_announcements/{}/",
             urlencoding(announcement_uuid)
@@ -268,15 +273,18 @@ mod tests {
         ] {
             assert_eq!(get_q(&q, k).as_deref(), Some(v), "{k}");
         }
-        assert_eq!(q.len(), 21);
+        assert_eq!(q.len(), 22);
     }
 
     #[test]
-    fn list_award_announcements_zero_value_omitted() {
-        assert!(ListAwardAnnouncementsOptions::builder()
-            .build()
-            .to_query()
-            .is_empty());
+    fn list_award_announcements_unset_options_send_only_the_defaults() {
+        assert_eq!(
+            ListAwardAnnouncementsOptions::builder().build().to_query(),
+            vec![(
+                "shape".to_string(),
+                crate::SHAPE_AWARD_ANNOUNCEMENTS_MINIMAL.to_string()
+            )]
+        );
     }
 
     #[test]

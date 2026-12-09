@@ -33,6 +33,7 @@ pub struct ListGsaElibraryContractsOptions {
     /// Comma-separated field selector. Use
     /// [`SHAPE_GSA_ELIBRARY_CONTRACTS_MINIMAL`](crate::SHAPE_GSA_ELIBRARY_CONTRACTS_MINIMAL)
     /// or roll your own.
+    /// Unset sends [`SHAPE_GSA_ELIBRARY_CONTRACTS_MINIMAL`](crate::SHAPE_GSA_ELIBRARY_CONTRACTS_MINIMAL); an empty string sends no `shape`, so the API applies its own default.
     #[builder(into)]
     pub shape: Option<String>,
     /// Collapse nested objects into dot-separated keys.
@@ -84,7 +85,7 @@ impl ListGsaElibraryContractsOptions {
         push_shaping(
             &mut q,
             self.shape.as_deref(),
-            None,
+            Some(crate::SHAPE_GSA_ELIBRARY_CONTRACTS_MINIMAL),
             self.flat,
             self.flat_lists,
             self.joiner.as_deref(),
@@ -119,6 +120,8 @@ impl Client {
 
     /// `GET /api/gsa_elibrary_contracts/{uuid}/` — fetch a single GSA eLibrary
     /// contract by UUID.
+    ///
+    /// Sends [`SHAPE_GSA_ELIBRARY_CONTRACTS_MINIMAL`](crate::SHAPE_GSA_ELIBRARY_CONTRACTS_MINIMAL) unless `opts` names a `shape`.
     pub async fn get_gsa_elibrary_contract(
         &self,
         uuid: &str,
@@ -130,7 +133,9 @@ impl Client {
                 response: None,
             });
         }
-        let q = opts.unwrap_or_default().to_query(None);
+        let q = opts
+            .unwrap_or_default()
+            .to_query(Some(crate::SHAPE_GSA_ELIBRARY_CONTRACTS_MINIMAL));
         let path = format!("/api/gsa_elibrary_contracts/{}/", urlencoding(uuid));
         self.get_json::<Record>(&path, &q).await
     }
@@ -185,10 +190,16 @@ mod tests {
     }
 
     #[test]
-    fn list_gsa_zero_value_omitted() {
+    fn list_gsa_unset_options_send_only_the_defaults() {
         let opts = ListGsaElibraryContractsOptions::builder().build();
         let q = opts.to_query();
-        assert!(q.is_empty(), "expected empty query, got {q:?}");
+        assert_eq!(
+            q,
+            vec![(
+                "shape".to_string(),
+                crate::SHAPE_GSA_ELIBRARY_CONTRACTS_MINIMAL.to_string()
+            )]
+        );
     }
 
     #[test]

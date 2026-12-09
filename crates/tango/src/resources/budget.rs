@@ -47,6 +47,7 @@ pub struct ListBudgetAccountsOptions {
     /// Comma-separated field selector. Use
     /// [`SHAPE_BUDGET_ACCOUNTS_MINIMAL`](crate::SHAPE_BUDGET_ACCOUNTS_MINIMAL)
     /// or roll your own.
+    /// Unset sends [`SHAPE_BUDGET_ACCOUNTS_MINIMAL`](crate::SHAPE_BUDGET_ACCOUNTS_MINIMAL); an empty string sends no `shape`, so the API applies its own default.
     #[builder(into)]
     pub shape: Option<String>,
     /// Collapse nested objects into dot-separated keys.
@@ -236,7 +237,7 @@ impl ListBudgetAccountsOptions {
         push_shaping(
             &mut q,
             self.shape.as_deref(),
-            None,
+            Some(crate::SHAPE_BUDGET_ACCOUNTS_MINIMAL),
             self.flat,
             self.flat_lists,
             self.joiner.as_deref(),
@@ -497,6 +498,8 @@ impl Client {
     }
 
     /// `GET /api/budget/accounts/{id}/` — a single budget-account rollup by its numeric `id` (from a list row's `id` field).
+    ///
+    /// Sends [`SHAPE_BUDGET_ACCOUNTS_MINIMAL`](crate::SHAPE_BUDGET_ACCOUNTS_MINIMAL) unless `opts` names a `shape`.
     pub async fn get_budget_account(
         &self,
         id: &str,
@@ -508,7 +511,9 @@ impl Client {
                 response: None,
             });
         }
-        let q = opts.unwrap_or_default().to_query(None);
+        let q = opts
+            .unwrap_or_default()
+            .to_query(Some(crate::SHAPE_BUDGET_ACCOUNTS_MINIMAL));
         let path = format!("/api/budget/accounts/{}/", urlencoding(id));
         self.get_json::<Record>(&path, &q).await
     }

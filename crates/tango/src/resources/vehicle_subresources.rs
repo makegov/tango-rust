@@ -30,6 +30,7 @@ pub struct ListVehicleAwardeesOptions {
     pub cursor: Option<String>,
     /// Comma-separated field selector. Use a [`SHAPE_*`](crate::shapes)
     /// constant or roll your own.
+    /// Unset sends [`SHAPE_VEHICLE_AWARDEES_MINIMAL`](crate::SHAPE_VEHICLE_AWARDEES_MINIMAL); an empty string sends no `shape`, so the API applies its own default.
     #[builder(into)]
     pub shape: Option<String>,
     /// Collapse nested objects into dot-separated keys.
@@ -55,7 +56,7 @@ impl ListVehicleAwardeesOptions {
         push_shaping(
             &mut q,
             self.shape.as_deref(),
-            None,
+            Some(crate::SHAPE_VEHICLE_AWARDEES_MINIMAL),
             self.flat,
             self.flat_lists,
             self.joiner.as_deref(),
@@ -83,6 +84,7 @@ pub struct ListVehicleOrdersOptions {
     #[builder(into, setters(vis = "", name = cursor_internal))]
     pub cursor: Option<String>,
     /// Comma-separated field selector.
+    /// Unset sends [`SHAPE_VEHICLE_ORDERS_MINIMAL`](crate::SHAPE_VEHICLE_ORDERS_MINIMAL); an empty string sends no `shape`, so the API applies its own default.
     #[builder(into)]
     pub shape: Option<String>,
     /// Collapse nested objects into dot-separated keys.
@@ -108,7 +110,7 @@ impl ListVehicleOrdersOptions {
         push_shaping(
             &mut q,
             self.shape.as_deref(),
-            None,
+            Some(crate::SHAPE_VEHICLE_ORDERS_MINIMAL),
             self.flat,
             self.flat_lists,
             self.joiner.as_deref(),

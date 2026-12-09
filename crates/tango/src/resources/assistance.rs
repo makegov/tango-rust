@@ -46,6 +46,7 @@ pub struct ListAssistanceAwardsOptions {
     #[builder(into)]
     pub cursor: Option<String>,
     /// Comma-separated field selector. Unset, the server returns [`SHAPE_ASSISTANCE_AWARDS_MINIMAL`](crate::SHAPE_ASSISTANCE_AWARDS_MINIMAL).
+    /// Unset sends [`SHAPE_ASSISTANCE_AWARDS_MINIMAL`](crate::SHAPE_ASSISTANCE_AWARDS_MINIMAL); an empty string sends no `shape`, so the API applies its own default.
     #[builder(into)]
     pub shape: Option<String>,
     /// Collapse nested objects into dot-separated keys. Requires [`shape`](Self::shape).
@@ -171,7 +172,7 @@ impl ListAssistanceAwardsOptions {
         push_shaping(
             &mut q,
             self.shape.as_deref(),
-            None,
+            Some(crate::SHAPE_ASSISTANCE_AWARDS_MINIMAL),
             self.flat,
             self.flat_lists,
             self.joiner.as_deref(),
@@ -295,7 +296,9 @@ impl Client {
         opts: Option<GetAssistanceAwardOptions>,
     ) -> Result<AssistanceAwardRecord> {
         require_key(method, key)?;
-        let q = opts.unwrap_or_default().to_query(None);
+        let q = opts
+            .unwrap_or_default()
+            .to_query(Some(crate::SHAPE_ASSISTANCE_AWARDS_MINIMAL));
         let path = format!("/api/assistance/{group}/{}/", urlencoding(key));
         self.get_json::<AssistanceAwardRecord>(&path, &q).await
     }
@@ -377,6 +380,8 @@ impl Client {
     }
 
     /// `GET /api/assistance/grants/{key}/` — a single grant award. A retired key resolves to the award that carries it now.
+    ///
+    /// Sends [`SHAPE_ASSISTANCE_AWARDS_MINIMAL`](crate::SHAPE_ASSISTANCE_AWARDS_MINIMAL) unless `opts` names a `shape`.
     pub async fn get_assistance_grant(
         &self,
         key: &str,
@@ -469,6 +474,8 @@ impl Client {
     }
 
     /// `GET /api/assistance/loans/{key}/` — a single loan award. A retired key resolves to the award that carries it now.
+    ///
+    /// Sends [`SHAPE_ASSISTANCE_AWARDS_MINIMAL`](crate::SHAPE_ASSISTANCE_AWARDS_MINIMAL) unless `opts` names a `shape`.
     pub async fn get_assistance_loan(
         &self,
         key: &str,
@@ -559,6 +566,8 @@ impl Client {
     }
 
     /// `GET /api/assistance/direct_payments/{key}/` — a single direct-payment award. A retired key resolves to the award that carries it now.
+    ///
+    /// Sends [`SHAPE_ASSISTANCE_AWARDS_MINIMAL`](crate::SHAPE_ASSISTANCE_AWARDS_MINIMAL) unless `opts` names a `shape`.
     pub async fn get_assistance_direct_payment(
         &self,
         key: &str,
@@ -649,6 +658,8 @@ impl Client {
     }
 
     /// `GET /api/assistance/other/{key}/` — a single other-assistance award. A retired key resolves to the award that carries it now.
+    ///
+    /// Sends [`SHAPE_ASSISTANCE_AWARDS_MINIMAL`](crate::SHAPE_ASSISTANCE_AWARDS_MINIMAL) unless `opts` names a `shape`.
     pub async fn get_assistance_other(
         &self,
         key: &str,
@@ -796,16 +807,22 @@ mod tests {
             ("search", "port infrastructure"),
             ("ordering", "-pragmatic_obligations"),
         ];
-        assert_eq!(q.len(), want.len(), "unexpected query {q:?}");
+        assert_eq!(q.len(), want.len() + 1, "unexpected query {q:?}");
         for (k, v) in want {
             assert_eq!(get_q(&q, k).as_deref(), Some(v), "param {k}");
         }
     }
 
     #[test]
-    fn empty_options_send_nothing() {
+    fn unset_options_send_only_the_defaults() {
         let q = ListAssistanceAwardsOptions::builder().build().to_query();
-        assert!(q.is_empty(), "expected empty query, got {q:?}");
+        assert_eq!(
+            q,
+            vec![(
+                "shape".to_string(),
+                crate::SHAPE_ASSISTANCE_AWARDS_MINIMAL.to_string()
+            )]
+        );
     }
 
     #[test]
@@ -851,7 +868,16 @@ mod tests {
             .extra(extra)
             .build()
             .to_query();
-        assert_eq!(q, vec![("exact".to_string(), "true".to_string())]);
+        assert_eq!(
+            q,
+            vec![
+                (
+                    "shape".to_string(),
+                    crate::SHAPE_ASSISTANCE_AWARDS_MINIMAL.to_string()
+                ),
+                ("exact".to_string(), "true".to_string())
+            ]
+        );
     }
 
     #[test]

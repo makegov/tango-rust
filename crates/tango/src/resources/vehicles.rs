@@ -36,6 +36,7 @@ pub struct ListVehiclesOptions {
     pub cursor: Option<String>,
     /// Comma-separated field selector. Use a [`SHAPE_*`](crate::shapes)
     /// constant or roll your own.
+    /// Unset sends [`SHAPE_VEHICLES_MINIMAL`](crate::SHAPE_VEHICLES_MINIMAL); an empty string sends no `shape`, so the API applies its own default.
     #[builder(into)]
     pub shape: Option<String>,
     /// Collapse nested objects into dot-separated keys.
@@ -133,7 +134,7 @@ impl ListVehiclesOptions {
         push_shaping(
             &mut q,
             self.shape.as_deref(),
-            None,
+            Some(crate::SHAPE_VEHICLES_MINIMAL),
             self.flat,
             self.flat_lists,
             self.joiner.as_deref(),
@@ -193,6 +194,7 @@ impl ListVehiclesOptions {
 #[non_exhaustive]
 pub struct GetVehicleOptions {
     /// Comma-separated field selector for dynamic response shaping.
+    /// Unset sends [`SHAPE_VEHICLES_COMPREHENSIVE`](crate::SHAPE_VEHICLES_COMPREHENSIVE); an empty string sends no `shape`, so the API applies its own default.
     #[builder(into)]
     pub shape: Option<String>,
     /// Collapse nested objects into dot-separated keys.
@@ -215,7 +217,7 @@ impl GetVehicleOptions {
         push_shaping(
             &mut q,
             self.shape.as_deref(),
-            None,
+            Some(crate::SHAPE_VEHICLES_COMPREHENSIVE),
             self.flat,
             self.flat_lists,
             self.joiner.as_deref(),
@@ -235,6 +237,8 @@ impl Client {
     /// `GET /api/vehicles/{uuid}/` — fetch a single contracting vehicle.
     ///
     /// The embedded solicitation accepts the opportunity attachment counts (Tango API 5.9.0): `opportunity(meta(files_count,links_count))`. Both are null until counted, so treat null as unknown, not zero.
+    ///
+    /// Sends [`SHAPE_VEHICLES_COMPREHENSIVE`](crate::SHAPE_VEHICLES_COMPREHENSIVE) unless `opts` names a `shape`.
     pub async fn get_vehicle(&self, uuid: &str, opts: Option<GetVehicleOptions>) -> Result<Record> {
         if uuid.is_empty() {
             return Err(Error::Validation {

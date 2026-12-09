@@ -38,6 +38,7 @@ pub struct ListOrganizationsOptions {
     #[builder(into, setters(vis = "", name = cursor_internal))]
     pub cursor: Option<String>,
     /// Comma-separated field selector.
+    /// Unset sends [`SHAPE_ORGANIZATIONS_MINIMAL`](crate::SHAPE_ORGANIZATIONS_MINIMAL); an empty string sends no `shape`, so the API applies its own default.
     #[builder(into)]
     pub shape: Option<String>,
     /// Collapse nested objects into dot-separated keys.
@@ -83,7 +84,7 @@ impl ListOrganizationsOptions {
         push_shaping(
             &mut q,
             self.shape.as_deref(),
-            None,
+            Some(crate::SHAPE_ORGANIZATIONS_MINIMAL),
             self.flat,
             self.flat_lists,
             self.joiner.as_deref(),
@@ -653,6 +654,8 @@ impl Client {
     }
 
     /// `GET /api/organizations/{key}/` — fetch a single organization.
+    ///
+    /// Sends [`SHAPE_ORGANIZATIONS_MINIMAL`](crate::SHAPE_ORGANIZATIONS_MINIMAL) unless `opts` names a `shape`.
     pub async fn get_organization(
         &self,
         key: &str,
@@ -665,8 +668,13 @@ impl Client {
             });
         }
         let path = format!("/api/organizations/{}/", urlencoding(key));
-        self.get_json::<Record>(&path, &opts.unwrap_or_default().to_query(None))
-            .await
+        self.get_json::<Record>(
+            &path,
+            &opts
+                .unwrap_or_default()
+                .to_query(Some(crate::SHAPE_ORGANIZATIONS_MINIMAL)),
+        )
+        .await
     }
 
     // ----- NAICS -----

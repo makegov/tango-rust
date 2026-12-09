@@ -33,6 +33,7 @@ pub struct ListEntitiesOptions {
     #[builder(into, setters(vis = "", name = cursor_internal))]
     pub cursor: Option<String>,
     /// Comma-separated field selector.
+    /// Unset sends [`SHAPE_ENTITIES_MINIMAL`](crate::SHAPE_ENTITIES_MINIMAL); an empty string sends no `shape`, so the API applies its own default.
     #[builder(into)]
     pub shape: Option<String>,
     /// Collapse nested objects into dot-separated keys.
@@ -101,7 +102,7 @@ impl ListEntitiesOptions {
         push_shaping(
             &mut q,
             self.shape.as_deref(),
-            None,
+            Some(crate::SHAPE_ENTITIES_MINIMAL),
             self.flat,
             self.flat_lists,
             self.joiner.as_deref(),
@@ -150,6 +151,8 @@ impl Client {
     }
 
     /// `GET /api/entities/{uei}/` — fetch a single entity by UEI or CAGE code.
+    ///
+    /// Sends [`SHAPE_ENTITIES_COMPREHENSIVE`](crate::SHAPE_ENTITIES_COMPREHENSIVE) unless `opts` names a `shape`.
     pub async fn get_entity(&self, uei: &str, opts: Option<GetEntityOptions>) -> Result<Record> {
         if uei.is_empty() {
             return Err(Error::Validation {
@@ -157,7 +160,9 @@ impl Client {
                 response: None,
             });
         }
-        let q = opts.unwrap_or_default().to_query(None);
+        let q = opts
+            .unwrap_or_default()
+            .to_query(Some(crate::SHAPE_ENTITIES_COMPREHENSIVE));
         let path = format!("/api/entities/{}/", urlencoding(uei));
         self.get_json::<Record>(&path, &q).await
     }
@@ -225,10 +230,16 @@ mod tests {
     }
 
     #[test]
-    fn list_entities_zero_value_omitted() {
+    fn list_entities_unset_options_send_only_the_defaults() {
         let opts = ListEntitiesOptions::builder().build();
         let q = opts.to_query();
-        assert!(q.is_empty(), "expected empty query, got {q:?}");
+        assert_eq!(
+            q,
+            vec![(
+                "shape".to_string(),
+                crate::SHAPE_ENTITIES_MINIMAL.to_string()
+            )]
+        );
     }
 
     #[test]

@@ -32,6 +32,7 @@ pub struct ListSbirTopicsOptions {
     #[builder(into, setters(vis = "", name = cursor_internal))]
     pub cursor: Option<String>,
     /// Comma-separated field selector. Use [`SHAPE_SBIR_TOPICS_MINIMAL`](crate::SHAPE_SBIR_TOPICS_MINIMAL) or roll your own.
+    /// Unset sends [`SHAPE_SBIR_TOPICS_MINIMAL`](crate::SHAPE_SBIR_TOPICS_MINIMAL); an empty string sends no `shape`, so the API applies its own default.
     #[builder(into)]
     pub shape: Option<String>,
     /// Collapse nested objects into dot-separated keys.
@@ -104,7 +105,7 @@ impl ListSbirTopicsOptions {
         push_shaping(
             &mut q,
             self.shape.as_deref(),
-            None,
+            Some(crate::SHAPE_SBIR_TOPICS_MINIMAL),
             self.flat,
             self.flat_lists,
             self.joiner.as_deref(),
@@ -162,6 +163,7 @@ pub struct ListSbirSolicitationsOptions {
     #[builder(into, setters(vis = "", name = cursor_internal))]
     pub cursor: Option<String>,
     /// Comma-separated field selector. Use [`SHAPE_SBIR_SOLICITATIONS_MINIMAL`](crate::SHAPE_SBIR_SOLICITATIONS_MINIMAL) or roll your own.
+    /// Unset sends [`SHAPE_SBIR_SOLICITATIONS_MINIMAL`](crate::SHAPE_SBIR_SOLICITATIONS_MINIMAL); an empty string sends no `shape`, so the API applies its own default.
     #[builder(into)]
     pub shape: Option<String>,
     /// Collapse nested objects into dot-separated keys.
@@ -227,7 +229,7 @@ impl ListSbirSolicitationsOptions {
         push_shaping(
             &mut q,
             self.shape.as_deref(),
-            None,
+            Some(crate::SHAPE_SBIR_SOLICITATIONS_MINIMAL),
             self.flat,
             self.flat_lists,
             self.joiner.as_deref(),
@@ -275,6 +277,8 @@ impl Client {
     }
 
     /// `GET /api/sbir/topics/{topic_id}/` — a single SBIR/STTR topic.
+    ///
+    /// Sends [`SHAPE_SBIR_TOPICS_MINIMAL`](crate::SHAPE_SBIR_TOPICS_MINIMAL) unless `opts` names a `shape`.
     pub async fn get_sbir_topic(
         &self,
         topic_id: &str,
@@ -286,7 +290,9 @@ impl Client {
                 response: None,
             });
         }
-        let q = opts.unwrap_or_default().to_query(None);
+        let q = opts
+            .unwrap_or_default()
+            .to_query(Some(crate::SHAPE_SBIR_TOPICS_MINIMAL));
         let path = format!("/api/sbir/topics/{}/", urlencoding(topic_id));
         self.get_json::<Record>(&path, &q).await
     }
@@ -312,6 +318,8 @@ impl Client {
     }
 
     /// `GET /api/sbir/solicitations/{solicitation_id}/` — a single DoD DSIP solicitation cycle.
+    ///
+    /// Sends [`SHAPE_SBIR_SOLICITATIONS_MINIMAL`](crate::SHAPE_SBIR_SOLICITATIONS_MINIMAL) unless `opts` names a `shape`.
     pub async fn get_sbir_solicitation(
         &self,
         solicitation_id: &str,
@@ -323,7 +331,9 @@ impl Client {
                 response: None,
             });
         }
-        let q = opts.unwrap_or_default().to_query(None);
+        let q = opts
+            .unwrap_or_default()
+            .to_query(Some(crate::SHAPE_SBIR_SOLICITATIONS_MINIMAL));
         let path = format!("/api/sbir/solicitations/{}/", urlencoding(solicitation_id));
         self.get_json::<Record>(&path, &q).await
     }
@@ -405,15 +415,18 @@ mod tests {
         );
         assert_eq!(get_q(&q, "search").as_deref(), Some("v-search"));
         assert_eq!(get_q(&q, "ordering").as_deref(), Some("v-ordering"));
-        assert_eq!(q.len(), 14);
+        assert_eq!(q.len(), 15);
     }
 
     #[test]
-    fn list_sbir_topics_zero_value_omitted() {
-        assert!(ListSbirTopicsOptions::builder()
-            .build()
-            .to_query()
-            .is_empty());
+    fn list_sbir_topics_unset_options_send_only_the_defaults() {
+        assert_eq!(
+            ListSbirTopicsOptions::builder().build().to_query(),
+            vec![(
+                "shape".to_string(),
+                crate::SHAPE_SBIR_TOPICS_MINIMAL.to_string()
+            )]
+        );
     }
 
     #[test]
@@ -505,7 +518,7 @@ mod tests {
         );
         assert_eq!(get_q(&q, "search").as_deref(), Some("v-search"));
         assert_eq!(get_q(&q, "ordering").as_deref(), Some("v-ordering"));
-        assert_eq!(q.len(), 13);
+        assert_eq!(q.len(), 14);
     }
 
     #[test]
@@ -520,11 +533,14 @@ mod tests {
     }
 
     #[test]
-    fn list_sbir_solicitations_zero_value_omitted() {
-        assert!(ListSbirSolicitationsOptions::builder()
-            .build()
-            .to_query()
-            .is_empty());
+    fn list_sbir_solicitations_unset_options_send_only_the_defaults() {
+        assert_eq!(
+            ListSbirSolicitationsOptions::builder().build().to_query(),
+            vec![(
+                "shape".to_string(),
+                crate::SHAPE_SBIR_SOLICITATIONS_MINIMAL.to_string()
+            )]
+        );
     }
 
     #[test]

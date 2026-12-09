@@ -58,6 +58,7 @@ pub struct ListSledOpportunitiesOptions {
     /// Comma-separated field selector. Use
     /// [`SHAPE_SLED_OPPORTUNITIES_MINIMAL`](crate::SHAPE_SLED_OPPORTUNITIES_MINIMAL)
     /// or roll your own.
+    /// Unset sends [`SHAPE_SLED_OPPORTUNITIES_MINIMAL`](crate::SHAPE_SLED_OPPORTUNITIES_MINIMAL); an empty string sends no `shape`, so the API applies its own default.
     #[builder(into)]
     pub shape: Option<String>,
     /// Collapse nested objects into dot-separated keys.
@@ -205,7 +206,7 @@ impl ListSledOpportunitiesOptions {
         push_shaping(
             &mut q,
             self.shape.as_deref(),
-            None,
+            Some(crate::SHAPE_SLED_OPPORTUNITIES_MINIMAL),
             self.flat,
             self.flat_lists,
             self.joiner.as_deref(),
@@ -370,6 +371,7 @@ pub struct ListSledForecastsOptions {
     /// Comma-separated field selector. Use
     /// [`SHAPE_SLED_FORECASTS_MINIMAL`](crate::SHAPE_SLED_FORECASTS_MINIMAL)
     /// or roll your own.
+    /// Unset sends [`SHAPE_SLED_FORECASTS_MINIMAL`](crate::SHAPE_SLED_FORECASTS_MINIMAL); an empty string sends no `shape`, so the API applies its own default.
     #[builder(into)]
     pub shape: Option<String>,
     /// Collapse nested objects into dot-separated keys.
@@ -445,7 +447,7 @@ impl ListSledForecastsOptions {
         push_shaping(
             &mut q,
             self.shape.as_deref(),
-            None,
+            Some(crate::SHAPE_SLED_FORECASTS_MINIMAL),
             self.flat,
             self.flat_lists,
             self.joiner.as_deref(),
@@ -527,6 +529,8 @@ impl Client {
     ///
     /// Searching document text and reading it are separate: `search` matches
     /// inside attachment text on every plan and returns no fragment of it.
+    ///
+    /// Sends [`SHAPE_SLED_OPPORTUNITIES_COMPREHENSIVE`](crate::SHAPE_SLED_OPPORTUNITIES_COMPREHENSIVE) unless `opts` names a `shape`.
     pub async fn get_sled_opportunity(
         &self,
         opportunity_id: &str,
@@ -538,7 +542,9 @@ impl Client {
                 response: None,
             });
         }
-        let q = opts.unwrap_or_default().to_query(None);
+        let q = opts
+            .unwrap_or_default()
+            .to_query(Some(crate::SHAPE_SLED_OPPORTUNITIES_COMPREHENSIVE));
         let path = format!("/api/sled/opportunities/{}/", urlencoding(opportunity_id));
         self.get_json::<Record>(&path, &q).await
     }
@@ -618,6 +624,8 @@ impl Client {
     }
 
     /// `GET /api/sled/forecasts/{forecast_id}/` — one forecast.
+    ///
+    /// Sends [`SHAPE_SLED_FORECASTS_COMPREHENSIVE`](crate::SHAPE_SLED_FORECASTS_COMPREHENSIVE) unless `opts` names a `shape`.
     pub async fn get_sled_forecast(
         &self,
         forecast_id: &str,
@@ -629,7 +637,9 @@ impl Client {
                 response: None,
             });
         }
-        let q = opts.unwrap_or_default().to_query(None);
+        let q = opts
+            .unwrap_or_default()
+            .to_query(Some(crate::SHAPE_SLED_FORECASTS_COMPREHENSIVE));
         let path = format!("/api/sled/forecasts/{}/", urlencoding(forecast_id));
         self.get_json::<Record>(&path, &q).await
     }
@@ -778,10 +788,16 @@ mod tests {
     }
 
     #[test]
-    fn list_sled_opportunities_zero_value_omitted() {
+    fn list_sled_opportunities_unset_options_send_only_the_defaults() {
         let opts = ListSledOpportunitiesOptions::builder().build();
         let q = opts.to_query();
-        assert!(q.is_empty(), "expected empty query, got {q:?}");
+        assert_eq!(
+            q,
+            vec![(
+                "shape".to_string(),
+                crate::SHAPE_SLED_OPPORTUNITIES_MINIMAL.to_string()
+            )]
+        );
     }
 
     #[test]

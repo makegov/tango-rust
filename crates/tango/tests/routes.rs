@@ -1572,6 +1572,7 @@ async fn subaward_sub_routes_send_subaward_filters_and_no_search() {
                             ("sub_uei", "SUB123456789"),
                             ("fiscal_year_gte", "2023"),
                             ("ordering", "-last_modified_date"),
+                            ("shape", tango::SHAPE_SUBAWARDS_MINIMAL),
                         ],
                     )
                 });
@@ -1589,6 +1590,7 @@ async fn subaward_sub_routes_send_subaward_filters_and_no_search() {
                             ("prime_uei", "UEI123456789"),
                             ("flat", "true"),
                             ("joiner", "__"),
+                            ("shape", tango::SHAPE_SUBAWARDS_MINIMAL),
                         ],
                     )
                 });
@@ -1712,7 +1714,12 @@ async fn organizations_type_sends_one_key_per_value() {
             when.method(GET).path("/api/organizations/").matches(|req| {
                 query_is(
                     req,
-                    &[("type", "AGENCY"), ("type", "OFFICE"), ("level", "2")],
+                    &[
+                        ("type", "AGENCY"),
+                        ("type", "OFFICE"),
+                        ("level", "2"),
+                        ("shape", tango::SHAPE_ORGANIZATIONS_MINIMAL),
+                    ],
                 )
             });
             then.status(200).json_body(page(json!([{"key": "o1"}])));
@@ -1988,6 +1995,7 @@ async fn idv_awards_and_child_idvs_send_their_filters() {
                             ("pop_end_date_lte", "2026-12-31"),
                             ("cursor", "abc"),
                             ("limit", "50"),
+                            ("shape", tango::SHAPE_CONTRACTS_MINIMAL),
                         ],
                     )
                 });
@@ -2003,6 +2011,7 @@ async fn idv_awards_and_child_idvs_send_their_filters() {
                         ("idv_type", "B"),
                         ("last_date_to_order_gte", "2026-01-01"),
                         ("uei", "UEI123456789"),
+                        ("shape", tango::SHAPE_IDVS_MINIMAL),
                     ],
                 )
             });
@@ -2153,6 +2162,7 @@ async fn each_list_sends_only_its_own_paging_param() {
             .page(2u32)
             .cursor("abc")
             .limit(10u32)
+            .shape("")
             .build()
     ));
     list!(c.list_idvs(
@@ -2160,6 +2170,7 @@ async fn each_list_sends_only_its_own_paging_param() {
             .page(2u32)
             .cursor("abc")
             .limit(10u32)
+            .shape("")
             .build()
     ));
     list!(c.list_otas(
@@ -2167,6 +2178,7 @@ async fn each_list_sends_only_its_own_paging_param() {
             .page(2u32)
             .cursor("abc")
             .limit(10u32)
+            .shape("")
             .build()
     ));
     list!(c.list_agency_awarding_contracts(
@@ -2175,6 +2187,7 @@ async fn each_list_sends_only_its_own_paging_param() {
             .page(2u32)
             .cursor("abc")
             .limit(10u32)
+            .shape("")
             .build()
     ));
     list!(c.list_entity_contracts(
@@ -2183,6 +2196,7 @@ async fn each_list_sends_only_its_own_paging_param() {
             .page(2u32)
             .cursor("abc")
             .limit(10u32)
+            .shape("")
             .build()
     ));
     list!(c.list_entities(
@@ -2190,6 +2204,7 @@ async fn each_list_sends_only_its_own_paging_param() {
             .page(2u32)
             .cursor("abc")
             .limit(10u32)
+            .shape("")
             .build()
     ));
     list!(c.list_opportunities(
@@ -2197,6 +2212,7 @@ async fn each_list_sends_only_its_own_paging_param() {
             .page(2u32)
             .cursor("abc")
             .limit(10u32)
+            .shape("")
             .build()
     ));
     list!(c.list_subawards(
@@ -2204,6 +2220,7 @@ async fn each_list_sends_only_its_own_paging_param() {
             .page(2u32)
             .cursor("abc")
             .limit(10u32)
+            .shape("")
             .build()
     ));
     list!(c.list_entity_lcats(
@@ -2212,6 +2229,7 @@ async fn each_list_sends_only_its_own_paging_param() {
             .page(2u32)
             .cursor("abc")
             .limit(10u32)
+            .shape("")
             .build()
     ));
     list!(c.list_idv_lcats(
@@ -2220,6 +2238,7 @@ async fn each_list_sends_only_its_own_paging_param() {
             .page(2u32)
             .cursor("abc")
             .limit(10u32)
+            .shape("")
             .build()
     ));
     keyset.assert_hits_async(5).await;
@@ -2342,4 +2361,64 @@ async fn webhook_alerts_iterator_keeps_page_size_on_every_page() {
     assert_eq!(alerts.len(), 2);
     first.assert_async().await;
     second.assert_async().await;
+}
+
+#[tokio::test]
+async fn unset_shape_sends_the_route_default_and_empty_sends_none() {
+    let server = MockServer::start_async().await;
+    let contracts = server
+        .mock_async(|when, then| {
+            when.method(GET)
+                .path("/api/contracts/")
+                .query_param("shape", tango::SHAPE_CONTRACTS_MINIMAL);
+            then.status(200).json_body(page(json!([])));
+        })
+        .await;
+    let entity_otas = server
+        .mock_async(|when, then| {
+            when.method(GET)
+                .path("/api/entities/UEI123456789/otas/")
+                .query_param("shape", tango::SHAPE_OTAS_MINIMAL);
+            then.status(200).json_body(page(json!([])));
+        })
+        .await;
+    let idv = server
+        .mock_async(|when, then| {
+            when.method(GET)
+                .path("/api/idvs/I1/")
+                .query_param("shape", tango::SHAPE_IDVS_COMPREHENSIVE);
+            then.status(200).json_body(json!({"key": "I1"}));
+        })
+        .await;
+    let appeal = server
+        .mock_async(|when, then| {
+            when.method(GET)
+                .path("/api/contract_appeals/U1/")
+                .query_param("shape", tango::SHAPE_CONTRACT_APPEALS_COMPREHENSIVE);
+            then.status(200).json_body(json!({"uuid": "U1"}));
+        })
+        .await;
+    let no_shape = server
+        .mock_async(|when, then| {
+            when.method(GET)
+                .path("/api/entities/")
+                .matches(|req| !query_of(req).iter().any(|(k, _)| k == "shape"));
+            then.status(200).json_body(page(json!([])));
+        })
+        .await;
+    let c = make_client(&server);
+    c.list_contracts(tango::ListContractsOptions::default())
+        .await
+        .expect("contracts");
+    c.list_entity_otas("UEI123456789", tango::EntitySubresourceOptions::default())
+        .await
+        .expect("entity otas");
+    c.get_idv("I1", None).await.expect("idv");
+    c.get_contract_appeal("U1", None).await.expect("appeal");
+    c.list_entities(tango::ListEntitiesOptions::builder().shape("").build())
+        .await
+        .expect("entities");
+    for m in [&contracts, &entity_otas, &idv, &appeal, &no_shape] {
+        m.assert_async().await;
+    }
 }

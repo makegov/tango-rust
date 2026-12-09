@@ -33,6 +33,7 @@ pub struct ListDibbsRfqsOptions {
     #[builder(into, setters(vis = "", name = cursor_internal))]
     pub cursor: Option<String>,
     /// Comma-separated field selector. Use [`SHAPE_DIBBS_RFQS_MINIMAL`](crate::SHAPE_DIBBS_RFQS_MINIMAL) or roll your own.
+    /// Unset sends [`SHAPE_DIBBS_RFQS_MINIMAL`](crate::SHAPE_DIBBS_RFQS_MINIMAL); an empty string sends no `shape`, so the API applies its own default.
     #[builder(into)]
     pub shape: Option<String>,
     /// Collapse nested objects into dot-separated keys.
@@ -110,7 +111,7 @@ impl ListDibbsRfqsOptions {
         push_shaping(
             &mut q,
             self.shape.as_deref(),
-            None,
+            Some(crate::SHAPE_DIBBS_RFQS_MINIMAL),
             self.flat,
             self.flat_lists,
             self.joiner.as_deref(),
@@ -166,6 +167,7 @@ pub struct ListDibbsRfpsOptions {
     #[builder(into, setters(vis = "", name = cursor_internal))]
     pub cursor: Option<String>,
     /// Comma-separated field selector. Use [`SHAPE_DIBBS_RFPS_MINIMAL`](crate::SHAPE_DIBBS_RFPS_MINIMAL) or roll your own.
+    /// Unset sends [`SHAPE_DIBBS_RFPS_MINIMAL`](crate::SHAPE_DIBBS_RFPS_MINIMAL); an empty string sends no `shape`, so the API applies its own default.
     #[builder(into)]
     pub shape: Option<String>,
     /// Collapse nested objects into dot-separated keys.
@@ -231,7 +233,7 @@ impl ListDibbsRfpsOptions {
         push_shaping(
             &mut q,
             self.shape.as_deref(),
-            None,
+            Some(crate::SHAPE_DIBBS_RFPS_MINIMAL),
             self.flat,
             self.flat_lists,
             self.joiner.as_deref(),
@@ -289,6 +291,7 @@ pub struct ListDibbsAwardsOptions {
     #[builder(into, setters(vis = "", name = cursor_internal))]
     pub cursor: Option<String>,
     /// Comma-separated field selector. Use [`SHAPE_DIBBS_AWARDS_MINIMAL`](crate::SHAPE_DIBBS_AWARDS_MINIMAL) or roll your own.
+    /// Unset sends [`SHAPE_DIBBS_AWARDS_MINIMAL`](crate::SHAPE_DIBBS_AWARDS_MINIMAL); an empty string sends no `shape`, so the API applies its own default.
     #[builder(into)]
     pub shape: Option<String>,
     /// Collapse nested objects into dot-separated keys.
@@ -370,7 +373,7 @@ impl ListDibbsAwardsOptions {
         push_shaping(
             &mut q,
             self.shape.as_deref(),
-            None,
+            Some(crate::SHAPE_DIBBS_AWARDS_MINIMAL),
             self.flat,
             self.flat_lists,
             self.joiner.as_deref(),
@@ -435,6 +438,8 @@ impl Client {
     }
 
     /// `GET /api/dibbs/rfqs/{uuid}/` — a single DIBBS request-for-quote line.
+    ///
+    /// Sends [`SHAPE_DIBBS_RFQS_MINIMAL`](crate::SHAPE_DIBBS_RFQS_MINIMAL) unless `opts` names a `shape`.
     pub async fn get_dibbs_rfq(&self, uuid: &str, opts: Option<GetDibbsOptions>) -> Result<Record> {
         if uuid.is_empty() {
             return Err(Error::Validation {
@@ -442,7 +447,9 @@ impl Client {
                 response: None,
             });
         }
-        let q = opts.unwrap_or_default().to_query(None);
+        let q = opts
+            .unwrap_or_default()
+            .to_query(Some(crate::SHAPE_DIBBS_RFQS_MINIMAL));
         let path = format!("/api/dibbs/rfqs/{}/", urlencoding(uuid));
         self.get_json::<Record>(&path, &q).await
     }
@@ -465,6 +472,8 @@ impl Client {
     }
 
     /// `GET /api/dibbs/rfps/{uuid}/` — a single DIBBS request-for-proposal.
+    ///
+    /// Sends [`SHAPE_DIBBS_RFPS_MINIMAL`](crate::SHAPE_DIBBS_RFPS_MINIMAL) unless `opts` names a `shape`.
     pub async fn get_dibbs_rfp(&self, uuid: &str, opts: Option<GetDibbsOptions>) -> Result<Record> {
         if uuid.is_empty() {
             return Err(Error::Validation {
@@ -472,7 +481,9 @@ impl Client {
                 response: None,
             });
         }
-        let q = opts.unwrap_or_default().to_query(None);
+        let q = opts
+            .unwrap_or_default()
+            .to_query(Some(crate::SHAPE_DIBBS_RFPS_MINIMAL));
         let path = format!("/api/dibbs/rfps/{}/", urlencoding(uuid));
         self.get_json::<Record>(&path, &q).await
     }
@@ -495,6 +506,8 @@ impl Client {
     }
 
     /// `GET /api/dibbs/awards/{uuid}/` — a single DIBBS award line item.
+    ///
+    /// Sends [`SHAPE_DIBBS_AWARDS_MINIMAL`](crate::SHAPE_DIBBS_AWARDS_MINIMAL) unless `opts` names a `shape`.
     pub async fn get_dibbs_award(
         &self,
         uuid: &str,
@@ -506,7 +519,9 @@ impl Client {
                 response: None,
             });
         }
-        let q = opts.unwrap_or_default().to_query(None);
+        let q = opts
+            .unwrap_or_default()
+            .to_query(Some(crate::SHAPE_DIBBS_AWARDS_MINIMAL));
         let path = format!("/api/dibbs/awards/{}/", urlencoding(uuid));
         self.get_json::<Record>(&path, &q).await
     }
@@ -585,7 +600,7 @@ mod tests {
         );
         assert_eq!(get_q(&q, "search").as_deref(), Some("v-search"));
         assert_eq!(get_q(&q, "ordering").as_deref(), Some("v-ordering"));
-        assert_eq!(q.len(), 17);
+        assert_eq!(q.len(), 18);
     }
 
     #[test]
@@ -595,11 +610,14 @@ mod tests {
     }
 
     #[test]
-    fn list_dibbs_rfqs_zero_value_omitted() {
-        assert!(ListDibbsRfqsOptions::builder()
-            .build()
-            .to_query()
-            .is_empty());
+    fn list_dibbs_rfqs_unset_options_send_only_the_defaults() {
+        assert_eq!(
+            ListDibbsRfqsOptions::builder().build().to_query(),
+            vec![(
+                "shape".to_string(),
+                crate::SHAPE_DIBBS_RFQS_MINIMAL.to_string()
+            )]
+        );
     }
 
     #[test]
@@ -685,7 +703,7 @@ mod tests {
         );
         assert_eq!(get_q(&q, "search").as_deref(), Some("v-search"));
         assert_eq!(get_q(&q, "ordering").as_deref(), Some("v-ordering"));
-        assert_eq!(q.len(), 13);
+        assert_eq!(q.len(), 14);
     }
 
     #[test]
@@ -695,11 +713,14 @@ mod tests {
     }
 
     #[test]
-    fn list_dibbs_rfps_zero_value_omitted() {
-        assert!(ListDibbsRfpsOptions::builder()
-            .build()
-            .to_query()
-            .is_empty());
+    fn list_dibbs_rfps_unset_options_send_only_the_defaults() {
+        assert_eq!(
+            ListDibbsRfpsOptions::builder().build().to_query(),
+            vec![(
+                "shape".to_string(),
+                crate::SHAPE_DIBBS_RFPS_MINIMAL.to_string()
+            )]
+        );
     }
 
     #[test]
@@ -807,15 +828,18 @@ mod tests {
         );
         assert_eq!(get_q(&q, "search").as_deref(), Some("v-search"));
         assert_eq!(get_q(&q, "ordering").as_deref(), Some("v-ordering"));
-        assert_eq!(q.len(), 18);
+        assert_eq!(q.len(), 19);
     }
 
     #[test]
-    fn list_dibbs_awards_zero_value_omitted() {
-        assert!(ListDibbsAwardsOptions::builder()
-            .build()
-            .to_query()
-            .is_empty());
+    fn list_dibbs_awards_unset_options_send_only_the_defaults() {
+        assert_eq!(
+            ListDibbsAwardsOptions::builder().build().to_query(),
+            vec![(
+                "shape".to_string(),
+                crate::SHAPE_DIBBS_AWARDS_MINIMAL.to_string()
+            )]
+        );
     }
 
     #[test]

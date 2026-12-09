@@ -38,6 +38,7 @@ pub struct ListOpportunitiesOptions {
     #[builder(into, setters(vis = "", name = cursor_internal))]
     pub cursor: Option<String>,
     /// Comma-separated field selector.
+    /// Unset sends [`SHAPE_OPPORTUNITIES_MINIMAL`](crate::SHAPE_OPPORTUNITIES_MINIMAL); an empty string sends no `shape`, so the API applies its own default.
     #[builder(into)]
     pub shape: Option<String>,
     /// Collapse nested objects into dot-separated keys.
@@ -129,7 +130,7 @@ impl ListOpportunitiesOptions {
         push_shaping(
             &mut q,
             self.shape.as_deref(),
-            None,
+            Some(crate::SHAPE_OPPORTUNITIES_MINIMAL),
             self.flat,
             self.flat_lists,
             self.joiner.as_deref(),
@@ -218,6 +219,7 @@ pub struct ListNoticesOptions {
     #[builder(into, setters(vis = "", name = cursor_internal))]
     pub cursor: Option<String>,
     /// Comma-separated field selector.
+    /// Unset sends [`SHAPE_NOTICES_MINIMAL`](crate::SHAPE_NOTICES_MINIMAL); an empty string sends no `shape`, so the API applies its own default.
     #[builder(into)]
     pub shape: Option<String>,
     /// Collapse nested objects into dot-separated keys.
@@ -309,7 +311,7 @@ impl ListNoticesOptions {
         push_shaping(
             &mut q,
             self.shape.as_deref(),
-            None,
+            Some(crate::SHAPE_NOTICES_MINIMAL),
             self.flat,
             self.flat_lists,
             self.joiner.as_deref(),
@@ -376,6 +378,7 @@ pub struct ListForecastsOptions {
     #[builder(into, setters(vis = "", name = cursor_internal))]
     pub cursor: Option<String>,
     /// Comma-separated field selector.
+    /// Unset sends [`SHAPE_FORECASTS_MINIMAL`](crate::SHAPE_FORECASTS_MINIMAL); an empty string sends no `shape`, so the API applies its own default.
     #[builder(into)]
     pub shape: Option<String>,
     /// Collapse nested objects into dot-separated keys.
@@ -449,7 +452,7 @@ impl ListForecastsOptions {
         push_shaping(
             &mut q,
             self.shape.as_deref(),
-            None,
+            Some(crate::SHAPE_FORECASTS_MINIMAL),
             self.flat,
             self.flat_lists,
             self.joiner.as_deref(),
@@ -504,6 +507,7 @@ pub struct ListGrantsOptions {
     #[builder(into, setters(vis = "", name = cursor_internal))]
     pub cursor: Option<String>,
     /// Comma-separated field selector.
+    /// Unset sends [`SHAPE_GRANTS_MINIMAL`](crate::SHAPE_GRANTS_MINIMAL); an empty string sends no `shape`, so the API applies its own default.
     #[builder(into)]
     pub shape: Option<String>,
     /// Collapse nested objects into dot-separated keys.
@@ -573,7 +577,7 @@ impl ListGrantsOptions {
         push_shaping(
             &mut q,
             self.shape.as_deref(),
-            None,
+            Some(crate::SHAPE_GRANTS_MINIMAL),
             self.flat,
             self.flat_lists,
             self.joiner.as_deref(),
@@ -749,6 +753,8 @@ impl Client {
     /// ```text
     /// opportunity_id,title,awarded,award_count,awards(notice_id,award_date,awardee_uei),meta(files_count,links_count),attachments(name,extraction_status)
     /// ```
+    ///
+    /// Sends [`SHAPE_OPPORTUNITIES_MINIMAL`](crate::SHAPE_OPPORTUNITIES_MINIMAL) unless `opts` names a `shape`.
     pub async fn get_opportunity(
         &self,
         opportunity_id: &str,
@@ -760,7 +766,9 @@ impl Client {
                 response: None,
             });
         }
-        let q = opts.unwrap_or_default().to_query(None);
+        let q = opts
+            .unwrap_or_default()
+            .to_query(Some(crate::SHAPE_OPPORTUNITIES_MINIMAL));
         let path = format!("/api/opportunities/{}/", urlencoding(opportunity_id));
         self.get_json::<Record>(&path, &q).await
     }
@@ -772,6 +780,8 @@ impl Client {
     /// - **Award fields** (Tango API 5.5.0): `award_date`, `award_amount`, `awardee` and `awardee_uei`, filled only where the notice posted an award.
     /// - **Attachment counts** (Tango API 5.9.0): `file_count` and `link_count` beside `attachment_count`, which still counts every attachment, links included. The new counts are null until the record has been counted: treat null as unknown, not zero.
     /// - **`attachments(extraction_status)`** (Tango API 5.11.0): `pending`, `extracting`, `completed`, `failed` or `unsupported` per attachment, on every plan, returned only when named.
+    ///
+    /// Sends [`SHAPE_NOTICES_MINIMAL`](crate::SHAPE_NOTICES_MINIMAL) unless `opts` names a `shape`.
     pub async fn get_notice(
         &self,
         notice_id: &str,
@@ -783,12 +793,16 @@ impl Client {
                 response: None,
             });
         }
-        let q = opts.unwrap_or_default().to_query(None);
+        let q = opts
+            .unwrap_or_default()
+            .to_query(Some(crate::SHAPE_NOTICES_MINIMAL));
         let path = format!("/api/notices/{}/", urlencoding(notice_id));
         self.get_json::<Record>(&path, &q).await
     }
 
     /// `GET /api/forecasts/{id}/` — a single procurement forecast.
+    ///
+    /// Sends [`SHAPE_FORECASTS_MINIMAL`](crate::SHAPE_FORECASTS_MINIMAL) unless `opts` names a `shape`.
     pub async fn get_forecast(&self, id: &str, opts: Option<GetForecastOptions>) -> Result<Record> {
         if id.is_empty() {
             return Err(Error::Validation {
@@ -796,12 +810,16 @@ impl Client {
                 response: None,
             });
         }
-        let q = opts.unwrap_or_default().to_query(None);
+        let q = opts
+            .unwrap_or_default()
+            .to_query(Some(crate::SHAPE_FORECASTS_MINIMAL));
         let path = format!("/api/forecasts/{}/", urlencoding(id));
         self.get_json::<Record>(&path, &q).await
     }
 
     /// `GET /api/grants/{grant_id}/` — a single grant opportunity.
+    ///
+    /// Sends [`SHAPE_GRANTS_MINIMAL`](crate::SHAPE_GRANTS_MINIMAL) unless `opts` names a `shape`.
     pub async fn get_grant(&self, grant_id: &str, opts: Option<GetGrantOptions>) -> Result<Record> {
         if grant_id.is_empty() {
             return Err(Error::Validation {
@@ -809,7 +827,9 @@ impl Client {
                 response: None,
             });
         }
-        let q = opts.unwrap_or_default().to_query(None);
+        let q = opts
+            .unwrap_or_default()
+            .to_query(Some(crate::SHAPE_GRANTS_MINIMAL));
         let path = format!("/api/grants/{}/", urlencoding(grant_id));
         self.get_json::<Record>(&path, &q).await
     }
@@ -1024,7 +1044,16 @@ mod tests {
             .office("W912")
             .build()
             .to_query();
-        assert_eq!(q, vec![("agency".to_string(), "DOD".to_string())]);
+        assert_eq!(
+            q,
+            vec![
+                (
+                    "shape".to_string(),
+                    crate::SHAPE_NOTICES_MINIMAL.to_string()
+                ),
+                ("agency".to_string(), "DOD".to_string())
+            ]
+        );
     }
 
     #[test]

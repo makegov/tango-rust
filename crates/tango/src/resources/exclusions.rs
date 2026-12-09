@@ -33,6 +33,7 @@ pub struct ListExclusionsOptions {
     #[builder(into, setters(vis = "", name = cursor_internal))]
     pub cursor: Option<String>,
     /// Comma-separated field selector. Use [`SHAPE_EXCLUSIONS_MINIMAL`](crate::SHAPE_EXCLUSIONS_MINIMAL) or roll your own.
+    /// Unset sends [`SHAPE_EXCLUSIONS_MINIMAL`](crate::SHAPE_EXCLUSIONS_MINIMAL); an empty string sends no `shape`, so the API applies its own default.
     #[builder(into)]
     pub shape: Option<String>,
     /// Collapse nested objects into dot-separated keys.
@@ -118,7 +119,7 @@ impl ListExclusionsOptions {
         push_shaping(
             &mut q,
             self.shape.as_deref(),
-            None,
+            Some(crate::SHAPE_EXCLUSIONS_MINIMAL),
             self.flat,
             self.flat_lists,
             self.joiner.as_deref(),
@@ -201,6 +202,8 @@ impl Client {
     }
 
     /// `GET /api/exclusions/{exclusion_key}/` — a single exclusion.
+    ///
+    /// Sends [`SHAPE_EXCLUSIONS_MINIMAL`](crate::SHAPE_EXCLUSIONS_MINIMAL) unless `opts` names a `shape`.
     pub async fn get_exclusion(
         &self,
         exclusion_key: &str,
@@ -212,7 +215,9 @@ impl Client {
                 response: None,
             });
         }
-        let q = opts.unwrap_or_default().to_query(None);
+        let q = opts
+            .unwrap_or_default()
+            .to_query(Some(crate::SHAPE_EXCLUSIONS_MINIMAL));
         let path = format!("/api/exclusions/{}/", urlencoding(exclusion_key));
         self.get_json::<Record>(&path, &q).await
     }
@@ -313,7 +318,7 @@ mod tests {
         );
         assert_eq!(get_q(&q, "search").as_deref(), Some("v-search"));
         assert_eq!(get_q(&q, "ordering").as_deref(), Some("v-ordering"));
-        assert_eq!(q.len(), 19);
+        assert_eq!(q.len(), 20);
     }
 
     #[test]
@@ -323,11 +328,14 @@ mod tests {
     }
 
     #[test]
-    fn list_exclusions_zero_value_omitted() {
-        assert!(ListExclusionsOptions::builder()
-            .build()
-            .to_query()
-            .is_empty());
+    fn list_exclusions_unset_options_send_only_the_defaults() {
+        assert_eq!(
+            ListExclusionsOptions::builder().build().to_query(),
+            vec![(
+                "shape".to_string(),
+                crate::SHAPE_EXCLUSIONS_MINIMAL.to_string()
+            )]
+        );
     }
 
     #[test]

@@ -34,6 +34,7 @@ pub struct ListSubawardsOptions {
     #[builder(into, setters(vis = "", name = cursor_internal))]
     pub cursor: Option<String>,
     /// Comma-separated field selector.
+    /// Unset sends [`SHAPE_SUBAWARDS_MINIMAL`](crate::SHAPE_SUBAWARDS_MINIMAL); an empty string sends no `shape`, so the API applies its own default.
     #[builder(into)]
     pub shape: Option<String>,
     /// Collapse nested objects into dot-separated keys.
@@ -92,7 +93,7 @@ impl ListSubawardsOptions {
         push_shaping(
             &mut q,
             self.shape.as_deref(),
-            None,
+            Some(crate::SHAPE_SUBAWARDS_MINIMAL),
             self.flat,
             self.flat_lists,
             self.joiner.as_deref(),
@@ -125,6 +126,8 @@ impl Client {
     }
 
     /// `GET /api/subawards/{key}/` — a single subaward record.
+    ///
+    /// Sends [`SHAPE_SUBAWARDS_MINIMAL`](crate::SHAPE_SUBAWARDS_MINIMAL) unless `opts` names a `shape`.
     pub async fn get_subaward(
         &self,
         key: &str,
@@ -136,7 +139,9 @@ impl Client {
                 response: None,
             });
         }
-        let q = opts.unwrap_or_default().to_query(None);
+        let q = opts
+            .unwrap_or_default()
+            .to_query(Some(crate::SHAPE_SUBAWARDS_MINIMAL));
         let path = format!("/api/subawards/{}/", urlencoding(key));
         self.get_json::<Record>(&path, &q).await
     }

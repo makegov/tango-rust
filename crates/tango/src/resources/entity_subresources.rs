@@ -55,6 +55,7 @@ pub struct EntitySubresourceOptions {
     #[builder(into)]
     pub cursor: Option<String>,
     /// Comma-separated field selector.
+    /// Unset sends the route's default: [`SHAPE_CONTRACTS_MINIMAL`](crate::SHAPE_CONTRACTS_MINIMAL), [`SHAPE_IDVS_MINIMAL`](crate::SHAPE_IDVS_MINIMAL), [`SHAPE_OTAS_MINIMAL`](crate::SHAPE_OTAS_MINIMAL), or [`SHAPE_OTIDVS_MINIMAL`](crate::SHAPE_OTIDVS_MINIMAL), and none on LCATs. An empty string sends no `shape`.
     #[builder(into)]
     pub shape: Option<String>,
     /// Collapse nested objects into dot-separated keys.
@@ -80,7 +81,11 @@ pub struct EntitySubresourceOptions {
 }
 
 impl EntitySubresourceOptions {
-    pub(crate) fn to_query(&self, paging: Paging) -> Vec<(String, String)> {
+    pub(crate) fn to_query(
+        &self,
+        paging: Paging,
+        default_shape: Option<&str>,
+    ) -> Vec<(String, String)> {
         let mut q = Vec::new();
         match paging {
             Paging::Page => push_page(&mut q, self.page, self.limit, None),
@@ -89,7 +94,7 @@ impl EntitySubresourceOptions {
         push_shaping(
             &mut q,
             self.shape.as_deref(),
-            None,
+            default_shape,
             self.flat,
             self.flat_lists,
             self.joiner.as_deref(),
@@ -103,12 +108,22 @@ impl EntitySubresourceOptions {
 
 impl Client {
     /// `GET /api/entities/{uei}/contracts/` — contracts awarded to this entity.
+    ///
+    /// Sends [`SHAPE_CONTRACTS_MINIMAL`](crate::SHAPE_CONTRACTS_MINIMAL) unless `opts` names a `shape`.
     pub async fn list_entity_contracts(
         &self,
         uei: &str,
         opts: EntitySubresourceOptions,
     ) -> Result<Page<Record>> {
-        list_entity_subresource(self, uei, "contracts", opts, Paging::Cursor).await
+        list_entity_subresource(
+            self,
+            uei,
+            "contracts",
+            opts,
+            Paging::Cursor,
+            Some(crate::SHAPE_CONTRACTS_MINIMAL),
+        )
+        .await
     }
 
     /// Stream every contract awarded to `uei`.
@@ -117,16 +132,33 @@ impl Client {
         uei: &str,
         opts: EntitySubresourceOptions,
     ) -> PageStream<Record> {
-        iterate_entity_subresource(self, uei.to_string(), "contracts", opts, Paging::Cursor)
+        iterate_entity_subresource(
+            self,
+            uei.to_string(),
+            "contracts",
+            opts,
+            Paging::Cursor,
+            Some(crate::SHAPE_CONTRACTS_MINIMAL),
+        )
     }
 
     /// `GET /api/entities/{uei}/idvs/` — IDVs held by this entity.
+    ///
+    /// Sends [`SHAPE_IDVS_MINIMAL`](crate::SHAPE_IDVS_MINIMAL) unless `opts` names a `shape`.
     pub async fn list_entity_idvs(
         &self,
         uei: &str,
         opts: EntitySubresourceOptions,
     ) -> Result<Page<Record>> {
-        list_entity_subresource(self, uei, "idvs", opts, Paging::Cursor).await
+        list_entity_subresource(
+            self,
+            uei,
+            "idvs",
+            opts,
+            Paging::Cursor,
+            Some(crate::SHAPE_IDVS_MINIMAL),
+        )
+        .await
     }
 
     /// Stream every IDV held by `uei`.
@@ -135,17 +167,34 @@ impl Client {
         uei: &str,
         opts: EntitySubresourceOptions,
     ) -> PageStream<Record> {
-        iterate_entity_subresource(self, uei.to_string(), "idvs", opts, Paging::Cursor)
+        iterate_entity_subresource(
+            self,
+            uei.to_string(),
+            "idvs",
+            opts,
+            Paging::Cursor,
+            Some(crate::SHAPE_IDVS_MINIMAL),
+        )
     }
 
     /// `GET /api/entities/{uei}/otas/` — Other Transaction Awards held by this
     /// entity.
+    ///
+    /// Sends [`SHAPE_OTAS_MINIMAL`](crate::SHAPE_OTAS_MINIMAL) unless `opts` names a `shape`.
     pub async fn list_entity_otas(
         &self,
         uei: &str,
         opts: EntitySubresourceOptions,
     ) -> Result<Page<Record>> {
-        list_entity_subresource(self, uei, "otas", opts, Paging::Cursor).await
+        list_entity_subresource(
+            self,
+            uei,
+            "otas",
+            opts,
+            Paging::Cursor,
+            Some(crate::SHAPE_OTAS_MINIMAL),
+        )
+        .await
     }
 
     /// Stream every OTA held by `uei`.
@@ -154,17 +203,34 @@ impl Client {
         uei: &str,
         opts: EntitySubresourceOptions,
     ) -> PageStream<Record> {
-        iterate_entity_subresource(self, uei.to_string(), "otas", opts, Paging::Cursor)
+        iterate_entity_subresource(
+            self,
+            uei.to_string(),
+            "otas",
+            opts,
+            Paging::Cursor,
+            Some(crate::SHAPE_OTAS_MINIMAL),
+        )
     }
 
     /// `GET /api/entities/{uei}/otidvs/` — Other Transaction IDVs held by this
     /// entity.
+    ///
+    /// Sends [`SHAPE_OTIDVS_MINIMAL`](crate::SHAPE_OTIDVS_MINIMAL) unless `opts` names a `shape`.
     pub async fn list_entity_otidvs(
         &self,
         uei: &str,
         opts: EntitySubresourceOptions,
     ) -> Result<Page<Record>> {
-        list_entity_subresource(self, uei, "otidvs", opts, Paging::Cursor).await
+        list_entity_subresource(
+            self,
+            uei,
+            "otidvs",
+            opts,
+            Paging::Cursor,
+            Some(crate::SHAPE_OTIDVS_MINIMAL),
+        )
+        .await
     }
 
     /// Stream every OTIDV held by `uei`.
@@ -173,7 +239,14 @@ impl Client {
         uei: &str,
         opts: EntitySubresourceOptions,
     ) -> PageStream<Record> {
-        iterate_entity_subresource(self, uei.to_string(), "otidvs", opts, Paging::Cursor)
+        iterate_entity_subresource(
+            self,
+            uei.to_string(),
+            "otidvs",
+            opts,
+            Paging::Cursor,
+            Some(crate::SHAPE_OTIDVS_MINIMAL),
+        )
     }
 
     /// `GET /api/entities/{uei}/subawards/` — subawards reported against
@@ -218,7 +291,7 @@ impl Client {
         uei: &str,
         opts: EntitySubresourceOptions,
     ) -> Result<Page<Record>> {
-        list_entity_subresource(self, uei, "lcats", opts, Paging::Page).await
+        list_entity_subresource(self, uei, "lcats", opts, Paging::Page, None).await
     }
 
     /// Stream every LCAT advertised by `uei`.
@@ -227,7 +300,7 @@ impl Client {
         uei: &str,
         opts: EntitySubresourceOptions,
     ) -> PageStream<Record> {
-        iterate_entity_subresource(self, uei.to_string(), "lcats", opts, Paging::Page)
+        iterate_entity_subresource(self, uei.to_string(), "lcats", opts, Paging::Page, None)
     }
 
     /// `GET /api/entities/{uei}/budget-flows/` — the federal accounts that paid this entity, largest `contract_obligated` first, each with its budget-account context.
@@ -312,6 +385,7 @@ async fn list_entity_subresource(
     segment: &str,
     opts: EntitySubresourceOptions,
     paging: Paging,
+    default_shape: Option<&str>,
 ) -> Result<Page<Record>> {
     if uei.is_empty() {
         return Err(Error::Validation {
@@ -319,7 +393,7 @@ async fn list_entity_subresource(
             response: None,
         });
     }
-    let q = opts.to_query(paging);
+    let q = opts.to_query(paging, default_shape);
     let path = format!("/api/entities/{}/{segment}/", urlencoding(uei));
     client.get_page(&path, &q).await
 }
@@ -330,6 +404,7 @@ fn iterate_entity_subresource(
     segment: &'static str,
     opts: EntitySubresourceOptions,
     paging: Paging,
+    default_shape: Option<&'static str>,
 ) -> PageStream<Record> {
     let opts = Arc::new(opts);
     let uei = Arc::new(uei);
@@ -338,7 +413,9 @@ fn iterate_entity_subresource(
         next.page = page;
         next.cursor = cursor;
         let uei = uei.clone();
-        Box::pin(async move { list_entity_subresource(&client, &uei, segment, next, paging).await })
+        Box::pin(async move {
+            list_entity_subresource(&client, &uei, segment, next, paging, default_shape).await
+        })
     });
     PageStream::new(client.clone(), fetch, paging)
 }
@@ -359,7 +436,7 @@ mod tests {
             .ordering("-award_date")
             .search("software")
             .build();
-        let q = opts.to_query(Paging::Cursor);
+        let q = opts.to_query(Paging::Cursor, None);
         assert_eq!(get_q(&q, "limit").as_deref(), Some("10"));
         assert_eq!(get_q(&q, "shape").as_deref(), Some("contracts(minimal)"));
         assert_eq!(get_q(&q, "ordering").as_deref(), Some("-award_date"));
@@ -373,10 +450,10 @@ mod tests {
             .page(2u32)
             .cursor("abc")
             .build();
-        let keyset = opts.to_query(Paging::Cursor);
+        let keyset = opts.to_query(Paging::Cursor, None);
         assert_eq!(get_q(&keyset, "cursor").as_deref(), Some("abc"));
         assert_eq!(get_q(&keyset, "page"), None);
-        let paged = opts.to_query(Paging::Page);
+        let paged = opts.to_query(Paging::Page, None);
         assert_eq!(get_q(&paged, "page").as_deref(), Some("2"));
         assert_eq!(get_q(&paged, "cursor"), None);
     }
@@ -386,14 +463,14 @@ mod tests {
         let opts = EntitySubresourceOptions::builder()
             .joiner("__".to_string())
             .build();
-        let q = opts.to_query(Paging::Cursor);
+        let q = opts.to_query(Paging::Cursor, None);
         assert!(!q.iter().any(|(k, _)| k == "joiner"));
 
         let opts = EntitySubresourceOptions::builder()
             .flat(true)
             .joiner("__".to_string())
             .build();
-        let q = opts.to_query(Paging::Cursor);
+        let q = opts.to_query(Paging::Cursor, None);
         assert!(q.contains(&("joiner".into(), "__".into())));
     }
 
@@ -402,7 +479,7 @@ mod tests {
         let mut extra = BTreeMap::new();
         extra.insert("custom_x".to_string(), "val".to_string());
         let opts = EntitySubresourceOptions::builder().extra(extra).build();
-        let q = opts.to_query(Paging::Cursor);
+        let q = opts.to_query(Paging::Cursor, None);
         assert!(q.contains(&("custom_x".into(), "val".into())));
     }
 

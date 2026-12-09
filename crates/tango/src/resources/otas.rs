@@ -42,6 +42,7 @@ pub struct ListOTAsOptions {
     pub cursor: Option<String>,
     /// Comma-separated field selector. Use [`SHAPE_OTAS_MINIMAL`](crate::SHAPE_OTAS_MINIMAL)
     /// or roll your own.
+    /// Unset sends [`SHAPE_OTAS_MINIMAL`](crate::SHAPE_OTAS_MINIMAL); an empty string sends no `shape`, so the API applies its own default.
     #[builder(into)]
     pub shape: Option<String>,
     /// Collapse nested objects into dot-separated keys.
@@ -141,7 +142,7 @@ impl ListOTAsOptions {
         push_shaping(
             &mut q,
             self.shape.as_deref(),
-            None,
+            Some(crate::SHAPE_OTAS_MINIMAL),
             self.flat,
             self.flat_lists,
             self.joiner.as_deref(),
@@ -211,6 +212,7 @@ pub struct ListOTIDVsOptions {
     pub cursor: Option<String>,
     /// Comma-separated field selector. Use
     /// [`SHAPE_OTIDVS_MINIMAL`](crate::SHAPE_OTIDVS_MINIMAL) or roll your own.
+    /// Unset sends [`SHAPE_OTIDVS_MINIMAL`](crate::SHAPE_OTIDVS_MINIMAL); an empty string sends no `shape`, so the API applies its own default.
     #[builder(into)]
     pub shape: Option<String>,
     /// Collapse nested objects into dot-separated keys.
@@ -307,7 +309,7 @@ impl ListOTIDVsOptions {
         push_shaping(
             &mut q,
             self.shape.as_deref(),
-            None,
+            Some(crate::SHAPE_OTIDVS_MINIMAL),
             self.flat,
             self.flat_lists,
             self.joiner.as_deref(),
@@ -376,6 +378,7 @@ pub struct ListOTIDVAwardsOptions {
     #[builder(into)]
     pub cursor: Option<String>,
     /// Comma-separated field selector.
+    /// Unset sends [`SHAPE_CONTRACTS_MINIMAL`](crate::SHAPE_CONTRACTS_MINIMAL); an empty string sends no `shape`, so the API applies its own default.
     #[builder(into)]
     pub shape: Option<String>,
     /// Collapse nested objects into dot-separated keys.
@@ -472,7 +475,7 @@ impl ListOTIDVAwardsOptions {
         push_shaping(
             &mut q,
             self.shape.as_deref(),
-            None,
+            Some(crate::SHAPE_CONTRACTS_MINIMAL),
             self.flat,
             self.flat_lists,
             self.joiner.as_deref(),
@@ -523,6 +526,8 @@ impl Client {
     }
 
     /// `GET /api/otas/{key}/` — fetch a single OTA by key.
+    ///
+    /// Sends [`SHAPE_OTAS_MINIMAL`](crate::SHAPE_OTAS_MINIMAL) unless `opts` names a `shape`.
     pub async fn get_ota(&self, key: &str, opts: Option<GetOTAOptions>) -> Result<Record> {
         if key.is_empty() {
             return Err(Error::Validation {
@@ -530,7 +535,9 @@ impl Client {
                 response: None,
             });
         }
-        let q = opts.unwrap_or_default().to_query(None);
+        let q = opts
+            .unwrap_or_default()
+            .to_query(Some(crate::SHAPE_OTAS_MINIMAL));
         let path = format!("/api/otas/{}/", urlencoding(key));
         self.get_json::<Record>(&path, &q).await
     }
@@ -553,6 +560,8 @@ impl Client {
     }
 
     /// `GET /api/otidvs/{key}/` — fetch a single OTIDV by key.
+    ///
+    /// Sends [`SHAPE_OTIDVS_MINIMAL`](crate::SHAPE_OTIDVS_MINIMAL) unless `opts` names a `shape`.
     pub async fn get_otidv(&self, key: &str, opts: Option<GetOTIDVOptions>) -> Result<Record> {
         if key.is_empty() {
             return Err(Error::Validation {
@@ -560,7 +569,9 @@ impl Client {
                 response: None,
             });
         }
-        let q = opts.unwrap_or_default().to_query(None);
+        let q = opts
+            .unwrap_or_default()
+            .to_query(Some(crate::SHAPE_OTIDVS_MINIMAL));
         let path = format!("/api/otidvs/{}/", urlencoding(key));
         self.get_json::<Record>(&path, &q).await
     }
@@ -659,10 +670,13 @@ mod tests {
     }
 
     #[test]
-    fn list_otas_zero_value_omitted() {
+    fn list_otas_unset_options_send_only_the_defaults() {
         let opts = ListOTAsOptions::builder().build();
         let q = opts.to_query();
-        assert!(q.is_empty(), "expected empty query, got {q:?}");
+        assert_eq!(
+            q,
+            vec![("shape".to_string(), crate::SHAPE_OTAS_MINIMAL.to_string())]
+        );
     }
 
     #[test]

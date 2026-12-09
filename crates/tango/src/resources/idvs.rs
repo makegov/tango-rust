@@ -36,6 +36,7 @@ pub struct ListIDVsOptions {
     #[builder(into)]
     pub cursor: Option<String>,
     /// Comma-separated field selector. Use a `SHAPE_*` constant or roll your own.
+    /// Unset sends [`SHAPE_IDVS_MINIMAL`](crate::SHAPE_IDVS_MINIMAL); an empty string sends no `shape`, so the API applies its own default.
     #[builder(into)]
     pub shape: Option<String>,
     /// Collapse nested objects into dot-separated keys.
@@ -146,7 +147,7 @@ impl ListIDVsOptions {
         push_shaping(
             &mut q,
             self.shape.as_deref(),
-            None,
+            Some(crate::SHAPE_IDVS_MINIMAL),
             self.flat,
             self.flat_lists,
             self.joiner.as_deref(),
@@ -228,6 +229,8 @@ impl Client {
     ///
     /// Returns a free-form [`Record`]; deserialize into your own struct via
     /// `serde_json::from_value(Value::Object(record))` if you need typed fields.
+    ///
+    /// Sends [`SHAPE_IDVS_COMPREHENSIVE`](crate::SHAPE_IDVS_COMPREHENSIVE) unless `opts` names a `shape`.
     pub async fn get_idv(&self, key: &str, opts: Option<GetIDVOptions>) -> Result<Record> {
         if key.is_empty() {
             return Err(Error::Validation {
@@ -235,7 +238,9 @@ impl Client {
                 response: None,
             });
         }
-        let q = opts.unwrap_or_default().to_query(None);
+        let q = opts
+            .unwrap_or_default()
+            .to_query(Some(crate::SHAPE_IDVS_COMPREHENSIVE));
         let path = format!("/api/idvs/{}/", urlencoding(key));
         self.get_json::<Record>(&path, &q).await
     }
@@ -298,10 +303,13 @@ mod tests {
     }
 
     #[test]
-    fn list_idvs_zero_value_omitted() {
+    fn list_idvs_unset_options_send_only_the_defaults() {
         let opts = ListIDVsOptions::builder().build();
         let q = opts.to_query();
-        assert!(q.is_empty(), "expected empty query, got {q:?}");
+        assert_eq!(
+            q,
+            vec![("shape".to_string(), crate::SHAPE_IDVS_MINIMAL.to_string())]
+        );
     }
 
     #[test]
