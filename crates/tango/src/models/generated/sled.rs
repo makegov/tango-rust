@@ -44,7 +44,7 @@ pub struct SledOpportunityRecord {
 
     /// `{scheme, code}` entries over `nigp`, `unspsc`, `naics`, `text`, `unknown`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub category_codes: Option<Value>,
+    pub category_codes: Option<Vec<SledCategoryCode>>,
 
     /// Buyer contact.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -785,6 +785,30 @@ pub struct SledForecastOrganization {
         skip_serializing_if = "Option::is_none"
     )]
     pub state: Option<String>,
+
+    /// Fields the SDK does not model or whose value doesn't fit the field's type, as the API sent them: a custom `shape` loses nothing.
+    #[serde(flatten)]
+    pub extra: HashMap<String, Value>,
+}
+
+/// One classification code on a [`SledOpportunityRecord`], tagged with its scheme.
+#[derive(Debug, Clone, Default, Serialize, ShapedRecord, PartialEq, Eq)]
+pub struct SledCategoryCode {
+    /// Code.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub code: Option<String>,
+
+    /// `nigp`, `unspsc`, `naics`, `text`, or `unknown`.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub scheme: Option<String>,
 
     /// Fields the SDK does not model or whose value doesn't fit the field's type, as the API sent them: a custom `shape` loses nothing.
     #[serde(flatten)]

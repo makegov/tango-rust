@@ -698,15 +698,64 @@ pub struct RecipientSummary {
 }
 
 /// The `federal_obligations(*)` expand: obligations in total and on active awards.
-#[derive(Debug, Clone, Default, Serialize, ShapedRecord, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, Serialize, ShapedRecord, PartialEq)]
 pub struct FederalObligations {
     /// Active.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub active: Option<Value>,
+    pub active: Option<ObligationTotals>,
 
     /// Total.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub total: Option<Value>,
+    pub total: Option<ObligationTotals>,
+
+    /// Fields the SDK does not model or whose value doesn't fit the field's type, as the API sent them: a custom `shape` loses nothing.
+    #[serde(flatten)]
+    pub extra: HashMap<String, Value>,
+}
+
+/// Obligation totals and counts: the `total` and `active` halves of a [`FederalObligations`] payload.
+/// Only an entity's payload carries the subaward and IDV figures.
+#[derive(Debug, Clone, Default, Serialize, ShapedRecord, PartialEq)]
+pub struct ObligationTotals {
+    /// Awards count.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::int",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub awards_count: Option<i64>,
+
+    /// Awards obligated.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::float",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub awards_obligated: Option<f64>,
+
+    /// IDV count.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::int",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub idv_count: Option<i64>,
+
+    /// Subawards count.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::int",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub subawards_count: Option<i64>,
+
+    /// Subawards obligated.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::float",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub subawards_obligated: Option<f64>,
 
     /// Fields the SDK does not model or whose value doesn't fit the field's type, as the API sent them: a custom `shape` loses nothing.
     #[serde(flatten)]

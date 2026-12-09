@@ -32,8 +32,12 @@ pub struct ForecastRecord {
     pub anticipated_award_date: Option<String>,
 
     /// Contract vehicle type (display-derived).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub contract_vehicle: Option<Value>,
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub contract_vehicle: Option<String>,
 
     /// When the record was created in Tango.
     #[serde(
@@ -56,8 +60,12 @@ pub struct ForecastRecord {
     pub display: Option<ForecastDisplay>,
 
     /// Estimated period of performance (display-derived).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub estimated_period: Option<Value>,
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub estimated_period: Option<String>,
 
     /// Identifier from the source system.
     #[serde(
@@ -120,20 +128,28 @@ pub struct ForecastRecord {
     pub organization_id: Option<String>,
 
     /// Place of performance (display-derived).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub place_of_performance: Option<Value>,
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub place_of_performance: Option<String>,
 
     /// Primary contact for the forecast (display-derived).
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub primary_contact: Option<Value>,
+    pub primary_contact: Option<ForecastContact>,
 
     /// Raw JSON from the source (expand for full payload).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub raw_data: Option<Value>,
 
     /// Set-aside designation (display-derived).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub set_aside: Option<Value>,
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub set_aside: Option<String>,
 
     /// Agency or system that provided the forecast (e.g., "HHS", "DHS").
     #[serde(
@@ -168,52 +184,136 @@ pub struct ForecastRecord {
 #[derive(Debug, Clone, Default, Serialize, ShapedRecord, PartialEq, Eq)]
 pub struct ForecastDisplay {
     /// Agency.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub agency: Option<Value>,
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub agency: Option<String>,
 
-    /// Anticipated award date.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub anticipated_award_date: Option<Value>,
+    /// Anticipated award date (ISO 8601 date).
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub anticipated_award_date: Option<String>,
 
     /// Contract vehicle.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub contract_vehicle: Option<Value>,
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub contract_vehicle: Option<String>,
 
     /// Description.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub description: Option<Value>,
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub description: Option<String>,
 
     /// Estimated period.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub estimated_period: Option<Value>,
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub estimated_period: Option<String>,
 
     /// Fiscal year.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub fiscal_year: Option<Value>,
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::int",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub fiscal_year: Option<i64>,
 
     /// NAICS code.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub naics_code: Option<Value>,
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub naics_code: Option<String>,
 
     /// Place of performance.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub place_of_performance: Option<Value>,
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub place_of_performance: Option<String>,
 
     /// Primary contact.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub primary_contact: Option<Value>,
+    pub primary_contact: Option<ForecastContact>,
 
     /// Set aside.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub set_aside: Option<Value>,
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub set_aside: Option<String>,
 
     /// Status.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub status: Option<Value>,
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub status: Option<String>,
 
     /// Title.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub title: Option<Value>,
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub title: Option<String>,
+
+    /// Fields the SDK does not model or whose value doesn't fit the field's type, as the API sent them: a custom `shape` loses nothing.
+    #[serde(flatten)]
+    pub extra: HashMap<String, Value>,
+}
+
+/// A forecast's primary contact, as the agency feed names one.
+#[derive(Debug, Clone, Default, Serialize, ShapedRecord, PartialEq, Eq)]
+pub struct ForecastContact {
+    /// Email.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub email: Option<String>,
+
+    /// Name.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub name: Option<String>,
+
+    /// Phone.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub phone: Option<String>,
+
+    /// Title.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub title: Option<String>,
 
     /// Fields the SDK does not model or whose value doesn't fit the field's type, as the API sent them: a custom `shape` loses nothing.
     #[serde(flatten)]

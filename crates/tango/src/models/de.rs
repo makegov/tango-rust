@@ -57,40 +57,64 @@ where
     }
 }
 
-/// A whole number, from a JSON integer, an integral float, or a numeric string.
-#[allow(clippy::cast_possible_truncation)]
-pub(crate) fn int<'de, D>(deserializer: D) -> Result<Option<i64>, D::Error>
-where
-    D: Deserializer<'de>,
-{
-    let parse_float = |f: f64| {
+/// A whole number from a JSON integer, an integral float, or a numeric string; `None` for null or a blank string.
+#[allow(clippy::cast_possible_truncation)] // `from_float` casts only an integral value under 9e15, which `i64` holds exactly
+fn whole_number(value: Value) -> Result<Option<i64>, String> {
+    let from_float = |f: f64| {
         if f.is_finite() && f.fract().abs() <= 0.0 && f.abs() < 9.0e15 {
             Ok(Some(f as i64))
         } else {
-            Err(D::Error::custom(format!(
-                "expected a whole number, got {f}"
-            )))
+            Err(format!("expected a whole number, got {f}"))
         }
     };
-    match Option::<Value>::deserialize(deserializer)? {
-        None | Some(Value::Null) => Ok(None),
-        Some(Value::Number(n)) => match n.as_i64() {
+    match value {
+        Value::Null => Ok(None),
+        Value::Number(n) => match n.as_i64() {
             Some(i) => Ok(Some(i)),
-            None => parse_float(n.as_f64().unwrap_or(f64::NAN)),
+            None => from_float(n.as_f64().unwrap_or(f64::NAN)),
         },
-        Some(Value::String(s)) => {
+        Value::String(s) => {
             let t = s.trim();
             if t.is_empty() {
                 return Ok(None);
             }
             match t.parse::<i64>() {
                 Ok(i) => Ok(Some(i)),
-                Err(_) => parse_float(t.parse::<f64>().map_err(D::Error::custom)?),
+                Err(_) => from_float(t.parse::<f64>().map_err(|e| e.to_string())?),
             }
         }
-        Some(other) => Err(D::Error::custom(format!(
-            "expected a whole number, got {other}"
-        ))),
+        other => Err(format!("expected a whole number, got {other}")),
+    }
+}
+
+/// A whole number, from a JSON integer, an integral float, or a numeric string.
+pub(crate) fn int<'de, D>(deserializer: D) -> Result<Option<i64>, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    match Option::<Value>::deserialize(deserializer)? {
+        None => Ok(None),
+        Some(v) => whole_number(v).map_err(D::Error::custom),
+    }
+}
+
+/// A list of whole numbers, each element decoded like [`int`]; null elements are dropped.
+pub(crate) fn int_list<'de, D>(deserializer: D) -> Result<Option<Vec<i64>>, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    match Option::<Value>::deserialize(deserializer)? {
+        None | Some(Value::Null) => Ok(None),
+        Some(Value::Array(items)) => {
+            let mut out = Vec::with_capacity(items.len());
+            for item in items {
+                if let Some(i) = whole_number(item).map_err(D::Error::custom)? {
+                    out.push(i);
+                }
+            }
+            Ok(Some(out))
+        }
+        Some(other) => Err(D::Error::custom(format!("expected a list, got {other}"))),
     }
 }
 
@@ -229,6 +253,8 @@ mod tests {
         b: Option<bool>,
         #[serde(default, deserialize_with = "string_list")]
         l: Option<Vec<String>>,
+        #[serde(default, deserialize_with = "int_list")]
+        n: Option<Vec<i64>>,
         #[serde(default, deserialize_with = "object_or_scalar")]
         o: Option<Code>,
         #[serde(default, deserialize_with = "code_list")]
@@ -254,11 +280,11 @@ mod tests {
     fn absent_and_null_fields_are_none() {
         for v in [
             json!({}),
-            json!({"s": null, "i": null, "f": null, "b": null, "l": null, "o": null, "c": null}),
+            json!({"s": null, "i": null, "f": null, "b": null, "l": null, "n": null, "o": null, "c": null}),
         ] {
             let r = row(v);
             assert!(r.s.is_none() && r.i.is_none() && r.f.is_none() && r.b.is_none());
-            assert!(r.l.is_none() && r.o.is_none() && r.c.is_none());
+            assert!(r.l.is_none() && r.n.is_none() && r.o.is_none() && r.c.is_none());
         }
     }
 
@@ -308,6 +334,16 @@ mod tests {
             Some(vec!["A".to_string(), "3".to_string()])
         );
         assert!(fails(json!({"l": "A"})));
+    }
+
+    #[test]
+    fn int_list_reads_each_element_like_int_and_drops_nulls() {
+        assert_eq!(
+            row(json!({"n": [541_511, "541512", null, 3.0]})).n,
+            Some(vec![541_511, 541_512, 3])
+        );
+        assert!(fails(json!({"n": [1.5]})));
+        assert!(fails(json!({"n": 541_511})));
     }
 
     #[test]

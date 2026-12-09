@@ -13,7 +13,7 @@ use tango_derive::ShapedRecord;
 /// Returned by [`Client::list_itdashboard`](crate::Client::list_itdashboard) and [`Client::get_itdashboard`](crate::Client::get_itdashboard).
 /// Every field is optional because the response follows the requested `shape`: a field the caller did not ask for is absent rather than null.
 /// Keys the SDK does not model land in [`extra`](Self::extra), so a custom shape loses nothing.
-#[derive(Debug, Clone, Default, Serialize, ShapedRecord, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, Serialize, ShapedRecord, PartialEq)]
 pub struct ITDashboardInvestmentRecord {
     /// Numeric agency code (e.g., 21 for Department of Transportation).
     #[serde(
@@ -164,56 +164,108 @@ pub struct ITDashboardInvestmentRecord {
 #[derive(Debug, Clone, Default, Serialize, ShapedRecord, PartialEq, Eq)]
 pub struct ITDashboardInvestmentDetails {
     /// Business case URL.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub business_case_url: Option<Value>,
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub business_case_url: Option<String>,
 
     /// Change in status.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub change_in_status: Option<Value>,
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub change_in_status: Option<String>,
 
     /// Current UII.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub current_uii: Option<Value>,
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub current_uii: Option<String>,
 
     /// Investment description.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub investment_description: Option<Value>,
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub investment_description: Option<String>,
 
     /// It infrastructure and management type.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub it_infrastructure_and_management_type: Option<Value>,
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub it_infrastructure_and_management_type: Option<String>,
 
     /// Last updated.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub last_updated: Option<Value>,
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub last_updated: Option<String>,
 
     /// Mission delivery and management support area.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub mission_delivery_and_management_support_area: Option<Value>,
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub mission_delivery_and_management_support_area: Option<String>,
 
     /// Mission support investment categories.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub mission_support_investment_categories: Option<Value>,
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub mission_support_investment_categories: Option<String>,
 
     /// National security system identifier.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub national_security_system_identifier: Option<Value>,
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub national_security_system_identifier: Option<String>,
 
     /// Previous UII.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub previous_uii: Option<Value>,
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub previous_uii: Option<String>,
 
     /// Public urls.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub public_urls: Option<Value>,
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub public_urls: Option<String>,
 
     /// Shared services category.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub shared_services_category: Option<Value>,
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub shared_services_category: Option<String>,
 
     /// Shared services identifier.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub shared_services_identifier: Option<Value>,
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub shared_services_identifier: Option<String>,
 
     /// Fields the SDK does not model or whose value doesn't fit the field's type, as the API sent them: a custom `shape` loses nothing.
     #[serde(flatten)]
@@ -221,55 +273,103 @@ pub struct ITDashboardInvestmentDetails {
 }
 
 /// The `funding` expand on an [`ITDashboardInvestmentRecord`].
-#[derive(Debug, Clone, Default, Serialize, ShapedRecord, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, Serialize, ShapedRecord, PartialEq)]
 pub struct ITDashboardInvestmentFunding {
     /// Fy2020 contribution.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub fy2020_contribution: Option<Value>,
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::float",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub fy2020_contribution: Option<f64>,
 
     /// Fy2020 internal funding.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub fy2020_internal_funding: Option<Value>,
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::float",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub fy2020_internal_funding: Option<f64>,
 
     /// Fy2021 contribution.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub fy2021_contribution: Option<Value>,
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::float",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub fy2021_contribution: Option<f64>,
 
     /// Fy2021 internal funding.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub fy2021_internal_funding: Option<Value>,
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::float",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub fy2021_internal_funding: Option<f64>,
 
     /// Fy2022 contribution.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub fy2022_contribution: Option<Value>,
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::float",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub fy2022_contribution: Option<f64>,
 
     /// Fy2022 internal funding.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub fy2022_internal_funding: Option<Value>,
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::float",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub fy2022_internal_funding: Option<f64>,
 
     /// Fy2023 contribution.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub fy2023_contribution: Option<Value>,
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::float",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub fy2023_contribution: Option<f64>,
 
     /// Fy2023 internal funding.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub fy2023_internal_funding: Option<Value>,
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::float",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub fy2023_internal_funding: Option<f64>,
 
     /// Fy2024 contribution.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub fy2024_contribution: Option<Value>,
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::float",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub fy2024_contribution: Option<f64>,
 
     /// Fy2024 internal funding.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub fy2024_internal_funding: Option<Value>,
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::float",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub fy2024_internal_funding: Option<f64>,
 
     /// Fy2025 contribution.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub fy2025_contribution: Option<Value>,
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::float",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub fy2025_contribution: Option<f64>,
 
     /// Fy2025 internal funding.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub fy2025_internal_funding: Option<Value>,
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::float",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub fy2025_internal_funding: Option<f64>,
 
     /// Fields the SDK does not model or whose value doesn't fit the field's type, as the API sent them: a custom `shape` loses nothing.
     #[serde(flatten)]

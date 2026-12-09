@@ -613,7 +613,7 @@ pub struct BudgetAccountRecord {
 }
 
 /// The `appendix` expand on a [`BudgetAccountRecord`].
-#[derive(Debug, Clone, Default, Serialize, ShapedRecord, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, Serialize, ShapedRecord, PartialEq)]
 pub struct BudgetAccountAppendix {
     /// Agency code.
     #[serde(
@@ -697,7 +697,7 @@ pub struct BudgetAccountAppendix {
 
     /// Request.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub request: Option<Value>,
+    pub request: Option<BudgetAccountRequest>,
 
     /// Subfunction code.
     #[serde(
@@ -890,6 +890,142 @@ pub struct BudgetAccountNarrative {
         skip_serializing_if = "Option::is_none"
     )]
     pub subfunction_code: Option<String>,
+
+    /// Fields the SDK does not model or whose value doesn't fit the field's type, as the API sent them: a custom `shape` loses nothing.
+    #[serde(flatten)]
+    pub extra: HashMap<String, Value>,
+}
+
+/// The President's budget request by object class, the `request` of a [`BudgetAccountAppendix`], in dollars.
+#[derive(Debug, Clone, Default, Serialize, ShapedRecord, PartialEq)]
+pub struct BudgetAccountRequest {
+    /// Requested contractual services.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::float",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub requested_contractual_services: Option<f64>,
+
+    /// Requested equipment.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::float",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub requested_equipment: Option<f64>,
+
+    /// Requested grants subsidies.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::float",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub requested_grants_subsidies: Option<f64>,
+
+    /// Requested insurance claims.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::float",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub requested_insurance_claims: Option<f64>,
+
+    /// Requested interest dividends.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::float",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub requested_interest_dividends: Option<f64>,
+
+    /// Requested investments loans.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::float",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub requested_investments_loans: Option<f64>,
+
+    /// Requested land structures.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::float",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub requested_land_structures: Option<f64>,
+
+    /// Requested other object class.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::float",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub requested_other_object_class: Option<f64>,
+
+    /// Requested personnel benefits.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::float",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub requested_personnel_benefits: Option<f64>,
+
+    /// Requested personnel comp.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::float",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub requested_personnel_comp: Option<f64>,
+
+    /// Requested printing.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::float",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub requested_printing: Option<f64>,
+
+    /// Requested rent communications utilities.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::float",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub requested_rent_communications_utilities: Option<f64>,
+
+    /// Requested supplies materials.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::float",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub requested_supplies_materials: Option<f64>,
+
+    /// Requested total from object class.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::float",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub requested_total_from_object_class: Option<f64>,
+
+    /// Requested transportation.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::float",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub requested_transportation: Option<f64>,
+
+    /// Requested travel.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::float",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub requested_travel: Option<f64>,
 
     /// Fields the SDK does not model or whose value doesn't fit the field's type, as the API sent them: a custom `shape` loses nothing.
     #[serde(flatten)]

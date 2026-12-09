@@ -79,8 +79,12 @@ pub struct FederalRegisterDocumentRecord {
     pub correction_of: Option<String>,
 
     /// Corrections.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub corrections: Option<Value>,
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string_list",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub corrections: Option<Vec<String>>,
 
     /// The document's DATES paragraph, as free text — not a date.
     #[serde(
@@ -99,8 +103,12 @@ pub struct FederalRegisterDocumentRecord {
     pub disposition_notes: Option<String>,
 
     /// Docket ids.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub docket_ids: Option<Value>,
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string_list",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub docket_ids: Option<Vec<String>>,
 
     /// Regulations.gov dockets — see `dockets`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -223,8 +231,12 @@ pub struct FederalRegisterDocumentRecord {
     pub regulation_id_number_info: Option<Value>,
 
     /// Regulation ID numbers.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub regulation_id_numbers: Option<Value>,
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string_list",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub regulation_id_numbers: Option<Vec<String>>,
 
     /// The Regulations.gov record — see `regulations_dot_gov_info`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -295,8 +307,12 @@ pub struct FederalRegisterDocumentRecord {
     pub toc_subject: Option<String>,
 
     /// Topics.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub topics: Option<Value>,
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string_list",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub topics: Option<Vec<String>>,
 
     /// `Notice`, `Rule`, `Proposed Rule`, `Presidential Document`, `Correction`, `Sunshine Act Document` or `Uncategorized Document`.
     #[serde(

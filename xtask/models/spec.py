@@ -250,17 +250,17 @@ TYPES.update({
     ("FsrsDetails", "month"): "int",
     ("FsrsDetails", "last_modified_date"): "datetime",
     ("EntityNaicsCode", "sba_small_business"): "bool",
-    ("EntityPastPerformance", "summary"): "json",
-    ("EntityPastPerformance", "top_agencies"): "list_json",
-    ("FederalObligations", "active"): "json",
-    ("FederalObligations", "total"): "json",
-    ("EntityRecord", "g2x_employee_count"): "json",
-    ("EntityRecord", "g2x_about"): "json",
-    ("EntityRecord", "g2x_ai_summary"): "json",
-    ("OrganizationBudgetAppropriation", "summary"): "json",
-    ("OrganizationBudgetAppropriation", "top_accounts"): "list_json",
-    ("OrganizationBudgetSpending", "summary"): "json",
-    ("OrganizationBudgetSpending", "top_accounts"): "list_json",
+    ("EntityPastPerformance", "summary"): "rust:EntityPastPerformanceSummary",
+    ("EntityPastPerformance", "top_agencies"): "rust:Vec<EntityPastPerformanceAgency>",
+    ("FederalObligations", "active"): "rust:ObligationTotals",
+    ("FederalObligations", "total"): "rust:ObligationTotals",
+    ("EntityRecord", "g2x_employee_count"): "str",
+    ("EntityRecord", "g2x_about"): "str",
+    ("EntityRecord", "g2x_ai_summary"): "str",
+    ("OrganizationBudgetAppropriation", "summary"): "rust:OrganizationBudgetAppropriationSummary",
+    ("OrganizationBudgetAppropriation", "top_accounts"): "rust:Vec<OrganizationBudgetAppropriationAccount>",
+    ("OrganizationBudgetSpending", "summary"): "rust:OrganizationBudgetSpendingSummary",
+    ("OrganizationBudgetSpending", "top_accounts"): "rust:Vec<OrganizationBudgetSpendingAccount>",
     ("OrganizationBudgetAppropriation", "fiscal_year"): "int",
     ("OrganizationBudgetSpending", "fiscal_year"): "int",
     ("OrganizationSummary", "level"): "int",
@@ -301,25 +301,116 @@ TYPES.update({
     ("SbirSolicitationRecord", "activity"): "str",
     ("SubawardRecord", "fsrs_report_id"): "str",
     ("EbuyAttachment", "extracted_text"): "str",
-    ("AwardAnnouncementAwardee", "small_business"): "json",
-    ("AwardAnnouncementAwardee", "location"): "json",
+    ("AwardAnnouncementAwardee", "small_business"): "bool",
+    ("AwardAnnouncementAwardee", "location"): "str",
     ("VehicleCompetitionDetails", "number_of_offers_received"): "int",
     ("VehicleMetrics", "avg_offers_received"): "float",
 })
-# Pass-through blobs from agency feeds or the IT Dashboard: their values have no fixed JSON type.
-for f in ("contract_vehicle", "estimated_period", "place_of_performance", "primary_contact", "set_aside"):
-    TYPES[("ForecastRecord", f)] = "json"
-for f in ("agency", "anticipated_award_date", "contract_vehicle", "description", "estimated_period", "fiscal_year",
-          "naics_code", "place_of_performance", "primary_contact", "set_aside", "status", "title"):
-    TYPES[("ForecastDisplay", f)] = "json"
+# The forecast display fields are `NormalizedForecastRecord.display_data`, typed by that Pydantic model; the top-level ones fall back to the raw feed's text.
+for f in ("contract_vehicle", "estimated_period", "place_of_performance", "set_aside"):
+    TYPES[("ForecastRecord", f)] = "str"
+    TYPES[("ForecastDisplay", f)] = "str"
+for f in ("agency", "description", "naics_code", "status", "title"):
+    TYPES[("ForecastDisplay", f)] = "str"
+TYPES[("ForecastDisplay", "anticipated_award_date")] = "date"
+TYPES[("ForecastDisplay", "fiscal_year")] = "int"
+TYPES[("ForecastRecord", "primary_contact")] = "rust:ForecastContact"
+TYPES[("ForecastDisplay", "primary_contact")] = "rust:ForecastContact"
+# IT Dashboard `details` and `funding` are subsets of JSON columns: text fields and dollar amounts, per the data dictionary.
 for f in ("business_case_url", "change_in_status", "current_uii", "investment_description",
           "it_infrastructure_and_management_type", "last_updated", "mission_delivery_and_management_support_area",
           "mission_support_investment_categories", "national_security_system_identifier", "previous_uii", "public_urls",
           "shared_services_category", "shared_services_identifier"):
-    TYPES[("ITDashboardInvestmentDetails", f)] = "json"
+    TYPES[("ITDashboardInvestmentDetails", f)] = "str"
 for y in range(2020, 2026):
     for k in ("contribution", "internal_funding"):
-        TYPES[("ITDashboardInvestmentFunding", f"fy{y}_{k}")] = "json"
+        TYPES[("ITDashboardInvestmentFunding", f"fy{y}_{k}")] = "float"
+# JSON columns that hold a list of scalars.
+for m, f in (("EntityRecord", "naics_small_codes"), ("EntityRecord", "psc_codes"),
+             ("FederalRegisterDocumentRecord", "corrections"), ("FederalRegisterDocumentRecord", "docket_ids"),
+             ("FederalRegisterDocumentRecord", "regulation_id_numbers"), ("FederalRegisterDocumentRecord", "topics"),
+             ("MasSinRecord", "naics_codes")):
+    TYPES[(m, f)] = "list_str"
+TYPES[("AwardAnnouncementRecord", "corrections")] = "rust:Vec<AwardAnnouncementCorrection>"
+TYPES[("SledOpportunityRecord", "category_codes")] = "rust:Vec<SledCategoryCode>"
+
+# Objects tango builds with a fixed set of keys, under a leaf rather than an expand: the generator emits a record for each, with the field kinds of the tango code that builds it.
+# `Value` is left only for JSON whose structure is the upstream source's (`raw_data`, `source_data`, the Federal Register, eBuy, Grants.gov, and SAM exclusion payloads, IT Dashboard sub-tables) or whose values take any type (a SLED revision's `changes`).
+_MONEY = "float"
+LEAF_RECORDS = {
+    "ObligationTotals": {
+        "file": "common.rs",
+        "doc": "Obligation totals and counts: the `total` and `active` halves of a [`FederalObligations`] payload.\nOnly an entity's payload carries the subaward and IDV figures.",
+        "fields": {"awards_obligated": _MONEY, "awards_count": "int", "subawards_obligated": _MONEY, "subawards_count": "int", "idv_count": "int"},
+    },
+    "ForecastContact": {
+        "file": "forecast.rs",
+        "doc": "A forecast's primary contact, as the agency feed names one.",
+        "fields": {"name": "str", "email": "str", "phone": "str", "title": "str"},
+    },
+    "EntityPastPerformanceSummary": {
+        "file": "entity.rs",
+        "doc": "The `summary` of an [`EntityPastPerformance`]: the entity's prime awards across every agency.",
+        "fields": {"total_obligated": _MONEY, "total_awards": "int", "agency_count": "int", "naics_count": "int", "psc_count": "int"},
+    },
+    "EntityPastPerformanceAgency": {
+        "file": "entity.rs",
+        "doc": "One of the agencies in an [`EntityPastPerformance`]'s `top_agencies`, by obligations.",
+        "fields": {"agency_code": "str", "agency_name": "str", "department_code": "str", "department_name": "str", "obligations": _MONEY, "awards_count": "int", "top_naics": "list_int", "top_psc": "list_str"},
+    },
+    "BudgetAccountRequest": {
+        "file": "budget_account.rs",
+        "doc": "The President's budget request by object class, the `request` of a [`BudgetAccountAppendix`], in dollars.",
+        "fields": {f: _MONEY for f in (
+            "requested_personnel_comp", "requested_personnel_benefits", "requested_travel", "requested_transportation",
+            "requested_rent_communications_utilities", "requested_printing", "requested_contractual_services",
+            "requested_supplies_materials", "requested_equipment", "requested_land_structures", "requested_investments_loans",
+            "requested_grants_subsidies", "requested_insurance_claims", "requested_interest_dividends",
+            "requested_other_object_class", "requested_total_from_object_class")},
+    },
+    "OrganizationBudgetAppropriationSummary": {
+        "file": "organization.rs",
+        "doc": "The `summary` of an [`OrganizationBudgetAppropriation`]: summed budget authority and lifecycle amounts, with ratios recomputed from the sums.",
+        "fields": {**{f: _MONEY for f in (
+            "requested_ba", "enacted_ba", "apportioned", "obligated_total", "outlayed_total", "unobligated_balance",
+            "contract_obligated", "assistance_obligated", "enacted_to_requested_pct", "apportioned_to_enacted_pct",
+            "obligated_to_apportioned_pct", "obligated_to_enacted_pct", "outlayed_to_obligated_pct",
+            "contract_share_of_obligated")}},
+    },
+    "OrganizationBudgetAppropriationAccount": {
+        "file": "organization.rs",
+        "doc": "One of the budget accounts in an [`OrganizationBudgetAppropriation`]'s `top_accounts`, by enacted budget authority.",
+        "fields": {"federal_account_symbol": "str", "account_title": "str", "bureau_name": "str", "bea_category": "str",
+                   **{f: _MONEY for f in ("enacted_ba", "obligated_total", "outlayed_total", "contract_obligated",
+                                          "contract_share_of_obligated_capped", "obligated_to_apportioned_pct_capped",
+                                          "ba_growth_next_year_pct")}},
+    },
+    "OrganizationBudgetSpendingSummary": {
+        "file": "organization.rs",
+        "doc": "The `summary` of an [`OrganizationBudgetSpending`]: contract spending through the organization's funding offices.",
+        "fields": {"contract_obligated": _MONEY, "contract_outlayed": _MONEY, "n_distinct_recipients": "int", "n_distinct_accounts": "int",
+                   "n_distinct_funding_offices": "int", "n_contracts": "int"},
+    },
+    "OrganizationBudgetSpendingAccount": {
+        "file": "organization.rs",
+        "doc": "One of the budget accounts in an [`OrganizationBudgetSpending`]'s `top_accounts`, by contract obligations.",
+        "fields": {"federal_account_symbol": "str", "account_title": "str", "contract_obligated": _MONEY, "contract_outlayed": _MONEY,
+                   "n_distinct_recipients": "int"},
+    },
+    "AwardAnnouncementCorrection": {
+        "file": "award_announcement.rs",
+        "doc": "One correction the Department of War applied to an [`AwardAnnouncementRecord`].",
+        "fields": {"article_id": "str", "position": "int", "publish_date": "date", "text": "str", "changes": "list_json"},
+        "docs": {"changes": "Each change, as `{field, previous, corrected}`; `previous` and `corrected` take the type of the field they change."},
+    },
+    "SledCategoryCode": {
+        "file": "sled.rs",
+        "doc": "One classification code on a [`SledOpportunityRecord`], tagged with its scheme.",
+        "fields": {"scheme": "str", "code": "str"},
+        "docs": {"scheme": "`nigp`, `unspsc`, `naics`, `text`, or `unknown`."},
+    },
+}
+
 LEAF_SCALAR = {("ProtestRecord", "organization"), ("ProtestDocket", "organization"), ("VehicleRecord", "organization")}
 SCALAR_FIELD = {OFFICE: "organization_id", "CodeDescription": "code"}
 HINT_MODELS["LegislativeMandates"] = ["Contract"]
@@ -415,6 +506,7 @@ for name, (summary, methods) in TOP_DOCS.items():
         parts.append(EXTRA_RETURNS[name])
     parts.append(SHAPE_NOTE)
     MODEL_DOCS[name] = "\n".join(p for p in parts if p is not None).replace("\n\n\n", "\n\n")
+MODEL_DOCS.update({name: record["doc"] for name, record in LEAF_RECORDS.items()})
 MODEL_DOCS.update({
     "CodeDescription": "A code and its description, the payload of every choice-style expand (`set_aside(code,description)`, `naics(code,description)`, …).\nWhere the bare leaf sends only the code, it decodes here with [`description`](Self::description) unset.",
     "OrganizationOfficePayload": "The office payload of the `awarding_office(*)`, `funding_office(*)`, `office(*)`, and `organization(*)` expands: the office, its agency, and its department.\nWhere the bare leaf sends only the organization UUID, it decodes into [`organization_id`](Self::organization_id).",
@@ -476,4 +568,4 @@ FIELD_DOCS.update({
 })
 TYPES[("BudgetAccountRecord", "source_anomalies")] = "rust:Vec<BudgetSourceAnomaly>"
 TYPES[("OpportunityRecord", "awarded")] = "bool"
-TYPES[("BudgetAccountAppendix", "request")] = "json"
+TYPES[("BudgetAccountAppendix", "request")] = "rust:BudgetAccountRequest"

@@ -393,7 +393,7 @@ pub struct OrganizationSummary {
 }
 
 /// The `budget_appropriation` expand on an [`OrganizationRecord`].
-#[derive(Debug, Clone, Default, Serialize, ShapedRecord, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, Serialize, ShapedRecord, PartialEq)]
 pub struct OrganizationBudgetAppropriation {
     /// CGAC.
     #[serde(
@@ -429,11 +429,11 @@ pub struct OrganizationBudgetAppropriation {
 
     /// Summary.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub summary: Option<Value>,
+    pub summary: Option<OrganizationBudgetAppropriationSummary>,
 
     /// Top accounts.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub top_accounts: Option<Vec<Value>>,
+    pub top_accounts: Option<Vec<OrganizationBudgetAppropriationAccount>>,
 
     /// Fields the SDK does not model or whose value doesn't fit the field's type, as the API sent them: a custom `shape` loses nothing.
     #[serde(flatten)]
@@ -441,7 +441,7 @@ pub struct OrganizationBudgetAppropriation {
 }
 
 /// The `budget_spending` expand on an [`OrganizationRecord`].
-#[derive(Debug, Clone, Default, Serialize, ShapedRecord, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, Serialize, ShapedRecord, PartialEq)]
 pub struct OrganizationBudgetSpending {
     /// Fiscal year.
     #[serde(
@@ -469,11 +469,331 @@ pub struct OrganizationBudgetSpending {
 
     /// Summary.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub summary: Option<Value>,
+    pub summary: Option<OrganizationBudgetSpendingSummary>,
 
     /// Top accounts.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub top_accounts: Option<Vec<Value>>,
+    pub top_accounts: Option<Vec<OrganizationBudgetSpendingAccount>>,
+
+    /// Fields the SDK does not model or whose value doesn't fit the field's type, as the API sent them: a custom `shape` loses nothing.
+    #[serde(flatten)]
+    pub extra: HashMap<String, Value>,
+}
+
+/// The `summary` of an [`OrganizationBudgetAppropriation`]: summed budget authority and lifecycle amounts, with ratios recomputed from the sums.
+#[derive(Debug, Clone, Default, Serialize, ShapedRecord, PartialEq)]
+pub struct OrganizationBudgetAppropriationSummary {
+    /// Apportioned.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::float",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub apportioned: Option<f64>,
+
+    /// Apportioned to enacted pct.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::float",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub apportioned_to_enacted_pct: Option<f64>,
+
+    /// Assistance obligated.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::float",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub assistance_obligated: Option<f64>,
+
+    /// Contract obligated.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::float",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub contract_obligated: Option<f64>,
+
+    /// Contract share of obligated.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::float",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub contract_share_of_obligated: Option<f64>,
+
+    /// Enacted ba.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::float",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub enacted_ba: Option<f64>,
+
+    /// Enacted to requested pct.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::float",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub enacted_to_requested_pct: Option<f64>,
+
+    /// Obligated to apportioned pct.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::float",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub obligated_to_apportioned_pct: Option<f64>,
+
+    /// Obligated to enacted pct.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::float",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub obligated_to_enacted_pct: Option<f64>,
+
+    /// Obligated total.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::float",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub obligated_total: Option<f64>,
+
+    /// Outlayed to obligated pct.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::float",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub outlayed_to_obligated_pct: Option<f64>,
+
+    /// Outlayed total.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::float",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub outlayed_total: Option<f64>,
+
+    /// Requested ba.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::float",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub requested_ba: Option<f64>,
+
+    /// Unobligated balance.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::float",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub unobligated_balance: Option<f64>,
+
+    /// Fields the SDK does not model or whose value doesn't fit the field's type, as the API sent them: a custom `shape` loses nothing.
+    #[serde(flatten)]
+    pub extra: HashMap<String, Value>,
+}
+
+/// One of the budget accounts in an [`OrganizationBudgetAppropriation`]'s `top_accounts`, by enacted budget authority.
+#[derive(Debug, Clone, Default, Serialize, ShapedRecord, PartialEq)]
+pub struct OrganizationBudgetAppropriationAccount {
+    /// Account title.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub account_title: Option<String>,
+
+    /// Ba growth next year pct.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::float",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub ba_growth_next_year_pct: Option<f64>,
+
+    /// Bea category.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub bea_category: Option<String>,
+
+    /// Bureau name.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub bureau_name: Option<String>,
+
+    /// Contract obligated.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::float",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub contract_obligated: Option<f64>,
+
+    /// Contract share of obligated capped.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::float",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub contract_share_of_obligated_capped: Option<f64>,
+
+    /// Enacted ba.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::float",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub enacted_ba: Option<f64>,
+
+    /// Federal account symbol.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub federal_account_symbol: Option<String>,
+
+    /// Obligated to apportioned pct capped.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::float",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub obligated_to_apportioned_pct_capped: Option<f64>,
+
+    /// Obligated total.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::float",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub obligated_total: Option<f64>,
+
+    /// Outlayed total.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::float",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub outlayed_total: Option<f64>,
+
+    /// Fields the SDK does not model or whose value doesn't fit the field's type, as the API sent them: a custom `shape` loses nothing.
+    #[serde(flatten)]
+    pub extra: HashMap<String, Value>,
+}
+
+/// The `summary` of an [`OrganizationBudgetSpending`]: contract spending through the organization's funding offices.
+#[derive(Debug, Clone, Default, Serialize, ShapedRecord, PartialEq)]
+pub struct OrganizationBudgetSpendingSummary {
+    /// Contract obligated.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::float",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub contract_obligated: Option<f64>,
+
+    /// Contract outlayed.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::float",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub contract_outlayed: Option<f64>,
+
+    /// N contracts.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::int",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub n_contracts: Option<i64>,
+
+    /// N distinct accounts.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::int",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub n_distinct_accounts: Option<i64>,
+
+    /// N distinct funding offices.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::int",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub n_distinct_funding_offices: Option<i64>,
+
+    /// N distinct recipients.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::int",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub n_distinct_recipients: Option<i64>,
+
+    /// Fields the SDK does not model or whose value doesn't fit the field's type, as the API sent them: a custom `shape` loses nothing.
+    #[serde(flatten)]
+    pub extra: HashMap<String, Value>,
+}
+
+/// One of the budget accounts in an [`OrganizationBudgetSpending`]'s `top_accounts`, by contract obligations.
+#[derive(Debug, Clone, Default, Serialize, ShapedRecord, PartialEq)]
+pub struct OrganizationBudgetSpendingAccount {
+    /// Account title.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub account_title: Option<String>,
+
+    /// Contract obligated.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::float",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub contract_obligated: Option<f64>,
+
+    /// Contract outlayed.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::float",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub contract_outlayed: Option<f64>,
+
+    /// Federal account symbol.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub federal_account_symbol: Option<String>,
+
+    /// N distinct recipients.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::int",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub n_distinct_recipients: Option<i64>,
 
     /// Fields the SDK does not model or whose value doesn't fit the field's type, as the API sent them: a custom `shape` loses nothing.
     #[serde(flatten)]

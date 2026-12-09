@@ -13,7 +13,7 @@ use tango_derive::ShapedRecord;
 /// Returned by [`Client::list_entities`](crate::Client::list_entities) and [`Client::get_entity`](crate::Client::get_entity).
 /// Every field is optional because the response follows the requested `shape`: a field the caller did not ask for is absent rather than null.
 /// Keys the SDK does not model land in [`extra`](Self::extra), so a custom shape loses nothing.
-#[derive(Debug, Clone, Default, Serialize, ShapedRecord, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, Serialize, ShapedRecord, PartialEq)]
 pub struct EntityRecord {
     /// Secondary business website URL, when available.
     #[serde(
@@ -200,16 +200,28 @@ pub struct EntityRecord {
     pub fiscal_year_end_close_date: Option<String>,
 
     /// G2x about.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub g2x_about: Option<Value>,
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub g2x_about: Option<String>,
 
     /// G2x ai summary.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub g2x_ai_summary: Option<Value>,
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub g2x_ai_summary: Option<String>,
 
     /// G2x employee count.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub g2x_employee_count: Option<Value>,
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub g2x_employee_count: Option<String>,
 
     /// Highest-level corporate owner.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -256,8 +268,12 @@ pub struct EntityRecord {
     pub naics_codes: Option<Vec<EntityNaicsCode>>,
 
     /// NAICS codes for which the entity qualifies as a small business (e.g., `["541511", "541512"]`).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub naics_small_codes: Option<Value>,
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string_list",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub naics_small_codes: Option<Vec<String>>,
 
     /// Non-federal government certifications, when available (e.g., "AS9100C; FAA/EASA").
     #[serde(
@@ -292,8 +308,12 @@ pub struct EntityRecord {
     pub profit_structure: Option<CodeDescription>,
 
     /// Product/Service Codes associated with the entity.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub psc_codes: Option<Value>,
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string_list",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub psc_codes: Option<Vec<String>>,
 
     /// Whether the entity record is publicly visible ("Y"/"N").
     #[serde(
@@ -581,15 +601,15 @@ pub struct EntityNaicsCode {
 }
 
 /// The `past_performance` expand on an [`EntityRecord`].
-#[derive(Debug, Clone, Default, Serialize, ShapedRecord, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, Serialize, ShapedRecord, PartialEq)]
 pub struct EntityPastPerformance {
     /// Summary.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub summary: Option<Value>,
+    pub summary: Option<EntityPastPerformanceSummary>,
 
     /// Top agencies.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub top_agencies: Option<Vec<Value>>,
+    pub top_agencies: Option<Vec<EntityPastPerformanceAgency>>,
 
     /// Fields the SDK does not model or whose value doesn't fit the field's type, as the API sent them: a custom `shape` loses nothing.
     #[serde(flatten)]
@@ -734,6 +754,126 @@ pub struct EntityWorkforce {
         skip_serializing_if = "Option::is_none"
     )]
     pub number_of_employees: Option<String>,
+
+    /// Fields the SDK does not model or whose value doesn't fit the field's type, as the API sent them: a custom `shape` loses nothing.
+    #[serde(flatten)]
+    pub extra: HashMap<String, Value>,
+}
+
+/// The `summary` of an [`EntityPastPerformance`]: the entity's prime awards across every agency.
+#[derive(Debug, Clone, Default, Serialize, ShapedRecord, PartialEq)]
+pub struct EntityPastPerformanceSummary {
+    /// Agency count.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::int",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub agency_count: Option<i64>,
+
+    /// NAICS count.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::int",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub naics_count: Option<i64>,
+
+    /// PSC count.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::int",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub psc_count: Option<i64>,
+
+    /// Total awards.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::int",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub total_awards: Option<i64>,
+
+    /// Total obligated.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::float",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub total_obligated: Option<f64>,
+
+    /// Fields the SDK does not model or whose value doesn't fit the field's type, as the API sent them: a custom `shape` loses nothing.
+    #[serde(flatten)]
+    pub extra: HashMap<String, Value>,
+}
+
+/// One of the agencies in an [`EntityPastPerformance`]'s `top_agencies`, by obligations.
+#[derive(Debug, Clone, Default, Serialize, ShapedRecord, PartialEq)]
+pub struct EntityPastPerformanceAgency {
+    /// Agency code.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub agency_code: Option<String>,
+
+    /// Agency name.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub agency_name: Option<String>,
+
+    /// Awards count.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::int",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub awards_count: Option<i64>,
+
+    /// Department code.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub department_code: Option<String>,
+
+    /// Department name.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub department_name: Option<String>,
+
+    /// Obligations.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::float",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub obligations: Option<f64>,
+
+    /// Top NAICS.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::int_list",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub top_naics: Option<Vec<i64>>,
+
+    /// Top PSC.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string_list",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub top_psc: Option<Vec<String>>,
 
     /// Fields the SDK does not model or whose value doesn't fit the field's type, as the API sent them: a custom `shape` loses nothing.
     #[serde(flatten)]

@@ -268,6 +268,17 @@ records! {
     protest_resolved_entity: ProtestResolvedEntity,
     naics_size_standards: NaicsSizeStandards,
     psc_description: PscDescription,
+    obligation_totals: ObligationTotals,
+    forecast_contact: ForecastContact,
+    entity_past_performance_summary: EntityPastPerformanceSummary,
+    entity_past_performance_agency: EntityPastPerformanceAgency,
+    budget_account_request: BudgetAccountRequest,
+    organization_budget_appropriation_summary: OrganizationBudgetAppropriationSummary,
+    organization_budget_appropriation_account: OrganizationBudgetAppropriationAccount,
+    organization_budget_spending_summary: OrganizationBudgetSpendingSummary,
+    organization_budget_spending_account: OrganizationBudgetSpendingAccount,
+    award_announcement_correction: AwardAnnouncementCorrection,
+    sled_category_code: SledCategoryCode,
 }
 
 #[test]

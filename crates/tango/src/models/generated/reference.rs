@@ -248,8 +248,12 @@ pub struct MasSinRecord {
     pub large_category_name: Option<String>,
 
     /// NAICS codes associated with the SIN.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub naics_codes: Option<Value>,
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string_list",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub naics_codes: Option<Vec<String>>,
 
     /// OLM flag (`Y/N` in source).
     #[serde(

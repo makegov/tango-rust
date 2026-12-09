@@ -349,14 +349,23 @@
  },
  "AwardAnnouncementAwardee": {
   "full": {
-   "location": {
-    "note": "kept as JSON"
-   },
+   "location": "location-1",
    "name": "name-1",
-   "small_business": {
-    "note": "kept as JSON"
-   },
+   "small_business": true,
    "uei": "uei-1"
+  }
+ },
+ "AwardAnnouncementCorrection": {
+  "full": {
+   "article_id": "article_id-1",
+   "changes": [
+    {
+     "note": "kept as JSON"
+    }
+   ],
+   "position": 3,
+   "publish_date": "2026-03-31",
+   "text": "text-1"
   }
  },
  "AwardAnnouncementRecord": {
@@ -368,13 +377,9 @@
    "awardee_count": 3,
    "awardees": [
     {
-     "location": {
-      "note": "kept as JSON"
-     },
+     "location": "location-1",
      "name": "name-1",
-     "small_business": {
-      "note": "kept as JSON"
-     },
+     "small_business": true,
      "uei": "uei-1"
     }
    ],
@@ -406,22 +411,28 @@
    "awardee_count": 3,
    "awardees": [
     {
-     "location": {
-      "note": "kept as JSON"
-     },
+     "location": "location-1",
      "name": "name-1",
-     "small_business": {
-      "note": "kept as JSON"
-     },
+     "small_business": true,
      "uei": "uei-1"
     }
    ],
    "civilian": true,
    "component": "component-1",
    "contracting_activity": "contracting_activity-1",
-   "corrections": {
-    "note": "kept as JSON"
-   },
+   "corrections": [
+    {
+     "article_id": "article_id-1",
+     "changes": [
+      {
+       "note": "kept as JSON"
+      }
+     ],
+     "position": 3,
+     "publish_date": "2026-03-31",
+     "text": "text-1"
+    }
+   ],
    "is_modification": true,
    "is_multiple_award": true,
    "is_withdrawn": true,
@@ -516,7 +527,22 @@
    "narrative_length": 3,
    "on_off_budget": "on_off_budget-1",
    "request": {
-    "note": "kept as JSON"
+    "requested_contractual_services": 1250.5,
+    "requested_equipment": 1250.5,
+    "requested_grants_subsidies": 1250.5,
+    "requested_insurance_claims": 1250.5,
+    "requested_interest_dividends": 1250.5,
+    "requested_investments_loans": 1250.5,
+    "requested_land_structures": 1250.5,
+    "requested_other_object_class": 1250.5,
+    "requested_personnel_benefits": 1250.5,
+    "requested_personnel_comp": 1250.5,
+    "requested_printing": 1250.5,
+    "requested_rent_communications_utilities": 1250.5,
+    "requested_supplies_materials": 1250.5,
+    "requested_total_from_object_class": 1250.5,
+    "requested_transportation": 1250.5,
+    "requested_travel": 1250.5
    },
    "subfunction_code": "subfunction_code-1"
   }
@@ -611,7 +637,22 @@
     "narrative_length": 3,
     "on_off_budget": "on_off_budget-1",
     "request": {
-     "note": "kept as JSON"
+     "requested_contractual_services": 1250.5,
+     "requested_equipment": 1250.5,
+     "requested_grants_subsidies": 1250.5,
+     "requested_insurance_claims": 1250.5,
+     "requested_interest_dividends": 1250.5,
+     "requested_investments_loans": 1250.5,
+     "requested_land_structures": 1250.5,
+     "requested_other_object_class": 1250.5,
+     "requested_personnel_benefits": 1250.5,
+     "requested_personnel_comp": 1250.5,
+     "requested_printing": 1250.5,
+     "requested_rent_communications_utilities": 1250.5,
+     "requested_supplies_materials": 1250.5,
+     "requested_total_from_object_class": 1250.5,
+     "requested_transportation": 1250.5,
+     "requested_travel": 1250.5
     },
     "subfunction_code": "subfunction_code-1"
    },
@@ -732,6 +773,26 @@
    "unlinked_obligated": 1250.5,
    "unobligated_balance": 1250.5,
    "unobligated_pct": 1250.5
+  }
+ },
+ "BudgetAccountRequest": {
+  "full": {
+   "requested_contractual_services": 1250.5,
+   "requested_equipment": 1250.5,
+   "requested_grants_subsidies": 1250.5,
+   "requested_insurance_claims": 1250.5,
+   "requested_interest_dividends": 1250.5,
+   "requested_investments_loans": 1250.5,
+   "requested_land_structures": 1250.5,
+   "requested_other_object_class": 1250.5,
+   "requested_personnel_benefits": 1250.5,
+   "requested_personnel_comp": 1250.5,
+   "requested_printing": 1250.5,
+   "requested_rent_communications_utilities": 1250.5,
+   "requested_supplies_materials": 1250.5,
+   "requested_total_from_object_class": 1250.5,
+   "requested_transportation": 1250.5,
+   "requested_travel": 1250.5
   }
  },
  "BusinessTypeRecord": {
@@ -1406,13 +1467,57 @@
  "EntityPastPerformance": {
   "full": {
    "summary": {
-    "note": "kept as JSON"
+    "agency_count": 3,
+    "naics_count": 3,
+    "psc_count": 3,
+    "total_awards": 3,
+    "total_obligated": 1250.5
    },
    "top_agencies": [
     {
-     "note": "kept as JSON"
+     "agency_code": "agency_code-1",
+     "agency_name": "agency_name-1",
+     "awards_count": 3,
+     "department_code": "department_code-1",
+     "department_name": "department_name-1",
+     "obligations": 1250.5,
+     "top_naics": [
+      1,
+      2
+     ],
+     "top_psc": [
+      "A",
+      "B"
+     ]
     }
    ]
+  }
+ },
+ "EntityPastPerformanceAgency": {
+  "full": {
+   "agency_code": "agency_code-1",
+   "agency_name": "agency_name-1",
+   "awards_count": 3,
+   "department_code": "department_code-1",
+   "department_name": "department_name-1",
+   "obligations": 1250.5,
+   "top_naics": [
+    1,
+    2
+   ],
+   "top_psc": [
+    "A",
+    "B"
+   ]
+  }
+ },
+ "EntityPastPerformanceSummary": {
+  "full": {
+   "agency_count": 3,
+   "naics_count": 3,
+   "psc_count": 3,
+   "total_awards": 3,
+   "total_obligated": 1250.5
   }
  },
  "EntityRecord": {
@@ -1495,22 +1600,24 @@
    "exclusion_url": "exclusion_url-1",
    "federal_obligations": {
     "active": {
-     "note": "kept as JSON"
+     "awards_count": 3,
+     "awards_obligated": 1250.5,
+     "idv_count": 3,
+     "subawards_count": 3,
+     "subawards_obligated": 1250.5
     },
     "total": {
-     "note": "kept as JSON"
+     "awards_count": 3,
+     "awards_obligated": 1250.5,
+     "idv_count": 3,
+     "subawards_count": 3,
+     "subawards_obligated": 1250.5
     }
    },
    "fiscal_year_end_close_date": "fiscal_year_end_close_date-1",
-   "g2x_about": {
-    "note": "kept as JSON"
-   },
-   "g2x_ai_summary": {
-    "note": "kept as JSON"
-   },
-   "g2x_employee_count": {
-    "note": "kept as JSON"
-   },
+   "g2x_about": "g2x_about-1",
+   "g2x_ai_summary": "g2x_ai_summary-1",
+   "g2x_employee_count": "g2x_employee_count-1",
    "highest_owner": {
     "cage_code": "cage_code-1",
     "legal_business_name": "legal_business_name-1",
@@ -1543,9 +1650,10 @@
      "sba_small_business": true
     }
    ],
-   "naics_small_codes": {
-    "note": "kept as JSON"
-   },
+   "naics_small_codes": [
+    "A",
+    "B"
+   ],
    "non_fed_govt_certifications": "non_fed_govt_certifications-1",
    "organization_structure": {
     "code": "code-1",
@@ -1553,11 +1661,28 @@
    },
    "past_performance": {
     "summary": {
-     "note": "kept as JSON"
+     "agency_count": 3,
+     "naics_count": 3,
+     "psc_count": 3,
+     "total_awards": 3,
+     "total_obligated": 1250.5
     },
     "top_agencies": [
      {
-      "note": "kept as JSON"
+      "agency_code": "agency_code-1",
+      "agency_name": "agency_name-1",
+      "awards_count": 3,
+      "department_code": "department_code-1",
+      "department_name": "department_name-1",
+      "obligations": 1250.5,
+      "top_naics": [
+       1,
+       2
+      ],
+      "top_psc": [
+       "A",
+       "B"
+      ]
      }
     ]
    },
@@ -1579,9 +1704,10 @@
     "code": "code-1",
     "description": "description-1"
    },
-   "psc_codes": {
-    "note": "kept as JSON"
-   },
+   "psc_codes": [
+    "A",
+    "B"
+   ],
    "public_display_flag": true,
    "purpose_of_registration": {
     "code": "code-1",
@@ -1739,10 +1865,18 @@
  "FederalObligations": {
   "full": {
    "active": {
-    "note": "kept as JSON"
+    "awards_count": 3,
+    "awards_obligated": 1250.5,
+    "idv_count": 3,
+    "subawards_count": 3,
+    "subawards_obligated": 1250.5
    },
    "total": {
-    "note": "kept as JSON"
+    "awards_count": 3,
+    "awards_obligated": 1250.5,
+    "idv_count": 3,
+    "subawards_count": 3,
+    "subawards_obligated": 1250.5
    }
   }
  },
@@ -1783,14 +1917,16 @@
    "comment_url": "comment_url-1",
    "comments_close_on": "2026-03-31",
    "correction_of": "correction_of-1",
-   "corrections": {
-    "note": "kept as JSON"
-   },
+   "corrections": [
+    "A",
+    "B"
+   ],
    "dates": "dates-1",
    "disposition_notes": "disposition_notes-1",
-   "docket_ids": {
-    "note": "kept as JSON"
-   },
+   "docket_ids": [
+    "A",
+    "B"
+   ],
    "dockets": {
     "note": "kept as JSON"
    },
@@ -1811,9 +1947,10 @@
    "regulation_id_number_info": {
     "note": "kept as JSON"
    },
-   "regulation_id_numbers": {
-    "note": "kept as JSON"
-   },
+   "regulation_id_numbers": [
+    "A",
+    "B"
+   ],
    "regulations_dot_gov_info": {
     "note": "kept as JSON"
    },
@@ -1825,65 +1962,51 @@
    "title": "title-1",
    "toc_doc": "toc_doc-1",
    "toc_subject": "toc_subject-1",
-   "topics": {
-    "note": "kept as JSON"
-   },
+   "topics": [
+    "A",
+    "B"
+   ],
    "type": "type-1",
    "uuid": "uuid-1",
    "volume": 3
   }
  },
+ "ForecastContact": {
+  "full": {
+   "email": "email-1",
+   "name": "name-1",
+   "phone": "phone-1",
+   "title": "title-1"
+  }
+ },
  "ForecastDisplay": {
   "full": {
-   "agency": {
-    "note": "kept as JSON"
-   },
-   "anticipated_award_date": {
-    "note": "kept as JSON"
-   },
-   "contract_vehicle": {
-    "note": "kept as JSON"
-   },
-   "description": {
-    "note": "kept as JSON"
-   },
-   "estimated_period": {
-    "note": "kept as JSON"
-   },
-   "fiscal_year": {
-    "note": "kept as JSON"
-   },
-   "naics_code": {
-    "note": "kept as JSON"
-   },
-   "place_of_performance": {
-    "note": "kept as JSON"
-   },
+   "agency": "agency-1",
+   "anticipated_award_date": "2026-03-31",
+   "contract_vehicle": "contract_vehicle-1",
+   "description": "description-1",
+   "estimated_period": "estimated_period-1",
+   "fiscal_year": 3,
+   "naics_code": "naics_code-1",
+   "place_of_performance": "place_of_performance-1",
    "primary_contact": {
-    "note": "kept as JSON"
+    "email": "email-1",
+    "name": "name-1",
+    "phone": "phone-1",
+    "title": "title-1"
    },
-   "set_aside": {
-    "note": "kept as JSON"
-   },
-   "status": {
-    "note": "kept as JSON"
-   },
-   "title": {
-    "note": "kept as JSON"
-   }
+   "set_aside": "set_aside-1",
+   "status": "status-1",
+   "title": "title-1"
   }
  },
  "ForecastRecord": {
   "default": {
    "agency": "agency-1",
    "anticipated_award_date": "2026-03-31",
-   "contract_vehicle": {
-    "note": "kept as JSON"
-   },
+   "contract_vehicle": "contract_vehicle-1",
    "description": "description-1",
-   "estimated_period": {
-    "note": "kept as JSON"
-   },
+   "estimated_period": "estimated_period-1",
    "external_id": "external_id-1",
    "fiscal_year": 3,
    "id": 3,
@@ -1898,15 +2021,14 @@
     "office_name": "office_name-1",
     "organization_id": "organization_id-1"
    },
-   "place_of_performance": {
-    "note": "kept as JSON"
-   },
+   "place_of_performance": "place_of_performance-1",
    "primary_contact": {
-    "note": "kept as JSON"
+    "email": "email-1",
+    "name": "name-1",
+    "phone": "phone-1",
+    "title": "title-1"
    },
-   "set_aside": {
-    "note": "kept as JSON"
-   },
+   "set_aside": "set_aside-1",
    "source_system": "source_system-1",
    "status": "status-1",
    "title": "title-1"
@@ -1914,52 +2036,29 @@
   "full": {
    "agency": "agency-1",
    "anticipated_award_date": "2026-03-31",
-   "contract_vehicle": {
-    "note": "kept as JSON"
-   },
+   "contract_vehicle": "contract_vehicle-1",
    "created": "2026-03-31T12:00:00Z",
    "description": "description-1",
    "display": {
-    "agency": {
-     "note": "kept as JSON"
-    },
-    "anticipated_award_date": {
-     "note": "kept as JSON"
-    },
-    "contract_vehicle": {
-     "note": "kept as JSON"
-    },
-    "description": {
-     "note": "kept as JSON"
-    },
-    "estimated_period": {
-     "note": "kept as JSON"
-    },
-    "fiscal_year": {
-     "note": "kept as JSON"
-    },
-    "naics_code": {
-     "note": "kept as JSON"
-    },
-    "place_of_performance": {
-     "note": "kept as JSON"
-    },
+    "agency": "agency-1",
+    "anticipated_award_date": "2026-03-31",
+    "contract_vehicle": "contract_vehicle-1",
+    "description": "description-1",
+    "estimated_period": "estimated_period-1",
+    "fiscal_year": 3,
+    "naics_code": "naics_code-1",
+    "place_of_performance": "place_of_performance-1",
     "primary_contact": {
-     "note": "kept as JSON"
+     "email": "email-1",
+     "name": "name-1",
+     "phone": "phone-1",
+     "title": "title-1"
     },
-    "set_aside": {
-     "note": "kept as JSON"
-    },
-    "status": {
-     "note": "kept as JSON"
-    },
-    "title": {
-     "note": "kept as JSON"
-    }
+    "set_aside": "set_aside-1",
+    "status": "status-1",
+    "title": "title-1"
    },
-   "estimated_period": {
-    "note": "kept as JSON"
-   },
+   "estimated_period": "estimated_period-1",
    "external_id": "external_id-1",
    "fiscal_year": 3,
    "id": 3,
@@ -1976,18 +2075,17 @@
     "organization_id": "organization_id-1"
    },
    "organization_id": "organization_id-1",
-   "place_of_performance": {
-    "note": "kept as JSON"
-   },
+   "place_of_performance": "place_of_performance-1",
    "primary_contact": {
-    "note": "kept as JSON"
+    "email": "email-1",
+    "name": "name-1",
+    "phone": "phone-1",
+    "title": "title-1"
    },
    "raw_data": {
     "note": "kept as JSON"
    },
-   "set_aside": {
-    "note": "kept as JSON"
-   },
+   "set_aside": "set_aside-1",
    "source_system": "source_system-1",
    "status": "status-1",
    "title": "title-1"
@@ -2850,85 +2948,35 @@
  },
  "ITDashboardInvestmentDetails": {
   "full": {
-   "business_case_url": {
-    "note": "kept as JSON"
-   },
-   "change_in_status": {
-    "note": "kept as JSON"
-   },
-   "current_uii": {
-    "note": "kept as JSON"
-   },
-   "investment_description": {
-    "note": "kept as JSON"
-   },
-   "it_infrastructure_and_management_type": {
-    "note": "kept as JSON"
-   },
-   "last_updated": {
-    "note": "kept as JSON"
-   },
-   "mission_delivery_and_management_support_area": {
-    "note": "kept as JSON"
-   },
-   "mission_support_investment_categories": {
-    "note": "kept as JSON"
-   },
-   "national_security_system_identifier": {
-    "note": "kept as JSON"
-   },
-   "previous_uii": {
-    "note": "kept as JSON"
-   },
-   "public_urls": {
-    "note": "kept as JSON"
-   },
-   "shared_services_category": {
-    "note": "kept as JSON"
-   },
-   "shared_services_identifier": {
-    "note": "kept as JSON"
-   }
+   "business_case_url": "business_case_url-1",
+   "change_in_status": "change_in_status-1",
+   "current_uii": "current_uii-1",
+   "investment_description": "investment_description-1",
+   "it_infrastructure_and_management_type": "it_infrastructure_and_management_type-1",
+   "last_updated": "last_updated-1",
+   "mission_delivery_and_management_support_area": "mission_delivery_and_management_support_area-1",
+   "mission_support_investment_categories": "mission_support_investment_categories-1",
+   "national_security_system_identifier": "national_security_system_identifier-1",
+   "previous_uii": "previous_uii-1",
+   "public_urls": "public_urls-1",
+   "shared_services_category": "shared_services_category-1",
+   "shared_services_identifier": "shared_services_identifier-1"
   }
  },
  "ITDashboardInvestmentFunding": {
   "full": {
-   "fy2020_contribution": {
-    "note": "kept as JSON"
-   },
-   "fy2020_internal_funding": {
-    "note": "kept as JSON"
-   },
-   "fy2021_contribution": {
-    "note": "kept as JSON"
-   },
-   "fy2021_internal_funding": {
-    "note": "kept as JSON"
-   },
-   "fy2022_contribution": {
-    "note": "kept as JSON"
-   },
-   "fy2022_internal_funding": {
-    "note": "kept as JSON"
-   },
-   "fy2023_contribution": {
-    "note": "kept as JSON"
-   },
-   "fy2023_internal_funding": {
-    "note": "kept as JSON"
-   },
-   "fy2024_contribution": {
-    "note": "kept as JSON"
-   },
-   "fy2024_internal_funding": {
-    "note": "kept as JSON"
-   },
-   "fy2025_contribution": {
-    "note": "kept as JSON"
-   },
-   "fy2025_internal_funding": {
-    "note": "kept as JSON"
-   }
+   "fy2020_contribution": 1250.5,
+   "fy2020_internal_funding": 1250.5,
+   "fy2021_contribution": 1250.5,
+   "fy2021_internal_funding": 1250.5,
+   "fy2022_contribution": 1250.5,
+   "fy2022_internal_funding": 1250.5,
+   "fy2023_contribution": 1250.5,
+   "fy2023_internal_funding": 1250.5,
+   "fy2024_contribution": 1250.5,
+   "fy2024_internal_funding": 1250.5,
+   "fy2025_contribution": 1250.5,
+   "fy2025_internal_funding": 1250.5
   }
  },
  "ITDashboardInvestmentRecord": {
@@ -2973,83 +3021,33 @@
     }
    ],
    "details": {
-    "business_case_url": {
-     "note": "kept as JSON"
-    },
-    "change_in_status": {
-     "note": "kept as JSON"
-    },
-    "current_uii": {
-     "note": "kept as JSON"
-    },
-    "investment_description": {
-     "note": "kept as JSON"
-    },
-    "it_infrastructure_and_management_type": {
-     "note": "kept as JSON"
-    },
-    "last_updated": {
-     "note": "kept as JSON"
-    },
-    "mission_delivery_and_management_support_area": {
-     "note": "kept as JSON"
-    },
-    "mission_support_investment_categories": {
-     "note": "kept as JSON"
-    },
-    "national_security_system_identifier": {
-     "note": "kept as JSON"
-    },
-    "previous_uii": {
-     "note": "kept as JSON"
-    },
-    "public_urls": {
-     "note": "kept as JSON"
-    },
-    "shared_services_category": {
-     "note": "kept as JSON"
-    },
-    "shared_services_identifier": {
-     "note": "kept as JSON"
-    }
+    "business_case_url": "business_case_url-1",
+    "change_in_status": "change_in_status-1",
+    "current_uii": "current_uii-1",
+    "investment_description": "investment_description-1",
+    "it_infrastructure_and_management_type": "it_infrastructure_and_management_type-1",
+    "last_updated": "last_updated-1",
+    "mission_delivery_and_management_support_area": "mission_delivery_and_management_support_area-1",
+    "mission_support_investment_categories": "mission_support_investment_categories-1",
+    "national_security_system_identifier": "national_security_system_identifier-1",
+    "previous_uii": "previous_uii-1",
+    "public_urls": "public_urls-1",
+    "shared_services_category": "shared_services_category-1",
+    "shared_services_identifier": "shared_services_identifier-1"
    },
    "funding": {
-    "fy2020_contribution": {
-     "note": "kept as JSON"
-    },
-    "fy2020_internal_funding": {
-     "note": "kept as JSON"
-    },
-    "fy2021_contribution": {
-     "note": "kept as JSON"
-    },
-    "fy2021_internal_funding": {
-     "note": "kept as JSON"
-    },
-    "fy2022_contribution": {
-     "note": "kept as JSON"
-    },
-    "fy2022_internal_funding": {
-     "note": "kept as JSON"
-    },
-    "fy2023_contribution": {
-     "note": "kept as JSON"
-    },
-    "fy2023_internal_funding": {
-     "note": "kept as JSON"
-    },
-    "fy2024_contribution": {
-     "note": "kept as JSON"
-    },
-    "fy2024_internal_funding": {
-     "note": "kept as JSON"
-    },
-    "fy2025_contribution": {
-     "note": "kept as JSON"
-    },
-    "fy2025_internal_funding": {
-     "note": "kept as JSON"
-    }
+    "fy2020_contribution": 1250.5,
+    "fy2020_internal_funding": 1250.5,
+    "fy2021_contribution": 1250.5,
+    "fy2021_internal_funding": 1250.5,
+    "fy2022_contribution": 1250.5,
+    "fy2022_internal_funding": 1250.5,
+    "fy2023_contribution": 1250.5,
+    "fy2023_internal_funding": 1250.5,
+    "fy2024_contribution": 1250.5,
+    "fy2024_internal_funding": 1250.5,
+    "fy2025_contribution": 1250.5,
+    "fy2025_internal_funding": 1250.5
    },
    "funding_sources": [
     {
@@ -3187,9 +3185,10 @@
    "expiration_date": "2026-03-31",
    "large_category_code": "large_category_code-1",
    "large_category_name": "large_category_name-1",
-   "naics_codes": {
-    "note": "kept as JSON"
-   },
+   "naics_codes": [
+    "A",
+    "B"
+   ],
    "olm": true,
    "psc_code": "psc_code-1",
    "service_comm_code": "service_comm_code-1",
@@ -3206,9 +3205,10 @@
    "expiration_date": "2026-03-31",
    "large_category_code": "large_category_code-1",
    "large_category_name": "large_category_name-1",
-   "naics_codes": {
-    "note": "kept as JSON"
-   },
+   "naics_codes": [
+    "A",
+    "B"
+   ],
    "olm": true,
    "psc_code": "psc_code-1",
    "service_comm_code": "service_comm_code-1",
@@ -3231,10 +3231,18 @@
    "description": "description-1",
    "federal_obligations": {
     "active": {
-     "note": "kept as JSON"
+     "awards_count": 3,
+     "awards_obligated": 1250.5,
+     "idv_count": 3,
+     "subawards_count": 3,
+     "subawards_obligated": 1250.5
     },
     "total": {
-     "note": "kept as JSON"
+     "awards_count": 3,
+     "awards_obligated": 1250.5,
+     "idv_count": 3,
+     "subawards_count": 3,
+     "subawards_obligated": 1250.5
     }
    },
    "size_standards": {
@@ -3738,6 +3746,15 @@
    }
   }
  },
+ "ObligationTotals": {
+  "full": {
+   "awards_count": 3,
+   "awards_obligated": 1250.5,
+   "idv_count": 3,
+   "subawards_count": 3,
+   "subawards_obligated": 1250.5
+  }
+ },
  "OfficeRecord": {
   "default": {
    "agency_code": "agency_code-1",
@@ -4036,13 +4053,69 @@
    "n_accounts": 3,
    "scope": "scope-1",
    "summary": {
-    "note": "kept as JSON"
+    "apportioned": 1250.5,
+    "apportioned_to_enacted_pct": 1250.5,
+    "assistance_obligated": 1250.5,
+    "contract_obligated": 1250.5,
+    "contract_share_of_obligated": 1250.5,
+    "enacted_ba": 1250.5,
+    "enacted_to_requested_pct": 1250.5,
+    "obligated_to_apportioned_pct": 1250.5,
+    "obligated_to_enacted_pct": 1250.5,
+    "obligated_total": 1250.5,
+    "outlayed_to_obligated_pct": 1250.5,
+    "outlayed_total": 1250.5,
+    "requested_ba": 1250.5,
+    "unobligated_balance": 1250.5
    },
    "top_accounts": [
     {
-     "note": "kept as JSON"
+     "account_title": "account_title-1",
+     "ba_growth_next_year_pct": 1250.5,
+     "bea_category": "bea_category-1",
+     "bureau_name": "bureau_name-1",
+     "contract_obligated": 1250.5,
+     "contract_share_of_obligated_capped": 1250.5,
+     "enacted_ba": 1250.5,
+     "federal_account_symbol": "federal_account_symbol-1",
+     "obligated_to_apportioned_pct_capped": 1250.5,
+     "obligated_total": 1250.5,
+     "outlayed_total": 1250.5
     }
    ]
+  }
+ },
+ "OrganizationBudgetAppropriationAccount": {
+  "full": {
+   "account_title": "account_title-1",
+   "ba_growth_next_year_pct": 1250.5,
+   "bea_category": "bea_category-1",
+   "bureau_name": "bureau_name-1",
+   "contract_obligated": 1250.5,
+   "contract_share_of_obligated_capped": 1250.5,
+   "enacted_ba": 1250.5,
+   "federal_account_symbol": "federal_account_symbol-1",
+   "obligated_to_apportioned_pct_capped": 1250.5,
+   "obligated_total": 1250.5,
+   "outlayed_total": 1250.5
+  }
+ },
+ "OrganizationBudgetAppropriationSummary": {
+  "full": {
+   "apportioned": 1250.5,
+   "apportioned_to_enacted_pct": 1250.5,
+   "assistance_obligated": 1250.5,
+   "contract_obligated": 1250.5,
+   "contract_share_of_obligated": 1250.5,
+   "enacted_ba": 1250.5,
+   "enacted_to_requested_pct": 1250.5,
+   "obligated_to_apportioned_pct": 1250.5,
+   "obligated_to_enacted_pct": 1250.5,
+   "obligated_total": 1250.5,
+   "outlayed_to_obligated_pct": 1250.5,
+   "outlayed_total": 1250.5,
+   "requested_ba": 1250.5,
+   "unobligated_balance": 1250.5
   }
  },
  "OrganizationBudgetSpending": {
@@ -4051,13 +4124,41 @@
    "n_orgs_in_rollup": 3,
    "organization_id": "organization_id-1",
    "summary": {
-    "note": "kept as JSON"
+    "contract_obligated": 1250.5,
+    "contract_outlayed": 1250.5,
+    "n_contracts": 3,
+    "n_distinct_accounts": 3,
+    "n_distinct_funding_offices": 3,
+    "n_distinct_recipients": 3
    },
    "top_accounts": [
     {
-     "note": "kept as JSON"
+     "account_title": "account_title-1",
+     "contract_obligated": 1250.5,
+     "contract_outlayed": 1250.5,
+     "federal_account_symbol": "federal_account_symbol-1",
+     "n_distinct_recipients": 3
     }
    ]
+  }
+ },
+ "OrganizationBudgetSpendingAccount": {
+  "full": {
+   "account_title": "account_title-1",
+   "contract_obligated": 1250.5,
+   "contract_outlayed": 1250.5,
+   "federal_account_symbol": "federal_account_symbol-1",
+   "n_distinct_recipients": 3
+  }
+ },
+ "OrganizationBudgetSpendingSummary": {
+  "full": {
+   "contract_obligated": 1250.5,
+   "contract_outlayed": 1250.5,
+   "n_contracts": 3,
+   "n_distinct_accounts": 3,
+   "n_distinct_funding_offices": 3,
+   "n_distinct_recipients": 3
   }
  },
  "OrganizationOfficePayload": {
@@ -4122,11 +4223,34 @@
     "n_accounts": 3,
     "scope": "scope-1",
     "summary": {
-     "note": "kept as JSON"
+     "apportioned": 1250.5,
+     "apportioned_to_enacted_pct": 1250.5,
+     "assistance_obligated": 1250.5,
+     "contract_obligated": 1250.5,
+     "contract_share_of_obligated": 1250.5,
+     "enacted_ba": 1250.5,
+     "enacted_to_requested_pct": 1250.5,
+     "obligated_to_apportioned_pct": 1250.5,
+     "obligated_to_enacted_pct": 1250.5,
+     "obligated_total": 1250.5,
+     "outlayed_to_obligated_pct": 1250.5,
+     "outlayed_total": 1250.5,
+     "requested_ba": 1250.5,
+     "unobligated_balance": 1250.5
     },
     "top_accounts": [
      {
-      "note": "kept as JSON"
+      "account_title": "account_title-1",
+      "ba_growth_next_year_pct": 1250.5,
+      "bea_category": "bea_category-1",
+      "bureau_name": "bureau_name-1",
+      "contract_obligated": 1250.5,
+      "contract_share_of_obligated_capped": 1250.5,
+      "enacted_ba": 1250.5,
+      "federal_account_symbol": "federal_account_symbol-1",
+      "obligated_to_apportioned_pct_capped": 1250.5,
+      "obligated_total": 1250.5,
+      "outlayed_total": 1250.5
      }
     ]
    },
@@ -4135,11 +4259,20 @@
     "n_orgs_in_rollup": 3,
     "organization_id": "organization_id-1",
     "summary": {
-     "note": "kept as JSON"
+     "contract_obligated": 1250.5,
+     "contract_outlayed": 1250.5,
+     "n_contracts": 3,
+     "n_distinct_accounts": 3,
+     "n_distinct_funding_offices": 3,
+     "n_distinct_recipients": 3
     },
     "top_accounts": [
      {
-      "note": "kept as JSON"
+      "account_title": "account_title-1",
+      "contract_obligated": 1250.5,
+      "contract_outlayed": 1250.5,
+      "federal_account_symbol": "federal_account_symbol-1",
+      "n_distinct_recipients": 3
      }
     ]
    },
@@ -4696,6 +4829,12 @@
    "word_count": 3
   }
  },
+ "SledCategoryCode": {
+  "full": {
+   "code": "code-1",
+   "scheme": "scheme-1"
+  }
+ },
  "SledContact": {
   "full": {
    "email": "email-1",
@@ -4806,9 +4945,12 @@
  "SledOpportunityRecord": {
   "default": {
    "bid_opening_date": "2026-03-31T12:00:00Z",
-   "category_codes": {
-    "note": "kept as JSON"
-   },
+   "category_codes": [
+    {
+     "code": "code-1",
+     "scheme": "scheme-1"
+    }
+   ],
    "delisted_at": "2026-03-31T12:00:00Z",
    "first_seen_at": "2026-03-31T12:00:00Z",
    "has_documents": true,
@@ -4858,9 +5000,12 @@
    ],
    "bid_opening_date": "2026-03-31T12:00:00Z",
    "bid_opening_raw": "bid_opening_raw-1",
-   "category_codes": {
-    "note": "kept as JSON"
-   },
+   "category_codes": [
+    {
+     "code": "code-1",
+     "scheme": "scheme-1"
+    }
+   ],
    "contact": {
     "email": "email-1",
     "name": "name-1",

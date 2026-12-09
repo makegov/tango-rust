@@ -101,7 +101,7 @@ pub struct AwardAnnouncementRecord {
 
     /// The Department of War's corrections applied to the announcement — see `corrections`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub corrections: Option<Value>,
+    pub corrections: Option<Vec<AwardAnnouncementCorrection>>,
 
     /// `true` when the announcement reports a modification to an existing contract.
     #[serde(
@@ -228,8 +228,12 @@ pub struct AwardAnnouncementRecord {
 #[derive(Debug, Clone, Default, Serialize, ShapedRecord, PartialEq, Eq)]
 pub struct AwardAnnouncementAwardee {
     /// Location.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub location: Option<Value>,
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub location: Option<String>,
 
     /// Name.
     #[serde(
@@ -240,8 +244,12 @@ pub struct AwardAnnouncementAwardee {
     pub name: Option<String>,
 
     /// Small business.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub small_business: Option<Value>,
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::boolean",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub small_business: Option<bool>,
 
     /// UEI.
     #[serde(
@@ -250,6 +258,50 @@ pub struct AwardAnnouncementAwardee {
         skip_serializing_if = "Option::is_none"
     )]
     pub uei: Option<String>,
+
+    /// Fields the SDK does not model or whose value doesn't fit the field's type, as the API sent them: a custom `shape` loses nothing.
+    #[serde(flatten)]
+    pub extra: HashMap<String, Value>,
+}
+
+/// One correction the Department of War applied to an [`AwardAnnouncementRecord`].
+#[derive(Debug, Clone, Default, Serialize, ShapedRecord, PartialEq, Eq)]
+pub struct AwardAnnouncementCorrection {
+    /// Article ID.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub article_id: Option<String>,
+
+    /// Each change, as `{field, previous, corrected}`; `previous` and `corrected` take the type of the field they change.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub changes: Option<Vec<Value>>,
+
+    /// Position.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::int",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub position: Option<i64>,
+
+    /// Publish date (ISO 8601 date).
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub publish_date: Option<String>,
+
+    /// Text.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub text: Option<String>,
 
     /// Fields the SDK does not model or whose value doesn't fit the field's type, as the API sent them: a custom `shape` loses nothing.
     #[serde(flatten)]

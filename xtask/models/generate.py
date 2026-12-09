@@ -235,9 +235,24 @@ for _top, _resource, _file in spec.TOPS:
 walk("VehicleAwardeeRecord", "idvs", awardee_tree(), "VehicleAwardeeRecord", [], shape_items("idvs"))
 
 
+def add_leaf_records():
+    """Records for the objects tango builds under a leaf: the contract names the leaf, `spec.LEAF_RECORDS` its keys."""
+    for name, record in spec.LEAF_RECORDS.items():
+        m = model(name)
+        m.file = record["file"]
+        for fname, kind in record["fields"].items():
+            fld = m.fields.setdefault(fname, Field(fname))
+            fld.kind = "scalar"
+            fld.scalar = kind
+            fld.sources.append((name, "override"))
+
+
+add_leaf_records()
+
+
 def assign_files():
     for name, mm in MODELS.items():
-        mm.file = spec.FILES.get(name)
+        mm.file = mm.file or spec.FILES.get(name)
     changed = True
     while changed:
         changed = False
@@ -261,6 +276,8 @@ def assign_files():
 assign_files()
 
 FIELD_DOCS = dict(spec.FIELD_DOCS)
+for _name, _record in spec.LEAF_RECORDS.items():
+    FIELD_DOCS.update({(_name, _field): _doc for _field, _doc in _record.get("docs", {}).items()})
 for _key, _doc in KEPT_FIELD_DOCS.items():
     _struct, _field = _key.split(".")
     if _struct in MODELS and _field in MODELS[_struct].fields:
@@ -276,8 +293,7 @@ RUST_SCALAR = {
     "bool": ("bool", "crate::models::de::boolean"),
     "json": ("Value", None),
     "list_str": ("Vec<String>", "crate::models::de::string_list"),
-    "list_int": ("Vec<Value>", None),
-    "list_float": ("Vec<Value>", None),
+    "list_int": ("Vec<i64>", "crate::models::de::int_list"),
     "list_json": ("Vec<Value>", None),
 }
 
@@ -384,13 +400,17 @@ for _name, _mm in MODELS.items():
 FILE_REFS = {fn: set().union(*(refs_in(mm) for mm in ms)) for fn, ms in BY_FILE.items()}
 
 
-def emit_model(m):
-    out = []
+def expand_doc(m):
     top, path = m.contributors[0]
     article = "an" if top[:1] in "AEIOU" else "a"
     same_scope = MODELS[top].file == m.file or top in FILE_REFS.get(m.file, set())
     link = f"[`{top}`]" if same_scope else f"[`{top}`](crate::models::{top})"
-    doc = spec.MODEL_DOCS.get(m.name) or f"The `{path}` expand on {article} {link}."
+    return f"The `{path}` expand on {article} {link}."
+
+
+def emit_model(m):
+    out = []
+    doc = spec.MODEL_DOCS.get(m.name) or expand_doc(m)
     out.extend(f"/// {dl}".rstrip() for dl in doc.split("\n"))
     eq = "" if cannot_derive_eq(m.name) else ", Eq"
     out.append(f"#[derive(Debug, Clone, Default, Serialize, ShapedRecord, PartialEq{eq})]")
