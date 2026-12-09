@@ -2491,3 +2491,163 @@ async fn unset_limit_sends_the_route_default_and_zero_sends_none() {
     }
     no_limit.assert_hits_async(2).await;
 }
+
+#[tokio::test]
+async fn subgrant_routes() {
+    let server = MockServer::start_async().await;
+    let list = server
+        .mock_async(|when, then| {
+            when.method(GET)
+                .path("/api/assistance/subgrants/")
+                .matches(|req| {
+                    query_is(
+                        req,
+                        &[
+                            ("limit", "25"),
+                            ("shape", tango::SHAPE_SUBGRANTS_MINIMAL),
+                            ("assistance_listing", "12.300"),
+                            ("fain", "N0001419C0001"),
+                            ("fiscal_year_gte", "2024"),
+                            ("include_retired", "true"),
+                            ("prime_assistance_group", "grant|loan"),
+                            ("sub_uei", "SUB123456789"),
+                            ("ordering", "-last_modified_date"),
+                        ],
+                    )
+                });
+            then.status(200).json_body(page(
+                json!([{"key": "0b7e4c1e-0000-4000-8000-000000000001"}]),
+            ));
+        })
+        .await;
+    let detail = server
+        .mock_async(|when, then| {
+            when.method(GET)
+                .path("/api/assistance/subgrants/0b7e4c1e-0000-4000-8000-000000000001/")
+                .matches(|req| query_is(req, &[("shape", tango::SHAPE_SUBGRANTS_MINIMAL)]));
+            then.status(200).json_body(json!({
+                "award_key": "ASST_NON_N0001419C0001",
+                "prime_recipient": {"uei": "PRIME1234567", "display_name": "Prime"},
+                "subgrant_recipient": {"uei": "SUB123456789", "display_name": "Sub"}
+            }));
+        })
+        .await;
+    let mut nested = Vec::new();
+    for path in [
+        "/api/assistance/grants/ASST%20G1/subgrants/",
+        "/api/assistance/loans/L1/subgrants/",
+        "/api/assistance/direct_payments/D1/subgrants/",
+        "/api/assistance/other/O1/subgrants/",
+        "/api/entities/SUB123456789/subgrants/",
+    ] {
+        nested.push(
+            server
+                .mock_async(|when, then| {
+                    when.method(GET).path(path).matches(|req| {
+                        query_is(
+                            req,
+                            &[
+                                ("page", "2"),
+                                ("limit", "25"),
+                                ("shape", tango::SHAPE_SUBGRANTS_MINIMAL),
+                            ],
+                        )
+                    });
+                    then.status(200).json_body(page(json!([])));
+                })
+                .await,
+        );
+    }
+    let c = make_client(&server);
+    let p = c
+        .list_subgrants(
+            tango::ListSubgrantsOptions::builder()
+                .assistance_listing("12.300")
+                .fain("N0001419C0001")
+                .fiscal_year_gte("2024")
+                .include_retired(true)
+                .prime_assistance_group("grant|loan")
+                .sub_uei("SUB123456789")
+                .ordering("-last_modified_date")
+                .build(),
+        )
+        .await
+        .expect("list");
+    assert_eq!(p.results.len(), 1);
+    let rec = c
+        .get_subgrant("0b7e4c1e-0000-4000-8000-000000000001", None)
+        .await
+        .expect("detail");
+    assert_eq!(rec["subgrant_recipient"]["uei"], "SUB123456789");
+    let page2 = || tango::ListSubgrantsOptions::builder().page(2u32).build();
+    c.list_assistance_grant_subgrants("ASST G1", page2())
+        .await
+        .expect("grant");
+    c.list_assistance_loan_subgrants("L1", page2())
+        .await
+        .expect("loan");
+    c.list_assistance_direct_payment_subgrants("D1", page2())
+        .await
+        .expect("direct payment");
+    c.list_assistance_other_subgrants("O1", page2())
+        .await
+        .expect("other");
+    c.list_entity_subgrants("SUB123456789", page2())
+        .await
+        .expect("entity");
+    list.assert_async().await;
+    detail.assert_async().await;
+    for m in &nested {
+        m.assert_async().await;
+    }
+}
+
+#[tokio::test]
+async fn subgrant_iterators_walk_every_page() {
+    let server = MockServer::start_async().await;
+    let paths = [
+        "/api/assistance/subgrants/",
+        "/api/assistance/grants/G1/subgrants/",
+        "/api/assistance/loans/L1/subgrants/",
+        "/api/assistance/direct_payments/D1/subgrants/",
+        "/api/assistance/other/O1/subgrants/",
+        "/api/entities/SUB123456789/subgrants/",
+    ];
+    let mut mocks = Vec::new();
+    for path in paths {
+        let next = format!("{}{path}?page=2", server.base_url());
+        mocks.push(
+            server
+                .mock_async(|when, then| {
+                    when.method(GET).path(path).query_param("page", "2");
+                    then.status(200)
+                        .json_body(json!({"count": 2, "next": null, "results": [{"n": 2}]}));
+                })
+                .await,
+        );
+        mocks.push(
+            server
+                .mock_async(|when, then| {
+                    when.method(GET).path(path).matches(has_no_page);
+                    then.status(200)
+                        .json_body(json!({"count": 2, "next": next, "results": [{"n": 1}]}));
+                })
+                .await,
+        );
+    }
+    let c = make_client(&server);
+    let o = tango::ListSubgrantsOptions::default;
+    for stream in [
+        c.iterate_subgrants(o()),
+        c.iterate_assistance_grant_subgrants("G1", o()),
+        c.iterate_assistance_loan_subgrants("L1", o()),
+        c.iterate_assistance_direct_payment_subgrants("D1", o()),
+        c.iterate_assistance_other_subgrants("O1", o()),
+        c.iterate_entity_subgrants("SUB123456789", o()),
+    ] {
+        assert_eq!(stream.collect_all().await.expect("walk").len(), 2);
+    }
+    for m in &mocks {
+        m.assert_hits_async(1).await;
+    }
+}

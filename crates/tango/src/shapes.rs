@@ -183,6 +183,10 @@ pub const SHAPE_OTIDVS_MINIMAL: &str = concat!(
 pub const SHAPE_SUBAWARDS_MINIMAL: &str =
     "award_key,prime_recipient(uei,display_name),subaward_recipient(uei,display_name)";
 
+/// Default shape for the subgrant lists and detail, e.g. [`Client::list_subgrants`](crate::Client::list_subgrants) and [`Client::get_subgrant`](crate::Client::get_subgrant): the subgrant twin of [`SHAPE_SUBAWARDS_MINIMAL`].
+pub const SHAPE_SUBGRANTS_MINIMAL: &str =
+    "award_key,prime_recipient(uei,display_name),subgrant_recipient(uei,display_name)";
+
 /// Default shape for [`Client::list_gsa_elibrary_contracts`](crate::Client::list_gsa_elibrary_contracts).
 pub const SHAPE_GSA_ELIBRARY_CONTRACTS_MINIMAL: &str = concat!(
     "uuid,contract_number,schedule,recipient(display_name,uei),",

@@ -28,6 +28,7 @@ pub(crate) mod resolve_validate;
 pub(crate) mod sbir;
 pub(crate) mod sled;
 pub(crate) mod subawards;
+pub(crate) mod subgrants;
 pub(crate) mod vehicle_subresources;
 pub(crate) mod vehicles;
 pub(crate) mod webhooks_api;
@@ -84,6 +85,7 @@ pub use sled::{
     ListSledOpportunityRevisionsOptions,
 };
 pub use subawards::{GetSubawardOptions, ListSubawardsOptions};
+pub use subgrants::{GetSubgrantOptions, ListSubgrantsOptions};
 pub use vehicle_subresources::{ListVehicleAwardeesOptions, ListVehicleOrdersOptions};
 pub use vehicles::{GetVehicleOptions, ListVehiclesOptions};
 pub use webhooks_api::{ListWebhookAlertsOptions, ListWebhookEndpointsOptions};
