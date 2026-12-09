@@ -513,7 +513,7 @@ impl Client {
     /// `GET /api/budget/accounts/{id}/quarters/` — one row per (TAS, quarter) of obligation and outlay flow for a single account-year.
     ///
     /// Coverage starts at FY2021; earlier years return an empty page.
-    /// The envelope also carries `federal_account_symbol` and `fiscal_year`, which [`Page`] does not surface.
+    /// The page's [`federal_account_symbol`](Page::federal_account_symbol) and [`fiscal_year`](Page::fiscal_year) name the account-year.
     pub async fn get_budget_account_quarters(
         &self,
         id: &str,
@@ -546,7 +546,7 @@ impl Client {
     /// `GET /api/budget/accounts/{id}/recipients/` — funding-office x recipient contract flows for a single account-year, largest `contract_obligated` first.
     ///
     /// Contract flows only. Each row carries the resolved `funding_office` and `recipient`, plus a capped `contracts` list; a row that hits the cap sets `contracts_truncated`.
-    /// The envelope also carries `federal_account_symbol` and `fiscal_year`, which [`Page`] does not surface.
+    /// The page's [`federal_account_symbol`](Page::federal_account_symbol) and [`fiscal_year`](Page::fiscal_year) name the account-year.
     pub async fn get_budget_account_recipients(
         &self,
         id: &str,

@@ -64,6 +64,12 @@ pub struct Page<T> {
     /// back via the `cursor` option to fetch the next page. Empty when the
     /// endpoint is offset-paginated or no cursor is set.
     pub cursor: Option<String>,
+    /// The federal account symbol of the account-year [`Client::get_budget_account_quarters`](crate::Client::get_budget_account_quarters) and [`Client::get_budget_account_recipients`](crate::Client::get_budget_account_recipients) list, which those routes send beside `results`; `None` on every other route.
+    pub federal_account_symbol: Option<String>,
+    /// The fiscal year a budget page covers: the account-year's on the budget account quarters and recipients, and the `fiscal_year` filter on [`Client::get_entity_budget_flows`](crate::Client::get_entity_budget_flows), `None` there when unfiltered; `None` on every other route.
+    pub fiscal_year: Option<i64>,
+    /// The UEI of the entity [`Client::get_entity_budget_flows`](crate::Client::get_entity_budget_flows) lists, which that route sends beside `results`; `None` on every other route.
+    pub uei: Option<String>,
     /// The actual data for this page.
     pub results: Vec<T>,
 }
@@ -83,6 +89,12 @@ struct RawPage<T> {
     upstream_warnings: Option<serde_json::Value>,
     #[serde(default)]
     page_metadata: Option<serde_json::Value>,
+    #[serde(default, deserialize_with = "crate::models::de::string")]
+    federal_account_symbol: Option<String>,
+    #[serde(default, deserialize_with = "crate::models::de::int")]
+    fiscal_year: Option<i64>,
+    #[serde(default, deserialize_with = "crate::models::de::string")]
+    uei: Option<String>,
     #[serde(default = "Vec::new")]
     results: Vec<T>,
 }
@@ -118,6 +130,9 @@ impl<T> Page<T> {
                 .filter(|w| !w.is_empty()),
             page_metadata: raw.page_metadata,
             cursor,
+            federal_account_symbol: raw.federal_account_symbol,
+            fiscal_year: raw.fiscal_year,
+            uei: raw.uei,
             results: raw.results,
         };
         if out.count == 0 {
@@ -398,6 +413,21 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn budget_pages_keep_their_page_level_fields() {
+        let quarters = br#"{"count": 1, "next": null, "previous": null, "results": [], "federal_account_symbol": "020-4159", "fiscal_year": 2025}"#;
+        let page: Page<serde_json::Value> = Page::decode(quarters).expect("decode");
+        assert_eq!(page.federal_account_symbol.as_deref(), Some("020-4159"));
+        assert_eq!(page.fiscal_year, Some(2025));
+        assert_eq!(page.uei, None);
+
+        let flows = br#"{"count": 0, "next": null, "previous": null, "results": [], "uei": "ZQGGHJH74DW7", "fiscal_year": null}"#;
+        let page: Page<serde_json::Value> = Page::decode(flows).expect("decode");
+        assert_eq!(page.uei.as_deref(), Some("ZQGGHJH74DW7"));
+        assert_eq!(page.fiscal_year, None);
+        assert_eq!(page.federal_account_symbol, None);
+    }
 
     #[test]
     fn decode_basic_page() {

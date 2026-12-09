@@ -20,7 +20,7 @@
 //!
 //! A shaped record also keeps a modeled key there when its value doesn't fit the field's type, leaving the field `None` instead of failing the page.
 
-mod de;
+pub(crate) mod de;
 pub mod ebuy;
 mod generated;
 pub mod resolve;

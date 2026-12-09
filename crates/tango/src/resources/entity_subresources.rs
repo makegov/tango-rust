@@ -290,6 +290,7 @@ impl Client {
     /// `GET /api/entities/{uei}/budget-flows/` — the federal accounts that paid this entity, largest `contract_obligated` first, each with its budget-account context.
     ///
     /// Contract flows only: grant and assistance flows are not in this index.
+    /// The page's [`uei`](Page::uei) names the entity, and its [`fiscal_year`](Page::fiscal_year) is the `fiscal_year` filter, `None` when unset.
     pub async fn get_entity_budget_flows(
         &self,
         uei: &str,
