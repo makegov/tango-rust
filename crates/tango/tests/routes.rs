@@ -1621,3 +1621,44 @@ async fn subaward_sub_routes_send_subaward_filters_and_no_search() {
     contract.assert_async().await;
     entity.assert_async().await;
 }
+
+#[tokio::test]
+async fn webhook_lists_send_only_their_paging_params() {
+    let server = MockServer::start_async().await;
+    let endpoints = server
+        .mock_async(|when, then| {
+            when.method(GET)
+                .path("/api/webhooks/endpoints/")
+                .matches(|req| query_is(req, &[("page", "2"), ("limit", "10")]));
+            then.status(200).json_body(page(json!([{"id": "e1"}])));
+        })
+        .await;
+    let alerts = server
+        .mock_async(|when, then| {
+            when.method(GET)
+                .path("/api/webhooks/alerts/")
+                .matches(|req| query_is(req, &[("page", "3"), ("page_size", "15")]));
+            then.status(200)
+                .json_body(page(json!([{"alert_id": "a1"}])));
+        })
+        .await;
+    let c = make_client(&server);
+    c.list_webhook_endpoints(
+        tango::ListWebhookEndpointsOptions::builder()
+            .page(2u32)
+            .limit(10u32)
+            .build(),
+    )
+    .await
+    .expect("endpoints");
+    c.list_webhook_alerts(
+        tango::ListWebhookAlertsOptions::builder()
+            .page(3u32)
+            .page_size(15u32)
+            .build(),
+    )
+    .await
+    .expect("alerts");
+    endpoints.assert_async().await;
+    alerts.assert_async().await;
+}

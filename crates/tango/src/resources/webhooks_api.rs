@@ -6,6 +6,7 @@
 
 use crate::client::Client;
 use crate::error::{Error, Result};
+use crate::internal::{push_opt_u32, push_page};
 use crate::models::{
     WebhookAlert, WebhookAlertCreateInput, WebhookAlertUpdateInput, WebhookEndpoint,
     WebhookEndpointCreateInput, WebhookEndpointUpdateInput, WebhookEventTypesResponse,
@@ -13,8 +14,51 @@ use crate::models::{
 };
 use crate::pagination::Page;
 use crate::resources::agencies::urlencoding;
-use crate::ListOptions;
+use bon::Builder;
 use serde::Serialize;
+
+/// Options for [`Client::list_webhook_endpoints`]: paging only.
+#[derive(Debug, Clone, Default, Builder, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct ListWebhookEndpointsOptions {
+    /// 1-based page number.
+    #[builder(into)]
+    pub page: Option<u32>,
+    /// Page size.
+    #[builder(into)]
+    pub limit: Option<u32>,
+}
+
+impl ListWebhookEndpointsOptions {
+    fn to_query(&self) -> Vec<(String, String)> {
+        let mut q = Vec::new();
+        push_page(&mut q, self.page, self.limit, None);
+        q
+    }
+}
+
+/// Options for [`Client::list_webhook_alerts`]: paging only.
+///
+/// The route reads its page size from `page_size`, not `limit`; the API caps it by plan (15 below Enterprise, up to 100).
+#[derive(Debug, Clone, Default, Builder, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct ListWebhookAlertsOptions {
+    /// 1-based page number.
+    #[builder(into)]
+    pub page: Option<u32>,
+    /// Page size, sent as `page_size`. Unset sends nothing, so the API applies its default.
+    #[builder(into)]
+    pub page_size: Option<u32>,
+}
+
+impl ListWebhookAlertsOptions {
+    fn to_query(&self) -> Vec<(String, String)> {
+        let mut q = Vec::new();
+        push_opt_u32(&mut q, "page", self.page);
+        push_opt_u32(&mut q, "page_size", self.page_size);
+        q
+    }
+}
 
 /// Body for `POST /api/webhooks/endpoints/test-delivery/`. The canonical key
 /// is `endpoint` (per tango#2252).
@@ -36,9 +80,11 @@ impl Client {
 
     /// `GET /api/webhooks/endpoints/` — list the caller's configured webhook
     /// endpoints. Pagination only — no resource-specific filters.
-    pub async fn list_webhook_endpoints(&self, opts: ListOptions) -> Result<Page<WebhookEndpoint>> {
-        let mut q = Vec::new();
-        opts.apply(&mut q);
+    pub async fn list_webhook_endpoints(
+        &self,
+        opts: ListWebhookEndpointsOptions,
+    ) -> Result<Page<WebhookEndpoint>> {
+        let q = opts.to_query();
         self.get_page("/api/webhooks/endpoints/", &q).await
     }
 
@@ -152,9 +198,11 @@ impl Client {
     // -----------------------------------------------------------------------
 
     /// `GET /api/webhooks/alerts/` — list the caller's filter-based subscriptions.
-    pub async fn list_webhook_alerts(&self, opts: ListOptions) -> Result<Page<WebhookAlert>> {
-        let mut q = Vec::new();
-        opts.apply(&mut q);
+    pub async fn list_webhook_alerts(
+        &self,
+        opts: ListWebhookAlertsOptions,
+    ) -> Result<Page<WebhookAlert>> {
+        let q = opts.to_query();
         self.get_page("/api/webhooks/alerts/", &q).await
     }
 

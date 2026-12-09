@@ -85,9 +85,4 @@ pub use sled::{
 pub use subawards::{GetSubawardOptions, ListSubawardsOptions};
 pub use vehicle_subresources::{ListVehicleAwardeesOptions, ListVehicleOrdersOptions};
 pub use vehicles::{GetVehicleOptions, ListVehiclesOptions};
-// Other resources re-export their option types from this module once their
-// Phase 2 agent fills them in.
-
-// Wave E (webhooks_api + resolve_validate): no new option types. Webhook list
-// endpoints reuse `crate::ListOptions`; resolve/validate take typed inputs
-// from `crate::models`.
+pub use webhooks_api::{ListWebhookAlertsOptions, ListWebhookEndpointsOptions};
