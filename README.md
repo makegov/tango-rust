@@ -165,7 +165,7 @@ Either way the response decodes into the same typed record; a field the shape le
 
 ### Pagination
 
-Each list pages the way its route does. The keyset lists (contracts, IDVs, OTAs, OT IDVs, their sub-lists, and the assistance award lists) take `cursor`; every other list takes `page`. A list with no `limit` sends 25 (100 on the transaction lists, 10 on the assistance award listings); `limit(0)` sends none. `Page<T>` exposes the next URL plus the extracted `cursor` for keyset endpoints:
+Each list pages the way its route does. The keyset lists (contracts, IDVs, OTAs, OT IDVs, their sub-lists, and the assistance award lists) take `cursor`; every other list takes `page`, and each options type has only its route's param. An `extra` entry can't set that param: it's an `Error::Validation` naming the typed option. A list with no `limit` sends 25 (100 on the transaction lists, 10 on the assistance award listings); `limit(0)` sends none. `Page<T>` exposes the next URL plus the extracted `cursor` for keyset endpoints:
 
 ```rust,no_run
 # use tango::{Client, ListIDVsOptions};
@@ -209,7 +209,7 @@ if let Some(entries) = page
 # Ok(()) }
 ```
 
-Or just iterate via `PageStream<T>`:
+Or just iterate via `PageStream<T>`. A stream starts at the options' own `page` or `cursor` (the first page when unset), so passing a saved `cursor` resumes where an earlier stream stopped:
 
 ```rust,no_run
 # use tango::{Client, ListIDVsOptions};
@@ -294,6 +294,8 @@ match client.get_agency("9700", None).await {
 
 `err.is_retryable()` reports the SDK's retry decision (it already retries internally; this is for callers building their own retry policies on top). `err.status()` returns the HTTP status when one is associated with the error.
 
+`err.response()` gives the parsed body. Its `detail()` is the API's explanation: today's API sends it as `error` on a 400 or 404, which `detail()` reads too. `issues()` lists rejected shape paths (`path` and `reason`) and is empty otherwise, and `code()` is set only on a plan-gated 403 (`tier_required`) until makegov/tango#4385 adds both to every error; see [`docs/CLIENT.md`](docs/CLIENT.md#error-handling).
+
 ## API methods
 
 The SDK exposes a method on `Client` for every public endpoint the sibling SDKs cover. The main resources are listed here; the **full method-by-method reference lives in [`docs/API_REFERENCE.md`](docs/API_REFERENCE.md)**.
@@ -365,6 +367,7 @@ This is a Cargo workspace with three published crates:
 │   ├── tango-derive/      # the ShapedRecord derive behind the typed records
 │   └── tango-webhooks/    # HMAC-SHA256 signing/verification (no transport deps)
 ├── docs/                  # in-repo guides
+├── xtask/                 # `cargo xtask models`: regenerates the typed records from the pinned shape contract
 ├── justfile               # task runner (test / fmt / lint / cover / release-check)
 ├── Cargo.toml             # workspace manifest
 └── README.md

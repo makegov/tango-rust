@@ -23,6 +23,13 @@ This project follows [Semantic Versioning](https://semver.org/).
 - **`ValidateResult::errors` is `Vec<String>`**, as the API sends it; decoding failed on any PIID with errors. `result` reads `not_valid`, not `invalid`.
 - **Shaped list, iterate, and get methods return typed records instead of `Record`.** `list_contracts` returns `Page<ContractRecord>`, `get_entity` returns `EntityRecord`, and so on for every shaped resource; read `contract.piid` where you indexed `record["piid"]`.
 - **`AgencyRecord::department` is a `DepartmentRecord`** instead of a raw `Value`.
+- **Options types carry only the params their route reads**, so setting another fails to compile. Gone: a keyset list's `page`, a page-numbered list's `cursor`, the notices `notice_id`/`department`/`office`, the unsearched lookups' `search`, and the SLED revisions shaping fields.
+- **`EntitySubresourceOptions` is keyset-only.** `list_entity_lcats` and `list_idv_lcats` take the new page-numbered `LcatSubresourceOptions`, which replaces `IdvSubresourceOptions`.
+- **Filters that match any of several values are `Option<Pipe>`**, and the budget `*_in` filters `Option<Comma>`: pass one string as before, or a list (`.uei(["A", "B"])`), joined with `|` or `,` where the option is set.
+- **`ListMetricsOptions` holds its `fiscal_year`, `group_by`, and `rolling` in `metrics: MetricsOptions`**, set with `.metrics(...)`, instead of copying the three fields.
+- **Generated records moved under a `generated` module**: `models::assistance::AssistanceAwardRecord`, `models::budget::BudgetAccountRecord`, and `models::ebuy::EbuyRequestRecord` are now `models::AssistanceAwardRecord` and so on.
+- **64 record fields that were `serde_json::Value` are typed**, among them forecast display and contact, IT Dashboard details, code lists as `Vec<String>`, and new records such as `ObligationTotals` and `ForecastContact`. `Value` stays only on upstream-source JSON.
+- **Records that now hold an `f64` no longer derive `Eq`**: `FederalObligations`, `EntityRecord`, `EntityPastPerformance`, `BudgetAccountAppendix`, `ITDashboardInvestmentRecord`, `ITDashboardInvestmentFunding`, `OrganizationBudgetAppropriation`, `OrganizationBudgetSpending`.
 
 #### Added
 
@@ -31,20 +38,22 @@ This project follows [Semantic Versioning](https://semver.org/).
 - **`joiner` wherever the API takes `shape`**, sent only with `flat`: every shaped list and detail options type has it now.
 - **`exact`** on the assistance award lists, contracts, IDVs, notices, and opportunities asks for a real `count` instead of the estimate the API reports past 1,000 matches.
 - **Budget account filters**: an exact-match filter on each of the 26 numeric lifecycle and ratio fields, plus `agency_code_in`, `bea_category_in`, `bureau_name_icontains`, `bureau_name_in`, `federal_account_symbol_in`, `fiscal_year_in`, and `subfunction_code_in`.
-- **`ListMetricsOptions` gains `fiscal_year`, `group_by`, and `rolling`**, which `list_metrics` sends for NAICS, PSC, and entity owners.
+- **`ListMetricsOptions::metrics`** carries `fiscal_year`, `group_by`, and `rolling`, which `list_metrics` sends for NAICS, PSC, and entity owners.
 - **`GetVehicleOptions::search`** narrows the `awardees(...)` expand on `get_vehicle`.
-- **`ErrorBody::detail()`, `code()`, and `issues()`** read the API's structured error fields; `ErrorIssue` carries each rejected parameter or shape path with its `reason` and `suggestion`.
+- **`ErrorBody::detail()`, `code()`, and `issues()`** read the API's error fields. Today's API sends `error`, which `detail()` reads; `code` and full `issues` arrive with makegov/tango#4385 (see `docs/CLIENT.md`).
 - **`SHAPE_CONTRACT_APPEALS_COMPREHENSIVE` and `SHAPE_EBUY_REQUESTS_COMPREHENSIVE`**, mirroring the API's detail defaults.
-- **`WebhookEndpointCreateInput::new(name, callback_url)`** builds a create body without naming the deprecated `event_types`.
+- **`WebhookEndpointCreateInput::new(name, callback_url)`** builds a create body.
 - **A typed record for every shaped resource** in `tango::models` (`ContractRecord`, `EntityRecord`, `OpportunityRecord`, and the rest, plus `SubgrantRecord`), with every shape field optional, nested expands typed, and unknown keys in `extra` (see `docs/ARCHITECTURE.md`).
 - **Typed records decode scalars leniently.** A count sent as `"12"`, a code sent as `97`, or a flag sent as `"Y"` decodes, and a bare leaf like `set_aside` decodes into the same `CodeDescription` as its `set_aside(*)` expand.
 - **Mistyped fields land in `extra` instead of failing the call.** A value that doesn't fit its field's type (an object where a number belongs, a string where an expand belongs) leaves the field `None` and keeps the raw value in the record's `extra` under the field's key, in nested records too, so one unexpected value no longer fails a whole page or get. Each record decodes through `#[derive(ShapedRecord)]` from the new `makegov-tango-derive` crate, which reads the field's existing `#[serde]` attributes and decodes each key once.
 - **Opportunities `domain` filter.** `ListOpportunitiesOptions` gains `domain`, which picks which listing to search. The API defaults to `"sam"` and returns a 400 for a value it doesn't accept. `None` by default, so existing calls send the same request.
-- **`models::EbuyOpportunity` for eBuy rows on the opportunities list.** `list_opportunities` and `iterate_opportunities` return every row as an `OpportunityRecord`. Rows from the eBuy listing (a `domain` of `ebuy` or `sam,ebuy`) carry `domain: "ebuy"` and a fixed set of fields whatever `shape` asks for, and `EbuyOpportunity::from_opportunity` decodes one (`from_record` takes a raw `Record`): `request_id`, `request_type`, `title`, `description`, `set_aside_type`, `contract_type`, `award_method`, `reference_number`, `buyer_name`, `buyer_department`, `buyer_agency`, `posted_at`, and `closes_at` (ISO 8601 strings), each optional, with unrecognized keys in `extra`. It returns `Ok(None)` for a row whose `domain` isn't `"ebuy"` and an error only for an eBuy row with a wrongly typed field. When the combined listing returns SAM rows, the API doesn't apply `shape` to them, so they come back as the plain record the API sent, with `domain: "sam"` and `notice_id` in place of `opportunity_id` on a notice with no parent opportunity.
+- **`models::EbuyOpportunity` for eBuy rows on the opportunities list.** `list_opportunities` and `iterate_opportunities` return every row as an `OpportunityRecord`. Rows from the eBuy listing (a `domain` of `ebuy` or `sam,ebuy`) carry `domain: "ebuy"` and a fixed set of fields whatever `shape` asks for, and `EbuyOpportunity::from_opportunity` decodes one: `request_id`, `request_type`, `title`, `description`, `set_aside_type`, `contract_type`, `award_method`, `reference_number`, `buyer_name`, `buyer_department`, `buyer_agency`, `posted_at`, and `closes_at` (ISO 8601 strings), each optional, with unrecognized keys in `extra`. It returns `Ok(None)` for a row whose `domain` isn't `"ebuy"` and an error only for an eBuy row with a wrongly typed field. When the combined listing returns SAM rows, the API doesn't apply `shape` to them, so they come back as the plain record the API sent, with `domain: "sam"` and `notice_id` in place of `opportunity_id` on a notice with no parent opportunity.
 - **`Page::upstream_warnings`**: the parts of a combined listing the API couldn't include in that page, such as `ebuy: unavailable`, read from the response's top-level `upstream_warnings`. `None` when the response has none.
 - **Financial-assistance awards** (Tango API 5.12.0). `resources/assistance.rs` covers `/api/assistance/grants/`, `/loans/`, `/direct_payments/` and `/other/`: per group a `list_assistance_*` / `iterate_assistance_*`, a `get_assistance_*` by `key`, and `list_assistance_*_transactions` / `list_assistance_*_listings` for the `/<key>/transactions/` and `/<key>/listings/` sub-routes (e.g. `list_assistance_grants`, `get_assistance_loan`, `list_assistance_direct_payment_transactions`, `list_assistance_other_listings`). `ListAssistanceAwardsOptions` names every filter the four lists take, under the API's own names: the contract filters assistance inherits (`key`, `uei`, `recipient`, `awarding_agency`, `funding_agency`, the `award_date`, `fiscal_year` and `pop_start_date` / `pop_end_date` ranges, `search`, `ordering`) plus `fain`, `uri`, `cfda_number`, `assistance_type`, `record_type`, `business_funds_indicator`, `disaster_emergency_fund_code`, `funding_opportunity_number`, `pop_state`, `pop_country`, `pop_zip` and `obligated_gte` / `_lte`. The lists are cursor-paginated only, so the options carry no `page`; the sub-routes take only `page` and `limit` (`AssistanceSubresourceOptions`). Lists and details return the typed `models::AssistanceAwardRecord`; the sub-routes return `Page<AssistanceTransaction>` and `Page<AssistanceAwardListing>`. These are grant AWARDS, money already obligated; grant OPPORTUNITIES stay on `list_grants`.
 - **Award announcements** (Tango API 5.14.0). `list_award_announcements`, `iterate_award_announcements` and `get_award_announcement` read `/api/news/award_announcements/`, with `ListAwardAnnouncementsOptions` naming all twenty of the API's filters plus `ordering` (`published_date`, `amount`, `rank`), `GetAwardAnnouncementOptions`, and `SHAPE_AWARD_ANNOUNCEMENTS_MINIMAL` / `SHAPE_AWARD_ANNOUNCEMENTS_COMPREHENSIVE` mirroring the API's list and detail defaults. Every row names its `source`: `official_release` rows are the Department of War's daily contracts release, and `makegov_generated` rows are written by MakeGov from FPDS data with a language model and are not government text.
 - **`award_announcement` alerts** (Tango API 5.14.0). `create_webhook_alert` accepts the `award_announcement` query type, which emits `alerts.award_announcement.match`.
+- **`tango::Pipe` and `tango::Comma`** encode a list for an OR filter or a budget `*_in` filter; `.into()` gives the joined string for an `extra` entry.
+- **`Error::Pagination`** ends an `iterate_*` stream whose server `next` URL lacks the route's paging param, after the rows it fetched.
 - **`Client::builder().default_shape_mode(DefaultShapeMode)`** picks what a shaped list, iterator, or `get_*` that names no `shape` sends: `DefaultShapeMode::Minimal`, the default, sends the route's `SHAPE_*` preset, and `DefaultShapeMode::ApiDefault` sends none, so the API applies its own default. A call's own `shape`, `.shape("")` included, overrides it (see `docs/SHAPES.md`).
 
 #### Changed
@@ -55,20 +64,27 @@ This project follows [Semantic Versioning](https://semver.org/).
 - **`Error::RateLimit::retry_after` is the server's full wait**, read from the body's `wait_in_seconds`, else `Retry-After`; it was capped at 10. `limit_type` reports `premium_daily` instead of folding it into `daily`.
 - **`list_agencies` sends `limit` as given**; it capped it at 100, and the API clamps an oversized page itself.
 - **`SHAPE_CONTRACT_APPEALS_MINIMAL` drops `listed`** to equal the API's list default; `listed` is in `SHAPE_CONTRACT_APPEALS_COMPREHENSIVE`.
+- **`EbuyOpportunity::from_opportunity` reads the row's typed `title`, `description`, and `extra` directly** instead of re-encoding the row to JSON; a named field that isn't a string or null is still an error.
+- **Typed records are generated by `cargo xtask models`** from a pinned shape contract; CI fails when regenerating changes anything.
+- **`flat_lists` goes out only with `flat`**, like `joiner`; both apply only to a flattened response.
 
-#### Deprecated
+#### Removed
 
-- **`ListNoticesOptions::notice_id`, `department`, and `office` are no longer sent.** `/api/notices/` never had these filters, so the API ignored them and returned unfiltered results; it now returns 400 for any query param it doesn't read. The fields still compile, carry `#[deprecated]`, and go in the next major version. Use `agency` to filter by organization and `get_notice` to fetch one notice.
-- **`search` on `ListPscOptions`, `ListAssistanceListingsOptions`, `ListBusinessTypesOptions`, and `ListDepartmentsOptions` is no longer sent.** Those endpoints have no search, so the API ignored it and returned the unfiltered list; it now returns 400 instead. The fields still compile and carry `#[deprecated]`. For departments, use `list_organizations` with `search` and `level = "1"`.
-- **Each list sends only its route's paging param.** `page` on the keyset lists' options and `cursor` on the page-numbered lists' options are deprecated and never sent; `EntitySubresourceOptions` sends `cursor` to its keyset routes and `page` to LCATs.
-- **The SLED revisions route sends only `page`, `limit`, and its four filters.** It is unshaped, so `cursor`, `shape`, `flat`, and `flat_lists` on `ListSledOpportunityRevisionsOptions`, and `SHAPE_SLED_REVISIONS_MINIMAL`, are deprecated and never sent.
-- **`event_types` on `WebhookEndpointCreateInput` and `WebhookEndpointUpdateInput` is never sent**: the API's endpoint serializer drops it.
-- **`AgencyRecord::agency_id` is deprecated**: the API's agency payload has no such field, so it was always `None`. Use `code`.
-- **`ListOptions` is deprecated**: no method takes it any more.
+- **`ListOptions`**: no method takes it.
+- **`event_types` on `WebhookEndpointCreateInput` and `WebhookEndpointUpdateInput`**: the API's endpoint serializer drops it.
+- **`SHAPE_SLED_REVISIONS_MINIMAL`**: the revisions route is unshaped.
+- **`AgencyRecord::agency_id`**: the API's agency payload has no such field. Use `code`.
+- **`FiscalYearObligation::from_record`, `BudgetSourceAnomaly::from_record`, `budget_data_through_period`, `AssistanceAwardRecord::from_record`, and `EbuyOpportunity::from_record`**: read the typed field, or call `EbuyOpportunity::from_opportunity`.
 
 #### Fixed
 
 - **An `extra` key replaces the typed param of the same name** instead of going out beside it, so no key is sent twice.
+- **`extra` can't set the route's paging param.** An `extra` `page`, `cursor`, or `limit` overrode an `iterate_*` stream's advance and re-fetched one page forever; it's now an `Error::Validation` naming the typed option, sent before any request.
+- **`iterate_*` starts at the options' `page` or `cursor`.** The first fetch overwrote them, so a resume cursor or start page was thrown away.
+- **A stream whose `next` lacks its paging param ends with `Error::Pagination`** instead of stopping quietly with part of the results.
+- **`ErrorBody::detail()` reads today's API errors**: a 400 or 404 sends `error` with no `detail`, so it returned `None`.
+- **`list_entity_subgrants` with an empty `uei` says `uei is required`**, not `key`.
+- **A code list's `{code: flag}` form reads flags like a boolean field**: `"N"`, `0`, and `"false"` no longer mark a code set, and an unreadable flag keeps the value in `extra`.
 - **`joiner` goes out only with `flat`.** The vehicle and OTA lists sent it on every call.
 
 ### `makegov-tango-webhooks`

@@ -40,7 +40,7 @@ pub const SHAPE_ASSISTANCE_AWARDS_MINIMAL: &str = concat!(
 
 /// Default shape for [`Client::list_budget_accounts`](crate::Client::list_budget_accounts) and [`Client::get_budget_account`](crate::Client::get_budget_account).
 ///
-/// Mirrors the API's own default budget-account shape, including `data_through_period`, `account_category` and `source_anomalies` (decode the latter with [`BudgetSourceAnomaly::from_record`](crate::models::BudgetSourceAnomaly::from_record)).
+/// Mirrors the API's own default budget-account shape, including `data_through_period`, `account_category` and `source_anomalies` (typed as [`BudgetSourceAnomaly`](crate::models::BudgetSourceAnomaly) on [`BudgetAccountRecord::source_anomalies`](crate::models::BudgetAccountRecord::source_anomalies)).
 pub const SHAPE_BUDGET_ACCOUNTS_MINIMAL: &str = concat!(
     "id,federal_account_symbol,fiscal_year,data_through_period,agency_code,agency_name,",
     "bureau_name,",
