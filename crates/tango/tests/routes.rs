@@ -2844,14 +2844,18 @@ async fn list_metrics_sends_fiscal_year_group_by_and_rolling() {
     let c = make_client(&server);
     c.list_metrics(
         tango::ListMetricsOptions::new(tango::METRICS_OWNER_ENTITY, "UEI123456789", 24, "month")
-            .fiscal_year(true)
-            .group_by(["naics", "psc"]),
+            .metrics(
+                tango::MetricsOptions::builder()
+                    .fiscal_year(true)
+                    .group_by(["naics", "psc"])
+                    .build(),
+            ),
     )
     .await
     .expect("entity metrics");
     c.list_metrics(
         tango::ListMetricsOptions::new(tango::METRICS_OWNER_NAICS, "541512", 12, "quarter")
-            .rolling(true),
+            .metrics(tango::MetricsOptions::builder().rolling(true).build()),
     )
     .await
     .expect("naics metrics");

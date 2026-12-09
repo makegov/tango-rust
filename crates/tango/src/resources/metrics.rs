@@ -43,12 +43,8 @@ pub struct ListMetricsOptions {
     pub months: u32,
     /// Aggregation granularity (e.g. `"month"`, `"quarter"`, `"year"`).
     pub period_grouping: String,
-    /// `Some(true)` buckets by federal fiscal year rather than calendar year. Unset sends nothing.
-    pub fiscal_year: Option<bool>,
-    /// Fields to break the metrics down by, sent comma-joined as `group_by`; the API rejects a field it doesn't group by with a 400.
-    pub group_by: Vec<String>,
-    /// `Some(true)` adds rolling averages. The API skips them, with a warning, when `group_by` is set.
-    pub rolling: Option<bool>,
+    /// The `fiscal_year`, `group_by`, and `rolling` params the owner's metrics route takes.
+    pub metrics: MetricsOptions,
 }
 
 /// Options for [`Client::get_naics_metrics`], [`Client::get_psc_metrics`], and [`Client::get_entity_metrics`]; the default sends nothing.
@@ -96,40 +92,15 @@ impl ListMetricsOptions {
             owner_id: owner_id.into(),
             months,
             period_grouping: period_grouping.into(),
-            fiscal_year: None,
-            group_by: Vec::new(),
-            rolling: None,
+            metrics: MetricsOptions::default(),
         }
     }
 
-    /// Bucket by federal fiscal year (`true`) or calendar year (`false`).
+    /// Send `metrics`' `fiscal_year`, `group_by`, and `rolling` with the request.
     #[must_use]
-    pub fn fiscal_year(mut self, fiscal_year: bool) -> Self {
-        self.fiscal_year = Some(fiscal_year);
+    pub fn metrics(mut self, metrics: MetricsOptions) -> Self {
+        self.metrics = metrics;
         self
-    }
-
-    /// Break the metrics down by these fields.
-    #[must_use]
-    pub fn group_by(mut self, fields: impl IntoIterator<Item = impl Into<String>>) -> Self {
-        self.group_by = fields.into_iter().map(Into::into).collect();
-        self
-    }
-
-    /// Add rolling averages (`true`) or leave them off (`false`).
-    #[must_use]
-    pub fn rolling(mut self, rolling: bool) -> Self {
-        self.rolling = Some(rolling);
-        self
-    }
-
-    fn to_query(&self) -> Query {
-        MetricsOptions {
-            fiscal_year: self.fiscal_year,
-            group_by: self.group_by.clone(),
-            rolling: self.rolling,
-        }
-        .to_query()
     }
 }
 
@@ -211,7 +182,7 @@ impl Client {
     }
 
     /// Convenience dispatcher: route to NAICS / PSC / entity metrics based
-    /// on [`ListMetricsOptions::owner_type`], sending its `fiscal_year`, `group_by`, and `rolling`.
+    /// on [`ListMetricsOptions::owner_type`], sending its [`metrics`](ListMetricsOptions::metrics) params.
     ///
     /// Returns [`Error::Validation`] when:
     /// - `owner_id` is empty,
@@ -254,7 +225,8 @@ impl Client {
             opts.months,
             urlencoding(&opts.period_grouping),
         );
-        self.get_json::<Record>(&path, &opts.to_query()).await
+        self.get_json::<Record>(&path, &opts.metrics.to_query())
+            .await
     }
 }
 
