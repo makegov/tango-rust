@@ -1678,7 +1678,7 @@ async fn organizations_type_sends_one_key_per_value() {
 #[tokio::test]
 async fn joiner_goes_out_with_flat_on_every_shaped_route() {
     let server = MockServer::start_async().await;
-    let m = server
+    let lists = server
         .mock_async(|when, then| {
             when.method(GET)
                 .query_param("flat", "true")
@@ -1687,81 +1687,260 @@ async fn joiner_goes_out_with_flat_on_every_shaped_route() {
         })
         .await;
     let c = make_client(&server);
-    macro_rules! list {
-        ($method:ident, $ty:ty) => {
-            c.$method(<$ty>::builder().flat(true).joiner("__").build())
-                .await
-                .expect(stringify!($method));
-        };
-    }
-    macro_rules! get {
-        ($method:ident, $id:expr, $ty:ty) => {
-            c.$method($id, Some(<$ty>::builder().flat(true).joiner("__").build()))
-                .await
-                .expect(stringify!($method));
-        };
-    }
-    list!(
-        list_award_announcements,
-        tango::ListAwardAnnouncementsOptions
-    );
-    list!(list_budget_accounts, tango::ListBudgetAccountsOptions);
-    list!(list_contract_appeals, tango::ListContractAppealsOptions);
-    list!(list_contracts, tango::ListContractsOptions);
-    list!(list_dibbs_rfqs, tango::ListDibbsRfqsOptions);
-    list!(list_dibbs_rfps, tango::ListDibbsRfpsOptions);
-    list!(list_dibbs_awards, tango::ListDibbsAwardsOptions);
-    list!(list_ebuy_requests, tango::ListEbuyRequestsOptions);
-    list!(list_entities, tango::ListEntitiesOptions);
-    list!(list_exclusions, tango::ListExclusionsOptions);
-    list!(
-        list_federal_register_documents,
-        tango::ListFederalRegisterDocumentsOptions
-    );
-    list!(
-        list_gsa_elibrary_contracts,
-        tango::ListGsaElibraryContractsOptions
-    );
-    list!(list_idvs, tango::ListIDVsOptions);
-    list!(list_itdashboard, tango::ListItdashboardOptions);
-    list!(list_organizations, tango::ListOrganizationsOptions);
-    list!(list_naics, tango::ListNaicsOptions);
-    list!(list_psc, tango::ListPscOptions);
-    list!(list_mas_sins, tango::ListMasSinsOptions);
-    list!(
-        list_assistance_listings,
-        tango::ListAssistanceListingsOptions
-    );
-    list!(list_business_types, tango::ListBusinessTypesOptions);
-    list!(list_offices, tango::ListOfficesOptions);
-    list!(list_departments, tango::ListDepartmentsOptions);
-    list!(list_opportunities, tango::ListOpportunitiesOptions);
-    list!(list_notices, tango::ListNoticesOptions);
-    list!(list_forecasts, tango::ListForecastsOptions);
-    list!(list_grants, tango::ListGrantsOptions);
-    list!(list_protests, tango::ListProtestsOptions);
-    list!(list_sbir_topics, tango::ListSbirTopicsOptions);
-    list!(list_sbir_solicitations, tango::ListSbirSolicitationsOptions);
-    list!(list_sled_opportunities, tango::ListSledOpportunitiesOptions);
-    list!(list_sled_forecasts, tango::ListSledForecastsOptions);
-    c.list_vehicle_awardees(
-        "V1",
-        tango::ListVehicleAwardeesOptions::builder()
+    c.list_agency_awarding_contracts(
+        "X1",
+        tango::AgencyContractsOptions::builder()
             .flat(true)
             .joiner("__")
             .build(),
     )
     .await
-    .expect("awardees");
-    c.list_vehicle_orders(
-        "V1",
-        tango::ListVehicleOrdersOptions::builder()
+    .expect("list_agency_awarding_contracts");
+    c.list_agency_funding_contracts(
+        "X1",
+        tango::AgencyContractsOptions::builder()
             .flat(true)
             .joiner("__")
             .build(),
     )
     .await
-    .expect("orders");
+    .expect("list_agency_funding_contracts");
+    c.list_assistance_grants(
+        tango::ListAssistanceAwardsOptions::builder()
+            .flat(true)
+            .joiner("__")
+            .build(),
+    )
+    .await
+    .expect("list_assistance_grants");
+    c.list_assistance_loans(
+        tango::ListAssistanceAwardsOptions::builder()
+            .flat(true)
+            .joiner("__")
+            .build(),
+    )
+    .await
+    .expect("list_assistance_loans");
+    c.list_assistance_direct_payments(
+        tango::ListAssistanceAwardsOptions::builder()
+            .flat(true)
+            .joiner("__")
+            .build(),
+    )
+    .await
+    .expect("list_assistance_direct_payments");
+    c.list_assistance_other(
+        tango::ListAssistanceAwardsOptions::builder()
+            .flat(true)
+            .joiner("__")
+            .build(),
+    )
+    .await
+    .expect("list_assistance_other");
+    c.list_award_announcements(
+        tango::ListAwardAnnouncementsOptions::builder()
+            .flat(true)
+            .joiner("__")
+            .build(),
+    )
+    .await
+    .expect("list_award_announcements");
+    c.list_budget_accounts(
+        tango::ListBudgetAccountsOptions::builder()
+            .flat(true)
+            .joiner("__")
+            .build(),
+    )
+    .await
+    .expect("list_budget_accounts");
+    c.list_contract_appeals(
+        tango::ListContractAppealsOptions::builder()
+            .flat(true)
+            .joiner("__")
+            .build(),
+    )
+    .await
+    .expect("list_contract_appeals");
+    c.list_contracts(
+        tango::ListContractsOptions::builder()
+            .flat(true)
+            .joiner("__")
+            .build(),
+    )
+    .await
+    .expect("list_contracts");
+    c.list_contract_subawards(
+        "X1",
+        Some(
+            tango::ListSubawardsOptions::builder()
+                .flat(true)
+                .joiner("__")
+                .build(),
+        ),
+    )
+    .await
+    .expect("list_contract_subawards");
+    c.list_dibbs_rfqs(
+        tango::ListDibbsRfqsOptions::builder()
+            .flat(true)
+            .joiner("__")
+            .build(),
+    )
+    .await
+    .expect("list_dibbs_rfqs");
+    c.list_dibbs_rfps(
+        tango::ListDibbsRfpsOptions::builder()
+            .flat(true)
+            .joiner("__")
+            .build(),
+    )
+    .await
+    .expect("list_dibbs_rfps");
+    c.list_dibbs_awards(
+        tango::ListDibbsAwardsOptions::builder()
+            .flat(true)
+            .joiner("__")
+            .build(),
+    )
+    .await
+    .expect("list_dibbs_awards");
+    c.list_ebuy_requests(
+        tango::ListEbuyRequestsOptions::builder()
+            .flat(true)
+            .joiner("__")
+            .build(),
+    )
+    .await
+    .expect("list_ebuy_requests");
+    c.list_entities(
+        tango::ListEntitiesOptions::builder()
+            .flat(true)
+            .joiner("__")
+            .build(),
+    )
+    .await
+    .expect("list_entities");
+    c.list_entity_contracts(
+        "X1",
+        tango::EntitySubresourceOptions::builder()
+            .flat(true)
+            .joiner("__")
+            .build(),
+    )
+    .await
+    .expect("list_entity_contracts");
+    c.list_entity_idvs(
+        "X1",
+        tango::EntitySubresourceOptions::builder()
+            .flat(true)
+            .joiner("__")
+            .build(),
+    )
+    .await
+    .expect("list_entity_idvs");
+    c.list_entity_otas(
+        "X1",
+        tango::EntitySubresourceOptions::builder()
+            .flat(true)
+            .joiner("__")
+            .build(),
+    )
+    .await
+    .expect("list_entity_otas");
+    c.list_entity_otidvs(
+        "X1",
+        tango::EntitySubresourceOptions::builder()
+            .flat(true)
+            .joiner("__")
+            .build(),
+    )
+    .await
+    .expect("list_entity_otidvs");
+    c.list_entity_subawards(
+        "X1",
+        tango::ListSubawardsOptions::builder()
+            .flat(true)
+            .joiner("__")
+            .build(),
+    )
+    .await
+    .expect("list_entity_subawards");
+    c.list_entity_lcats(
+        "X1",
+        tango::LcatSubresourceOptions::builder()
+            .flat(true)
+            .joiner("__")
+            .build(),
+    )
+    .await
+    .expect("list_entity_lcats");
+    c.list_exclusions(
+        tango::ListExclusionsOptions::builder()
+            .flat(true)
+            .joiner("__")
+            .build(),
+    )
+    .await
+    .expect("list_exclusions");
+    c.list_federal_register_documents(
+        tango::ListFederalRegisterDocumentsOptions::builder()
+            .flat(true)
+            .joiner("__")
+            .build(),
+    )
+    .await
+    .expect("list_federal_register_documents");
+    c.list_gsa_elibrary_contracts(
+        tango::ListGsaElibraryContractsOptions::builder()
+            .flat(true)
+            .joiner("__")
+            .build(),
+    )
+    .await
+    .expect("list_gsa_elibrary_contracts");
+    c.list_idv_awards(
+        "X1",
+        tango::ListIdvAwardsOptions::builder()
+            .flat(true)
+            .joiner("__")
+            .build(),
+    )
+    .await
+    .expect("list_idv_awards");
+    c.list_idv_child_idvs(
+        "X1",
+        tango::ListIdvChildIdvsOptions::builder()
+            .flat(true)
+            .joiner("__")
+            .build(),
+    )
+    .await
+    .expect("list_idv_child_idvs");
+    c.list_idv_lcats(
+        "X1",
+        tango::LcatSubresourceOptions::builder()
+            .flat(true)
+            .joiner("__")
+            .build(),
+    )
+    .await
+    .expect("list_idv_lcats");
+    c.list_idvs(
+        tango::ListIDVsOptions::builder()
+            .flat(true)
+            .joiner("__")
+            .build(),
+    )
+    .await
+    .expect("list_idvs");
+    c.list_itdashboard(
+        tango::ListItdashboardOptions::builder()
+            .flat(true)
+            .joiner("__")
+            .build(),
+    )
+    .await
+    .expect("list_itdashboard");
     c.list_lcats(
         tango::ListLcatsOptions::builder()
             .uei("UEI123456789")
@@ -1770,38 +1949,695 @@ async fn joiner_goes_out_with_flat_on_every_shaped_route() {
             .build(),
     )
     .await
-    .expect("lcats");
-    get!(get_agency, "9700", tango::GetAgencyOptions);
-    get!(get_assistance_grant, "G1", tango::GetAssistanceAwardOptions);
-    get!(
-        get_award_announcement,
-        "A1",
-        tango::GetAwardAnnouncementOptions
-    );
-    get!(get_contract_appeal, "U1", tango::GetContractAppealOptions);
-    get!(get_dibbs_rfq, "R1", tango::GetDibbsOptions);
-    get!(get_ebuy_request, "RFQ1", tango::GetEbuyRequestOptions);
-    get!(get_entity, "UEI123456789", tango::GetEntityOptions);
-    get!(get_exclusion, "E1", tango::GetExclusionOptions);
-    get!(
-        get_federal_register_document,
-        "2026-00001",
-        tango::GetFederalRegisterDocumentOptions
-    );
-    get!(
-        get_gsa_elibrary_contract,
-        "GS1",
-        tango::GetGsaElibraryContractOptions
-    );
-    get!(get_idv, "I1", tango::GetIDVOptions);
-    get!(get_itdashboard, "UII1", tango::GetItdashboardOptions);
-    get!(get_ota, "O1", tango::GetOTAOptions);
-    get!(get_otidv, "OI1", tango::GetOTIDVOptions);
-    get!(get_protest, "P1", tango::GetProtestOptions);
-    get!(get_sbir_topic, "T1", tango::GetSbirOptions);
-    get!(get_sled_opportunity, "S1", tango::GetSledOptions);
-    get!(get_vehicle, "V1", tango::GetVehicleOptions);
-    m.assert_hits_async(52).await;
+    .expect("list_lcats");
+    c.list_organizations(
+        tango::ListOrganizationsOptions::builder()
+            .flat(true)
+            .joiner("__")
+            .build(),
+    )
+    .await
+    .expect("list_organizations");
+    c.list_naics(
+        tango::ListNaicsOptions::builder()
+            .flat(true)
+            .joiner("__")
+            .build(),
+    )
+    .await
+    .expect("list_naics");
+    c.list_psc(
+        tango::ListPscOptions::builder()
+            .flat(true)
+            .joiner("__")
+            .build(),
+    )
+    .await
+    .expect("list_psc");
+    c.list_mas_sins(
+        tango::ListMasSinsOptions::builder()
+            .flat(true)
+            .joiner("__")
+            .build(),
+    )
+    .await
+    .expect("list_mas_sins");
+    c.list_assistance_listings(
+        tango::ListAssistanceListingsOptions::builder()
+            .flat(true)
+            .joiner("__")
+            .build(),
+    )
+    .await
+    .expect("list_assistance_listings");
+    c.list_business_types(
+        tango::ListBusinessTypesOptions::builder()
+            .flat(true)
+            .joiner("__")
+            .build(),
+    )
+    .await
+    .expect("list_business_types");
+    c.list_offices(
+        tango::ListOfficesOptions::builder()
+            .flat(true)
+            .joiner("__")
+            .build(),
+    )
+    .await
+    .expect("list_offices");
+    c.list_departments(
+        tango::ListDepartmentsOptions::builder()
+            .flat(true)
+            .joiner("__")
+            .build(),
+    )
+    .await
+    .expect("list_departments");
+    c.list_opportunities(
+        tango::ListOpportunitiesOptions::builder()
+            .flat(true)
+            .joiner("__")
+            .build(),
+    )
+    .await
+    .expect("list_opportunities");
+    c.list_notices(
+        tango::ListNoticesOptions::builder()
+            .flat(true)
+            .joiner("__")
+            .build(),
+    )
+    .await
+    .expect("list_notices");
+    c.list_forecasts(
+        tango::ListForecastsOptions::builder()
+            .flat(true)
+            .joiner("__")
+            .build(),
+    )
+    .await
+    .expect("list_forecasts");
+    c.list_grants(
+        tango::ListGrantsOptions::builder()
+            .flat(true)
+            .joiner("__")
+            .build(),
+    )
+    .await
+    .expect("list_grants");
+    c.list_otas(
+        tango::ListOTAsOptions::builder()
+            .flat(true)
+            .joiner("__")
+            .build(),
+    )
+    .await
+    .expect("list_otas");
+    c.list_otidvs(
+        tango::ListOTIDVsOptions::builder()
+            .flat(true)
+            .joiner("__")
+            .build(),
+    )
+    .await
+    .expect("list_otidvs");
+    c.list_otidv_awards(
+        "X1",
+        tango::ListOTIDVAwardsOptions::builder()
+            .flat(true)
+            .joiner("__")
+            .build(),
+    )
+    .await
+    .expect("list_otidv_awards");
+    c.list_protests(
+        tango::ListProtestsOptions::builder()
+            .flat(true)
+            .joiner("__")
+            .build(),
+    )
+    .await
+    .expect("list_protests");
+    c.list_sbir_topics(
+        tango::ListSbirTopicsOptions::builder()
+            .flat(true)
+            .joiner("__")
+            .build(),
+    )
+    .await
+    .expect("list_sbir_topics");
+    c.list_sbir_solicitations(
+        tango::ListSbirSolicitationsOptions::builder()
+            .flat(true)
+            .joiner("__")
+            .build(),
+    )
+    .await
+    .expect("list_sbir_solicitations");
+    c.list_sled_opportunities(
+        tango::ListSledOpportunitiesOptions::builder()
+            .flat(true)
+            .joiner("__")
+            .build(),
+    )
+    .await
+    .expect("list_sled_opportunities");
+    c.list_sled_forecasts(
+        tango::ListSledForecastsOptions::builder()
+            .flat(true)
+            .joiner("__")
+            .build(),
+    )
+    .await
+    .expect("list_sled_forecasts");
+    c.list_subawards(
+        tango::ListSubawardsOptions::builder()
+            .flat(true)
+            .joiner("__")
+            .build(),
+    )
+    .await
+    .expect("list_subawards");
+    c.list_subgrants(
+        tango::ListSubgrantsOptions::builder()
+            .flat(true)
+            .joiner("__")
+            .build(),
+    )
+    .await
+    .expect("list_subgrants");
+    c.list_assistance_grant_subgrants(
+        "X1",
+        tango::ListSubgrantsOptions::builder()
+            .flat(true)
+            .joiner("__")
+            .build(),
+    )
+    .await
+    .expect("list_assistance_grant_subgrants");
+    c.list_assistance_loan_subgrants(
+        "X1",
+        tango::ListSubgrantsOptions::builder()
+            .flat(true)
+            .joiner("__")
+            .build(),
+    )
+    .await
+    .expect("list_assistance_loan_subgrants");
+    c.list_assistance_direct_payment_subgrants(
+        "X1",
+        tango::ListSubgrantsOptions::builder()
+            .flat(true)
+            .joiner("__")
+            .build(),
+    )
+    .await
+    .expect("list_assistance_direct_payment_subgrants");
+    c.list_assistance_other_subgrants(
+        "X1",
+        tango::ListSubgrantsOptions::builder()
+            .flat(true)
+            .joiner("__")
+            .build(),
+    )
+    .await
+    .expect("list_assistance_other_subgrants");
+    c.list_entity_subgrants(
+        "X1",
+        tango::ListSubgrantsOptions::builder()
+            .flat(true)
+            .joiner("__")
+            .build(),
+    )
+    .await
+    .expect("list_entity_subgrants");
+    c.list_vehicle_awardees(
+        "X1",
+        tango::ListVehicleAwardeesOptions::builder()
+            .flat(true)
+            .joiner("__")
+            .build(),
+    )
+    .await
+    .expect("list_vehicle_awardees");
+    c.list_vehicle_orders(
+        "X1",
+        tango::ListVehicleOrdersOptions::builder()
+            .flat(true)
+            .joiner("__")
+            .build(),
+    )
+    .await
+    .expect("list_vehicle_orders");
+    c.list_vehicles(
+        tango::ListVehiclesOptions::builder()
+            .flat(true)
+            .joiner("__")
+            .build(),
+    )
+    .await
+    .expect("list_vehicles");
+    lists.assert_hits_async(61).await;
+    lists.delete_async().await;
+    let gets = server
+        .mock_async(|when, then| {
+            when.method(GET)
+                .query_param("flat", "true")
+                .query_param("joiner", "__");
+            then.status(200).json_body(json!({"key": "K1"}));
+        })
+        .await;
+    c.get_agency(
+        "X1",
+        Some(
+            tango::GetAgencyOptions::builder()
+                .flat(true)
+                .joiner("__")
+                .build(),
+        ),
+    )
+    .await
+    .expect("get_agency");
+    c.get_assistance_grant(
+        "X1",
+        Some(
+            tango::GetAssistanceAwardOptions::builder()
+                .flat(true)
+                .joiner("__")
+                .build(),
+        ),
+    )
+    .await
+    .expect("get_assistance_grant");
+    c.get_assistance_loan(
+        "X1",
+        Some(
+            tango::GetAssistanceAwardOptions::builder()
+                .flat(true)
+                .joiner("__")
+                .build(),
+        ),
+    )
+    .await
+    .expect("get_assistance_loan");
+    c.get_assistance_direct_payment(
+        "X1",
+        Some(
+            tango::GetAssistanceAwardOptions::builder()
+                .flat(true)
+                .joiner("__")
+                .build(),
+        ),
+    )
+    .await
+    .expect("get_assistance_direct_payment");
+    c.get_assistance_other(
+        "X1",
+        Some(
+            tango::GetAssistanceAwardOptions::builder()
+                .flat(true)
+                .joiner("__")
+                .build(),
+        ),
+    )
+    .await
+    .expect("get_assistance_other");
+    c.get_award_announcement(
+        "X1",
+        Some(
+            tango::GetAwardAnnouncementOptions::builder()
+                .flat(true)
+                .joiner("__")
+                .build(),
+        ),
+    )
+    .await
+    .expect("get_award_announcement");
+    c.get_budget_account(
+        "X1",
+        Some(
+            tango::GetBudgetAccountOptions::builder()
+                .flat(true)
+                .joiner("__")
+                .build(),
+        ),
+    )
+    .await
+    .expect("get_budget_account");
+    c.get_contract_appeal(
+        "X1",
+        Some(
+            tango::GetContractAppealOptions::builder()
+                .flat(true)
+                .joiner("__")
+                .build(),
+        ),
+    )
+    .await
+    .expect("get_contract_appeal");
+    c.get_contract(
+        "X1",
+        Some(
+            tango::GetContractOptions::builder()
+                .flat(true)
+                .joiner("__")
+                .build(),
+        ),
+    )
+    .await
+    .expect("get_contract");
+    c.get_dibbs_rfq(
+        "X1",
+        Some(
+            tango::GetDibbsOptions::builder()
+                .flat(true)
+                .joiner("__")
+                .build(),
+        ),
+    )
+    .await
+    .expect("get_dibbs_rfq");
+    c.get_dibbs_rfp(
+        "X1",
+        Some(
+            tango::GetDibbsOptions::builder()
+                .flat(true)
+                .joiner("__")
+                .build(),
+        ),
+    )
+    .await
+    .expect("get_dibbs_rfp");
+    c.get_dibbs_award(
+        "X1",
+        Some(
+            tango::GetDibbsOptions::builder()
+                .flat(true)
+                .joiner("__")
+                .build(),
+        ),
+    )
+    .await
+    .expect("get_dibbs_award");
+    c.get_ebuy_request(
+        "X1",
+        Some(
+            tango::GetEbuyRequestOptions::builder()
+                .flat(true)
+                .joiner("__")
+                .build(),
+        ),
+    )
+    .await
+    .expect("get_ebuy_request");
+    c.get_entity(
+        "X1",
+        Some(
+            tango::GetEntityOptions::builder()
+                .flat(true)
+                .joiner("__")
+                .build(),
+        ),
+    )
+    .await
+    .expect("get_entity");
+    c.get_exclusion(
+        "X1",
+        Some(
+            tango::GetExclusionOptions::builder()
+                .flat(true)
+                .joiner("__")
+                .build(),
+        ),
+    )
+    .await
+    .expect("get_exclusion");
+    c.get_federal_register_document(
+        "X1",
+        Some(
+            tango::GetFederalRegisterDocumentOptions::builder()
+                .flat(true)
+                .joiner("__")
+                .build(),
+        ),
+    )
+    .await
+    .expect("get_federal_register_document");
+    c.get_gsa_elibrary_contract(
+        "X1",
+        Some(
+            tango::GetGsaElibraryContractOptions::builder()
+                .flat(true)
+                .joiner("__")
+                .build(),
+        ),
+    )
+    .await
+    .expect("get_gsa_elibrary_contract");
+    c.get_idv(
+        "X1",
+        Some(
+            tango::GetIDVOptions::builder()
+                .flat(true)
+                .joiner("__")
+                .build(),
+        ),
+    )
+    .await
+    .expect("get_idv");
+    c.get_itdashboard(
+        "X1",
+        Some(
+            tango::GetItdashboardOptions::builder()
+                .flat(true)
+                .joiner("__")
+                .build(),
+        ),
+    )
+    .await
+    .expect("get_itdashboard");
+    c.get_organization(
+        "X1",
+        Some(
+            tango::GetOrganizationOptions::builder()
+                .flat(true)
+                .joiner("__")
+                .build(),
+        ),
+    )
+    .await
+    .expect("get_organization");
+    c.get_naics(
+        "X1",
+        Some(
+            tango::GetNaicsOptions::builder()
+                .flat(true)
+                .joiner("__")
+                .build(),
+        ),
+    )
+    .await
+    .expect("get_naics");
+    c.get_psc(
+        "X1",
+        Some(
+            tango::GetPscOptions::builder()
+                .flat(true)
+                .joiner("__")
+                .build(),
+        ),
+    )
+    .await
+    .expect("get_psc");
+    c.get_mas_sin(
+        "X1",
+        Some(
+            tango::GetMasSinOptions::builder()
+                .flat(true)
+                .joiner("__")
+                .build(),
+        ),
+    )
+    .await
+    .expect("get_mas_sin");
+    c.get_assistance_listing(
+        "X1",
+        Some(
+            tango::GetAssistanceListingOptions::builder()
+                .flat(true)
+                .joiner("__")
+                .build(),
+        ),
+    )
+    .await
+    .expect("get_assistance_listing");
+    c.get_business_type(
+        "X1",
+        Some(
+            tango::GetBusinessTypeOptions::builder()
+                .flat(true)
+                .joiner("__")
+                .build(),
+        ),
+    )
+    .await
+    .expect("get_business_type");
+    c.get_opportunity(
+        "X1",
+        Some(
+            tango::GetOpportunityOptions::builder()
+                .flat(true)
+                .joiner("__")
+                .build(),
+        ),
+    )
+    .await
+    .expect("get_opportunity");
+    c.get_notice(
+        "X1",
+        Some(
+            tango::GetNoticeOptions::builder()
+                .flat(true)
+                .joiner("__")
+                .build(),
+        ),
+    )
+    .await
+    .expect("get_notice");
+    c.get_forecast(
+        "X1",
+        Some(
+            tango::GetForecastOptions::builder()
+                .flat(true)
+                .joiner("__")
+                .build(),
+        ),
+    )
+    .await
+    .expect("get_forecast");
+    c.get_grant(
+        "X1",
+        Some(
+            tango::GetGrantOptions::builder()
+                .flat(true)
+                .joiner("__")
+                .build(),
+        ),
+    )
+    .await
+    .expect("get_grant");
+    c.get_ota(
+        "X1",
+        Some(
+            tango::GetOTAOptions::builder()
+                .flat(true)
+                .joiner("__")
+                .build(),
+        ),
+    )
+    .await
+    .expect("get_ota");
+    c.get_otidv(
+        "X1",
+        Some(
+            tango::GetOTIDVOptions::builder()
+                .flat(true)
+                .joiner("__")
+                .build(),
+        ),
+    )
+    .await
+    .expect("get_otidv");
+    c.get_protest(
+        "X1",
+        Some(
+            tango::GetProtestOptions::builder()
+                .flat(true)
+                .joiner("__")
+                .build(),
+        ),
+    )
+    .await
+    .expect("get_protest");
+    c.get_sbir_topic(
+        "X1",
+        Some(
+            tango::GetSbirOptions::builder()
+                .flat(true)
+                .joiner("__")
+                .build(),
+        ),
+    )
+    .await
+    .expect("get_sbir_topic");
+    c.get_sbir_solicitation(
+        "X1",
+        Some(
+            tango::GetSbirOptions::builder()
+                .flat(true)
+                .joiner("__")
+                .build(),
+        ),
+    )
+    .await
+    .expect("get_sbir_solicitation");
+    c.get_sled_opportunity(
+        "X1",
+        Some(
+            tango::GetSledOptions::builder()
+                .flat(true)
+                .joiner("__")
+                .build(),
+        ),
+    )
+    .await
+    .expect("get_sled_opportunity");
+    c.get_sled_forecast(
+        "X1",
+        Some(
+            tango::GetSledOptions::builder()
+                .flat(true)
+                .joiner("__")
+                .build(),
+        ),
+    )
+    .await
+    .expect("get_sled_forecast");
+    c.get_subaward(
+        "X1",
+        Some(
+            tango::GetSubawardOptions::builder()
+                .flat(true)
+                .joiner("__")
+                .build(),
+        ),
+    )
+    .await
+    .expect("get_subaward");
+    c.get_subgrant(
+        "X1",
+        Some(
+            tango::GetSubgrantOptions::builder()
+                .flat(true)
+                .joiner("__")
+                .build(),
+        ),
+    )
+    .await
+    .expect("get_subgrant");
+    c.get_vehicle(
+        "X1",
+        Some(
+            tango::GetVehicleOptions::builder()
+                .flat(true)
+                .joiner("__")
+                .build(),
+        ),
+    )
+    .await
+    .expect("get_vehicle");
+    gets.assert_hits_async(39).await;
 }
 
 #[tokio::test]
@@ -3016,4 +3852,74 @@ async fn typed_list_filters_encode_by_their_params_rule() {
     .expect("budget");
     contracts.assert_async().await;
     budget.assert_async().await;
+}
+
+#[tokio::test]
+async fn list_lcats_sends_its_options_to_the_owners_route() {
+    fn sent_every_option(req: &HttpMockRequest) -> bool {
+        query_is(
+            req,
+            &[
+                ("page", "2"),
+                ("limit", "50"),
+                ("shape", "labor_category,rate"),
+                ("flat", "true"),
+                ("joiner", "__"),
+                ("ordering", "labor_category"),
+                ("search", "software engineer"),
+                ("region", "west"),
+            ],
+        )
+    }
+    let server = MockServer::start_async().await;
+    let entity = server
+        .mock_async(|when, then| {
+            when.method(GET)
+                .path("/api/entities/UEI123456789/lcats/")
+                .matches(sent_every_option);
+            then.status(200).json_body(page(json!([])));
+        })
+        .await;
+    let idv = server
+        .mock_async(|when, then| {
+            when.method(GET)
+                .path("/api/idvs/I1/lcats/")
+                .matches(sent_every_option);
+            then.status(200).json_body(page(json!([])));
+        })
+        .await;
+    let c = make_client(&server);
+    let extra = std::collections::BTreeMap::from([("region".to_string(), "west".to_string())]);
+    c.list_lcats(
+        tango::ListLcatsOptions::builder()
+            .uei("UEI123456789")
+            .page(2u32)
+            .limit(50u32)
+            .shape("labor_category,rate")
+            .flat(true)
+            .joiner("__")
+            .ordering("labor_category")
+            .search("software engineer")
+            .extra(extra.clone())
+            .build(),
+    )
+    .await
+    .expect("entity lcats");
+    c.list_lcats(
+        tango::ListLcatsOptions::builder()
+            .idv_key("I1")
+            .page(2u32)
+            .limit(50u32)
+            .shape("labor_category,rate")
+            .flat(true)
+            .joiner("__")
+            .ordering("labor_category")
+            .search("software engineer")
+            .extra(extra)
+            .build(),
+    )
+    .await
+    .expect("idv lcats");
+    entity.assert_async().await;
+    idv.assert_async().await;
 }
