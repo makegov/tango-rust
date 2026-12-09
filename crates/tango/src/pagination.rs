@@ -221,7 +221,9 @@ pub(crate) use paged;
 ///
 /// Yields `T` items one at a time, fetching successive pages on demand.
 ///
-/// The first request asks for the page or cursor set on the options, so a stream can resume where an earlier one stopped; later requests follow the server's `next`: its `cursor` on a keyset route, its `page` on a page-numbered one. The stream stops when `next` is null, and ends with [`Error::Pagination`] when `next` lacks that param.
+/// The first request asks for the options' own page or cursor, so a stream can resume where another stopped.
+///
+/// Later requests follow the server's `next`: its `cursor` on a keyset route, its `page` on a page-numbered one. The stream stops when `next` is null, and ends with [`Error::Pagination`] when `next` lacks that param.
 ///
 /// Construct with the `iterate_*` methods on [`Client`]; you typically use
 /// `try_next().await` (via [`futures::TryStreamExt`]) or `collect_all().await`.

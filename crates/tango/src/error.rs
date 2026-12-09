@@ -21,7 +21,7 @@ use std::time::Duration;
 /// - `{"error": "...", "code": "tier_required", ...}` on a plan-gated 403
 /// - `{"detail": "...", "wait_in_seconds": N}` on a 429, and `{"detail": "..."}` on a 401
 ///
-/// A coming API release adds `detail` and `code` to every error and fills `issues` for rejected parameters too; [`detail`](ErrorBody::detail), [`code`](ErrorBody::code), and [`issues`](ErrorBody::issues) read both forms.
+/// A coming API release adds `detail` and `code` to every error, and `issues` for rejected parameters; the accessors below read both forms.
 /// The raw decoded JSON is preserved in [`ErrorBody::raw`] for callers that need to inspect a custom shape.
 /// [`ErrorBody::message`] is the server's own explanation: the first non-empty string among the envelope keys `error`, `message` and `detail`.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -76,7 +76,8 @@ impl ErrorBody {
 
 /// One structured issue from an error body's `issues` list.
 ///
-/// Every field is optional. Today the API sends issues only for a rejected `shape`, each naming just `path` and `reason`, e.g. `{"path": "naem", "reason": "unknown_field"}`; `location`, `expected`, `received`, and `suggestion` come with the API's structured errors.
+/// Every field is optional. Today the API sends issues only for a rejected `shape`, with just `path` and `reason`, e.g. `{"path": "naem", "reason": "unknown_field"}`.
+/// `location`, `expected`, `received`, and `suggestion` come with the API's structured errors.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct ErrorIssue {

@@ -1,6 +1,8 @@
-//! The keyset award lists' shared options: the contract filters behind [`ListContractsOptions`](crate::ListContractsOptions) and [`ListIdvAwardsOptions`](crate::ListIdvAwardsOptions), and the IDV filters behind [`ListIDVsOptions`](crate::ListIDVsOptions) and [`ListIdvChildIdvsOptions`](crate::ListIdvChildIdvsOptions).
+//! The filters the keyset award lists share: the contract set (contracts, IDV awards) and the IDV set (IDVs, child IDVs).
 
-/// Declares a keyset award list's options struct: paging, shaping, the shared `contract` or `idv` filters, the fields given, and `extra`, plus a `push_award_params` that sends all but the fields given and `extra`.
+/// Declares a keyset award list's options: paging, shaping, the `contract` or `idv` filters, the fields given, and `extra`.
+///
+/// Its `push_award_params` sends all but the fields given and `extra`.
 macro_rules! award_list_options {
     (contract, $(#[$meta:meta])* $name:ident, $preset:ident { $($(#[$fmeta:meta])* $field:ident: $fty:ty,)* }) => {
         $(#[$meta])*

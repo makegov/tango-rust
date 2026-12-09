@@ -173,7 +173,7 @@ pub(crate) use shape_options;
 
 /// Append the caller's `extra` pairs, each replacing any typed pair with the same key so no key is sent twice.
 ///
-/// A key the query's paging already sends (`page` or `cursor`, and `limit`) is an error naming the typed option to use instead: an `iterate_*` stream overwrites that option on every fetch, so an `extra` copy would pin every request to one page.
+/// A key the route's paging sends (`page` or `cursor`, and `limit`) is an error naming the typed option: an `extra` copy would pin an `iterate_*` stream to one page.
 pub(crate) fn apply_extra(q: &mut Query, extra: &BTreeMap<String, String>) -> Result<()> {
     if let Some(key) = extra.keys().find(|k| q.paging_keys.contains(&k.as_str())) {
         return Err(Error::Validation {

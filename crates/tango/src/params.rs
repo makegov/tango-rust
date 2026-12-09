@@ -1,6 +1,6 @@
-//! Typed list values for query params the API reads as several values in one: [`Pipe`] for filters that match any of several values, [`Comma`] for the budget `*__in` filters.
+//! List values for query params: [`Pipe`] for filters that match any of several values, [`Comma`] for the budget `*__in` filters.
 //!
-//! Each holds the encoded param, so a list is encoded where the option is set, by the contract's rule for that param, and the request builder sends the string as is.
+//! Each holds the encoded param, so a list is encoded where the option is set and the request builder sends the string as is.
 
 use std::fmt;
 use std::ops::Deref;
@@ -87,7 +87,7 @@ joined!(
     /// A filter value the API matches any of: one string, sent as written, or a list, sent joined with `|`.
     ///
     /// Every filter typed `Option<Pipe>` takes either: `.uei("ABCDEF123456")`, `.uei(["ABCDEF123456", "GHIJKL789012"])`, or a `Vec`.
-    /// A string already joined with `|` goes out unchanged. For a param set through an options type's `extra` map, `Pipe::from([..]).into()` gives the joined string.
+    /// A string already joined with `|` goes out unchanged. For an `extra` entry, `Pipe::from([..]).into()` gives the joined string.
     Pipe,
     "|"
 );
