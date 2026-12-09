@@ -11,7 +11,7 @@
 
 use crate::client::Client;
 use crate::error::{Error, Result};
-use crate::internal::{apply_pagination, push_opt};
+use crate::internal::{apply_extra, apply_pagination, push_opt};
 use crate::pagination::{FetchFn, Page, PageStream};
 use crate::resources::agencies::urlencoding;
 use crate::Record;
@@ -103,11 +103,7 @@ impl EntitySubresourceOptions {
         }
         push_opt(&mut q, "ordering", self.ordering.as_deref());
         push_opt(&mut q, "search", self.search.as_deref());
-        for (k, v) in &self.extra {
-            if !v.is_empty() {
-                q.push((k.clone(), v.clone()));
-            }
-        }
+        apply_extra(&mut q, &self.extra);
         q
     }
 }

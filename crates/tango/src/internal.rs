@@ -6,6 +6,7 @@
 //! to repeat `page` / `limit` / `cursor` per resource.
 
 use bon::Builder;
+use std::collections::BTreeMap;
 
 /// Pagination, shape, and flattening options common to every list endpoint.
 ///
@@ -88,6 +89,14 @@ pub(crate) fn apply_pagination(
     }
     if flat_lists {
         q.push(("flat_lists".into(), "true".into()));
+    }
+}
+
+/// Append the caller's `extra` pairs, each replacing any first-class pair with the same key so no key is sent twice.
+pub(crate) fn apply_extra(q: &mut Vec<(String, String)>, extra: &BTreeMap<String, String>) {
+    for (k, v) in extra.iter().filter(|(_, v)| !v.is_empty()) {
+        q.retain(|(existing, _)| existing != k);
+        q.push((k.clone(), v.clone()));
     }
 }
 
@@ -176,6 +185,27 @@ mod tests {
         opts.apply(&mut q);
         assert!(q.contains(&("flat".into(), "true".into())));
         assert!(q.contains(&("flat_lists".into(), "true".into())));
+    }
+
+    #[test]
+    fn extra_replaces_a_first_class_key() {
+        let mut q = vec![
+            ("limit".to_string(), "25".to_string()),
+            ("shape".to_string(), "key".to_string()),
+        ];
+        let mut extra = BTreeMap::new();
+        extra.insert("shape".to_string(), "key,piid".to_string());
+        extra.insert("new_filter".to_string(), "x".to_string());
+        extra.insert("limit".to_string(), String::new());
+        apply_extra(&mut q, &extra);
+        assert_eq!(
+            q,
+            vec![
+                ("limit".to_string(), "25".to_string()),
+                ("new_filter".to_string(), "x".to_string()),
+                ("shape".to_string(), "key,piid".to_string()),
+            ]
+        );
     }
 
     #[test]

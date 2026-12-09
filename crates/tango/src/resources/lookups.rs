@@ -6,7 +6,9 @@
 
 use crate::client::Client;
 use crate::error::{Error, Result};
-use crate::internal::{apply_pagination, deprecated_ignored_setters, push_opt, push_opt_bool};
+use crate::internal::{
+    apply_extra, apply_pagination, deprecated_ignored_setters, push_opt, push_opt_bool,
+};
 use crate::pagination::{FetchFn, Page, PageStream};
 use crate::resources::agencies::urlencoding;
 use crate::Record;
@@ -83,11 +85,7 @@ impl ListOrganizationsOptions {
         push_opt(&mut q, "cgac", self.cgac.as_deref());
         push_opt(&mut q, "parent", self.parent.as_deref());
         push_opt_bool(&mut q, "include_inactive", self.include_inactive);
-        for (k, v) in &self.extra {
-            if !v.is_empty() {
-                q.push((k.clone(), v.clone()));
-            }
-        }
+        apply_extra(&mut q, &self.extra);
         q
     }
 }
@@ -181,11 +179,7 @@ impl ListNaicsOptions {
             "employee_limit_lte",
             self.employee_limit_lte.as_deref(),
         );
-        for (k, v) in &self.extra {
-            if !v.is_empty() {
-                q.push((k.clone(), v.clone()));
-            }
-        }
+        apply_extra(&mut q, &self.extra);
         q
     }
 }
@@ -246,11 +240,7 @@ impl ListPscOptions {
             self.flat_lists,
         );
         push_opt_bool(&mut q, "has_awards", self.has_awards);
-        for (k, v) in &self.extra {
-            if !v.is_empty() {
-                q.push((k.clone(), v.clone()));
-            }
-        }
+        apply_extra(&mut q, &self.extra);
         q
     }
 }
@@ -304,11 +294,7 @@ impl ListMasSinsOptions {
             self.flat_lists,
         );
         push_opt(&mut q, "search", self.search.as_deref());
-        for (k, v) in &self.extra {
-            if !v.is_empty() {
-                q.push((k.clone(), v.clone()));
-            }
-        }
+        apply_extra(&mut q, &self.extra);
         q
     }
 }
@@ -366,11 +352,7 @@ impl ListAssistanceListingsOptions {
             self.flat,
             self.flat_lists,
         );
-        for (k, v) in &self.extra {
-            if !v.is_empty() {
-                q.push((k.clone(), v.clone()));
-            }
-        }
+        apply_extra(&mut q, &self.extra);
         q
     }
 }
@@ -428,11 +410,7 @@ impl ListBusinessTypesOptions {
             self.flat,
             self.flat_lists,
         );
-        for (k, v) in &self.extra {
-            if !v.is_empty() {
-                q.push((k.clone(), v.clone()));
-            }
-        }
+        apply_extra(&mut q, &self.extra);
         q
     }
 }
@@ -486,11 +464,7 @@ impl ListOfficesOptions {
             self.flat_lists,
         );
         push_opt(&mut q, "search", self.search.as_deref());
-        for (k, v) in &self.extra {
-            if !v.is_empty() {
-                q.push((k.clone(), v.clone()));
-            }
-        }
+        apply_extra(&mut q, &self.extra);
         q
     }
 }
@@ -552,11 +526,7 @@ impl ListDepartmentsOptions {
             self.flat,
             self.flat_lists,
         );
-        for (k, v) in &self.extra {
-            if !v.is_empty() {
-                q.push((k.clone(), v.clone()));
-            }
-        }
+        apply_extra(&mut q, &self.extra);
         q
     }
 }

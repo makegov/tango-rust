@@ -22,6 +22,12 @@ fn make_client(server: &MockServer) -> Client {
         .expect("client")
 }
 
+fn query_of(req: &HttpMockRequest) -> Vec<(String, String)> {
+    let mut q = req.query_params.clone().unwrap_or_default();
+    q.sort();
+    q
+}
+
 fn page(results: serde_json::Value) -> serde_json::Value {
     json!({"count": 1, "next": null, "previous": null, "results": results})
 }
@@ -1402,4 +1408,36 @@ async fn validate_decodes_string_errors() {
         r.errors,
         vec!["PIID must be 13 to 17 characters".to_string()]
     );
+}
+
+#[tokio::test]
+async fn extra_replaces_a_first_class_param() {
+    let server = MockServer::start_async().await;
+    let m = server
+        .mock_async(|when, then| {
+            when.method(GET)
+                .path("/api/contracts/")
+                .query_param("awarding_agency", "9700")
+                .matches(|req| {
+                    query_of(req)
+                        .iter()
+                        .filter(|(k, _)| k == "awarding_agency")
+                        .count()
+                        == 1
+                });
+            then.status(200).json_body(page(json!([])));
+        })
+        .await;
+    let mut extra = std::collections::BTreeMap::new();
+    extra.insert("awarding_agency".to_string(), "9700".to_string());
+    make_client(&server)
+        .list_contracts(
+            tango::ListContractsOptions::builder()
+                .awarding_agency("1700")
+                .extra(extra)
+                .build(),
+        )
+        .await
+        .expect("list");
+    m.assert_async().await;
 }

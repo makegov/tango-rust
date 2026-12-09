@@ -2,7 +2,7 @@
 
 use crate::client::Client;
 use crate::error::{Error, Result};
-use crate::internal::{apply_pagination, push_opt};
+use crate::internal::{apply_extra, apply_pagination, push_opt};
 use crate::models::ProtestRecord;
 use crate::pagination::{FetchFn, Page, PageStream};
 use crate::resources::agencies::urlencoding;
@@ -131,11 +131,7 @@ impl ListProtestsOptions {
             "decision_date_before",
             self.decision_date_before.as_deref(),
         );
-        for (k, v) in &self.extra {
-            if !v.is_empty() {
-                q.push((k.clone(), v.clone()));
-            }
-        }
+        apply_extra(&mut q, &self.extra);
         q
     }
 }

@@ -3,7 +3,7 @@
 
 use crate::client::Client;
 use crate::error::{Error, Result};
-use crate::internal::{apply_pagination, push_opt};
+use crate::internal::{apply_extra, apply_pagination, push_opt};
 use crate::pagination::{FetchFn, Page, PageStream};
 use crate::resources::agencies::urlencoding;
 use crate::Record;
@@ -123,11 +123,7 @@ impl ListItdashboardOptions {
         push_opt(&mut q, "cio_rating", self.cio_rating.as_deref());
         push_opt(&mut q, "cio_rating_max", self.cio_rating_max.as_deref());
         push_opt(&mut q, "performance_risk", self.performance_risk.as_deref());
-        for (k, v) in &self.extra {
-            if !v.is_empty() {
-                q.push((k.clone(), v.clone()));
-            }
-        }
+        apply_extra(&mut q, &self.extra);
         q
     }
 }

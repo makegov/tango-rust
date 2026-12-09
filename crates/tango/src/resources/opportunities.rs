@@ -4,7 +4,7 @@
 use crate::client::Client;
 use crate::error::{Error, Result};
 use crate::internal::{
-    apply_pagination, deprecated_ignored_setters, push_opt, push_opt_bool, ListOptions,
+    apply_extra, apply_pagination, deprecated_ignored_setters, push_opt, push_opt_bool, ListOptions,
 };
 use crate::pagination::{FetchFn, Page, PageStream};
 use crate::resources::agencies::urlencoding;
@@ -174,11 +174,7 @@ impl ListOpportunitiesOptions {
             "solicitation_number",
             self.solicitation_number.as_deref(),
         );
-        for (k, v) in &self.extra {
-            if !v.is_empty() {
-                q.push((k.clone(), v.clone()));
-            }
-        }
+        apply_extra(&mut q, &self.extra);
         q
     }
 }
@@ -324,11 +320,7 @@ impl ListNoticesOptions {
             "solicitation_number",
             self.solicitation_number.as_deref(),
         );
-        for (k, v) in &self.extra {
-            if !v.is_empty() {
-                q.push((k.clone(), v.clone()));
-            }
-        }
+        apply_extra(&mut q, &self.extra);
         q
     }
 }
@@ -448,11 +440,7 @@ impl ListForecastsOptions {
         push_opt(&mut q, "id", self.id.as_deref());
         push_opt(&mut q, "source_system", self.source_system.as_deref());
         push_opt(&mut q, "status", self.status.as_deref());
-        for (k, v) in &self.extra {
-            if !v.is_empty() {
-                q.push((k.clone(), v.clone()));
-            }
-        }
+        apply_extra(&mut q, &self.extra);
         q
     }
 }
@@ -587,11 +575,7 @@ impl ListGrantsOptions {
         );
         push_opt(&mut q, "search", self.search.as_deref());
         push_opt(&mut q, "status", self.status.as_deref());
-        for (k, v) in &self.extra {
-            if !v.is_empty() {
-                q.push((k.clone(), v.clone()));
-            }
-        }
+        apply_extra(&mut q, &self.extra);
         q
     }
 }

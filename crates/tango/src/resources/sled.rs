@@ -13,7 +13,7 @@
 
 use crate::client::Client;
 use crate::error::{Error, Result};
-use crate::internal::{apply_pagination, push_opt, push_opt_bool};
+use crate::internal::{apply_extra, apply_pagination, push_opt, push_opt_bool};
 use crate::pagination::{FetchFn, Page, PageStream};
 use crate::resources::agencies::urlencoding;
 use crate::Record;
@@ -252,11 +252,7 @@ impl ListSledOpportunitiesOptions {
         push_opt(&mut q, "search", self.search.as_deref());
         push_opt_bool(&mut q, "verbose", self.verbose);
         push_opt(&mut q, "ordering", self.ordering.as_deref());
-        for (k, v) in &self.extra {
-            if !v.is_empty() {
-                q.push((k.clone(), v.clone()));
-            }
-        }
+        apply_extra(&mut q, &self.extra);
         q
     }
 }
@@ -324,11 +320,7 @@ impl ListSledOpportunityRevisionsOptions {
         push_opt_bool(&mut q, "source_declared", self.source_declared);
         push_opt(&mut q, "observed_after", self.observed_after.as_deref());
         push_opt(&mut q, "observed_before", self.observed_before.as_deref());
-        for (k, v) in &self.extra {
-            if !v.is_empty() {
-                q.push((k.clone(), v.clone()));
-            }
-        }
+        apply_extra(&mut q, &self.extra);
         q
     }
 }
@@ -464,11 +456,7 @@ impl ListSledForecastsOptions {
         push_opt(&mut q, "modified_before", self.modified_before.as_deref());
         push_opt(&mut q, "search", self.search.as_deref());
         push_opt(&mut q, "ordering", self.ordering.as_deref());
-        for (k, v) in &self.extra {
-            if !v.is_empty() {
-                q.push((k.clone(), v.clone()));
-            }
-        }
+        apply_extra(&mut q, &self.extra);
         q
     }
 }
