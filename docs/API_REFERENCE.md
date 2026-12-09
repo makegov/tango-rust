@@ -193,7 +193,7 @@ Filters, each under the API's own name: `key`, `fain`, `uri`, `funding_opportuni
 
 ### Subgrants (`subgrants.rs`)
 
-Subawards reported under financial-assistance awards. Every route answers 404 until the API enables subgrants, and the lists answer 400 to a query param outside `ListSubgrantsOptions` (there is no `search`).
+Subawards reported under financial-assistance awards. The lists answer 400 to a query param outside `ListSubgrantsOptions` (there is no `search`).
 
 | Method | Endpoint | Returns |
 | ------ | -------- | ------- |

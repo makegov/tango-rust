@@ -1,7 +1,7 @@
 //! Subgrants: subawards reported under financial-assistance awards.
 //!
 //! `GET /api/assistance/subgrants/` and its detail, the per-award lists under `/api/assistance/{group}/{key}/subgrants/`, and the per-subgrantee list under `/api/entities/{uei}/subgrants/`.
-//! Every route answers 404 until the API enables subgrants for the deployment, and the lists answer 400 to a query param outside [`ListSubgrantsOptions`] (there is no `search`).
+//! The lists answer 400 to a query param outside [`ListSubgrantsOptions`] (there is no `search`).
 
 use crate::client::Client;
 use crate::error::{Error, Result};
