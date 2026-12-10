@@ -2875,43 +2875,6 @@ async fn budget_accounts_send_the_exact_and_membership_filters() {
 }
 
 #[tokio::test]
-async fn budget_accounts_send_the_range_filters() {
-    let server = MockServer::start_async().await;
-    let m = server
-        .mock_async(|when, then| {
-            when.method(GET)
-                .path("/api/budget/accounts/")
-                .matches(|req| {
-                    query_is(
-                        req,
-                        &[
-                            ("limit", "25"),
-                            ("shape", tango::SHAPE_BUDGET_ACCOUNTS_MINIMAL),
-                            ("enacted_ba__gte", "1000000"),
-                            ("enacted_ba__lte", "5000000"),
-                            ("unobligated_pct__gte", "0.2"),
-                            ("actual_vs_requested_contract_capped__lte", "1"),
-                        ],
-                    )
-                });
-            then.status(200).json_body(page(json!([])));
-        })
-        .await;
-    make_client(&server)
-        .list_budget_accounts(
-            tango::ListBudgetAccountsOptions::builder()
-                .enacted_ba_gte("1000000")
-                .enacted_ba_lte("5000000")
-                .unobligated_pct_gte("0.2")
-                .actual_vs_requested_contract_capped_lte("1")
-                .build(),
-        )
-        .await
-        .expect("budget accounts");
-    m.assert_async().await;
-}
-
-#[tokio::test]
 async fn idv_awards_and_child_idvs_send_their_filters() {
     let server = MockServer::start_async().await;
     let awards = server

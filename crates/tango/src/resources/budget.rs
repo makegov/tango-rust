@@ -22,7 +22,7 @@ use std::collections::BTreeMap;
 /// Options for [`Client::list_budget_accounts`] and [`Client::iterate_budget_accounts`].
 ///
 /// The API rejects an unknown filter name with a 400 rather than ignoring it.
-/// Each numeric lifecycle and ratio field takes an exact match (`enacted_ba`) and an inclusive range (`enacted_ba_gte` and `enacted_ba_lte`, sent as `enacted_ba__gte` and `enacted_ba__lte`).
+/// The `__gte` and `__lte` range filters on the numeric lifecycle and ratio fields (e.g. `enacted_ba__gte`) are reachable via the [`extra`](Self::extra) map.
 /// There is no filter on `source_anomalies`; it is in the default shape, so every row already carries it.
 #[derive(Debug, Clone, Default, Builder, PartialEq, Eq)]
 #[non_exhaustive]
@@ -125,241 +125,85 @@ pub struct ListBudgetAccountsOptions {
     #[builder(into)]
     pub subfunction_code_in: Option<Comma>,
 
-    // ----- Exact and range filters on the numeric lifecycle and ratio fields -----
+    // ----- Exact-match filters on the numeric lifecycle and ratio fields -----
     /// `actual_vs_requested_contract` filter (exact).
     #[builder(into)]
     pub actual_vs_requested_contract: Option<String>,
-    /// Lower bound for `actual_vs_requested_contract` (inclusive).
-    #[builder(into)]
-    pub actual_vs_requested_contract_gte: Option<String>,
-    /// Upper bound for `actual_vs_requested_contract` (inclusive).
-    #[builder(into)]
-    pub actual_vs_requested_contract_lte: Option<String>,
     /// `actual_vs_requested_contract_capped` filter (exact).
     #[builder(into)]
     pub actual_vs_requested_contract_capped: Option<String>,
-    /// Lower bound for `actual_vs_requested_contract_capped` (inclusive).
-    #[builder(into)]
-    pub actual_vs_requested_contract_capped_gte: Option<String>,
-    /// Upper bound for `actual_vs_requested_contract_capped` (inclusive).
-    #[builder(into)]
-    pub actual_vs_requested_contract_capped_lte: Option<String>,
     /// `apportioned` filter (exact).
     #[builder(into)]
     pub apportioned: Option<String>,
-    /// Lower bound for `apportioned` (inclusive).
-    #[builder(into)]
-    pub apportioned_gte: Option<String>,
-    /// Upper bound for `apportioned` (inclusive).
-    #[builder(into)]
-    pub apportioned_lte: Option<String>,
     /// `apportioned_to_enacted_pct` filter (exact).
     #[builder(into)]
     pub apportioned_to_enacted_pct: Option<String>,
-    /// Lower bound for `apportioned_to_enacted_pct` (inclusive).
-    #[builder(into)]
-    pub apportioned_to_enacted_pct_gte: Option<String>,
-    /// Upper bound for `apportioned_to_enacted_pct` (inclusive).
-    #[builder(into)]
-    pub apportioned_to_enacted_pct_lte: Option<String>,
     /// `apportioned_to_enacted_pct_capped` filter (exact).
     #[builder(into)]
     pub apportioned_to_enacted_pct_capped: Option<String>,
-    /// Lower bound for `apportioned_to_enacted_pct_capped` (inclusive).
-    #[builder(into)]
-    pub apportioned_to_enacted_pct_capped_gte: Option<String>,
-    /// Upper bound for `apportioned_to_enacted_pct_capped` (inclusive).
-    #[builder(into)]
-    pub apportioned_to_enacted_pct_capped_lte: Option<String>,
     /// `assistance_obligated` filter (exact).
     #[builder(into)]
     pub assistance_obligated: Option<String>,
-    /// Lower bound for `assistance_obligated` (inclusive).
-    #[builder(into)]
-    pub assistance_obligated_gte: Option<String>,
-    /// Upper bound for `assistance_obligated` (inclusive).
-    #[builder(into)]
-    pub assistance_obligated_lte: Option<String>,
     /// `assistance_outlayed` filter (exact).
     #[builder(into)]
     pub assistance_outlayed: Option<String>,
-    /// Lower bound for `assistance_outlayed` (inclusive).
-    #[builder(into)]
-    pub assistance_outlayed_gte: Option<String>,
-    /// Upper bound for `assistance_outlayed` (inclusive).
-    #[builder(into)]
-    pub assistance_outlayed_lte: Option<String>,
     /// `ba_growth_next_year_pct` filter (exact).
     #[builder(into)]
     pub ba_growth_next_year_pct: Option<String>,
-    /// Lower bound for `ba_growth_next_year_pct` (inclusive).
-    #[builder(into)]
-    pub ba_growth_next_year_pct_gte: Option<String>,
-    /// Upper bound for `ba_growth_next_year_pct` (inclusive).
-    #[builder(into)]
-    pub ba_growth_next_year_pct_lte: Option<String>,
     /// `contract_obligated` filter (exact).
     #[builder(into)]
     pub contract_obligated: Option<String>,
-    /// Lower bound for `contract_obligated` (inclusive).
-    #[builder(into)]
-    pub contract_obligated_gte: Option<String>,
-    /// Upper bound for `contract_obligated` (inclusive).
-    #[builder(into)]
-    pub contract_obligated_lte: Option<String>,
     /// `contract_outlayed` filter (exact).
     #[builder(into)]
     pub contract_outlayed: Option<String>,
-    /// Lower bound for `contract_outlayed` (inclusive).
-    #[builder(into)]
-    pub contract_outlayed_gte: Option<String>,
-    /// Upper bound for `contract_outlayed` (inclusive).
-    #[builder(into)]
-    pub contract_outlayed_lte: Option<String>,
     /// `contract_share_of_obligated_capped` filter (exact).
     #[builder(into)]
     pub contract_share_of_obligated_capped: Option<String>,
-    /// Lower bound for `contract_share_of_obligated_capped` (inclusive).
-    #[builder(into)]
-    pub contract_share_of_obligated_capped_gte: Option<String>,
-    /// Upper bound for `contract_share_of_obligated_capped` (inclusive).
-    #[builder(into)]
-    pub contract_share_of_obligated_capped_lte: Option<String>,
     /// `enacted_ba` filter (exact).
     #[builder(into)]
     pub enacted_ba: Option<String>,
-    /// Lower bound for `enacted_ba` (inclusive).
-    #[builder(into)]
-    pub enacted_ba_gte: Option<String>,
-    /// Upper bound for `enacted_ba` (inclusive).
-    #[builder(into)]
-    pub enacted_ba_lte: Option<String>,
     /// `enacted_ba_5yr_cagr` filter (exact).
     #[builder(into)]
     pub enacted_ba_5yr_cagr: Option<String>,
-    /// Lower bound for `enacted_ba_5yr_cagr` (inclusive).
-    #[builder(into)]
-    pub enacted_ba_5yr_cagr_gte: Option<String>,
-    /// Upper bound for `enacted_ba_5yr_cagr` (inclusive).
-    #[builder(into)]
-    pub enacted_ba_5yr_cagr_lte: Option<String>,
     /// `enacted_ba_yoy_pct` filter (exact).
     #[builder(into)]
     pub enacted_ba_yoy_pct: Option<String>,
-    /// Lower bound for `enacted_ba_yoy_pct` (inclusive).
-    #[builder(into)]
-    pub enacted_ba_yoy_pct_gte: Option<String>,
-    /// Upper bound for `enacted_ba_yoy_pct` (inclusive).
-    #[builder(into)]
-    pub enacted_ba_yoy_pct_lte: Option<String>,
     /// `obligated_to_apportioned_pct` filter (exact).
     #[builder(into)]
     pub obligated_to_apportioned_pct: Option<String>,
-    /// Lower bound for `obligated_to_apportioned_pct` (inclusive).
-    #[builder(into)]
-    pub obligated_to_apportioned_pct_gte: Option<String>,
-    /// Upper bound for `obligated_to_apportioned_pct` (inclusive).
-    #[builder(into)]
-    pub obligated_to_apportioned_pct_lte: Option<String>,
     /// `obligated_to_apportioned_pct_capped` filter (exact).
     #[builder(into)]
     pub obligated_to_apportioned_pct_capped: Option<String>,
-    /// Lower bound for `obligated_to_apportioned_pct_capped` (inclusive).
-    #[builder(into)]
-    pub obligated_to_apportioned_pct_capped_gte: Option<String>,
-    /// Upper bound for `obligated_to_apportioned_pct_capped` (inclusive).
-    #[builder(into)]
-    pub obligated_to_apportioned_pct_capped_lte: Option<String>,
     /// `obligated_to_enacted_pct` filter (exact).
     #[builder(into)]
     pub obligated_to_enacted_pct: Option<String>,
-    /// Lower bound for `obligated_to_enacted_pct` (inclusive).
-    #[builder(into)]
-    pub obligated_to_enacted_pct_gte: Option<String>,
-    /// Upper bound for `obligated_to_enacted_pct` (inclusive).
-    #[builder(into)]
-    pub obligated_to_enacted_pct_lte: Option<String>,
     /// `obligated_to_enacted_pct_capped` filter (exact).
     #[builder(into)]
     pub obligated_to_enacted_pct_capped: Option<String>,
-    /// Lower bound for `obligated_to_enacted_pct_capped` (inclusive).
-    #[builder(into)]
-    pub obligated_to_enacted_pct_capped_gte: Option<String>,
-    /// Upper bound for `obligated_to_enacted_pct_capped` (inclusive).
-    #[builder(into)]
-    pub obligated_to_enacted_pct_capped_lte: Option<String>,
     /// `obligated_total` filter (exact).
     #[builder(into)]
     pub obligated_total: Option<String>,
-    /// Lower bound for `obligated_total` (inclusive).
-    #[builder(into)]
-    pub obligated_total_gte: Option<String>,
-    /// Upper bound for `obligated_total` (inclusive).
-    #[builder(into)]
-    pub obligated_total_lte: Option<String>,
     /// `obligated_yoy_pct` filter (exact).
     #[builder(into)]
     pub obligated_yoy_pct: Option<String>,
-    /// Lower bound for `obligated_yoy_pct` (inclusive).
-    #[builder(into)]
-    pub obligated_yoy_pct_gte: Option<String>,
-    /// Upper bound for `obligated_yoy_pct` (inclusive).
-    #[builder(into)]
-    pub obligated_yoy_pct_lte: Option<String>,
     /// `outlayed_to_obligated_pct` filter (exact).
     #[builder(into)]
     pub outlayed_to_obligated_pct: Option<String>,
-    /// Lower bound for `outlayed_to_obligated_pct` (inclusive).
-    #[builder(into)]
-    pub outlayed_to_obligated_pct_gte: Option<String>,
-    /// Upper bound for `outlayed_to_obligated_pct` (inclusive).
-    #[builder(into)]
-    pub outlayed_to_obligated_pct_lte: Option<String>,
     /// `outlayed_to_obligated_pct_capped` filter (exact).
     #[builder(into)]
     pub outlayed_to_obligated_pct_capped: Option<String>,
-    /// Lower bound for `outlayed_to_obligated_pct_capped` (inclusive).
-    #[builder(into)]
-    pub outlayed_to_obligated_pct_capped_gte: Option<String>,
-    /// Upper bound for `outlayed_to_obligated_pct_capped` (inclusive).
-    #[builder(into)]
-    pub outlayed_to_obligated_pct_capped_lte: Option<String>,
     /// `outlayed_total` filter (exact).
     #[builder(into)]
     pub outlayed_total: Option<String>,
-    /// Lower bound for `outlayed_total` (inclusive).
-    #[builder(into)]
-    pub outlayed_total_gte: Option<String>,
-    /// Upper bound for `outlayed_total` (inclusive).
-    #[builder(into)]
-    pub outlayed_total_lte: Option<String>,
     /// `requested_ba` filter (exact).
     #[builder(into)]
     pub requested_ba: Option<String>,
-    /// Lower bound for `requested_ba` (inclusive).
-    #[builder(into)]
-    pub requested_ba_gte: Option<String>,
-    /// Upper bound for `requested_ba` (inclusive).
-    #[builder(into)]
-    pub requested_ba_lte: Option<String>,
     /// `unobligated_balance` filter (exact).
     #[builder(into)]
     pub unobligated_balance: Option<String>,
-    /// Lower bound for `unobligated_balance` (inclusive).
-    #[builder(into)]
-    pub unobligated_balance_gte: Option<String>,
-    /// Upper bound for `unobligated_balance` (inclusive).
-    #[builder(into)]
-    pub unobligated_balance_lte: Option<String>,
     /// `unobligated_pct` filter (exact).
     #[builder(into)]
     pub unobligated_pct: Option<String>,
-    /// Lower bound for `unobligated_pct` (inclusive).
-    #[builder(into)]
-    pub unobligated_pct_gte: Option<String>,
-    /// Upper bound for `unobligated_pct` (inclusive).
-    #[builder(into)]
-    pub unobligated_pct_lte: Option<String>,
 
     /// Free-text search filter.
     #[builder(into)]
@@ -369,7 +213,8 @@ pub struct ListBudgetAccountsOptions {
     #[builder(into)]
     pub ordering: Option<Comma>,
 
-    /// Escape hatch for filter keys not yet first-classed on this struct.
+    /// Escape hatch for filter keys not yet first-classed on this struct
+    /// (e.g. the `__gte` / `__lte` range filters on the numeric metrics).
     #[builder(default)]
     pub extra: BTreeMap<String, String>,
 }
@@ -450,168 +295,112 @@ impl ListBudgetAccountsOptions {
             "subfunction_code__in",
             self.subfunction_code_in.as_deref(),
         );
-        for (name, exact, gte, lte) in [
-            (
-                "actual_vs_requested_contract",
-                &self.actual_vs_requested_contract,
-                &self.actual_vs_requested_contract_gte,
-                &self.actual_vs_requested_contract_lte,
-            ),
-            (
-                "actual_vs_requested_contract_capped",
-                &self.actual_vs_requested_contract_capped,
-                &self.actual_vs_requested_contract_capped_gte,
-                &self.actual_vs_requested_contract_capped_lte,
-            ),
-            (
-                "apportioned",
-                &self.apportioned,
-                &self.apportioned_gte,
-                &self.apportioned_lte,
-            ),
-            (
-                "apportioned_to_enacted_pct",
-                &self.apportioned_to_enacted_pct,
-                &self.apportioned_to_enacted_pct_gte,
-                &self.apportioned_to_enacted_pct_lte,
-            ),
-            (
-                "apportioned_to_enacted_pct_capped",
-                &self.apportioned_to_enacted_pct_capped,
-                &self.apportioned_to_enacted_pct_capped_gte,
-                &self.apportioned_to_enacted_pct_capped_lte,
-            ),
-            (
-                "assistance_obligated",
-                &self.assistance_obligated,
-                &self.assistance_obligated_gte,
-                &self.assistance_obligated_lte,
-            ),
-            (
-                "assistance_outlayed",
-                &self.assistance_outlayed,
-                &self.assistance_outlayed_gte,
-                &self.assistance_outlayed_lte,
-            ),
-            (
-                "ba_growth_next_year_pct",
-                &self.ba_growth_next_year_pct,
-                &self.ba_growth_next_year_pct_gte,
-                &self.ba_growth_next_year_pct_lte,
-            ),
-            (
-                "contract_obligated",
-                &self.contract_obligated,
-                &self.contract_obligated_gte,
-                &self.contract_obligated_lte,
-            ),
-            (
-                "contract_outlayed",
-                &self.contract_outlayed,
-                &self.contract_outlayed_gte,
-                &self.contract_outlayed_lte,
-            ),
-            (
-                "contract_share_of_obligated_capped",
-                &self.contract_share_of_obligated_capped,
-                &self.contract_share_of_obligated_capped_gte,
-                &self.contract_share_of_obligated_capped_lte,
-            ),
-            (
-                "enacted_ba",
-                &self.enacted_ba,
-                &self.enacted_ba_gte,
-                &self.enacted_ba_lte,
-            ),
-            (
-                "enacted_ba_5yr_cagr",
-                &self.enacted_ba_5yr_cagr,
-                &self.enacted_ba_5yr_cagr_gte,
-                &self.enacted_ba_5yr_cagr_lte,
-            ),
-            (
-                "enacted_ba_yoy_pct",
-                &self.enacted_ba_yoy_pct,
-                &self.enacted_ba_yoy_pct_gte,
-                &self.enacted_ba_yoy_pct_lte,
-            ),
-            (
-                "obligated_to_apportioned_pct",
-                &self.obligated_to_apportioned_pct,
-                &self.obligated_to_apportioned_pct_gte,
-                &self.obligated_to_apportioned_pct_lte,
-            ),
-            (
-                "obligated_to_apportioned_pct_capped",
-                &self.obligated_to_apportioned_pct_capped,
-                &self.obligated_to_apportioned_pct_capped_gte,
-                &self.obligated_to_apportioned_pct_capped_lte,
-            ),
-            (
-                "obligated_to_enacted_pct",
-                &self.obligated_to_enacted_pct,
-                &self.obligated_to_enacted_pct_gte,
-                &self.obligated_to_enacted_pct_lte,
-            ),
-            (
-                "obligated_to_enacted_pct_capped",
-                &self.obligated_to_enacted_pct_capped,
-                &self.obligated_to_enacted_pct_capped_gte,
-                &self.obligated_to_enacted_pct_capped_lte,
-            ),
-            (
-                "obligated_total",
-                &self.obligated_total,
-                &self.obligated_total_gte,
-                &self.obligated_total_lte,
-            ),
-            (
-                "obligated_yoy_pct",
-                &self.obligated_yoy_pct,
-                &self.obligated_yoy_pct_gte,
-                &self.obligated_yoy_pct_lte,
-            ),
-            (
-                "outlayed_to_obligated_pct",
-                &self.outlayed_to_obligated_pct,
-                &self.outlayed_to_obligated_pct_gte,
-                &self.outlayed_to_obligated_pct_lte,
-            ),
-            (
-                "outlayed_to_obligated_pct_capped",
-                &self.outlayed_to_obligated_pct_capped,
-                &self.outlayed_to_obligated_pct_capped_gte,
-                &self.outlayed_to_obligated_pct_capped_lte,
-            ),
-            (
-                "outlayed_total",
-                &self.outlayed_total,
-                &self.outlayed_total_gte,
-                &self.outlayed_total_lte,
-            ),
-            (
-                "requested_ba",
-                &self.requested_ba,
-                &self.requested_ba_gte,
-                &self.requested_ba_lte,
-            ),
-            (
-                "unobligated_balance",
-                &self.unobligated_balance,
-                &self.unobligated_balance_gte,
-                &self.unobligated_balance_lte,
-            ),
-            (
-                "unobligated_pct",
-                &self.unobligated_pct,
-                &self.unobligated_pct_gte,
-                &self.unobligated_pct_lte,
-            ),
-        ] {
-            push_opt(&mut q, name, exact.as_deref());
-            push_opt(&mut q, &format!("{name}__gte"), gte.as_deref());
-            push_opt(&mut q, &format!("{name}__lte"), lte.as_deref());
-        }
+        push_opt(
+            &mut q,
+            "actual_vs_requested_contract",
+            self.actual_vs_requested_contract.as_deref(),
+        );
+        push_opt(
+            &mut q,
+            "actual_vs_requested_contract_capped",
+            self.actual_vs_requested_contract_capped.as_deref(),
+        );
+        push_opt(&mut q, "apportioned", self.apportioned.as_deref());
+        push_opt(
+            &mut q,
+            "apportioned_to_enacted_pct",
+            self.apportioned_to_enacted_pct.as_deref(),
+        );
+        push_opt(
+            &mut q,
+            "apportioned_to_enacted_pct_capped",
+            self.apportioned_to_enacted_pct_capped.as_deref(),
+        );
+        push_opt(
+            &mut q,
+            "assistance_obligated",
+            self.assistance_obligated.as_deref(),
+        );
+        push_opt(
+            &mut q,
+            "assistance_outlayed",
+            self.assistance_outlayed.as_deref(),
+        );
+        push_opt(
+            &mut q,
+            "ba_growth_next_year_pct",
+            self.ba_growth_next_year_pct.as_deref(),
+        );
+        push_opt(
+            &mut q,
+            "contract_obligated",
+            self.contract_obligated.as_deref(),
+        );
+        push_opt(
+            &mut q,
+            "contract_outlayed",
+            self.contract_outlayed.as_deref(),
+        );
+        push_opt(
+            &mut q,
+            "contract_share_of_obligated_capped",
+            self.contract_share_of_obligated_capped.as_deref(),
+        );
+        push_opt(&mut q, "enacted_ba", self.enacted_ba.as_deref());
+        push_opt(
+            &mut q,
+            "enacted_ba_5yr_cagr",
+            self.enacted_ba_5yr_cagr.as_deref(),
+        );
+        push_opt(
+            &mut q,
+            "enacted_ba_yoy_pct",
+            self.enacted_ba_yoy_pct.as_deref(),
+        );
+        push_opt(
+            &mut q,
+            "obligated_to_apportioned_pct",
+            self.obligated_to_apportioned_pct.as_deref(),
+        );
+        push_opt(
+            &mut q,
+            "obligated_to_apportioned_pct_capped",
+            self.obligated_to_apportioned_pct_capped.as_deref(),
+        );
+        push_opt(
+            &mut q,
+            "obligated_to_enacted_pct",
+            self.obligated_to_enacted_pct.as_deref(),
+        );
+        push_opt(
+            &mut q,
+            "obligated_to_enacted_pct_capped",
+            self.obligated_to_enacted_pct_capped.as_deref(),
+        );
+        push_opt(&mut q, "obligated_total", self.obligated_total.as_deref());
+        push_opt(
+            &mut q,
+            "obligated_yoy_pct",
+            self.obligated_yoy_pct.as_deref(),
+        );
+        push_opt(
+            &mut q,
+            "outlayed_to_obligated_pct",
+            self.outlayed_to_obligated_pct.as_deref(),
+        );
+        push_opt(
+            &mut q,
+            "outlayed_to_obligated_pct_capped",
+            self.outlayed_to_obligated_pct_capped.as_deref(),
+        );
+        push_opt(&mut q, "outlayed_total", self.outlayed_total.as_deref());
+        push_opt(&mut q, "requested_ba", self.requested_ba.as_deref());
+        push_opt(
+            &mut q,
+            "unobligated_balance",
+            self.unobligated_balance.as_deref(),
+        );
+        push_opt(&mut q, "unobligated_pct", self.unobligated_pct.as_deref());
         push_opt(&mut q, "search", self.search.as_deref());
         push_opt(&mut q, "ordering", self.ordering.as_deref());
         apply_extra(&mut q, &self.extra)?;

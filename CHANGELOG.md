@@ -60,7 +60,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 - **`ProtestDocket::base_case_number`**, which `dockets(*)` returns though the API's shape contract doesn't list it.
 - **`ListAgenciesOptions` takes `shape`, `flat`, `flat_lists`, and `joiner`**, which `/api/agencies/` reads; unset sends no shape, as before.
 - **`exact`** on the assistance award lists, contracts, IDVs, an IDV's awards and child IDVs, notices, and opportunities asks for a real `count` instead of the estimate the API reports past 1,000 matches.
-- **Budget account filters**: an exact match and an inclusive range (`enacted_ba_gte` and `enacted_ba_lte`, sent as `enacted_ba__gte` and `enacted_ba__lte`) on each of the 26 numeric lifecycle and ratio fields, plus `agency_code_in`, `bea_category_in`, `bureau_name_icontains`, `bureau_name_in`, `federal_account_symbol_in`, `fiscal_year_in`, and `subfunction_code_in`.
+- **Budget account filters**: an exact-match filter on each of the 26 numeric lifecycle and ratio fields, plus `agency_code_in`, `bea_category_in`, `bureau_name_icontains`, `bureau_name_in`, `federal_account_symbol_in`, `fiscal_year_in`, and `subfunction_code_in`.
 - **`ListMetricsOptions::metrics`** carries `fiscal_year`, `group_by`, and `rolling`, which `list_metrics` sends for NAICS, PSC, and entity owners.
 - **`GetVehicleOptions::search`** narrows the `awardees(...)` expand on `get_vehicle`.
 - **`ErrorBody::detail()`, `code()`, and `issues()`** read the API's error fields. Today's API sends `error`, which `detail()` reads; `code` and full `issues` arrive with makegov/tango#4385 (see `docs/CLIENT.md`).
