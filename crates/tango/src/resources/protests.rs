@@ -323,6 +323,21 @@ mod tests {
         );
     }
 
+    #[test]
+    fn protest_docket_decodes_without_decision_text() {
+        let value = serde_json::json!({
+            "case_id": "b-12345-1",
+            "dockets": [{"case_number": "b-12345.1", "decision_date": "2024-04-20", "outcome": "Denied"}],
+            "meta": {"upgrade_hints": {"fields": [{"field": "dockets.decision_text", "required_tier": "Enterprise"}]}}
+        });
+        let rec: ProtestRecord = serde_json::from_value(value).expect("decode");
+        let docket = &rec.dockets.as_deref().expect("dockets")[0];
+        assert_eq!(docket.decision_text, None);
+        assert!(!docket.extra.contains_key("decision_text"));
+        assert_eq!(docket.outcome.as_deref(), Some("Denied"));
+        assert!(rec.extra.contains_key("meta"));
+    }
+
     #[tokio::test]
     async fn get_protest_validates_empty_case_id() {
         let client = Client::builder().api_key("x").build().expect("client");

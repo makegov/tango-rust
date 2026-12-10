@@ -791,8 +791,6 @@ mod tests {
         );
     }
 
-    /// `changes` needs a Small plan, so naming it in the suggested revision shape
-    /// would 403 a Free caller on a field they never asked to gate.
     /// The API resolves the document body only for a caller who names it, so a
     /// suggested shape naming it would make every detail fetch pay for it.
     #[test]
@@ -889,6 +887,26 @@ mod tests {
         let opts = ListSledOpportunitiesOptions::builder().page(2u32).build();
         let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "page").as_deref(), Some("2"));
+    }
+
+    #[test]
+    fn sled_revision_decodes_without_changes() {
+        let value = serde_json::json!({
+            "opportunity_id": "md-123",
+            "meta": {"revision_count": 1, "upgrade_hints": {"fields": [{"field": "revisions.changes", "required_tier": "Small"}]}},
+            "revisions": [{"kind": "deadline_change", "changed_fields": ["response_deadline"]}]
+        });
+        let rec: SledOpportunityRecord = serde_json::from_value(value).expect("decode");
+        let revision = &rec.revisions.as_deref().expect("revisions")[0];
+        assert_eq!(revision.changes, None);
+        assert!(!revision.extra.contains_key("changes"));
+        assert_eq!(
+            revision.changed_fields.as_deref(),
+            Some(&["response_deadline".to_string()][..])
+        );
+        let meta = rec.meta.expect("meta");
+        assert_eq!(meta.revision_count, Some(1));
+        assert!(meta.extra.contains_key("upgrade_hints"));
     }
 
     #[tokio::test]

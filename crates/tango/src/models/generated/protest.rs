@@ -63,7 +63,8 @@ pub struct ProtestRecord {
     )]
     pub decision_date: Option<chrono::NaiveDate>,
 
-    /// Decision text.
+    /// The decision text, on an Enterprise plan.
+    /// Below Enterprise the key is ABSENT rather than null, so `None` here means "not served" and never "the decision has no text".
     #[serde(
         default,
         deserialize_with = "crate::models::de::string",
@@ -335,7 +336,8 @@ pub struct ProtestDocket {
     )]
     pub decision_date: Option<chrono::NaiveDate>,
 
-    /// Decision text.
+    /// The docket's decision text, on an Enterprise plan, as for the case's [`ProtestRecord::decision_text`](crate::models::ProtestRecord::decision_text).
+    /// Below Enterprise the key is ABSENT rather than null, under a bare `dockets` or `dockets(*)` too, so `None` here means "not served" and never "the decision has no text".
     #[serde(
         default,
         deserialize_with = "crate::models::de::string",

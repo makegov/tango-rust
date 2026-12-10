@@ -712,6 +712,9 @@ FIELD_DOCS.update({("AwardTransaction", f): d for f, d in {
     "transaction_number": "The FPDS transaction number, which tells apart actions that share a modification number.",
 }.items()})
 FIELD_DOCS[("ProtestDocket", "base_case_number")] = "The case number every docket of the protest shares (e.g. `b-421000`)."
+FIELD_DOCS[("ProtestRecord", "decision_text")] = "The decision text, on an Enterprise plan.\nBelow Enterprise the key is ABSENT rather than null, so `None` here means \"not served\" and never \"the decision has no text\"."
+FIELD_DOCS[("ProtestDocket", "decision_text")] = "The docket's decision text, on an Enterprise plan, as for the case's [`ProtestRecord::decision_text`](crate::models::ProtestRecord::decision_text).\nBelow Enterprise the key is ABSENT rather than null, under a bare `dockets` or `dockets(*)` too, so `None` here means \"not served\" and never \"the decision has no text\"."
+FIELD_DOCS[("SledRevision", "changes")] = "The per-field before and after, on a Small plan or above.\nBelow Small the key is ABSENT rather than null, and a `revisions(*)` response names `revisions.changes` in `meta.upgrade_hints`; [`changed_fields`](Self::changed_fields) names what moved at every plan."
 
 
 TYPES[("OpportunityRecord", "awarded")] = "bool"

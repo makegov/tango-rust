@@ -498,7 +498,8 @@ pub struct SledRevision {
     )]
     pub changed_fields: Option<Vec<String>>,
 
-    /// The per-field before and after.
+    /// The per-field before and after, on a Small plan or above.
+    /// Below Small the key is ABSENT rather than null, and a `revisions(*)` response names `revisions.changes` in `meta.upgrade_hints`; [`changed_fields`](Self::changed_fields) names what moved at every plan.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub changes: Option<Value>,
 
