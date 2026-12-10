@@ -46,6 +46,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 - **`EbuyOpportunity`'s `posted_at` and `closes_at` and the webhook `created_at`, `updated_at`, `last_checked_at`, and sample `timestamp` are `DateTime<Utc>`**, decoded the same way; an unparseable one fails the decode.
 - **`WebhookTestDeliveryResult::response_body` is gone**: the API never returns the destination's response body, so the field was always `None`.
 - **`models::assistance`, `models::awards`, and `models::budget` are gone**: `AssistanceTransaction`, `AssistanceAwardListing`, `AssistanceRecipientOwner`, `FiscalYearObligation`, and the `BudgetSourceAnomaly` records are generated now; import them from `tango::models`.
+- **`SledCoverageTotals::by_status` and `SledStateCoverage::by_status` are a `SledStatusCounts`** with `open`, `closed`, `awarded`, `cancelled`, and `unknown` counts, instead of a `HashMap<String, i64>`: the API sends every status as a key, so the keys are fixed.
 
 #### Added
 

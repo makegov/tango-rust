@@ -10594,8 +10594,11 @@
     "states": [
      {
       "by_status": {
-       "closed": 3,
-       "open": 12
+       "awarded": 12,
+       "cancelled": 12,
+       "closed": 12,
+       "open": 12,
+       "unknown": 12
       },
       "jurisdictions": [
        "First",
@@ -10608,8 +10611,11 @@
     ],
     "totals": {
      "by_status": {
-      "closed": 3,
-      "open": 12
+      "awarded": 12,
+      "cancelled": 12,
+      "closed": 12,
+      "open": 12,
+      "unknown": 12
      },
      "forecasts": 12,
      "jurisdictions_covered": 12,
@@ -10621,8 +10627,11 @@
     "states": [
      {
       "by_status": {
-       "closed": 3,
-       "open": 12
+       "awarded": 12,
+       "cancelled": 12,
+       "closed": 12,
+       "open": 12,
+       "unknown": 12
       },
       "jurisdictions": [
        "First",
@@ -10635,8 +10644,11 @@
     ],
     "totals": {
      "by_status": {
-      "closed": 3,
-      "open": 12
+      "awarded": 12,
+      "cancelled": 12,
+      "closed": 12,
+      "open": 12,
+      "unknown": 12
      },
      "forecasts": 12,
      "jurisdictions_covered": 12,
@@ -10649,8 +10661,11 @@
   "full": {
    "decoded": {
     "by_status": {
-     "closed": 3,
-     "open": 12
+     "awarded": 12,
+     "cancelled": 12,
+     "closed": 12,
+     "open": 12,
+     "unknown": 12
     },
     "forecasts": 12,
     "jurisdictions_covered": 12,
@@ -10658,8 +10673,11 @@
    },
    "sent": {
     "by_status": {
-     "closed": 3,
-     "open": 12
+     "awarded": 12,
+     "cancelled": 12,
+     "closed": 12,
+     "open": 12,
+     "unknown": 12
     },
     "forecasts": 12,
     "jurisdictions_covered": 12,
@@ -11153,8 +11171,11 @@
   "full": {
    "decoded": {
     "by_status": {
-     "closed": 3,
-     "open": 12
+     "awarded": 12,
+     "cancelled": 12,
+     "closed": 12,
+     "open": 12,
+     "unknown": 12
     },
     "jurisdictions": [
      "First",
@@ -11166,8 +11187,11 @@
    },
    "sent": {
     "by_status": {
-     "closed": 3,
-     "open": 12
+     "awarded": 12,
+     "cancelled": 12,
+     "closed": 12,
+     "open": 12,
+     "unknown": 12
     },
     "jurisdictions": [
      "First",
@@ -11176,6 +11200,24 @@
     "last_change_observed_at": "2024-03-31T14:05:09+00:00",
     "state": "Sample state",
     "total_count": 12
+   }
+  }
+ },
+ "SledStatusCounts": {
+  "full": {
+   "decoded": {
+    "awarded": 12,
+    "cancelled": 12,
+    "closed": 12,
+    "open": 12,
+    "unknown": 12
+   },
+   "sent": {
+    "awarded": 12,
+    "cancelled": 12,
+    "closed": 12,
+    "open": 12,
+    "unknown": 12
    }
   }
  },

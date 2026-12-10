@@ -845,7 +845,7 @@ pub struct SledCoverage {
 pub struct SledCoverageTotals {
     /// Solicitations per status, every status included.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub by_status: Option<HashMap<String, i64>>,
+    pub by_status: Option<SledStatusCounts>,
 
     /// Number of SLED forecasts.
     #[serde(
@@ -881,7 +881,7 @@ pub struct SledCoverageTotals {
 pub struct SledStateCoverage {
     /// The state's solicitations per status, every status included.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub by_status: Option<HashMap<String, i64>>,
+    pub by_status: Option<SledStatusCounts>,
 
     /// The jurisdiction levels the state's solicitations come from.
     #[serde(
@@ -914,6 +914,54 @@ pub struct SledStateCoverage {
         skip_serializing_if = "Option::is_none"
     )]
     pub total_count: Option<i64>,
+
+    /// Fields the SDK does not model or whose value doesn't fit the field's type, as the API sent them: a custom `shape` loses nothing.
+    #[serde(flatten)]
+    pub extra: HashMap<String, Value>,
+}
+
+/// Solicitations per status in a [`SledCoverageTotals`] or [`SledStateCoverage`]; the API sends every status, zero included.
+#[derive(Debug, Clone, Default, Serialize, ShapedRecord, PartialEq, Eq)]
+pub struct SledStatusCounts {
+    /// Solicitations whose status is `awarded`.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::int",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub awarded: Option<i64>,
+
+    /// Solicitations whose status is `cancelled`.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::int",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub cancelled: Option<i64>,
+
+    /// Solicitations whose status is `closed`.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::int",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub closed: Option<i64>,
+
+    /// Solicitations whose status is `open`.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::int",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub open: Option<i64>,
+
+    /// Solicitations whose status is `unknown` or missing.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::int",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub unknown: Option<i64>,
 
     /// Fields the SDK does not model or whose value doesn't fit the field's type, as the API sent them: a custom `shape` loses nothing.
     #[serde(flatten)]

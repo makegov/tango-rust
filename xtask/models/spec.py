@@ -894,7 +894,7 @@ LEAF_RECORDS.update({
     "SledCoverageTotals": {
         "file": "sled.rs",
         "doc": "The corpus-wide counts in a [`SledCoverage`].",
-        "fields": {"opportunities": "int", "forecasts": "int", "jurisdictions_covered": "int", "by_status": "map_int"},
+        "fields": {"opportunities": "int", "forecasts": "int", "jurisdictions_covered": "int", "by_status": "rust:SledStatusCounts"},
         "docs": {
             "opportunities": "Number of SLED solicitations.",
             "forecasts": "Number of SLED forecasts.",
@@ -905,7 +905,7 @@ LEAF_RECORDS.update({
     "SledStateCoverage": {
         "file": "sled.rs",
         "doc": "One state's entry in a [`SledCoverage`].",
-        "fields": {"state": "str", "total_count": "int", "by_status": "map_int", "jurisdictions": "list_str", "last_change_observed_at": "datetime"},
+        "fields": {"state": "str", "total_count": "int", "by_status": "rust:SledStatusCounts", "jurisdictions": "list_str", "last_change_observed_at": "datetime"},
         "docs": {
             "state": "Two-letter state or territory code.",
             "total_count": "Number of the state's solicitations.",
@@ -914,10 +914,23 @@ LEAF_RECORDS.update({
             "last_change_observed_at": "The latest scrape that saw a change in the state: a scrape date, not an amendment date.",
         },
     },
+    # tango's coverage view fills every status in `sled.models.ALL_STATUSES`, zero or not, so the keys are fixed.
+    "SledStatusCounts": {
+        "file": "sled.rs",
+        "doc": "Solicitations per status in a [`SledCoverageTotals`] or [`SledStateCoverage`]; the API sends every status, zero included.",
+        "fields": {"open": "int", "closed": "int", "awarded": "int", "cancelled": "int", "unknown": "int"},
+        "docs": {
+            "open": "Solicitations whose status is `open`.",
+            "closed": "Solicitations whose status is `closed`.",
+            "awarded": "Solicitations whose status is `awarded`.",
+            "cancelled": "Solicitations whose status is `cancelled`.",
+            "unknown": "Solicitations whose status is `unknown` or missing.",
+        },
+    },
 })
 ROUTE_RECORDS = ["BudgetAccountQuarter", "BudgetAccountRecipient", "EntityBudgetFlow", "MetricsResponse", "VersionInfo", "ApiKey", "SledCoverage"]
 MODEL_DOCS.update({name: LEAF_RECORDS[name]["doc"] for name in ROUTE_RECORDS})
-MODEL_DOCS.update({name: LEAF_RECORDS[name]["doc"] for name in ("BudgetFlowAccount", "BudgetFlowRecipient", "BudgetFlowContract", "MetricsRow", "SledCoverageTotals", "SledStateCoverage")})
+MODEL_DOCS.update({name: LEAF_RECORDS[name]["doc"] for name in ("BudgetFlowAccount", "BudgetFlowRecipient", "BudgetFlowContract", "MetricsRow", "SledCoverageTotals", "SledStateCoverage", "SledStatusCounts")})
 FILE_DOCS.update({
     "budget_account.rs": "`BudgetAccountRecord`: budget accounts at `/api/budget/accounts/`, their quarters and recipients, and an entity's budget flows.",
     "meta.rs": "`VersionInfo` and `ApiKey`: `/api/version/` and `/api/api-keys/`.",

@@ -106,6 +106,7 @@ pub use sled::{
     SledAttachment, SledCategoryCode, SledContact, SledCoverage, SledCoverageTotals,
     SledEstimatedValue, SledForecastOrganization, SledForecastRecord, SledMeta,
     SledOpportunityOrganization, SledOpportunityRecord, SledRevision, SledStateCoverage,
+    SledStatusCounts,
 };
 pub use subaward::{SubawardDetails, SubawardRecord};
 pub use subgrant::{SubgrantDetails, SubgrantRecord};

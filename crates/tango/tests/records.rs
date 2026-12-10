@@ -297,6 +297,7 @@ records! {
     metrics_row: MetricsRow,
     sled_coverage_totals: SledCoverageTotals,
     sled_state_coverage: SledStateCoverage,
+    sled_status_counts: SledStatusCounts,
 }
 
 #[test]
