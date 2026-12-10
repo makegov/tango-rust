@@ -1,5 +1,6 @@
 ### Added
 
+- **`makegov-tango-derive`:** **New crate**, the tolerant `Deserialize` derive behind `makegov-tango`'s typed records. `makegov-tango` depends on it, so it's published with each release; it isn't meant to be used directly.
 - **`makegov-tango`:** **Subgrants**: `list_subgrants`, `get_subgrant`, `list_assistance_{grant,loan,direct_payment,other}_subgrants`, and `list_entity_subgrants`, each list with an iterator, all returning `SubgrantRecord`, plus `ListSubgrantsOptions` and `SHAPE_SUBGRANTS_MINIMAL`.
 - **`makegov-tango`:** **17 more iterators** (listed in `docs/API_REFERENCE.md`), among them `iterate_agencies`, the assistance transaction and listing iterators, `iterate_contract_transactions`, `iterate_budget_account_quarters`, and `iterate_webhook_alerts`.
 - **`makegov-tango`:** **`joiner` wherever the API takes `shape`**, sent only with `flat`: every shaped list and detail options type has it now.
