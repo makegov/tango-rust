@@ -1,27 +1,54 @@
 name: Release
 
-# Tag-driven release.
-# Push a `vX.Y.Z` tag → run tests one last time, publish the three workspace crates to crates.io (makegov-tango-webhooks, then makegov-tango-derive, then makegov-tango, which depends on it), and create a GitHub Release with auto-generated notes.
+# Publishes a tag version.yml already cut to crates.io: makegov-tango-webhooks first since it's the leaf, then makegov-tango.
+#
+# version.yml starts it with `gh workflow run release.yml --ref vX.Y.Z`: a tag pushed with GITHUB_TOKEN triggers no workflow.
 #
 # Required secrets:
-#   CARGO_REGISTRY_TOKEN — crates.io API token with publish-update scope on all three crates, plus publish-new for makegov-tango-derive's first release.
-#   GITHUB_TOKEN          — auto-provided by Actions.
+#   CARGO_REGISTRY_TOKEN — crates.io API token with publish scope.
 
 on:
-  push:
-    tags:
-      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to publish, e.g. v0.5.0 (default: the ref the run started on)"
+        required: false
+        type: string
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   release:
     runs-on: ubuntu-latest
     steps:
+      - name: Resolve the tag
+        id: tag
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::run this on a vX.Y.Z tag, or pass one as the tag input; got '$TAG'"
+            exit 1
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
       - uses: actions/checkout@v4
         with:
+          ref: refs/tags/${{ steps.tag.outputs.tag }}
           fetch-depth: 0
+
+      # cargo publishes whatever Cargo.toml says, so a tag on a commit with another version would ship the wrong one.
+      - name: Check the workspace version matches the tag
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          set -euo pipefail
+          version="$(python3 scripts/bump_version.py --current)"
+          if [ "v$version" != "$TAG" ]; then
+            echo "::error::Cargo.toml says $version but the tag is $TAG"
+            exit 1
+          fi
 
       - name: Install Rust (stable)
         uses: dtolnay/rust-toolchain@stable
@@ -37,23 +64,7 @@ jobs:
           CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
         run: cargo publish -p makegov-tango-webhooks
 
-      - name: Publish makegov-tango-derive to crates.io
-        env:
-          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
-        run: cargo publish -p makegov-tango-derive
-
       - name: Publish makegov-tango to crates.io
         env:
           CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
         run: cargo publish -p makegov-tango
-
-      - name: Create GitHub Release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ github.ref_name }}
-        run: |
-          gh release create "$TAG" \
-            --title "$TAG" \
-            --generate-notes \
-            --notes-start-tag "$(git describe --tags --abbrev=0 "${TAG}^" 2>/dev/null || echo '')" \
-            --verify-tag
