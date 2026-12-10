@@ -23,6 +23,16 @@ This project follows [Semantic Versioning](https://semver.org/).
 - **`ListNoticesOptions::notice_id`, `department`, and `office` are no longer sent.** `/api/notices/` never had these filters, so the API ignored them and returned unfiltered results; it now returns 400 for any query param it doesn't read. The fields still compile, carry `#[deprecated]`, and go in the next major version. Use `agency` to filter by organization and `get_notice` to fetch one notice.
 - **`search` on `ListPscOptions`, `ListAssistanceListingsOptions`, `ListBusinessTypesOptions`, and `ListDepartmentsOptions` is no longer sent.** Those endpoints have no search, so the API ignored it and returned the unfiltered list; it now returns 400 instead. The fields still compile and carry `#[deprecated]`. For departments, use `list_organizations` with `search` and `level = "1"`.
 
+### Fixed
+
+- **The README and webhooks guide install pins read `0.3`**, which keeps Cargo on 0.3.x; they now pin `0.4`, and the release workflow moves them with every version.
+
+### Internal / Infra
+
+- **Releases cut on a labeled merge**: `version.yml` moves every version source in lockstep through `scripts/bump_version.py`, then tags, releases, and starts `release.yml`, which now only publishes to crates.io and runs on dispatch (see `CONTRIBUTING.md`).
+- **Changelog fragments**: a PR adds `changelog.d/<branch>.md` instead of editing `CHANGELOG.md`, and the `Changelog check` job enforces it.
+- **`docs-dispatch.yml` notifies makegov/docs through an AWS Lambda over GitHub OIDC**, so the repo no longer holds a GitHub App credential.
+
 ## [0.4.0] — 2026-10-29
 
 ### `makegov-tango`
