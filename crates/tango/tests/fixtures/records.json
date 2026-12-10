@@ -4485,6 +4485,28 @@
    }
   }
  },
+ "ExclusionAddress": {
+  "full": {
+   "decoded": {
+    "addressLine1": "Sample addressLine1",
+    "addressLine2": "Sample addressLine2",
+    "city": "Sample city",
+    "countryCode": "Sample countryCode",
+    "stateOrProvinceCode": "Sample stateOrProvinceCode",
+    "zipCode": "Sample zipCode",
+    "zipCodePlus4": "Sample zipCodePlus4"
+   },
+   "sent": {
+    "addressLine1": "Sample addressLine1",
+    "addressLine2": "Sample addressLine2",
+    "city": "Sample city",
+    "countryCode": "Sample countryCode",
+    "stateOrProvinceCode": "Sample stateOrProvinceCode",
+    "zipCode": "Sample zipCode",
+    "zipCodePlus4": "Sample zipCodePlus4"
+   }
+  }
+ },
  "ExclusionRecord": {
   "default": {
    "decoded": {
@@ -4552,13 +4574,26 @@
     "organization_id": "4c3a9f1e-6b2d-4f0a-9c1e-2d7b8a5e3f10",
     "prefix": "Sample prefix",
     "primary_address": {
-     "source_key": "source value"
+     "addressLine1": "Sample addressLine1",
+     "addressLine2": "Sample addressLine2",
+     "city": "Sample city",
+     "countryCode": "Sample countryCode",
+     "stateOrProvinceCode": "Sample stateOrProvinceCode",
+     "zipCode": "Sample zipCode",
+     "zipCodePlus4": "Sample zipCodePlus4"
     },
     "references": {
-     "source_key": "source value"
+     "exclusionName": "Sample exclusionName",
+     "type": "Sample type"
     },
     "secondary_address": {
-     "source_key": "source value"
+     "addressLine1": "Sample addressLine1",
+     "addressLine2": "Sample addressLine2",
+     "city": "Sample city",
+     "countryCode": "Sample countryCode",
+     "stateOrProvinceCode": "Sample stateOrProvinceCode",
+     "zipCode": "Sample zipCode",
+     "zipCodePlus4": "Sample zipCodePlus4"
     },
     "suffix": "Sample suffix",
     "termination_date": "2024-03-31",
@@ -4611,13 +4646,26 @@
     "organization_id": "4c3a9f1e-6b2d-4f0a-9c1e-2d7b8a5e3f10",
     "prefix": "Sample prefix",
     "primary_address": {
-     "source_key": "source value"
+     "addressLine1": "Sample addressLine1",
+     "addressLine2": "Sample addressLine2",
+     "city": "Sample city",
+     "countryCode": "Sample countryCode",
+     "stateOrProvinceCode": "Sample stateOrProvinceCode",
+     "zipCode": "Sample zipCode",
+     "zipCodePlus4": "Sample zipCodePlus4"
     },
     "references": {
-     "source_key": "source value"
+     "exclusionName": "Sample exclusionName",
+     "type": "Sample type"
     },
     "secondary_address": {
-     "source_key": "source value"
+     "addressLine1": "Sample addressLine1",
+     "addressLine2": "Sample addressLine2",
+     "city": "Sample city",
+     "countryCode": "Sample countryCode",
+     "stateOrProvinceCode": "Sample stateOrProvinceCode",
+     "zipCode": "Sample zipCode",
+     "zipCodePlus4": "Sample zipCodePlus4"
     },
     "suffix": "Sample suffix",
     "termination_date": "2024-03-31",
@@ -4630,6 +4678,18 @@
     "vessel_owner": "Sample vessel owner",
     "vessel_tonnage": "Sample vessel tonnage",
     "vessel_type": "Sample vessel type"
+   }
+  }
+ },
+ "ExclusionReference": {
+  "full": {
+   "decoded": {
+    "exclusionName": "Sample exclusionName",
+    "type": "Sample type"
+   },
+   "sent": {
+    "exclusionName": "Sample exclusionName",
+    "type": "Sample type"
    }
   }
  },
@@ -4669,6 +4729,28 @@
    }
   }
  },
+ "FederalRegisterAgency": {
+  "full": {
+   "decoded": {
+    "id": 12,
+    "json_url": "https://www.example.gov/json_url",
+    "name": "Sample name",
+    "parent_id": 12,
+    "raw_name": "Sample raw name",
+    "slug": "Sample slug",
+    "url": "https://www.example.gov/url"
+   },
+   "sent": {
+    "id": 12,
+    "json_url": "https://www.example.gov/json_url",
+    "name": "Sample name",
+    "parent_id": 12,
+    "raw_name": "Sample raw name",
+    "slug": "Sample slug",
+    "url": "https://www.example.gov/url"
+   }
+  }
+ },
  "FederalRegisterDocumentRecord": {
   "default": {
    "decoded": {
@@ -4676,7 +4758,13 @@
     "action": "Sample action",
     "agencies": [
      {
-      "source_key": "source value"
+      "id": 12,
+      "json_url": "https://www.example.gov/json_url",
+      "name": "Sample name",
+      "parent_id": 12,
+      "raw_name": "Sample raw name",
+      "slug": "Sample slug",
+      "url": "https://www.example.gov/url"
      }
     ],
     "cfr_references": [
@@ -4702,7 +4790,13 @@
     "action": "Sample action",
     "agencies": [
      {
-      "source_key": "source value"
+      "id": 12,
+      "json_url": "https://www.example.gov/json_url",
+      "name": "Sample name",
+      "parent_id": 12,
+      "raw_name": "Sample raw name",
+      "slug": "Sample slug",
+      "url": "https://www.example.gov/url"
      }
     ],
     "cfr_references": [
@@ -4730,7 +4824,13 @@
     "action": "Sample action",
     "agencies": [
      {
-      "source_key": "source value"
+      "id": 12,
+      "json_url": "https://www.example.gov/json_url",
+      "name": "Sample name",
+      "parent_id": 12,
+      "raw_name": "Sample raw name",
+      "slug": "Sample slug",
+      "url": "https://www.example.gov/url"
      }
     ],
     "body_html_url": "https://www.example.gov/body_html_url",
@@ -4803,7 +4903,13 @@
     "action": "Sample action",
     "agencies": [
      {
-      "source_key": "source value"
+      "id": 12,
+      "json_url": "https://www.example.gov/json_url",
+      "name": "Sample name",
+      "parent_id": 12,
+      "raw_name": "Sample raw name",
+      "slug": "Sample slug",
+      "url": "https://www.example.gov/url"
      }
     ],
     "body_html_url": "https://www.example.gov/body_html_url",
@@ -5754,6 +5860,18 @@
      "source_key": "source value"
     },
     "uei": "ZQGGHJH74DW7"
+   }
+  }
+ },
+ "IDVPeriodOfPerformance": {
+  "full": {
+   "decoded": {
+    "last_date_to_order": "2024-03-31",
+    "start_date": "2024-03-31"
+   },
+   "sent": {
+    "last_date_to_order": "2024-03-31",
+    "start_date": "2024-03-31"
    }
   }
  },
@@ -10573,6 +10691,42 @@
    }
   }
  },
+ "SledChangedText": {
+  "full": {
+   "decoded": {
+    "length": 12,
+    "truncated": "Sample truncated"
+   },
+   "sent": {
+    "length": 12,
+    "truncated": "Sample truncated"
+   }
+  }
+ },
+ "SledCodesChange": {
+  "full": {
+   "decoded": {
+    "from": [
+     "First",
+     "Second"
+    ],
+    "to": [
+     "First",
+     "Second"
+    ]
+   },
+   "sent": {
+    "from": [
+     "First",
+     "Second"
+    ],
+    "to": [
+     "First",
+     "Second"
+    ]
+   }
+  }
+ },
  "SledContact": {
   "full": {
    "decoded": {
@@ -10685,6 +10839,30 @@
    }
   }
  },
+ "SledDescriptionChange": {
+  "full": {
+   "decoded": {
+    "from": {
+     "length": 12,
+     "truncated": "Sample truncated"
+    },
+    "to": {
+     "length": 12,
+     "truncated": "Sample truncated"
+    }
+   },
+   "sent": {
+    "from": {
+     "length": 12,
+     "truncated": "Sample truncated"
+    },
+    "to": {
+     "length": 12,
+     "truncated": "Sample truncated"
+    }
+   }
+  }
+ },
  "SledEstimatedValue": {
   "full": {
    "decoded": {
@@ -10696,6 +10874,38 @@
     "max": 1250.75,
     "min": 12.0,
     "raw": "Sample raw"
+   }
+  }
+ },
+ "SledFilesChange": {
+  "full": {
+   "decoded": {
+    "added": [
+     "First",
+     "Second"
+    ],
+    "removed": [
+     "First",
+     "Second"
+    ],
+    "replaced": [
+     "First",
+     "Second"
+    ]
+   },
+   "sent": {
+    "added": [
+     "First",
+     "Second"
+    ],
+    "removed": [
+     "First",
+     "Second"
+    ],
+    "replaced": [
+     "First",
+     "Second"
+    ]
    }
   }
  },
@@ -11028,7 +11238,76 @@
        "Second"
       ],
       "changes": {
-       "source_key": "source value"
+       "agency": {
+        "from": "Sample from",
+        "to": "Sample to"
+       },
+       "category_codes": {
+        "from": [
+         "First",
+         "Second"
+        ],
+        "to": [
+         "First",
+         "Second"
+        ]
+       },
+       "contact_email": {
+        "from": "Sample from",
+        "to": "Sample to"
+       },
+       "contact_name": {
+        "from": "Sample from",
+        "to": "Sample to"
+       },
+       "contact_phone": {
+        "from": "Sample from",
+        "to": "Sample to"
+       },
+       "description": {
+        "from": {
+         "length": 12,
+         "truncated": "Sample truncated"
+        },
+        "to": {
+         "length": 12,
+         "truncated": "Sample truncated"
+        }
+       },
+       "due_date": {
+        "from": "2024-03-31T14:05:09Z",
+        "to": "2024-03-31T14:05:09Z"
+       },
+       "files": {
+        "added": [
+         "First",
+         "Second"
+        ],
+        "removed": [
+         "First",
+         "Second"
+        ],
+        "replaced": [
+         "First",
+         "Second"
+        ]
+       },
+       "posted_date": {
+        "from": "2024-03-31T14:05:09Z",
+        "to": "2024-03-31T14:05:09Z"
+       },
+       "solicitation_number": {
+        "from": "Sample from",
+        "to": "Sample to"
+       },
+       "source_status": {
+        "from": "Sample from",
+        "to": "Sample to"
+       },
+       "title": {
+        "from": "Sample from",
+        "to": "Sample to"
+       }
       },
       "kind": "Sample kind",
       "observed_at": "2024-03-31T14:05:09Z",
@@ -11115,7 +11394,76 @@
        "Second"
       ],
       "changes": {
-       "source_key": "source value"
+       "agency": {
+        "from": "Sample from",
+        "to": "Sample to"
+       },
+       "category_codes": {
+        "from": [
+         "First",
+         "Second"
+        ],
+        "to": [
+         "First",
+         "Second"
+        ]
+       },
+       "contact_email": {
+        "from": "Sample from",
+        "to": "Sample to"
+       },
+       "contact_name": {
+        "from": "Sample from",
+        "to": "Sample to"
+       },
+       "contact_phone": {
+        "from": "Sample from",
+        "to": "Sample to"
+       },
+       "description": {
+        "from": {
+         "length": 12,
+         "truncated": "Sample truncated"
+        },
+        "to": {
+         "length": 12,
+         "truncated": "Sample truncated"
+        }
+       },
+       "due_date": {
+        "from": "2024-03-31T14:05:09+00:00",
+        "to": "2024-03-31T14:05:09+00:00"
+       },
+       "files": {
+        "added": [
+         "First",
+         "Second"
+        ],
+        "removed": [
+         "First",
+         "Second"
+        ],
+        "replaced": [
+         "First",
+         "Second"
+        ]
+       },
+       "posted_date": {
+        "from": "2024-03-31T14:05:09+00:00",
+        "to": "2024-03-31T14:05:09+00:00"
+       },
+       "solicitation_number": {
+        "from": "Sample from",
+        "to": "Sample to"
+       },
+       "source_status": {
+        "from": "Sample from",
+        "to": "Sample to"
+       },
+       "title": {
+        "from": "Sample from",
+        "to": "Sample to"
+       }
       },
       "kind": "Sample kind",
       "observed_at": "2024-03-31T14:05:09",
@@ -11145,7 +11493,76 @@
      "Second"
     ],
     "changes": {
-     "source_key": "source value"
+     "agency": {
+      "from": "Sample from",
+      "to": "Sample to"
+     },
+     "category_codes": {
+      "from": [
+       "First",
+       "Second"
+      ],
+      "to": [
+       "First",
+       "Second"
+      ]
+     },
+     "contact_email": {
+      "from": "Sample from",
+      "to": "Sample to"
+     },
+     "contact_name": {
+      "from": "Sample from",
+      "to": "Sample to"
+     },
+     "contact_phone": {
+      "from": "Sample from",
+      "to": "Sample to"
+     },
+     "description": {
+      "from": {
+       "length": 12,
+       "truncated": "Sample truncated"
+      },
+      "to": {
+       "length": 12,
+       "truncated": "Sample truncated"
+      }
+     },
+     "due_date": {
+      "from": "2024-03-31T14:05:09Z",
+      "to": "2024-03-31T14:05:09Z"
+     },
+     "files": {
+      "added": [
+       "First",
+       "Second"
+      ],
+      "removed": [
+       "First",
+       "Second"
+      ],
+      "replaced": [
+       "First",
+       "Second"
+      ]
+     },
+     "posted_date": {
+      "from": "2024-03-31T14:05:09Z",
+      "to": "2024-03-31T14:05:09Z"
+     },
+     "solicitation_number": {
+      "from": "Sample from",
+      "to": "Sample to"
+     },
+     "source_status": {
+      "from": "Sample from",
+      "to": "Sample to"
+     },
+     "title": {
+      "from": "Sample from",
+      "to": "Sample to"
+     }
     },
     "kind": "Sample kind",
     "observed_at": "2024-03-31T14:05:09Z",
@@ -11158,12 +11575,229 @@
      "Second"
     ],
     "changes": {
-     "source_key": "source value"
+     "agency": {
+      "from": "Sample from",
+      "to": "Sample to"
+     },
+     "category_codes": {
+      "from": [
+       "First",
+       "Second"
+      ],
+      "to": [
+       "First",
+       "Second"
+      ]
+     },
+     "contact_email": {
+      "from": "Sample from",
+      "to": "Sample to"
+     },
+     "contact_name": {
+      "from": "Sample from",
+      "to": "Sample to"
+     },
+     "contact_phone": {
+      "from": "Sample from",
+      "to": "Sample to"
+     },
+     "description": {
+      "from": {
+       "length": 12,
+       "truncated": "Sample truncated"
+      },
+      "to": {
+       "length": 12,
+       "truncated": "Sample truncated"
+      }
+     },
+     "due_date": {
+      "from": "2024-03-31T14:05:09+00:00",
+      "to": "2024-03-31T14:05:09+00:00"
+     },
+     "files": {
+      "added": [
+       "First",
+       "Second"
+      ],
+      "removed": [
+       "First",
+       "Second"
+      ],
+      "replaced": [
+       "First",
+       "Second"
+      ]
+     },
+     "posted_date": {
+      "from": "2024-03-31T14:05:09+00:00",
+      "to": "2024-03-31T14:05:09+00:00"
+     },
+     "solicitation_number": {
+      "from": "Sample from",
+      "to": "Sample to"
+     },
+     "source_status": {
+      "from": "Sample from",
+      "to": "Sample to"
+     },
+     "title": {
+      "from": "Sample from",
+      "to": "Sample to"
+     }
     },
     "kind": "Sample kind",
     "observed_at": "2024-03-31T14:05:09",
     "sequence": 12,
     "source_declared": true
+   }
+  }
+ },
+ "SledRevisionChanges": {
+  "full": {
+   "decoded": {
+    "agency": {
+     "from": "Sample from",
+     "to": "Sample to"
+    },
+    "category_codes": {
+     "from": [
+      "First",
+      "Second"
+     ],
+     "to": [
+      "First",
+      "Second"
+     ]
+    },
+    "contact_email": {
+     "from": "Sample from",
+     "to": "Sample to"
+    },
+    "contact_name": {
+     "from": "Sample from",
+     "to": "Sample to"
+    },
+    "contact_phone": {
+     "from": "Sample from",
+     "to": "Sample to"
+    },
+    "description": {
+     "from": {
+      "length": 12,
+      "truncated": "Sample truncated"
+     },
+     "to": {
+      "length": 12,
+      "truncated": "Sample truncated"
+     }
+    },
+    "due_date": {
+     "from": "2024-03-31T14:05:09Z",
+     "to": "2024-03-31T14:05:09Z"
+    },
+    "files": {
+     "added": [
+      "First",
+      "Second"
+     ],
+     "removed": [
+      "First",
+      "Second"
+     ],
+     "replaced": [
+      "First",
+      "Second"
+     ]
+    },
+    "posted_date": {
+     "from": "2024-03-31T14:05:09Z",
+     "to": "2024-03-31T14:05:09Z"
+    },
+    "solicitation_number": {
+     "from": "Sample from",
+     "to": "Sample to"
+    },
+    "source_status": {
+     "from": "Sample from",
+     "to": "Sample to"
+    },
+    "title": {
+     "from": "Sample from",
+     "to": "Sample to"
+    }
+   },
+   "sent": {
+    "agency": {
+     "from": "Sample from",
+     "to": "Sample to"
+    },
+    "category_codes": {
+     "from": [
+      "First",
+      "Second"
+     ],
+     "to": [
+      "First",
+      "Second"
+     ]
+    },
+    "contact_email": {
+     "from": "Sample from",
+     "to": "Sample to"
+    },
+    "contact_name": {
+     "from": "Sample from",
+     "to": "Sample to"
+    },
+    "contact_phone": {
+     "from": "Sample from",
+     "to": "Sample to"
+    },
+    "description": {
+     "from": {
+      "length": 12,
+      "truncated": "Sample truncated"
+     },
+     "to": {
+      "length": 12,
+      "truncated": "Sample truncated"
+     }
+    },
+    "due_date": {
+     "from": "2024-03-31T14:05:09+00:00",
+     "to": "2024-03-31T14:05:09+00:00"
+    },
+    "files": {
+     "added": [
+      "First",
+      "Second"
+     ],
+     "removed": [
+      "First",
+      "Second"
+     ],
+     "replaced": [
+      "First",
+      "Second"
+     ]
+    },
+    "posted_date": {
+     "from": "2024-03-31T14:05:09+00:00",
+     "to": "2024-03-31T14:05:09+00:00"
+    },
+    "solicitation_number": {
+     "from": "Sample from",
+     "to": "Sample to"
+    },
+    "source_status": {
+     "from": "Sample from",
+     "to": "Sample to"
+    },
+    "title": {
+     "from": "Sample from",
+     "to": "Sample to"
+    }
    }
   }
  },
@@ -11218,6 +11852,30 @@
     "closed": 12,
     "open": 12,
     "unknown": 12
+   }
+  }
+ },
+ "SledTextChange": {
+  "full": {
+   "decoded": {
+    "from": "Sample from",
+    "to": "Sample to"
+   },
+   "sent": {
+    "from": "Sample from",
+    "to": "Sample to"
+   }
+  }
+ },
+ "SledTimestampChange": {
+  "full": {
+   "decoded": {
+    "from": "2024-03-31T14:05:09Z",
+    "to": "2024-03-31T14:05:09Z"
+   },
+   "sent": {
+    "from": "2024-03-31T14:05:09+00:00",
+    "to": "2024-03-31T14:05:09+00:00"
    }
   }
  },

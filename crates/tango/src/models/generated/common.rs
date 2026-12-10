@@ -374,7 +374,7 @@ pub struct ParentAward {
     pub extra: HashMap<String, Value>,
 }
 
-/// The `period_of_performance(*)` expand on an award.
+/// The `period_of_performance(*)` expand on a contract, OTA, OT IDV, or assistance award.
 #[derive(Debug, Clone, Default, Serialize, ShapedRecord, PartialEq, Eq)]
 pub struct PeriodOfPerformance {
     /// ISO current end date.
@@ -384,14 +384,6 @@ pub struct PeriodOfPerformance {
         skip_serializing_if = "Option::is_none"
     )]
     pub current_end_date: Option<chrono::NaiveDate>,
-
-    /// Last date to order (ISO 8601 date).
-    #[serde(
-        default,
-        deserialize_with = "crate::models::de::date",
-        skip_serializing_if = "Option::is_none"
-    )]
-    pub last_date_to_order: Option<chrono::NaiveDate>,
 
     /// ISO start date.
     #[serde(

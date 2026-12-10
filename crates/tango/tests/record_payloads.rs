@@ -1,4 +1,4 @@
-//! Decode tests for payloads whose sample rows matter beyond the generated `records` tests: an assistance award's default shape and sub-route rows, an award's fiscal-year obligations, and a budget account's source anomalies.
+//! Decode tests for payloads whose sample rows matter beyond the generated `records` tests: an assistance award's default shape and sub-route rows, an award's fiscal-year obligations, a budget account's source anomalies, a SLED revision's changes, an exclusion's SAM.gov blocks, a Federal Register document's agencies, and an IDV's period of performance.
 
 fn day(y: i32, m: u32, d: u32) -> Option<tango::chrono::NaiveDate> {
     tango::chrono::NaiveDate::from_ymd_opt(y, m, d)
@@ -469,6 +469,181 @@ mod idv_child_transactions {
                 .as_ref()
                 .and_then(|c| c.code.as_deref()),
             Some("X")
+        );
+    }
+}
+
+mod sled_revision_changes {
+    use super::utc;
+    use serde_json::json;
+    use tango::models::{SledOpportunityRecord, SledRevision};
+
+    #[test]
+    fn each_changed_field_decodes_typed() {
+        let rev: SledRevision = serde_json::from_value(json!({
+            "sequence": 3,
+            "kind": "deadline_change",
+            "changed_fields": ["due_date", "files", "category_codes", "contact_name", "description"],
+            "changes": {
+                "due_date": {"from": "2026-11-20T17:00:00+00:00", "to": "2026-12-04T17:00:00+00:00"},
+                "files": {"added": ["addendum-1.pdf"], "removed": [], "replaced": ["specs.pdf"]},
+                "category_codes": {"from": ["91536"], "to": ["91536", "92000"]},
+                "contact_name": {"from": null, "to": "Pat Buyer"},
+                "description": {
+                    "from": "Roof repair at the county annex.",
+                    "to": {"truncated": "Roof repair and gutter replacement", "length": 1834}
+                }
+            }
+        }))
+        .expect("decode");
+        assert!(rev.extra.is_empty(), "{:?}", rev.extra);
+        let changes = rev.changes.expect("changes");
+        assert!(changes.extra.is_empty(), "{:?}", changes.extra);
+        let due = changes.due_date.expect("due_date");
+        assert_eq!(due.from, utc("2026-11-20T17:00:00Z"));
+        assert_eq!(due.to, utc("2026-12-04T17:00:00Z"));
+        let files = changes.files.expect("files");
+        assert_eq!(files.added, Some(vec!["addendum-1.pdf".to_string()]));
+        assert_eq!(files.removed, Some(vec![]));
+        assert_eq!(files.replaced, Some(vec!["specs.pdf".to_string()]));
+        let codes = changes.category_codes.expect("category_codes");
+        assert_eq!(codes.to.as_ref().map(Vec::len), Some(2));
+        let contact = changes.contact_name.expect("contact_name");
+        assert_eq!(contact.from, None);
+        assert_eq!(contact.to.as_deref(), Some("Pat Buyer"));
+        let description = changes.description.expect("description");
+        let before = description.from.expect("from");
+        assert_eq!(
+            before.truncated.as_deref(),
+            Some("Roof repair at the county annex.")
+        );
+        assert_eq!(before.length, None);
+        let after = description.to.expect("to");
+        assert_eq!(
+            after.truncated.as_deref(),
+            Some("Roof repair and gutter replacement")
+        );
+        assert_eq!(after.length, Some(1834));
+        assert_eq!(changes.title, None);
+    }
+
+    #[test]
+    fn the_revisions_expand_decodes_changes_typed() {
+        let rec: SledOpportunityRecord = serde_json::from_value(json!({
+            "revisions": [{"changes": {"title": {"from": "Roof repair", "to": "Roof and gutter repair"}}}]
+        }))
+        .expect("decode");
+        let title = rec.revisions.expect("revisions")[0]
+            .changes
+            .as_ref()
+            .and_then(|c| c.title.clone())
+            .expect("title");
+        assert_eq!(title.to.as_deref(), Some("Roof and gutter repair"));
+    }
+}
+
+mod exclusion_blocks {
+    use serde_json::json;
+    use tango::models::ExclusionRecord;
+
+    #[test]
+    fn addresses_and_references_decode_from_sam_keys() {
+        let rec: ExclusionRecord = serde_json::from_value(json!({
+            "primary_address": {
+                "addressLine1": "100 Main St",
+                "city": "Springfield",
+                "stateOrProvinceCode": "VA",
+                "zipCode": "22150",
+                "countryCode": "USA"
+            },
+            "secondary_address": {"city": "Arlington", "zipCode": "22201", "zipCodePlus4": "1234", "countryCode": "USA"},
+            "references": {"exclusionName": "ACME HOLDINGS LLC", "type": "Affiliate"}
+        }))
+        .expect("decode");
+        assert!(rec.extra.is_empty(), "{:?}", rec.extra);
+        let primary = rec.primary_address.expect("primary_address");
+        assert_eq!(primary.address_line1.as_deref(), Some("100 Main St"));
+        assert_eq!(primary.state_or_province_code.as_deref(), Some("VA"));
+        assert_eq!(primary.zip_code.as_deref(), Some("22150"));
+        assert_eq!(primary.address_line2, None);
+        let secondary = rec.secondary_address.expect("secondary_address");
+        assert_eq!(secondary.zip_code_plus4.as_deref(), Some("1234"));
+        let references = rec.references.expect("references");
+        assert_eq!(
+            references.exclusion_name.as_deref(),
+            Some("ACME HOLDINGS LLC")
+        );
+        assert_eq!(references.r#type.as_deref(), Some("Affiliate"));
+    }
+
+    #[test]
+    fn an_address_reencodes_with_sam_keys() {
+        let rec: ExclusionRecord = serde_json::from_value(json!({
+            "primary_address": {"addressLine1": "100 Main St", "zipCodePlus4": "0001"}
+        }))
+        .expect("decode");
+        assert_eq!(
+            serde_json::to_value(&rec).expect("encode"),
+            json!({"primary_address": {"addressLine1": "100 Main St", "zipCodePlus4": "0001"}})
+        );
+    }
+}
+
+mod federal_register_agencies {
+    use serde_json::json;
+    use tango::models::FederalRegisterDocumentRecord;
+
+    #[test]
+    fn each_agency_decodes_typed() {
+        let rec: FederalRegisterDocumentRecord = serde_json::from_value(json!({
+            "agencies": [
+                {
+                    "id": 145,
+                    "name": "Environmental Protection Agency",
+                    "raw_name": "ENVIRONMENTAL PROTECTION AGENCY",
+                    "slug": "environmental-protection-agency",
+                    "url": "https://www.federalregister.gov/agencies/environmental-protection-agency",
+                    "json_url": "https://www.federalregister.gov/api/v1/agencies/145",
+                    "parent_id": null
+                },
+                {"raw_name": "OFFICE OF THE SECRETARY"}
+            ]
+        }))
+        .expect("decode");
+        assert!(rec.extra.is_empty(), "{:?}", rec.extra);
+        let agencies = rec.agencies.expect("agencies");
+        assert_eq!(agencies[0].id, Some(145));
+        assert_eq!(
+            agencies[0].slug.as_deref(),
+            Some("environmental-protection-agency")
+        );
+        assert_eq!(agencies[0].parent_id, None);
+        assert_eq!(
+            agencies[1].raw_name.as_deref(),
+            Some("OFFICE OF THE SECRETARY")
+        );
+        assert_eq!(agencies[1].id, None);
+    }
+}
+
+mod idv_period_of_performance {
+    use super::day;
+    use serde_json::json;
+    use tango::models::{IDVRecord, VehicleAwardeeRecord};
+
+    #[test]
+    fn an_idv_reads_its_start_and_last_date_to_order() {
+        let pop = json!({"period_of_performance": {"start_date": "2021-04-01", "last_date_to_order": "2031-03-31"}});
+        let idv: IDVRecord = serde_json::from_value(pop.clone()).expect("idv");
+        let got = idv.period_of_performance.expect("idv pop");
+        assert_eq!(got.start_date, day(2021, 4, 1));
+        assert_eq!(got.last_date_to_order, day(2031, 3, 31));
+        let awardee: VehicleAwardeeRecord = serde_json::from_value(pop).expect("awardee");
+        assert_eq!(
+            awardee
+                .period_of_performance
+                .and_then(|p| p.last_date_to_order),
+            day(2031, 3, 31)
         );
     }
 }

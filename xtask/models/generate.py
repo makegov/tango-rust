@@ -422,12 +422,20 @@ def rust_ident(name):
     return f"r#{name}" if name in RUST_KEYWORDS else name
 
 
+def rust_field_name(key):
+    """The field for a JSON key: a camelCase key, as SAM.gov's exclusion blocks send them, becomes snake_case and keeps its key through `rename`."""
+    return re.sub(r"(?<=[a-z0-9])([A-Z])", lambda m: "_" + m.group(1).lower(), key)
+
+
 SCALAR_TARGETS = set()
 
 
 def emit_field(m, f):
     lines = [f"    /// {dl}".rstrip() for dl in field_doc(m, f).split("\n")]
     attrs = ["default"]
+    ident = rust_field_name(f.name)
+    if ident != f.name:
+        attrs.append(f'rename = "{f.name}"')
     if (m.name, f.name) in JSON_TEXT:
         attrs.append('deserialize_with = "crate::models::de::object_or_json_text"')
         ty = f"Option<{f.scalar[5:] if f.kind == 'scalar' else f.model}>"
@@ -457,7 +465,7 @@ def emit_field(m, f):
         raise ValueError(f"{m.name}.{f.name}: {f.kind}")
     attrs.append('skip_serializing_if = "Option::is_none"')
     lines.append(f"    #[serde({', '.join(attrs)})]")
-    lines.append(f"    pub {rust_ident(f.name)}: {ty},")
+    lines.append(f"    pub {rust_ident(ident)}: {ty},")
     return lines
 
 

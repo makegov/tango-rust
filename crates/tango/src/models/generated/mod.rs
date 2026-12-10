@@ -64,15 +64,15 @@ pub use entity::{
     EntityPastPerformanceAgency, EntityPastPerformanceSummary, EntityRecord, EntityRelationship,
     EntitySbaBusinessType, EntityWorkforce,
 };
-pub use exclusion::ExclusionRecord;
-pub use federal_register::FederalRegisterDocumentRecord;
+pub use exclusion::{ExclusionAddress, ExclusionRecord, ExclusionReference};
+pub use federal_register::{FederalRegisterAgency, FederalRegisterDocumentRecord};
 pub use forecast::{ForecastContact, ForecastDisplay, ForecastRecord};
 pub use grant::{
     GrantAdditionalInfo, GrantAttachment, GrantCfdaNumber, GrantFundingDetails,
     GrantGrantorContact, GrantImportantDates, GrantRecord,
 };
 pub use gsa::{GsaElibraryContractIdv, GsaElibraryContractRecord};
-pub use idv::{IDVGsaElibrary, IDVRecord};
+pub use idv::{IDVGsaElibrary, IDVPeriodOfPerformance, IDVRecord};
 pub use itdashboard::{
     ITDashboardInvestmentDetails, ITDashboardInvestmentFunding, ITDashboardInvestmentRecord,
 };
@@ -103,10 +103,11 @@ pub use sbir::{
     SbirTopicOpportunity, SbirTopicRecord, SbirTopicSolicitation,
 };
 pub use sled::{
-    SledAttachment, SledCategoryCode, SledContact, SledCoverage, SledCoverageTotals,
-    SledEstimatedValue, SledForecastOrganization, SledForecastRecord, SledMeta,
-    SledOpportunityOrganization, SledOpportunityRecord, SledRevision, SledStateCoverage,
-    SledStatusCounts,
+    SledAttachment, SledCategoryCode, SledChangedText, SledCodesChange, SledContact, SledCoverage,
+    SledCoverageTotals, SledDescriptionChange, SledEstimatedValue, SledFilesChange,
+    SledForecastOrganization, SledForecastRecord, SledMeta, SledOpportunityOrganization,
+    SledOpportunityRecord, SledRevision, SledRevisionChanges, SledStateCoverage, SledStatusCounts,
+    SledTextChange, SledTimestampChange,
 };
 pub use subaward::{SubawardDetails, SubawardRecord};
 pub use subgrant::{SubgrantDetails, SubgrantRecord};

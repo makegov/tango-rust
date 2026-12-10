@@ -5,7 +5,7 @@
 use crate::models::{
     AwardCompetition, AwardOfficers, AwardPlaceOfPerformance, AwardRecipient, AwardTransaction,
     CodeDescription, ContractRecord, FiscalYearObligation, LegislativeMandates,
-    OrganizationOfficePayload, ParentAward, PeriodOfPerformance, SubawardsSummary,
+    OrganizationOfficePayload, ParentAward, SubawardsSummary,
 };
 use serde::Serialize;
 use serde_json::Value;
@@ -350,7 +350,7 @@ pub struct IDVRecord {
 
     /// The `period_of_performance` expand.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub period_of_performance: Option<PeriodOfPerformance>,
+    pub period_of_performance: Option<IDVPeriodOfPerformance>,
 
     /// Procurement Instrument Identifier.
     #[serde(
@@ -607,6 +607,30 @@ pub struct IDVGsaElibrary {
         skip_serializing_if = "Option::is_none"
     )]
     pub uei: Option<String>,
+
+    /// Fields the SDK does not model or whose value doesn't fit the field's type, as the API sent them: a custom `shape` loses nothing.
+    #[serde(flatten)]
+    pub extra: HashMap<String, Value>,
+}
+
+/// The `period_of_performance(*)` expand on an IDV: when it starts and the last date to order under it.
+#[derive(Debug, Clone, Default, Serialize, ShapedRecord, PartialEq, Eq)]
+pub struct IDVPeriodOfPerformance {
+    /// Last date to order (ISO 8601 date).
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::date",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub last_date_to_order: Option<chrono::NaiveDate>,
+
+    /// Start date (ISO 8601 date).
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::date",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub start_date: Option<chrono::NaiveDate>,
 
     /// Fields the SDK does not model or whose value doesn't fit the field's type, as the API sent them: a custom `shape` loses nothing.
     #[serde(flatten)]

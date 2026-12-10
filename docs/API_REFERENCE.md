@@ -328,6 +328,7 @@ Options: `ListFederalRegisterDocumentsOptions` (`search`, `document_number`, `r#
 - **The detail route takes the `uuid`, not the `document_number`.** The Federal Register reused some document numbers before 2016, so a number is not unique on its own; look one up with `document_number` on the list, which matches every document carrying it.
 - **`full_text` is detail-only and must be named.** It can run to several MB, so neither default shape includes it.
 - `agency` is a Tango organization and matches a document when any agency it lists falls within it (a department includes its sub-agencies); `fr_agency` is the Federal Register's own agency slug, e.g. `environmental-protection-agency`.
+- Each of a document's `agencies` is a `FederalRegisterAgency` (`id`, `name`, `raw_name`, `slug`, `url`, `json_url`, `parent_id`), as the Federal Register lists it; `cfr_references`, `dockets`, `regulation_id_number_info`, and `regulations_dot_gov_info` stay raw JSON.
 - `comments_open = Some(true)` keeps documents whose comment period closes today or later and `Some(false)` those already closed; a document with no comment deadline matches neither. `cfr_part` requires `cfr_title`, and both must match the same CFR reference. `ordering = "rank"` requires a non-empty `search`.
 - Documents published before 2008 are mostly typed `Uncategorized Document`.
 
@@ -365,6 +366,7 @@ Options: `ListExclusionsOptions`, `GetExclusionOptions`. Shape: `SHAPE_EXCLUSION
 - **Whether an exclusion is in force is derived at query time**: not delisted, already activated, not yet terminated. Filter with `active` rather than trusting a stored flag.
 - **`delisted` is not expiry.** It means SAM lifted or withdrew the record; a natural expiration leaves the record listed.
 - Most exclusions are individuals and carry no UEI. `entity_uei` is set only when the record's UEI matches a registered entity.
+- `primary_address` and `secondary_address` are an `ExclusionAddress` and `references` an `ExclusionReference`, keyed as SAM.gov sends them (`addressLine1`, `zipCodePlus4`, `exclusionName`) and read through snake_case fields (`address_line1`, `zip_code_plus4`, `exclusion_name`).
 - **`agency`** (Tango API 5.3.0) scopes by the excluding agency: a Tango agency name, abbreviation, code or organization key, including every component of it; `|` for several. A token that does not resolve falls back to an exact `excluding_agency_code` match. The `organization(...)` expand (`agency_code`, `agency_name`, `department_code`, `department_name`, `office_code`, `office_name`, `organization_id`) is accepted in shapes, as is `organization_id`.
 
 ### SBIR and STTR (`sbir.rs`)
@@ -399,6 +401,8 @@ State, local and education procurement: solicitations that never appear on SAM.g
 | `get_sled_forecast(id, opts)` | `GET /api/sled/forecasts/{forecast_id}/` | `SledForecastRecord` |
 
 Options: `ListSledOpportunitiesOptions`, `ListSledOpportunityRevisionsOptions`, `ListSledForecastsOptions`, `GetSledOptions`. Shapes: `SHAPE_SLED_OPPORTUNITIES_MINIMAL` / `_COMPREHENSIVE`, `SHAPE_SLED_FORECASTS_MINIMAL` / `_COMPREHENSIVE`. The revisions route is unshaped and page-numbered: its options are `page`, `limit`, `kind`, `source_declared`, `observed_after`, and `observed_before`. `ListSledOpportunitiesOptions::verbose` adds `description` and `contact` to each list row; `description` is otherwise detail-only because its longest values run past 120,000 characters.
+
+**A revision's `changes` is a `SledRevisionChanges`**, one field per curated solicitation field that can move (`title`, `due_date`, `posted_date`, `description`, `source_status`, `files`, `category_codes`, `agency`, the three `contact_*` fields, and `solicitation_number`), each `None` unless it moved. A text field's change is a `SledTextChange` and a date's a `SledTimestampChange`, each a `from` and a `to`; `category_codes` is a `SledCodesChange` of code lists, and `files` a `SledFilesChange` of the paths `added`, `removed`, and `replaced`. A description past 500 characters is cut, so the description's `from` and `to` are each a `SledChangedText`: `truncated` holds the text, and `length` the full length when it was cut.
 
 **This data does not join to the federal data.** No UEI, no PIID, no agency-hierarchy key and no NAICS/PSC crosswalk; the `organization(*)` expand here is three strings, not the federal 7-key office payload.
 

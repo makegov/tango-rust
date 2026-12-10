@@ -30,9 +30,9 @@ pub struct FederalRegisterDocumentRecord {
     )]
     pub action: Option<String>,
 
-    /// Issuing agencies — see `agencies`.
+    /// The issuing agencies, as the Federal Register lists them.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub agencies: Option<Value>,
+    pub agencies: Option<Vec<FederalRegisterAgency>>,
 
     /// The full text as HTML on federalregister.gov.
     #[serde(
@@ -337,6 +337,70 @@ pub struct FederalRegisterDocumentRecord {
         skip_serializing_if = "Option::is_none"
     )]
     pub volume: Option<i64>,
+
+    /// Fields the SDK does not model or whose value doesn't fit the field's type, as the API sent them: a custom `shape` loses nothing.
+    #[serde(flatten)]
+    pub extra: HashMap<String, Value>,
+}
+
+/// One of a Federal Register document's `agencies`, as the Federal Register lists it.
+#[derive(Debug, Clone, Default, Serialize, ShapedRecord, PartialEq, Eq)]
+pub struct FederalRegisterAgency {
+    /// The Federal Register's own agency ID.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::int",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub id: Option<i64>,
+
+    /// The agency's record in the Federal Register API.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub json_url: Option<String>,
+
+    /// The agency's name.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub name: Option<String>,
+
+    /// The parent agency's ID; `None` for a top-level agency.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::int",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub parent_id: Option<i64>,
+
+    /// The agency name as printed on the document.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub raw_name: Option<String>,
+
+    /// The Federal Register's agency slug, e.g. `environmental-protection-agency`.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub slug: Option<String>,
+
+    /// The agency's page on federalregister.gov.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub url: Option<String>,
 
     /// Fields the SDK does not model or whose value doesn't fit the field's type, as the API sent them: a custom `shape` loses nothing.
     #[serde(flatten)]

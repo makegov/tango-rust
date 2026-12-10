@@ -4,8 +4,8 @@
 
 use crate::models::{
     AwardCompetition, AwardOfficers, AwardPlaceOfPerformance, AwardRecipient, AwardTransaction,
-    CodeDescription, ContractRecord, FiscalYearObligation, IDVGsaElibrary, LegislativeMandates,
-    OpportunityRecord, OrganizationOfficePayload, ParentAward, PeriodOfPerformance,
+    CodeDescription, ContractRecord, FiscalYearObligation, IDVGsaElibrary, IDVPeriodOfPerformance,
+    LegislativeMandates, OpportunityRecord, OrganizationOfficePayload, ParentAward,
     SubawardsSummary,
 };
 use serde::Serialize;
@@ -699,7 +699,7 @@ pub struct VehicleAwardeeRecord {
 
     /// The `period_of_performance` expand.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub period_of_performance: Option<PeriodOfPerformance>,
+    pub period_of_performance: Option<IDVPeriodOfPerformance>,
 
     /// PIID.
     #[serde(

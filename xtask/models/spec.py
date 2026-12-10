@@ -74,6 +74,8 @@ NAMES.update({
     ("*", "highly_compensated_officers"): "HighlyCompensatedOfficer",
     ("*", "parent_award"): "ParentAward",
     ("*", "period_of_performance"): "PeriodOfPerformance",
+    ("IDVRecord", "period_of_performance"): "IDVPeriodOfPerformance",
+    ("VehicleAwardeeRecord", "period_of_performance"): "IDVPeriodOfPerformance",
     ("*", "subawards_summary"): "SubawardsSummary",
     ("*", "transactions"): "AwardTransaction",
     ("AssistanceAwardRecord", "transactions"): "AssistanceTransaction",
@@ -239,7 +241,7 @@ TYPES.update({
     ("HighlyCompensatedOfficer", "amount"): "float",
     ("SubawardsSummary", "count"): "int",
     ("SubawardsSummary", "total_amount"): "float",
-    ("PeriodOfPerformance", "last_date_to_order"): "date",
+    ("IDVPeriodOfPerformance", "last_date_to_order"): "date",
     ("SubawardDetails", "amount"): "float",
     ("SubgrantDetails", "amount"): "float",
     ("SubawardDetails", "action_date"): "datetime",
@@ -329,12 +331,17 @@ for m, f in (("EntityRecord", "naics_small_codes"), ("EntityRecord", "psc_codes"
     TYPES[(m, f)] = "list_str"
 TYPES[("AwardAnnouncementRecord", "corrections")] = "rust:Vec<AwardAnnouncementCorrection>"
 TYPES[("SledOpportunityRecord", "category_codes")] = "rust:Vec<SledCategoryCode>"
+TYPES[("ExclusionRecord", "primary_address")] = "rust:ExclusionAddress"
+TYPES[("ExclusionRecord", "secondary_address")] = "rust:ExclusionAddress"
+TYPES[("ExclusionRecord", "references")] = "rust:ExclusionReference"
+TYPES[("FederalRegisterDocumentRecord", "agencies")] = "rust:Vec<FederalRegisterAgency>"
+TYPES[("SledRevision", "changes")] = "rust:SledRevisionChanges"
 
 # The kind of value the API sends for a nested leaf that no Django field, type override, or data dictionary row describes, where it isn't text (`expand:<resource>.<path>` for a leaf that sends that expand's payload); the decode fixtures read it, the records don't.
 WIRE_KINDS = {
     **{(m, f): "date" for m, f in (
         ("EntitySbaBusinessType", "entry_date"), ("EntitySbaBusinessType", "exit_date"), ("NoticeArchive", "date"),
-        ("OpportunityAward", "award_date"), ("PeriodOfPerformance", "current_end_date"), ("PeriodOfPerformance", "start_date"),
+        ("OpportunityAward", "award_date"), ("PeriodOfPerformance", "current_end_date"), ("PeriodOfPerformance", "start_date"), ("IDVPeriodOfPerformance", "start_date"),
         ("PeriodOfPerformance", "ultimate_completion_date"), ("VehicleSummary", "solicitation_date"))},
     ("OrganizationBudgetAppropriation", "n_accounts"): "int",
     ("OrganizationBudgetSpending", "n_orgs_in_rollup"): "int",
@@ -348,7 +355,7 @@ WIRE_KINDS = {
 }
 
 # Objects tango builds with a fixed set of keys, under a leaf rather than an expand: the generator emits a record for each, with the field kinds of the tango code that builds it.
-# `Value` is left only for JSON whose structure is the upstream source's (`raw_data`, `source_data`, the Federal Register, eBuy, Grants.gov, and SAM exclusion payloads, IT Dashboard sub-tables) or whose values take any type (a SLED revision's `changes`).
+# `Value` is left only for JSON whose structure is the upstream source's (`raw_data`, `source_data`, the Federal Register's citation, docket, RIN, and regulations.gov blocks, eBuy and Grants.gov payloads, an exclusion's `more_locations`, IT Dashboard sub-tables).
 _MONEY = "float"
 LEAF_RECORDS = {
     "ObligationTotals": {
@@ -422,6 +429,100 @@ LEAF_RECORDS = {
         "fields": {"scheme": "str", "code": "str"},
         "docs": {"scheme": "`nigp`, `unspsc`, `naics`, `text`, or `unknown`."},
     },
+    # The exclusions producer builds these from fixed SAM.gov column groups, dropping a key whose value is empty.
+    "ExclusionAddress": {
+        "file": "exclusion.rs",
+        "doc": "An exclusion's `primary_address` or `secondary_address`, keyed as SAM.gov sends it; a part SAM.gov leaves empty is absent.",
+        "fields": {"addressLine1": "str", "addressLine2": "str", "city": "str", "stateOrProvinceCode": "str", "zipCode": "str", "zipCodePlus4": "str", "countryCode": "str"},
+        "docs": {
+            "addressLine1": "First street line.",
+            "addressLine2": "Second street line.",
+            "city": "City.",
+            "stateOrProvinceCode": "State or province code.",
+            "zipCode": "ZIP or postal code.",
+            "zipCodePlus4": "ZIP+4 extension.",
+            "countryCode": "Country code, e.g. `USA`.",
+        },
+    },
+    "ExclusionReference": {
+        "file": "exclusion.rs",
+        "doc": "An exclusion's `references` block, keyed as SAM.gov sends it.",
+        "fields": {"exclusionName": "str", "type": "str"},
+        "docs": {"exclusionName": "The name of the related exclusion.", "type": "How it relates to this one."},
+    },
+    "FederalRegisterAgency": {
+        "file": "federal_register.rs",
+        "doc": "One of a Federal Register document's `agencies`, as the Federal Register lists it.",
+        "fields": {"id": "int", "name": "str", "raw_name": "str", "slug": "str", "url": "str", "json_url": "str", "parent_id": "int"},
+        "docs": {
+            "id": "The Federal Register's own agency ID.",
+            "name": "The agency's name.",
+            "raw_name": "The agency name as printed on the document.",
+            "slug": "The Federal Register's agency slug, e.g. `environmental-protection-agency`.",
+            "url": "The agency's page on federalregister.gov.",
+            "json_url": "The agency's record in the Federal Register API.",
+            "parent_id": "The parent agency's ID; `None` for a top-level agency.",
+        },
+    },
+    # A SLED revision's `changes`: the producer diffs a fixed set of curated fields, so each key is a field and its value that field's before and after.
+    "SledRevisionChanges": {
+        "file": "sled.rs",
+        "doc": "A [`SledRevision`]'s `changes`: each field that moved, with its value before and after.\nA field that didn't move in the revision is absent, so `None`.",
+        "fields": {"title": "rust:SledTextChange", "due_date": "rust:SledTimestampChange", "posted_date": "rust:SledTimestampChange",
+                   "description": "rust:SledDescriptionChange", "source_status": "rust:SledTextChange", "files": "rust:SledFilesChange",
+                   "category_codes": "rust:SledCodesChange", "agency": "rust:SledTextChange", "contact_name": "rust:SledTextChange",
+                   "contact_email": "rust:SledTextChange", "contact_phone": "rust:SledTextChange", "solicitation_number": "rust:SledTextChange"},
+        "docs": {
+            "title": "The title.",
+            "due_date": "The response deadline.",
+            "posted_date": "The posting date.",
+            "description": "The description.",
+            "source_status": "The portal's own status.",
+            "files": "The documents added, removed, or replaced.",
+            "category_codes": "The classification codes.",
+            "agency": "The buying body.",
+            "contact_name": "The contact's name.",
+            "contact_email": "The contact's email.",
+            "contact_phone": "The contact's phone number.",
+            "solicitation_number": "The solicitation number.",
+        },
+    },
+    "SledTextChange": {
+        "file": "sled.rs",
+        "doc": "A text field's value before and after a [`SledRevision`].",
+        "fields": {"from": "str", "to": "str"},
+        "docs": {"from": "The value before; `None` when the field was empty.", "to": "The value after."},
+    },
+    "SledTimestampChange": {
+        "file": "sled.rs",
+        "doc": "A date field's value before and after a [`SledRevision`].",
+        "fields": {"from": "datetime", "to": "datetime"},
+        "docs": {"from": "The value before; `None` when the field was empty.", "to": "The value after."},
+    },
+    "SledDescriptionChange": {
+        "file": "sled.rs",
+        "doc": "The description before and after a [`SledRevision`].",
+        "fields": {"from": "rust:SledChangedText", "to": "rust:SledChangedText"},
+        "docs": {"from": "The description before; `None` when there was none.", "to": "The description after."},
+    },
+    "SledChangedText": {
+        "file": "sled.rs",
+        "doc": "A changed text value in a [`SledRevision`], which the API cuts to its first 500 characters past that length.\nThe API sends a value it didn't cut as a bare string, which decodes into [`truncated`](Self::truncated) with no [`length`](Self::length).",
+        "fields": {"truncated": "str", "length": "int"},
+        "docs": {"truncated": "The text: its first 500 characters when [`length`](Self::length) is set, else all of it.", "length": "The full text's length in characters, set only when the API cut it."},
+    },
+    "SledCodesChange": {
+        "file": "sled.rs",
+        "doc": "The classification codes before and after a [`SledRevision`].",
+        "fields": {"from": "list_str", "to": "list_str"},
+        "docs": {"from": "The codes before; empty when there were none.", "to": "The codes after."},
+    },
+    "SledFilesChange": {
+        "file": "sled.rs",
+        "doc": "The documents a [`SledRevision`] added, removed, or replaced, by path.",
+        "fields": {"added": "list_str", "removed": "list_str", "replaced": "list_str"},
+        "docs": {"added": "Paths of the documents added.", "removed": "Paths of the documents removed.", "replaced": "Paths of the documents whose content changed."},
+    },
     "AssistanceRecipientOwner": {
         "file": "assistance_award.rs",
         "doc": "The `highest_owner` of an [`AssistanceRecipient`].",
@@ -471,7 +572,7 @@ LEAF_RECORDS = {
 LEAF_SCALAR = {("ProtestRecord", "organization"), ("ProtestDocket", "organization"), ("OpportunityRecord", "set_aside"), ("NoticeRecord", "set_aside")}
 # Bare leaves that send the description rather than the code: an opportunity's or a notice's `set_aside` sends its label.
 DESCRIPTION_LEAVES = {("OpportunityRecord", "set_aside"), ("NoticeRecord", "set_aside")}
-SCALAR_FIELD = {OFFICE: "organization_id", "CodeDescription": "code"}
+SCALAR_FIELD = {OFFICE: "organization_id", "CodeDescription": "code", "SledChangedText": "truncated"}
 HINT_MODELS["LegislativeMandates"] = ["Contract"]
 HINT_MODELS["AssistanceRecipient"] = ["Recipient"]
 HINT_MODELS["AssistancePlaceOfPerformance"] = ["AssistancePlaceOfPerformance"]
@@ -580,7 +681,8 @@ MODEL_DOCS.update({
     "AwardTransaction": "One action on an award, latest first: an element of a contract's, IDV's, OTA's, or OT IDV's `transactions`, and the row of the contract and IDV `/transactions/` routes.\nThe expand and the routes send the action's five summary fields; the bare `transactions` leaf sends the award's stored snapshot, which on an older award also carries the FPDS action's own columns (`approval_date`, `transaction_number`, and the rest).",
     "LegislativeMandates": "The `legislative_mandates(*)` expand on a contract or IDV.",
     "ParentAward": "The `parent_award(key,piid)` expand: the IDV a contract or OTA was ordered under.",
-    "PeriodOfPerformance": "The `period_of_performance(*)` expand on an award.",
+    "PeriodOfPerformance": "The `period_of_performance(*)` expand on a contract, OTA, OT IDV, or assistance award.",
+    "IDVPeriodOfPerformance": "The `period_of_performance(*)` expand on an IDV: when it starts and the last date to order under it.",
     "SubawardsSummary": "The `subawards_summary(count,total_amount)` expand on a contract or IDV.",
     "RecipientSummary": "A recipient's identity: the `recipient`, `prime_recipient`, `subaward_recipient`, and `subgrant_recipient` expands.",
     "HighlyCompensatedOfficer": "One of a subaward or subgrant recipient's highly compensated officers.",
@@ -715,6 +817,10 @@ FIELD_DOCS[("ProtestDocket", "base_case_number")] = "The case number every docke
 FIELD_DOCS[("ProtestRecord", "decision_text")] = "The decision text, on an Enterprise plan.\nBelow Enterprise the key is ABSENT rather than null, so `None` here means \"not served\" and never \"the decision has no text\"."
 FIELD_DOCS[("ProtestDocket", "decision_text")] = "The docket's decision text, on an Enterprise plan, as for the case's [`ProtestRecord::decision_text`](crate::models::ProtestRecord::decision_text).\nBelow Enterprise the key is ABSENT rather than null, under a bare `dockets` or `dockets(*)` too, so `None` here means \"not served\" and never \"the decision has no text\"."
 FIELD_DOCS[("SledRevision", "changes")] = "The per-field before and after, on a Small plan or above.\nBelow Small the key is ABSENT rather than null, and a `revisions(*)` response names `revisions.changes` in `meta.upgrade_hints`; [`changed_fields`](Self::changed_fields) names what moved at every plan."
+FIELD_DOCS[("ExclusionRecord", "primary_address")] = "The excluded party's primary address."
+FIELD_DOCS[("ExclusionRecord", "secondary_address")] = "The excluded party's secondary address, where SAM.gov lists one."
+FIELD_DOCS[("ExclusionRecord", "references")] = "The related exclusion SAM.gov cross-references, where it lists one."
+FIELD_DOCS[("FederalRegisterDocumentRecord", "agencies")] = "The issuing agencies, as the Federal Register lists them."
 
 
 TYPES[("OpportunityRecord", "awarded")] = "bool"

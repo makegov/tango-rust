@@ -501,7 +501,7 @@ pub struct SledRevision {
     /// The per-field before and after, on a Small plan or above.
     /// Below Small the key is ABSENT rather than null, and a `revisions(*)` response names `revisions.changes` in `meta.upgrade_hints`; [`changed_fields`](Self::changed_fields) names what moved at every plan.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub changes: Option<Value>,
+    pub changes: Option<SledRevisionChanges>,
 
     /// `deadline_change`, `status_change`, `documents_added`, `documents_removed`, `documents_replaced`, `title_change`, `content_change` — plus…
     #[serde(
@@ -816,6 +816,216 @@ pub struct SledCategoryCode {
     pub extra: HashMap<String, Value>,
 }
 
+/// A [`SledRevision`]'s `changes`: each field that moved, with its value before and after.
+/// A field that didn't move in the revision is absent, so `None`.
+#[derive(Debug, Clone, Default, Serialize, ShapedRecord, PartialEq, Eq)]
+pub struct SledRevisionChanges {
+    /// The buying body.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub agency: Option<SledTextChange>,
+
+    /// The classification codes.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub category_codes: Option<SledCodesChange>,
+
+    /// The contact's email.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub contact_email: Option<SledTextChange>,
+
+    /// The contact's name.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub contact_name: Option<SledTextChange>,
+
+    /// The contact's phone number.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub contact_phone: Option<SledTextChange>,
+
+    /// The description.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<SledDescriptionChange>,
+
+    /// The response deadline.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub due_date: Option<SledTimestampChange>,
+
+    /// The documents added, removed, or replaced.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub files: Option<SledFilesChange>,
+
+    /// The posting date.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub posted_date: Option<SledTimestampChange>,
+
+    /// The solicitation number.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub solicitation_number: Option<SledTextChange>,
+
+    /// The portal's own status.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source_status: Option<SledTextChange>,
+
+    /// The title.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub title: Option<SledTextChange>,
+
+    /// Fields the SDK does not model or whose value doesn't fit the field's type, as the API sent them: a custom `shape` loses nothing.
+    #[serde(flatten)]
+    pub extra: HashMap<String, Value>,
+}
+
+/// A text field's value before and after a [`SledRevision`].
+#[derive(Debug, Clone, Default, Serialize, ShapedRecord, PartialEq, Eq)]
+pub struct SledTextChange {
+    /// The value before; `None` when the field was empty.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub from: Option<String>,
+
+    /// The value after.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub to: Option<String>,
+
+    /// Fields the SDK does not model or whose value doesn't fit the field's type, as the API sent them: a custom `shape` loses nothing.
+    #[serde(flatten)]
+    pub extra: HashMap<String, Value>,
+}
+
+/// A date field's value before and after a [`SledRevision`].
+#[derive(Debug, Clone, Default, Serialize, ShapedRecord, PartialEq, Eq)]
+pub struct SledTimestampChange {
+    /// The value before; `None` when the field was empty.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::datetime",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub from: Option<chrono::DateTime<chrono::Utc>>,
+
+    /// The value after.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::datetime",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub to: Option<chrono::DateTime<chrono::Utc>>,
+
+    /// Fields the SDK does not model or whose value doesn't fit the field's type, as the API sent them: a custom `shape` loses nothing.
+    #[serde(flatten)]
+    pub extra: HashMap<String, Value>,
+}
+
+/// The description before and after a [`SledRevision`].
+#[derive(Debug, Clone, Default, Serialize, ShapedRecord, PartialEq, Eq)]
+pub struct SledDescriptionChange {
+    /// The description before; `None` when there was none.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::object_or_scalar",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub from: Option<SledChangedText>,
+
+    /// The description after.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::object_or_scalar",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub to: Option<SledChangedText>,
+
+    /// Fields the SDK does not model or whose value doesn't fit the field's type, as the API sent them: a custom `shape` loses nothing.
+    #[serde(flatten)]
+    pub extra: HashMap<String, Value>,
+}
+
+/// A changed text value in a [`SledRevision`], which the API cuts to its first 500 characters past that length.
+/// The API sends a value it didn't cut as a bare string, which decodes into [`truncated`](Self::truncated) with no [`length`](Self::length).
+#[derive(Debug, Clone, Default, Serialize, ShapedRecord, PartialEq, Eq)]
+pub struct SledChangedText {
+    /// The full text's length in characters, set only when the API cut it.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::int",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub length: Option<i64>,
+
+    /// The text: its first 500 characters when [`length`](Self::length) is set, else all of it.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub truncated: Option<String>,
+
+    /// Fields the SDK does not model or whose value doesn't fit the field's type, as the API sent them: a custom `shape` loses nothing.
+    #[serde(flatten)]
+    pub extra: HashMap<String, Value>,
+}
+
+/// The classification codes before and after a [`SledRevision`].
+#[derive(Debug, Clone, Default, Serialize, ShapedRecord, PartialEq, Eq)]
+pub struct SledCodesChange {
+    /// The codes before; empty when there were none.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string_list",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub from: Option<Vec<String>>,
+
+    /// The codes after.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string_list",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub to: Option<Vec<String>>,
+
+    /// Fields the SDK does not model or whose value doesn't fit the field's type, as the API sent them: a custom `shape` loses nothing.
+    #[serde(flatten)]
+    pub extra: HashMap<String, Value>,
+}
+
+/// The documents a [`SledRevision`] added, removed, or replaced, by path.
+#[derive(Debug, Clone, Default, Serialize, ShapedRecord, PartialEq, Eq)]
+pub struct SledFilesChange {
+    /// Paths of the documents added.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string_list",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub added: Option<Vec<String>>,
+
+    /// Paths of the documents removed.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string_list",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub removed: Option<Vec<String>>,
+
+    /// Paths of the documents whose content changed.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string_list",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub replaced: Option<Vec<String>>,
+
+    /// Fields the SDK does not model or whose value doesn't fit the field's type, as the API sent them: a custom `shape` loses nothing.
+    #[serde(flatten)]
+    pub extra: HashMap<String, Value>,
+}
+
 /// How many SLED solicitations Tango holds, overall and per state, returned by [`Client::get_sled_coverage`](crate::Client::get_sled_coverage).
 #[derive(Debug, Clone, Default, Serialize, ShapedRecord, PartialEq, Eq)]
 pub struct SledCoverage {
@@ -966,4 +1176,13 @@ pub struct SledStatusCounts {
     /// Fields the SDK does not model or whose value doesn't fit the field's type, as the API sent them: a custom `shape` loses nothing.
     #[serde(flatten)]
     pub extra: HashMap<String, Value>,
+}
+
+impl crate::models::de::FromScalar for SledChangedText {
+    fn from_scalar(value: String) -> Self {
+        Self {
+            truncated: Some(value),
+            ..Self::default()
+        }
+    }
 }

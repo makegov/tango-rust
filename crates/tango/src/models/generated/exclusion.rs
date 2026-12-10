@@ -223,17 +223,17 @@ pub struct ExclusionRecord {
     )]
     pub prefix: Option<String>,
 
-    /// Primary address (flattened JSON).
+    /// The excluded party's primary address.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub primary_address: Option<Value>,
+    pub primary_address: Option<ExclusionAddress>,
 
-    /// Related exclusion references (JSON).
+    /// The related exclusion SAM.gov cross-references, where it lists one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub references: Option<Value>,
+    pub references: Option<ExclusionReference>,
 
-    /// Secondary address (flattened JSON).
+    /// The excluded party's secondary address, where SAM.gov lists one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub secondary_address: Option<Value>,
+    pub secondary_address: Option<ExclusionAddress>,
 
     /// Name suffix (individuals).
     #[serde(
@@ -322,6 +322,101 @@ pub struct ExclusionRecord {
         skip_serializing_if = "Option::is_none"
     )]
     pub vessel_type: Option<String>,
+
+    /// Fields the SDK does not model or whose value doesn't fit the field's type, as the API sent them: a custom `shape` loses nothing.
+    #[serde(flatten)]
+    pub extra: HashMap<String, Value>,
+}
+
+/// An exclusion's `primary_address` or `secondary_address`, keyed as SAM.gov sends it; a part SAM.gov leaves empty is absent.
+#[derive(Debug, Clone, Default, Serialize, ShapedRecord, PartialEq, Eq)]
+pub struct ExclusionAddress {
+    /// First street line.
+    #[serde(
+        default,
+        rename = "addressLine1",
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub address_line1: Option<String>,
+
+    /// Second street line.
+    #[serde(
+        default,
+        rename = "addressLine2",
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub address_line2: Option<String>,
+
+    /// City.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub city: Option<String>,
+
+    /// Country code, e.g. `USA`.
+    #[serde(
+        default,
+        rename = "countryCode",
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub country_code: Option<String>,
+
+    /// State or province code.
+    #[serde(
+        default,
+        rename = "stateOrProvinceCode",
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub state_or_province_code: Option<String>,
+
+    /// ZIP or postal code.
+    #[serde(
+        default,
+        rename = "zipCode",
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub zip_code: Option<String>,
+
+    /// ZIP+4 extension.
+    #[serde(
+        default,
+        rename = "zipCodePlus4",
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub zip_code_plus4: Option<String>,
+
+    /// Fields the SDK does not model or whose value doesn't fit the field's type, as the API sent them: a custom `shape` loses nothing.
+    #[serde(flatten)]
+    pub extra: HashMap<String, Value>,
+}
+
+/// An exclusion's `references` block, keyed as SAM.gov sends it.
+#[derive(Debug, Clone, Default, Serialize, ShapedRecord, PartialEq, Eq)]
+pub struct ExclusionReference {
+    /// The name of the related exclusion.
+    #[serde(
+        default,
+        rename = "exclusionName",
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub exclusion_name: Option<String>,
+
+    /// How it relates to this one.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub r#type: Option<String>,
 
     /// Fields the SDK does not model or whose value doesn't fit the field's type, as the API sent them: a custom `shape` loses nothing.
     #[serde(flatten)]
