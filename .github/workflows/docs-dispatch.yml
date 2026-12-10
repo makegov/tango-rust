@@ -67,7 +67,7 @@ jobs:
         if: steps.changes.outputs.has_external == 'true'
         id: role
         env:
-          ROLE_ARN: ${{ vars.SDK_DOCS_DISPATCH_ROLE_ARN }}
+          ROLE_ARN: ${{ secrets.SDK_DOCS_DISPATCH_ROLE_ARN }}
         run: |
           if [ -z "$ROLE_ARN" ]; then
             echo "::notice::SDK_DOCS_DISPATCH_ROLE_ARN is unset, so the docs composer was not notified."
@@ -80,7 +80,7 @@ jobs:
         if: steps.changes.outputs.has_external == 'true' && steps.role.outputs.configured == 'true'
         uses: aws-actions/configure-aws-credentials@8df5847569e6427dd6c4fb1cf565c83acfa8afa7
         with:
-          role-to-assume: ${{ vars.SDK_DOCS_DISPATCH_ROLE_ARN }}
+          role-to-assume: ${{ secrets.SDK_DOCS_DISPATCH_ROLE_ARN }}
           aws-region: us-east-1
 
       # `aws lambda invoke` exits 0 even when the function raised, so the job reads `FunctionError` itself; the Lambda raises on any GitHub status but 204.
