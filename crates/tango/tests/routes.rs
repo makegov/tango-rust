@@ -2825,7 +2825,21 @@ async fn exact_count_is_requested_on_the_lists_that_take_it() {
     list!(list_idvs, tango::ListIDVsOptions);
     list!(list_notices, tango::ListNoticesOptions);
     list!(list_opportunities, tango::ListOpportunitiesOptions);
-    m.assert_hits_async(8).await;
+    c.list_idv_awards(
+        "I1",
+        tango::ListIdvAwardsOptions::builder().exact(true).build(),
+    )
+    .await
+    .expect("list_idv_awards");
+    c.list_idv_child_idvs(
+        "I1",
+        tango::ListIdvChildIdvsOptions::builder()
+            .exact(true)
+            .build(),
+    )
+    .await
+    .expect("list_idv_child_idvs");
+    m.assert_hits_async(10).await;
 }
 
 #[tokio::test]
@@ -2853,6 +2867,43 @@ async fn budget_accounts_send_the_exact_and_membership_filters() {
                 .bureau_name_icontains("navy")
                 .fiscal_year_in("2024,2025")
                 .subfunction_code_in("051,053")
+                .build(),
+        )
+        .await
+        .expect("budget accounts");
+    m.assert_async().await;
+}
+
+#[tokio::test]
+async fn budget_accounts_send_the_range_filters() {
+    let server = MockServer::start_async().await;
+    let m = server
+        .mock_async(|when, then| {
+            when.method(GET)
+                .path("/api/budget/accounts/")
+                .matches(|req| {
+                    query_is(
+                        req,
+                        &[
+                            ("limit", "25"),
+                            ("shape", tango::SHAPE_BUDGET_ACCOUNTS_MINIMAL),
+                            ("enacted_ba__gte", "1000000"),
+                            ("enacted_ba__lte", "5000000"),
+                            ("unobligated_pct__gte", "0.2"),
+                            ("actual_vs_requested_contract_capped__lte", "1"),
+                        ],
+                    )
+                });
+            then.status(200).json_body(page(json!([])));
+        })
+        .await;
+    make_client(&server)
+        .list_budget_accounts(
+            tango::ListBudgetAccountsOptions::builder()
+                .enacted_ba_gte("1000000")
+                .enacted_ba_lte("5000000")
+                .unobligated_pct_gte("0.2")
+                .actual_vs_requested_contract_capped_lte("1")
                 .build(),
         )
         .await
