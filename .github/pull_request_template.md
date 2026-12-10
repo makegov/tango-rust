@@ -19,6 +19,6 @@ How did you verify this works? Examples:
 
 - [ ] `just ci` is green locally
 - [ ] New public items have rustdoc comments
-- [ ] `CHANGELOG.md` updated under `## [Unreleased]`
+- [ ] Changelog fragment added at `changelog.d/<branch>.md`
 - [ ] Docs and `README.md` updated if user-facing
 - [ ] No new external runtime dependencies (or discussed in an issue)

@@ -4,7 +4,7 @@ Thanks for taking the time to contribute! `tango-rust` is the official Rust SDK 
 
 ## Ground rules
 
-- The public API is stable. Breaking changes ship in major releases, not patches.
+- The public API is stable. Breaking changes ship in major releases (minor releases while the crates are 0.x), not patches.
 - New endpoints should land alongside their typed input/output structs and at least one example.
 - Rustdoc on every public item (types, traits, functions, modules).
 - No new external runtime dependencies without a discussion in an issue first.
@@ -66,13 +66,34 @@ TANGO_API_KEY=... just integration
 
 - [ ] `just ci` is green locally.
 - [ ] New public items have rustdoc comments.
-- [ ] `CHANGELOG.md` has an entry under `## [Unreleased]` in the appropriate section (`Added`, `Changed`, `Fixed`, `Removed`).
+- [ ] A changelog fragment, `changelog.d/<branch>.md`, describes the change (see [Changelog fragments](#changelog-fragments)).
 - [ ] If the change is user-facing, `docs/` and `README.md` are updated.
 - [ ] No new external runtime dependencies (or you've gotten a thumbs-up in an issue first).
 
+## Changelog fragments
+
+Don't edit `CHANGELOG.md`. Add your entry as a file of its own, `changelog.d/<branch>.md`, named after your branch with each `/` turned into `-` (`fix/retry-jitter` writes `changelog.d/fix-retry-jitter.md`). MakeGov's `mgt changelog new` writes it for you; by hand works just as well. [`changelog.d/README.md`](changelog.d/README.md) has the format, and the `Changelog check` job fails a PR that changes code without one. When the PR merges, its bullets move into `## [Unreleased]`.
+
 ## Releasing
 
-Releases are tag-driven. Pushing a `vX.Y.Z` tag triggers `.github/workflows/release.yml`, which runs the test suite, publishes both workspace crates to crates.io (`tango-webhooks` first, then `tango`), and creates a GitHub Release with auto-generated notes. Use `just release-check` to dry-run the publish flow before tagging.
+A merge releases when its PR carries a version label:
+
+| Label | Use it for |
+| --- | --- |
+| `version:patch` | Fixes and other changes that don't touch the public API. |
+| `version:minor` | New public API. While the crates are 0.x, a breaking change is a `version:minor` too. |
+| `version:major` | A breaking change from 1.0 on. |
+| `skip version` | Keeps the PR out of the release tally, whatever else it carries. |
+
+On every merge to `main`, `.github/workflows/version.yml` folds the changelog fragments. If any PR merged since the last `v*` tag carries a version label, it takes the largest, moves the workspace version and every file that tracks it in lockstep (`scripts/bump_version.py`), runs the tests, turns `## [Unreleased]` into the new version's section, commits, tags `vX.Y.Z`, creates the GitHub Release, and starts `.github/workflows/release.yml`, which publishes both crates to crates.io (`makegov-tango-webhooks` first, then `makegov-tango`). An unlabeled merge never releases; its entry waits under `## [Unreleased]` for the next labeled one.
+
+To cut a release without a new merge, run the `auto-release` workflow from the Actions tab, or:
+
+```bash
+gh workflow run version.yml -f version_type=patch   # or minor, major; auto reads the labels
+```
+
+If publishing fails after the tag exists, rerun just the publish with `gh workflow run release.yml --ref vX.Y.Z`. Use `just release-check` to dry-run the publish flow locally.
 
 ## Reporting issues
 

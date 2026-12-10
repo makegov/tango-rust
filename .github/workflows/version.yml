@@ -1,0 +1,83 @@
+name: auto-release
+
+# Folds changelog fragments on every merge to main, and cuts a release when a PR merged since the last tag carries a `version:*` label.
+#
+# Labels, the bump, and cutting a release by hand: CONTRIBUTING.md § Releasing. Its own commits carry `[skip ci]`, so they never re-run it.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      version_type:
+        description: "Bump type: 'auto' aggregates version:* labels since the last tag"
+        required: true
+        default: auto
+        type: choice
+        options: [auto, patch, minor, major]
+
+# Serialize runs so two quick merges can't race to tag/push at once.
+concurrency:
+  group: version
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: read
+  actions: write # release-cut dispatches release.yml and docs-dispatch.yml
+
+jobs:
+  version:
+    name: fold + release
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      # `main`, not the triggering SHA: a run queued behind another must start from that run's fold or release commit, or its push is non-fast-forward.
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Fold changelog fragments
+        uses: makegov/actions/changelog-fold@v1
+        with:
+          push: "false"
+
+      - name: Read the current version
+        id: current
+        run: echo "version=$(python3 scripts/bump_version.py --current)" >> "$GITHUB_OUTPUT"
+
+      - name: Plan the release
+        id: plan
+        uses: makegov/actions/release-plan@v1
+        with:
+          version-type: ${{ inputs.version_type || 'auto' }}
+          current-version: ${{ steps.current.outputs.version }}
+          github-token: ${{ github.token }}
+
+      - name: Bump version sources (scripts/bump_version.py)
+        if: steps.plan.outputs.release == 'true'
+        env:
+          VERSION: ${{ steps.plan.outputs.version }}
+        run: python3 scripts/bump_version.py "$VERSION"
+
+      - name: Install Rust (stable)
+        if: steps.plan.outputs.release == 'true'
+        uses: dtolnay/rust-toolchain@stable
+
+      # Before the tag: `--locked` catches a version the bump missed, and a red test stops the release instead of tagging what can't publish.
+      - name: Test the bumped workspace
+        if: steps.plan.outputs.release == 'true'
+        run: cargo test --workspace --all-features --locked
+
+      - name: Cut the release (or commit the fold)
+        uses: makegov/actions/release-cut@v1
+        with:
+          release: ${{ steps.plan.outputs.release }}
+          version: ${{ steps.plan.outputs.version }}
+          heading: "## [{version}] — {date}"
+          dispatch: release.yml
+          dispatch-main: docs-dispatch.yml
+          github-token: ${{ github.token }}
