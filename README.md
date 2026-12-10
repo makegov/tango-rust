@@ -25,10 +25,10 @@ The sibling SDKs are `tango-python`, `tango-node` and `tango-go`. This Rust port
 
 ```toml
 [dependencies]
-makegov-tango = "0.3"
+makegov-tango = "0.4"
 
 # Optional: webhook signing for receivers
-makegov-tango-webhooks = "0.3"
+makegov-tango-webhooks = "0.4"
 ```
 
 Crates publish under the `makegov-` prefix on crates.io; Rust imports stay short — `use tango::Client;` and `use tango_webhooks::verify;` — thanks to a `[lib] name` shim in each crate (same pattern as the `aws-sdk-*` family).

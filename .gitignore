@@ -33,3 +33,5 @@ CLAUDE.md
 *.profraw
 lcov.info
 tarpaulin-report.html
+# Python (scripts/)
+__pycache__/

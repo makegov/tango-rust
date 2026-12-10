@@ -1,0 +1,24 @@
+name: changelog-check
+on:
+  pull_request:
+    # No labeled/unlabeled: each label would re-run the check. Labels are read live, so a `changelog: correction` added later needs a re-run.
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: read # the action reads draft status and labels from the live PR
+
+jobs:
+  # Purpose: Fails a PR that changes code without adding a changelog fragment.
+  changelog:
+    # The required check's context, so a rename leaves required-check settings waiting on a check that never reports.
+    name: Changelog check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # No job-level `if:`: a skipped job passes a required check. The action reads draft status from the API and passes a draft itself.
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      # Requires changelog.d/<branch>.md while git tracks changelog.d/README.md, and refuses a direct CHANGELOG.md edit; inputs are in its action.yml.
+      - uses: makegov/actions/changelog-check@v1
