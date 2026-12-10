@@ -21,9 +21,9 @@ award_list_options!(
     /// The route is keyset-paginated, so it pages with `cursor`, never `page`.
     ListIdvAwardsOptions,
     SHAPE_CONTRACTS_MINIMAL {
-    /// Ask for an exact `count` instead of the estimate the API reports past 1,000 matches; it costs the server a full count.
-    #[builder(default)]
-    exact: bool,
+        /// Ask for an exact `count` instead of the estimate the API reports past 1,000 matches; it costs the server a full count.
+        #[builder(default)]
+        exact: bool,
     }
 );
 
@@ -46,9 +46,9 @@ award_list_options!(
     /// The route is keyset-paginated, so it pages with `cursor`, never `page`.
     ListIdvChildIdvsOptions,
     SHAPE_IDVS_MINIMAL {
-    /// Ask for an exact `count` instead of the estimate the API reports past 1,000 matches; it costs the server a full count.
-    #[builder(default)]
-    exact: bool,
+        /// Ask for an exact `count` instead of the estimate the API reports past 1,000 matches; it costs the server a full count.
+        #[builder(default)]
+        exact: bool,
     }
 );
 
