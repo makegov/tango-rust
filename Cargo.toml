@@ -9,7 +9,7 @@ members = [
 exclude = ["examples"]
 
 [workspace.package]
-version       = "0.4.0"
+version       = "0.5.0"
 edition       = "2021"
 rust-version  = "1.80"
 license       = "MIT"
@@ -33,7 +33,7 @@ hmac         = "0.12"
 sha2         = "0.10"
 subtle       = "2"
 hex          = "0.4"
-makegov-tango-derive = { version = "0.4.0", path = "crates/tango-derive" }
+makegov-tango-derive = { version = "0.5.0", path = "crates/tango-derive" }
 # tango-derive's deps: syn 3 is the major serde_derive builds, and each minimum here supports the 1.80 MSRV
 proc-macro2  = "1.0.107"
 quote        = "1.0.47"

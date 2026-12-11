@@ -34,7 +34,7 @@ A typical setup:
 
 ```toml
 [dependencies]
-makegov-tango-webhooks = "0.4"
+makegov-tango-webhooks = "0.5"
 ```
 
 The crate publishes as `makegov-tango-webhooks` on crates.io and imports as `use tango_webhooks::...` thanks to a `[lib] name` shim.
@@ -68,7 +68,7 @@ fn handle(raw_body: &[u8], header_value: &str, secret: &str) -> Result<(), &'sta
 With the `http` feature on, a framework built on the `http` crate can verify the whole request in one call once its body is buffered:
 
 ```rust,ignore
-// Cargo.toml: makegov-tango-webhooks = { version = "0.4", features = ["http"] }
+// Cargo.toml: makegov-tango-webhooks = { version = "0.5", features = ["http"] }
 use tango_webhooks::verify_request;
 
 fn handle(request: &http::Request<Vec<u8>>, secret: &str) -> Result<(), &'static str> {
