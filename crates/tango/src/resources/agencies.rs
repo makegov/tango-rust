@@ -2,12 +2,13 @@
 
 use crate::client::Client;
 use crate::error::{Error, Result};
-use crate::internal::{apply_pagination, push_opt, push_opt_u32};
-use crate::models::AgencyRecord;
-use crate::pagination::{FetchFn, Page, PageStream};
-use crate::Record;
+use crate::internal::{
+    push_cursor, push_opt, push_page, push_shaping, shape_options, Query, DEFAULT_LIMIT,
+};
+use crate::models::{AgencyRecord, ContractRecord};
+use crate::pagination::{paged, Page, PageStream};
+use crate::params::{Comma, Pipe};
 use bon::Builder;
-use std::sync::Arc;
 
 /// Options for [`Client::list_agencies`].
 #[derive(Debug, Clone, Default, Builder, PartialEq, Eq)]
@@ -16,21 +17,39 @@ pub struct ListAgenciesOptions {
     /// 1-based page number.
     #[builder(into)]
     pub page: Option<u32>,
-    /// Page size (server caps at 100).
+    /// Page size, sent as given; the API caps it at 100.
+    /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
     #[builder(into)]
     pub limit: Option<u32>,
+    /// Comma-separated field selector; unset or empty sends none, so the API applies its own default.
+    #[builder(into)]
+    pub shape: Option<String>,
+    /// Collapse nested objects into dot-separated keys.
+    #[builder(default)]
+    pub flat: bool,
+    /// When [`flat`](Self::flat) is also true, flatten list-valued fields.
+    #[builder(default)]
+    pub flat_lists: bool,
+    /// Separator between flattened keys, sent only with [`flat`](Self::flat); the API defaults to `.`.
+    #[builder(into)]
+    pub joiner: Option<String>,
     /// Free-text search filter.
     #[builder(into)]
-    pub search: Option<String>,
+    pub search: Option<Pipe>,
 }
 
 impl ListAgenciesOptions {
-    fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
-        push_opt_u32(&mut q, "page", self.page);
-        if let Some(limit) = self.limit.filter(|n| *n > 0) {
-            q.push(("limit".into(), limit.min(100).to_string()));
-        }
+    fn to_query(&self) -> Query {
+        let mut q = Query::default();
+        push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
+        push_shaping(
+            &mut q,
+            self.shape.as_deref(),
+            None,
+            self.flat,
+            self.flat_lists,
+            self.joiner.as_deref(),
+        );
         push_opt(&mut q, "search", self.search.as_deref());
         q
     }
@@ -43,16 +62,15 @@ impl ListAgenciesOptions {
 #[derive(Debug, Clone, Default, Builder, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct AgencyContractsOptions {
-    /// 1-based page number.
-    #[builder(into)]
-    pub page: Option<u32>,
     /// Page size (server caps at 100).
+    /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
     #[builder(into)]
     pub limit: Option<u32>,
-    /// Keyset cursor (mutually exclusive with page).
+    /// Keyset cursor: pass the `cursor` from the previous [`Page`](crate::Page).
     #[builder(into)]
     pub cursor: Option<String>,
     /// Comma-separated field selector.
+    /// Unset sends [`SHAPE_CONTRACTS_MINIMAL`](crate::SHAPE_CONTRACTS_MINIMAL); an empty string sends no `shape`, so the API applies its own default.
     #[builder(into)]
     pub shape: Option<String>,
     /// Collapse nested objects into dot-separated keys.
@@ -66,29 +84,29 @@ pub struct AgencyContractsOptions {
     pub joiner: Option<String>,
     /// Server-side sort spec (endpoint-specific allowlist; prefix with `-` for descending).
     #[builder(into)]
-    pub ordering: Option<String>,
+    pub ordering: Option<Comma>,
     /// Free-text search filter.
     #[builder(into)]
     pub search: Option<String>,
 }
 
 impl AgencyContractsOptions {
-    fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
-        apply_pagination(
+    fn to_query(&self) -> Query {
+        let mut q = Query::default();
+        push_cursor(
             &mut q,
-            self.page,
-            self.limit,
             self.cursor.as_deref(),
+            self.limit,
+            Some(DEFAULT_LIMIT),
+        );
+        push_shaping(
+            &mut q,
             self.shape.as_deref(),
+            Some(crate::SHAPE_CONTRACTS_MINIMAL),
             self.flat,
             self.flat_lists,
+            self.joiner.as_deref(),
         );
-        if self.flat {
-            if let Some(j) = self.joiner.as_deref().filter(|s| !s.is_empty()) {
-                q.push(("joiner".into(), j.into()));
-            }
-        }
         push_opt(&mut q, "ordering", self.ordering.as_deref());
         push_opt(&mut q, "search", self.search.as_deref());
         q
@@ -100,40 +118,26 @@ pub type ListAgencyAwardingContractsOptions = AgencyContractsOptions;
 /// Alias matching the plan's `R-01` naming — same as [`AgencyContractsOptions`].
 pub type ListAgencyFundingContractsOptions = AgencyContractsOptions;
 
-/// Per-agency get options.
-#[derive(Debug, Clone, Default, Builder, PartialEq, Eq)]
-#[non_exhaustive]
-pub struct GetAgencyOptions {
-    /// Shape selector.
-    #[builder(into)]
-    pub shape: Option<String>,
-    /// Flatten nested objects into dot-separated keys.
-    #[builder(default)]
-    pub flat: bool,
-    /// When `flat=true`, also flatten list-valued nested fields.
-    #[builder(default)]
-    pub flat_lists: bool,
-}
+shape_options!(
+    /// Per-agency get options.
+    GetAgencyOptions
+);
 
-impl GetAgencyOptions {
-    fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
-        push_opt(&mut q, "shape", self.shape.as_deref());
-        if self.flat {
-            q.push(("flat".into(), "true".into()));
-        }
-        if self.flat_lists {
-            q.push(("flat_lists".into(), "true".into()));
-        }
-        q
-    }
-}
+paged!(page: ListAgenciesOptions);
+paged!(cursor: AgencyContractsOptions);
 
 impl Client {
     /// `GET /api/agencies/` — list federal agencies.
-    pub async fn list_agencies(&self, opts: ListAgenciesOptions) -> Result<Page<Record>> {
+    pub async fn list_agencies(&self, opts: ListAgenciesOptions) -> Result<Page<AgencyRecord>> {
         let q = opts.to_query();
         self.get_page("/api/agencies/", &q).await
+    }
+
+    /// Stream every agency matching `opts`, following the server's `page`.
+    pub fn iterate_agencies(&self, opts: ListAgenciesOptions) -> PageStream<AgencyRecord> {
+        PageStream::over(self, opts, move |client, next| async move {
+            client.list_agencies(next).await
+        })
     }
 
     /// `GET /api/agencies/{code}/` — fetch a single agency.
@@ -152,7 +156,7 @@ impl Client {
                 response: None,
             });
         }
-        let q = opts.unwrap_or_default().to_query();
+        let q = opts.unwrap_or_default().to_query(None);
         let path = format!("/api/agencies/{}/", urlencoding(code));
         self.get_json::<AgencyRecord>(&path, &q).await
     }
@@ -163,7 +167,7 @@ impl Client {
         &self,
         code: &str,
         opts: AgencyContractsOptions,
-    ) -> Result<Page<Record>> {
+    ) -> Result<Page<ContractRecord>> {
         list_agency_contracts(self, code, "awarding", opts).await
     }
 
@@ -173,7 +177,7 @@ impl Client {
         &self,
         code: &str,
         opts: AgencyContractsOptions,
-    ) -> Result<Page<Record>> {
+    ) -> Result<Page<ContractRecord>> {
         list_agency_contracts(self, code, "funding", opts).await
     }
 
@@ -182,7 +186,7 @@ impl Client {
         &self,
         code: &str,
         opts: AgencyContractsOptions,
-    ) -> PageStream<Record> {
+    ) -> PageStream<ContractRecord> {
         iterate_agency_contracts(self, code.to_string(), "awarding", opts)
     }
 
@@ -191,7 +195,7 @@ impl Client {
         &self,
         code: &str,
         opts: AgencyContractsOptions,
-    ) -> PageStream<Record> {
+    ) -> PageStream<ContractRecord> {
         iterate_agency_contracts(self, code.to_string(), "funding", opts)
     }
 }
@@ -201,7 +205,7 @@ async fn list_agency_contracts(
     code: &str,
     which: &str,
     opts: AgencyContractsOptions,
-) -> Result<Page<Record>> {
+) -> Result<Page<ContractRecord>> {
     if code.is_empty() {
         return Err(Error::Validation {
             message: "agency code is required".into(),
@@ -218,18 +222,11 @@ fn iterate_agency_contracts(
     code: String,
     which: &'static str,
     opts: AgencyContractsOptions,
-) -> PageStream<Record> {
-    let opts = Arc::new(opts);
-    let code = Arc::new(code);
-    let fetch: FetchFn<Record> = Box::new(move |client, page, cursor| {
-        let opts = (*opts).clone();
-        let mut next = opts;
-        next.page = page;
-        next.cursor = cursor;
+) -> PageStream<ContractRecord> {
+    PageStream::over(client, opts, move |client, next| {
         let code = code.clone();
-        Box::pin(async move { list_agency_contracts(&client, &code, which, next).await })
-    });
-    PageStream::new(client.clone(), fetch)
+        async move { list_agency_contracts(&client, &code, which, next).await }
+    })
 }
 
 /// Minimal path-segment escaping. The Tango API rejects `+` as a space
@@ -253,14 +250,14 @@ mod tests {
     use super::*;
 
     #[test]
-    fn list_agencies_caps_limit_at_100() {
+    fn list_agencies_sends_limit_uncapped() {
         let opts = ListAgenciesOptions::builder().limit(500u32).build();
         let q = opts.to_query();
         assert_eq!(
             q.iter()
                 .find(|(k, _)| k == "limit")
                 .map(|(_, v)| v.as_str()),
-            Some("100")
+            Some("500")
         );
     }
 
@@ -269,6 +266,23 @@ mod tests {
         let opts = ListAgenciesOptions::builder().search("defense").build();
         let q = opts.to_query();
         assert!(q.contains(&("search".into(), "defense".into())));
+    }
+
+    #[test]
+    fn list_agencies_emits_shaping() {
+        let opts = ListAgenciesOptions::builder()
+            .shape("code,name")
+            .flat(true)
+            .joiner("__")
+            .build();
+        let q = opts.to_query();
+        for pair in [("shape", "code,name"), ("flat", "true"), ("joiner", "__")] {
+            assert!(q.contains(&(pair.0.into(), pair.1.into())), "{pair:?}");
+        }
+        assert_eq!(
+            ListAgenciesOptions::default().to_query().default_shape(),
+            None
+        );
     }
 
     #[test]

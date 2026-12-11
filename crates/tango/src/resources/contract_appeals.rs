@@ -6,14 +6,16 @@
 
 use crate::client::Client;
 use crate::error::{Error, Result};
-use crate::internal::{apply_pagination, push_opt, push_opt_bool};
+use crate::internal::{
+    apply_extra, push_opt, push_opt_bool, push_page, push_shaping, shape_options, Query,
+    DEFAULT_LIMIT,
+};
 use crate::models::ContractAppealRecord;
-use crate::pagination::{FetchFn, Page, PageStream};
+use crate::pagination::{paged, Page, PageStream};
+use crate::params::{Comma, Pipe};
 use crate::resources::agencies::urlencoding;
-use crate::Record;
 use bon::Builder;
 use std::collections::BTreeMap;
-use std::sync::Arc;
 
 /// Options for [`Client::list_contract_appeals`] and [`Client::iterate_contract_appeals`].
 ///
@@ -25,13 +27,12 @@ pub struct ListContractAppealsOptions {
     #[builder(into)]
     pub page: Option<u32>,
     /// Page size (server caps at 100).
+    /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
     #[builder(into)]
     pub limit: Option<u32>,
-    /// Keyset cursor.
-    #[builder(into)]
-    pub cursor: Option<String>,
     /// Comma-separated field selector. Use
     /// [`SHAPE_CONTRACT_APPEALS_MINIMAL`](crate::SHAPE_CONTRACT_APPEALS_MINIMAL) or roll your own.
+    /// Unset sends [`SHAPE_CONTRACT_APPEALS_MINIMAL`](crate::SHAPE_CONTRACT_APPEALS_MINIMAL); an empty string sends no `shape`, so the API applies its own default.
     #[builder(into)]
     pub shape: Option<String>,
     /// Collapse nested objects into dot-separated keys.
@@ -40,6 +41,9 @@ pub struct ListContractAppealsOptions {
     /// When [`flat`](Self::flat) is also true, flatten list-valued fields.
     #[builder(default)]
     pub flat_lists: bool,
+    /// Separator between flattened keys, sent only with [`flat`](Self::flat); the API defaults to `.`.
+    #[builder(into)]
+    pub joiner: Option<String>,
 
     /// Full-text search over the decision.
     /// Required for `ordering = "rank"`, which is otherwise meaningless.
@@ -47,20 +51,20 @@ pub struct ListContractAppealsOptions {
     pub search: Option<String>,
     /// Deciding board: `"cbca"` (civilian) or `"asbca"` (defense).
     #[builder(into)]
-    pub board: Option<String>,
+    pub board: Option<Pipe>,
     /// Docket number.
     /// A consolidated decision carries several, and this matches any one of them.
     #[builder(into)]
-    pub docket: Option<String>,
+    pub docket: Option<Pipe>,
     /// The contractor bringing the appeal.
     #[builder(into)]
-    pub appellant: Option<String>,
+    pub appellant: Option<Pipe>,
     /// The judge who wrote the decision.
     #[builder(into)]
-    pub judge: Option<String>,
+    pub judge: Option<Pipe>,
     /// Normalized decision kind.
     #[builder(into)]
-    pub decision_type: Option<String>,
+    pub decision_type: Option<Pipe>,
     /// Whether the decision is still on a current board listing.
     /// `Option<bool>` so that `false` is a real filter value rather than an absent one.
     #[builder(into)]
@@ -79,7 +83,7 @@ pub struct ListContractAppealsOptions {
     /// One of `decision_date`, `appellant`, `first_listed_at`, `rank`, each optionally `-` prefixed.
     /// The server defaults to `-decision_date`. `rank` requires a non-empty [`search`](Self::search).
     #[builder(into)]
-    pub ordering: Option<String>,
+    pub ordering: Option<Comma>,
 
     /// Escape hatch for filter keys not yet first-classed on this struct.
     #[builder(default)]
@@ -87,16 +91,16 @@ pub struct ListContractAppealsOptions {
 }
 
 impl ListContractAppealsOptions {
-    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
-        apply_pagination(
+    pub(crate) fn to_query(&self) -> Result<Query> {
+        let mut q = Query::default();
+        push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
+        push_shaping(
             &mut q,
-            self.page,
-            self.limit,
-            self.cursor.as_deref(),
             self.shape.as_deref(),
+            Some(crate::SHAPE_CONTRACT_APPEALS_MINIMAL),
             self.flat,
             self.flat_lists,
+            self.joiner.as_deref(),
         );
         push_opt(&mut q, "search", self.search.as_deref());
         push_opt(&mut q, "board", self.board.as_deref());
@@ -117,52 +121,26 @@ impl ListContractAppealsOptions {
             self.decision_date_before.as_deref(),
         );
         push_opt(&mut q, "ordering", self.ordering.as_deref());
-        for (k, v) in &self.extra {
-            if !v.is_empty() {
-                q.push((k.clone(), v.clone()));
-            }
-        }
-        q
+        apply_extra(&mut q, &self.extra)?;
+        Ok(q)
     }
 }
 
-/// Options for [`Client::get_contract_appeal`].
-/// The detail endpoint returns a typed [`ContractAppealRecord`]; `shape` lets callers override the server's default.
-#[derive(Debug, Clone, Default, Builder, PartialEq, Eq)]
-#[non_exhaustive]
-pub struct GetContractAppealOptions {
-    /// Shape selector. When empty, the server returns its default detail shape.
-    #[builder(into)]
-    pub shape: Option<String>,
-    /// Flatten nested objects into dot-separated keys.
-    #[builder(default)]
-    pub flat: bool,
-    /// When `flat=true`, also flatten list-valued nested fields.
-    #[builder(default)]
-    pub flat_lists: bool,
-}
+shape_options!(
+    /// Options for [`Client::get_contract_appeal`].
+    /// The detail endpoint returns a typed [`ContractAppealRecord`]; `shape` lets callers override the server's default.
+    GetContractAppealOptions
+);
 
-impl GetContractAppealOptions {
-    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
-        push_opt(&mut q, "shape", self.shape.as_deref());
-        if self.flat {
-            q.push(("flat".into(), "true".into()));
-        }
-        if self.flat_lists {
-            q.push(("flat_lists".into(), "true".into()));
-        }
-        q
-    }
-}
+paged!(page: ListContractAppealsOptions);
 
 impl Client {
     /// `GET /api/contract_appeals/` — one page of board-of-contract-appeals decisions.
     pub async fn list_contract_appeals(
         &self,
         opts: ListContractAppealsOptions,
-    ) -> Result<Page<Record>> {
-        let q = opts.to_query();
+    ) -> Result<Page<ContractAppealRecord>> {
+        let q = opts.to_query()?;
         self.get_page("/api/contract_appeals/", &q).await
     }
 
@@ -173,6 +151,8 @@ impl Client {
     ///
     /// `decision_text` — the full text of the decision — needs an Enterprise plan, and below that its key is ABSENT rather than null.
     /// So `record.decision_text == None` means "not served to this caller", never "this decision has no text"; `text_status` and `text_char_count` answer that at every plan.
+    ///
+    /// Sends [`SHAPE_CONTRACT_APPEALS_COMPREHENSIVE`](crate::SHAPE_CONTRACT_APPEALS_COMPREHENSIVE) unless `opts` names a `shape`.
     pub async fn get_contract_appeal(
         &self,
         uuid: &str,
@@ -184,21 +164,21 @@ impl Client {
                 response: None,
             });
         }
-        let q = opts.unwrap_or_default().to_query();
+        let q = opts
+            .unwrap_or_default()
+            .to_query(Some(crate::SHAPE_CONTRACT_APPEALS_COMPREHENSIVE));
         let path = format!("/api/contract_appeals/{}/", urlencoding(uuid));
         self.get_json::<ContractAppealRecord>(&path, &q).await
     }
 
     /// Stream every contract-appeal decision matching `opts`.
-    pub fn iterate_contract_appeals(&self, opts: ListContractAppealsOptions) -> PageStream<Record> {
-        let opts = Arc::new(opts);
-        let fetch: FetchFn<Record> = Box::new(move |client, page, cursor| {
-            let mut next = (*opts).clone();
-            next.page = page;
-            next.cursor = cursor;
-            Box::pin(async move { client.list_contract_appeals(next).await })
-        });
-        PageStream::new(self.clone(), fetch)
+    pub fn iterate_contract_appeals(
+        &self,
+        opts: ListContractAppealsOptions,
+    ) -> PageStream<ContractAppealRecord> {
+        PageStream::over(self, opts, move |client, next| async move {
+            client.list_contract_appeals(next).await
+        })
     }
 }
 
@@ -225,7 +205,7 @@ mod tests {
             .decision_date_before("2024-12-31")
             .ordering("-decision_date")
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(
             get_q(&q, "search").as_deref(),
             Some("differing site conditions")
@@ -251,26 +231,26 @@ mod tests {
     #[test]
     fn list_contract_appeals_listed_false_is_a_filter_not_an_absence() {
         let opts = ListContractAppealsOptions::builder().listed(false).build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "listed").as_deref(), Some("false"));
     }
 
     #[test]
-    fn list_contract_appeals_zero_value_omitted() {
+    fn list_contract_appeals_unset_options_send_only_the_defaults() {
         let opts = ListContractAppealsOptions::builder().build();
-        let q = opts.to_query();
-        assert!(q.is_empty(), "expected empty query, got {q:?}");
+        let q = opts.to_query().expect("query");
+        assert_eq!(
+            q.default_shape(),
+            Some(crate::SHAPE_CONTRACT_APPEALS_MINIMAL)
+        );
+        assert_eq!(q, vec![("limit".to_string(), "25".to_string())]);
     }
 
     #[test]
-    fn list_contract_appeals_cursor_wins_over_page() {
-        let opts = ListContractAppealsOptions::builder()
-            .page(2u32)
-            .cursor("xyz".to_string())
-            .build();
-        let q = opts.to_query();
-        assert_eq!(get_q(&q, "cursor").as_deref(), Some("xyz"));
-        assert_eq!(get_q(&q, "page"), None);
+    fn list_contract_appeals_sends_page() {
+        let opts = ListContractAppealsOptions::builder().page(2u32).build();
+        let q = opts.to_query().expect("query");
+        assert_eq!(get_q(&q, "page").as_deref(), Some("2"));
     }
 
     #[test]
@@ -279,7 +259,7 @@ mod tests {
             .shape(crate::SHAPE_CONTRACT_APPEALS_MINIMAL)
             .flat(true)
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(
             get_q(&q, "shape").as_deref(),
             Some(crate::SHAPE_CONTRACT_APPEALS_MINIMAL)
@@ -292,7 +272,7 @@ mod tests {
         let mut extra = BTreeMap::new();
         extra.insert("custom_x".to_string(), "xv".to_string());
         let opts = ListContractAppealsOptions::builder().extra(extra).build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert!(q.contains(&("custom_x".into(), "xv".into())));
     }
 
@@ -308,7 +288,7 @@ mod tests {
             .flat(true)
             .flat_lists(true)
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query(None);
         assert_eq!(get_q(&q, "shape").as_deref(), Some("uuid,decision_text"));
         assert_eq!(get_q(&q, "flat").as_deref(), Some("true"));
         assert_eq!(get_q(&q, "flat_lists").as_deref(), Some("true"));
@@ -352,7 +332,10 @@ mod tests {
         );
         assert_eq!(rec.docket_source.as_deref(), Some("listing"));
         assert_eq!(rec.docket_raw.as_deref(), Some("CBCA 1234, 1235"));
-        assert_eq!(rec.decision_date.as_deref(), Some("2024-04-20"));
+        assert_eq!(
+            rec.decision_date,
+            chrono::NaiveDate::from_ymd_opt(2024, 4, 20)
+        );
         assert_eq!(rec.decision_date_raw.as_deref(), Some("April 20, 2024"));
         assert_eq!(rec.decision_date_repaired, Some(false));
         assert_eq!(rec.appellant.as_deref(), Some("Acme Construction"));
@@ -369,7 +352,12 @@ mod tests {
             Some("https://example.gov/decisions/2024")
         );
         assert_eq!(rec.listing_year, Some(2024));
-        assert_eq!(rec.first_listed_at.as_deref(), Some("2024-04-21T06:15:00Z"));
+        assert_eq!(
+            rec.first_listed_at,
+            chrono::DateTime::parse_from_rfc3339("2024-04-21T06:15:00Z")
+                .ok()
+                .map(|t| t.with_timezone(&chrono::Utc))
+        );
         assert_eq!(rec.listed, Some(true));
         assert_eq!(rec.text_status.as_deref(), Some("extracted"));
         assert_eq!(rec.text_char_count, Some(48213));

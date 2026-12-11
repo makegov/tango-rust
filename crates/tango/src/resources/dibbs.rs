@@ -5,13 +5,16 @@
 
 use crate::client::Client;
 use crate::error::{Error, Result};
-use crate::internal::{apply_pagination, push_opt, push_opt_bool};
-use crate::pagination::{FetchFn, Page, PageStream};
+use crate::internal::{
+    apply_extra, push_opt, push_opt_bool, push_page, push_shaping, shape_options, Query,
+    DEFAULT_LIMIT,
+};
+use crate::models::{DibbsAwardRecord, DibbsRfpRecord, DibbsRfqRecord};
+use crate::pagination::{paged, Page, PageStream};
+use crate::params::{Comma, Pipe};
 use crate::resources::agencies::urlencoding;
-use crate::Record;
 use bon::Builder;
 use std::collections::BTreeMap;
-use std::sync::Arc;
 
 /// Options for [`Client::list_dibbs_rfqs`] and [`Client::iterate_dibbs_rfqs`].
 #[derive(Debug, Clone, Default, Builder, PartialEq, Eq)]
@@ -21,12 +24,11 @@ pub struct ListDibbsRfqsOptions {
     #[builder(into)]
     pub page: Option<u32>,
     /// Page size (server caps at 100).
+    /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
     #[builder(into)]
     pub limit: Option<u32>,
-    /// Keyset cursor.
-    #[builder(into)]
-    pub cursor: Option<String>,
     /// Comma-separated field selector. Use [`SHAPE_DIBBS_RFQS_MINIMAL`](crate::SHAPE_DIBBS_RFQS_MINIMAL) or roll your own.
+    /// Unset sends [`SHAPE_DIBBS_RFQS_MINIMAL`](crate::SHAPE_DIBBS_RFQS_MINIMAL); an empty string sends no `shape`, so the API applies its own default.
     #[builder(into)]
     pub shape: Option<String>,
     /// Collapse nested objects into dot-separated keys.
@@ -35,33 +37,36 @@ pub struct ListDibbsRfqsOptions {
     /// When [`flat`](Self::flat) is also true, flatten list-valued fields.
     #[builder(default)]
     pub flat_lists: bool,
+    /// Separator between flattened keys, sent only with [`flat`](Self::flat); the API defaults to `.`.
+    #[builder(into)]
+    pub joiner: Option<String>,
 
     /// Whether the RFQ is still accepting quotes as of today (its `return_by_date` has not passed). Derived at query time; there is no stored flag. `Some(false)` reaches the server as a filter value.
     pub open: Option<bool>,
     /// National Stock Number. Supports OR via `|`.
     #[builder(into)]
-    pub nsn: Option<String>,
+    pub nsn: Option<Pipe>,
     /// Federal Supply Class: the first four digits of the NSN (e.g. `6515`). Each value must be exactly four digits; supports OR via `|`. Any other value is rejected with a 400.
     #[builder(into)]
-    pub fsc: Option<String>,
+    pub fsc: Option<Pipe>,
     /// Manufacturer part number. Supports OR via `|`.
     #[builder(into)]
-    pub part_number: Option<String>,
+    pub part_number: Option<Pipe>,
     /// DLA solicitation number (e.g. `SPE1C126Q0337`).
     #[builder(into)]
-    pub solicitation: Option<String>,
+    pub solicitation: Option<Pipe>,
     /// Purchase request number. Supports OR via `|`.
     #[builder(into)]
-    pub purchase_request: Option<String>,
+    pub purchase_request: Option<Pipe>,
     /// Set-aside flag (`Y` or `N`).
     #[builder(into)]
-    pub set_aside: Option<String>,
+    pub set_aside: Option<Pipe>,
     /// DIBBS status code. Supports OR via `|`.
     #[builder(into)]
-    pub status_code: Option<String>,
+    pub status_code: Option<Pipe>,
     /// The resolved organization's federal hierarchy key.
     #[builder(into)]
-    pub organization: Option<String>,
+    pub organization: Option<Pipe>,
     /// Quantity greater than or equal to.
     #[builder(into)]
     pub quantity_min: Option<String>,
@@ -82,10 +87,10 @@ pub struct ListDibbsRfqsOptions {
     pub issue_date_before: Option<String>,
     /// Full-text search across nomenclature, NSN, part number, and solicitation number.
     #[builder(into)]
-    pub search: Option<String>,
+    pub search: Option<Pipe>,
     /// One of `issue_date`, `return_by_date`, `quantity`, `modified`, each optionally `-` prefixed.
     #[builder(into)]
-    pub ordering: Option<String>,
+    pub ordering: Option<Comma>,
 
     /// Escape hatch for filter keys not yet first-classed on this struct.
     #[builder(default)]
@@ -93,16 +98,16 @@ pub struct ListDibbsRfqsOptions {
 }
 
 impl ListDibbsRfqsOptions {
-    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
-        apply_pagination(
+    pub(crate) fn to_query(&self) -> Result<Query> {
+        let mut q = Query::default();
+        push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
+        push_shaping(
             &mut q,
-            self.page,
-            self.limit,
-            self.cursor.as_deref(),
             self.shape.as_deref(),
+            Some(crate::SHAPE_DIBBS_RFQS_MINIMAL),
             self.flat,
             self.flat_lists,
+            self.joiner.as_deref(),
         );
         push_opt_bool(&mut q, "open", self.open);
         push_opt(&mut q, "nsn", self.nsn.as_deref());
@@ -133,12 +138,8 @@ impl ListDibbsRfqsOptions {
         );
         push_opt(&mut q, "search", self.search.as_deref());
         push_opt(&mut q, "ordering", self.ordering.as_deref());
-        for (k, v) in &self.extra {
-            if !v.is_empty() {
-                q.push((k.clone(), v.clone()));
-            }
-        }
-        q
+        apply_extra(&mut q, &self.extra)?;
+        Ok(q)
     }
 }
 
@@ -150,12 +151,11 @@ pub struct ListDibbsRfpsOptions {
     #[builder(into)]
     pub page: Option<u32>,
     /// Page size (server caps at 100).
+    /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
     #[builder(into)]
     pub limit: Option<u32>,
-    /// Keyset cursor.
-    #[builder(into)]
-    pub cursor: Option<String>,
     /// Comma-separated field selector. Use [`SHAPE_DIBBS_RFPS_MINIMAL`](crate::SHAPE_DIBBS_RFPS_MINIMAL) or roll your own.
+    /// Unset sends [`SHAPE_DIBBS_RFPS_MINIMAL`](crate::SHAPE_DIBBS_RFPS_MINIMAL); an empty string sends no `shape`, so the API applies its own default.
     #[builder(into)]
     pub shape: Option<String>,
     /// Collapse nested objects into dot-separated keys.
@@ -164,27 +164,30 @@ pub struct ListDibbsRfpsOptions {
     /// When [`flat`](Self::flat) is also true, flatten list-valued fields.
     #[builder(default)]
     pub flat_lists: bool,
+    /// Separator between flattened keys, sent only with [`flat`](Self::flat); the API defaults to `.`.
+    #[builder(into)]
+    pub joiner: Option<String>,
 
     /// Whether the solicitation is still accepting offers as of today (its `closes_date` has not passed). Derived at query time; there is no stored flag. `Some(false)` reaches the server as a filter value.
     pub open: Option<bool>,
     /// National Stock Number. Supports OR via `|`.
     #[builder(into)]
-    pub nsn: Option<String>,
+    pub nsn: Option<Pipe>,
     /// Federal Supply Class: the first four digits of the NSN (e.g. `6515`). Each value must be exactly four digits; supports OR via `|`. Any other value is rejected with a 400.
     #[builder(into)]
-    pub fsc: Option<String>,
+    pub fsc: Option<Pipe>,
     /// Manufacturer part number. Supports OR via `|`.
     #[builder(into)]
-    pub part_number: Option<String>,
+    pub part_number: Option<Pipe>,
     /// DLA solicitation number.
     #[builder(into)]
-    pub solicitation: Option<String>,
+    pub solicitation: Option<Pipe>,
     /// DLA buyer code. Supports OR via `|`.
     #[builder(into)]
-    pub buyer_code: Option<String>,
+    pub buyer_code: Option<Pipe>,
     /// The resolved organization's federal hierarchy key.
     #[builder(into)]
-    pub organization: Option<String>,
+    pub organization: Option<Pipe>,
     /// Issued date on or after (`YYYY-MM-DD`).
     #[builder(into)]
     pub issued_date_after: Option<String>,
@@ -199,10 +202,10 @@ pub struct ListDibbsRfpsOptions {
     pub closes_date_before: Option<String>,
     /// Full-text search across nomenclature, NSN, part number, and solicitation number.
     #[builder(into)]
-    pub search: Option<String>,
+    pub search: Option<Pipe>,
     /// One of `issued_date`, `closes_date`, `modified`, each optionally `-` prefixed.
     #[builder(into)]
-    pub ordering: Option<String>,
+    pub ordering: Option<Comma>,
 
     /// Escape hatch for filter keys not yet first-classed on this struct.
     #[builder(default)]
@@ -210,16 +213,16 @@ pub struct ListDibbsRfpsOptions {
 }
 
 impl ListDibbsRfpsOptions {
-    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
-        apply_pagination(
+    pub(crate) fn to_query(&self) -> Result<Query> {
+        let mut q = Query::default();
+        push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
+        push_shaping(
             &mut q,
-            self.page,
-            self.limit,
-            self.cursor.as_deref(),
             self.shape.as_deref(),
+            Some(crate::SHAPE_DIBBS_RFPS_MINIMAL),
             self.flat,
             self.flat_lists,
+            self.joiner.as_deref(),
         );
         push_opt_bool(&mut q, "open", self.open);
         push_opt(&mut q, "nsn", self.nsn.as_deref());
@@ -250,12 +253,8 @@ impl ListDibbsRfpsOptions {
         );
         push_opt(&mut q, "search", self.search.as_deref());
         push_opt(&mut q, "ordering", self.ordering.as_deref());
-        for (k, v) in &self.extra {
-            if !v.is_empty() {
-                q.push((k.clone(), v.clone()));
-            }
-        }
-        q
+        apply_extra(&mut q, &self.extra)?;
+        Ok(q)
     }
 }
 
@@ -269,12 +268,11 @@ pub struct ListDibbsAwardsOptions {
     #[builder(into)]
     pub page: Option<u32>,
     /// Page size (server caps at 100).
+    /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
     #[builder(into)]
     pub limit: Option<u32>,
-    /// Keyset cursor.
-    #[builder(into)]
-    pub cursor: Option<String>,
     /// Comma-separated field selector. Use [`SHAPE_DIBBS_AWARDS_MINIMAL`](crate::SHAPE_DIBBS_AWARDS_MINIMAL) or roll your own.
+    /// Unset sends [`SHAPE_DIBBS_AWARDS_MINIMAL`](crate::SHAPE_DIBBS_AWARDS_MINIMAL); an empty string sends no `shape`, so the API applies its own default.
     #[builder(into)]
     pub shape: Option<String>,
     /// Collapse nested objects into dot-separated keys.
@@ -283,37 +281,40 @@ pub struct ListDibbsAwardsOptions {
     /// When [`flat`](Self::flat) is also true, flatten list-valued fields.
     #[builder(default)]
     pub flat_lists: bool,
+    /// Separator between flattened keys, sent only with [`flat`](Self::flat); the API defaults to `.`.
+    #[builder(into)]
+    pub joiner: Option<String>,
 
     /// National Stock Number. Supports OR via `|`.
     #[builder(into)]
-    pub nsn: Option<String>,
+    pub nsn: Option<Pipe>,
     /// Federal Supply Class: the first four digits of the NSN (e.g. `6515`). Each value must be exactly four digits; supports OR via `|`. Any other value is rejected with a 400.
     #[builder(into)]
-    pub fsc: Option<String>,
+    pub fsc: Option<Pipe>,
     /// Manufacturer part number. Supports OR via `|`.
     #[builder(into)]
-    pub part_number: Option<String>,
+    pub part_number: Option<Pipe>,
     /// DLA solicitation number.
     #[builder(into)]
-    pub solicitation: Option<String>,
+    pub solicitation: Option<Pipe>,
     /// DLA award (contract) number. Order-scoped: one award number spans every line item of the order.
     #[builder(into)]
-    pub award_number: Option<String>,
+    pub award_number: Option<Pipe>,
     /// Delivery order number. Null on a basic award with no delivery order.
     #[builder(into)]
-    pub delivery_order_number: Option<String>,
+    pub delivery_order_number: Option<Pipe>,
     /// Purchase request number. Supports OR via `|`.
     #[builder(into)]
-    pub purchase_request: Option<String>,
+    pub purchase_request: Option<Pipe>,
     /// The awardee's CAGE code. Populated on every award row, whether or not it resolved to a Tango entity.
     #[builder(into)]
-    pub awardee_cage: Option<String>,
+    pub awardee_cage: Option<Pipe>,
     /// UEI of the resolved Tango entity. Set only when the awardee's CAGE code matched a registered entity, so an unresolved award never matches it; use [`awardee_cage`](Self::awardee_cage) to reach every award.
     #[builder(into)]
-    pub entity: Option<String>,
+    pub entity: Option<Pipe>,
     /// The resolved organization's federal hierarchy key.
     #[builder(into)]
-    pub organization: Option<String>,
+    pub organization: Option<Pipe>,
     /// Award date on or after (`YYYY-MM-DD`).
     #[builder(into)]
     pub award_date_after: Option<String>,
@@ -334,10 +335,10 @@ pub struct ListDibbsAwardsOptions {
     pub total_contract_price_max: Option<String>,
     /// Full-text search across nomenclature, NSN, part number, and solicitation number.
     #[builder(into)]
-    pub search: Option<String>,
+    pub search: Option<Pipe>,
     /// One of `award_date`, `posted_date`, `total_contract_price`, `modified`, each optionally `-` prefixed.
     #[builder(into)]
-    pub ordering: Option<String>,
+    pub ordering: Option<Comma>,
 
     /// Escape hatch for filter keys not yet first-classed on this struct.
     #[builder(default)]
@@ -345,16 +346,16 @@ pub struct ListDibbsAwardsOptions {
 }
 
 impl ListDibbsAwardsOptions {
-    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
-        apply_pagination(
+    pub(crate) fn to_query(&self) -> Result<Query> {
+        let mut q = Query::default();
+        push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
+        push_shaping(
             &mut q,
-            self.page,
-            self.limit,
-            self.cursor.as_deref(),
             self.shape.as_deref(),
+            Some(crate::SHAPE_DIBBS_AWARDS_MINIMAL),
             self.flat,
             self.flat_lists,
+            self.joiner.as_deref(),
         );
         push_opt(&mut q, "nsn", self.nsn.as_deref());
         push_opt(&mut q, "fsc", self.fsc.as_deref());
@@ -398,140 +399,131 @@ impl ListDibbsAwardsOptions {
         );
         push_opt(&mut q, "search", self.search.as_deref());
         push_opt(&mut q, "ordering", self.ordering.as_deref());
-        for (k, v) in &self.extra {
-            if !v.is_empty() {
-                q.push((k.clone(), v.clone()));
-            }
-        }
-        q
+        apply_extra(&mut q, &self.extra)?;
+        Ok(q)
     }
 }
 
-/// Options for [`Client::get_dibbs_rfq`], [`Client::get_dibbs_rfp`], [`Client::get_dibbs_award`].
-#[derive(Debug, Clone, Default, Builder, PartialEq, Eq)]
-#[non_exhaustive]
-pub struct GetDibbsOptions {
-    /// Shape selector. When empty, the server returns its default detail shape.
-    #[builder(into)]
-    pub shape: Option<String>,
-    /// Flatten nested objects into dot-separated keys.
-    #[builder(default)]
-    pub flat: bool,
-    /// When `flat=true`, also flatten list-valued nested fields.
-    #[builder(default)]
-    pub flat_lists: bool,
-}
+shape_options!(
+    /// Options for [`Client::get_dibbs_rfq`], [`Client::get_dibbs_rfp`], [`Client::get_dibbs_award`].
+    GetDibbsOptions
+);
 
-impl GetDibbsOptions {
-    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
-        push_opt(&mut q, "shape", self.shape.as_deref());
-        if self.flat {
-            q.push(("flat".into(), "true".into()));
-        }
-        if self.flat_lists {
-            q.push(("flat_lists".into(), "true".into()));
-        }
-        q
-    }
-}
+paged!(page: ListDibbsRfqsOptions, ListDibbsRfpsOptions, ListDibbsAwardsOptions);
 
 impl Client {
     /// `GET /api/dibbs/rfqs/` — one page of DIBBS request-for-quote line records.
-    pub async fn list_dibbs_rfqs(&self, opts: ListDibbsRfqsOptions) -> Result<Page<Record>> {
-        let q = opts.to_query();
+    pub async fn list_dibbs_rfqs(
+        &self,
+        opts: ListDibbsRfqsOptions,
+    ) -> Result<Page<DibbsRfqRecord>> {
+        let q = opts.to_query()?;
         self.get_page("/api/dibbs/rfqs/", &q).await
     }
 
     /// `GET /api/dibbs/rfqs/{uuid}/` — a single DIBBS request-for-quote line.
-    pub async fn get_dibbs_rfq(&self, uuid: &str, opts: Option<GetDibbsOptions>) -> Result<Record> {
+    ///
+    /// Sends [`SHAPE_DIBBS_RFQS_MINIMAL`](crate::SHAPE_DIBBS_RFQS_MINIMAL) unless `opts` names a `shape`.
+    pub async fn get_dibbs_rfq(
+        &self,
+        uuid: &str,
+        opts: Option<GetDibbsOptions>,
+    ) -> Result<DibbsRfqRecord> {
         if uuid.is_empty() {
             return Err(Error::Validation {
                 message: "get_dibbs_rfq: uuid is required".into(),
                 response: None,
             });
         }
-        let q = opts.unwrap_or_default().to_query();
+        let q = opts
+            .unwrap_or_default()
+            .to_query(Some(crate::SHAPE_DIBBS_RFQS_MINIMAL));
         let path = format!("/api/dibbs/rfqs/{}/", urlencoding(uuid));
-        self.get_json::<Record>(&path, &q).await
+        self.get_json::<DibbsRfqRecord>(&path, &q).await
     }
 
     /// Stream every DIBBS request-for-quote line matching `opts`.
-    pub fn iterate_dibbs_rfqs(&self, opts: ListDibbsRfqsOptions) -> PageStream<Record> {
-        let opts = Arc::new(opts);
-        let fetch: FetchFn<Record> = Box::new(move |client, page, cursor| {
-            let mut next = (*opts).clone();
-            next.page = page;
-            next.cursor = cursor;
-            Box::pin(async move { client.list_dibbs_rfqs(next).await })
-        });
-        PageStream::new(self.clone(), fetch)
+    pub fn iterate_dibbs_rfqs(&self, opts: ListDibbsRfqsOptions) -> PageStream<DibbsRfqRecord> {
+        PageStream::over(self, opts, move |client, next| async move {
+            client.list_dibbs_rfqs(next).await
+        })
     }
 
     /// `GET /api/dibbs/rfps/` — one page of DIBBS request-for-proposal records.
-    pub async fn list_dibbs_rfps(&self, opts: ListDibbsRfpsOptions) -> Result<Page<Record>> {
-        let q = opts.to_query();
+    pub async fn list_dibbs_rfps(
+        &self,
+        opts: ListDibbsRfpsOptions,
+    ) -> Result<Page<DibbsRfpRecord>> {
+        let q = opts.to_query()?;
         self.get_page("/api/dibbs/rfps/", &q).await
     }
 
     /// `GET /api/dibbs/rfps/{uuid}/` — a single DIBBS request-for-proposal.
-    pub async fn get_dibbs_rfp(&self, uuid: &str, opts: Option<GetDibbsOptions>) -> Result<Record> {
+    ///
+    /// Sends [`SHAPE_DIBBS_RFPS_MINIMAL`](crate::SHAPE_DIBBS_RFPS_MINIMAL) unless `opts` names a `shape`.
+    pub async fn get_dibbs_rfp(
+        &self,
+        uuid: &str,
+        opts: Option<GetDibbsOptions>,
+    ) -> Result<DibbsRfpRecord> {
         if uuid.is_empty() {
             return Err(Error::Validation {
                 message: "get_dibbs_rfp: uuid is required".into(),
                 response: None,
             });
         }
-        let q = opts.unwrap_or_default().to_query();
+        let q = opts
+            .unwrap_or_default()
+            .to_query(Some(crate::SHAPE_DIBBS_RFPS_MINIMAL));
         let path = format!("/api/dibbs/rfps/{}/", urlencoding(uuid));
-        self.get_json::<Record>(&path, &q).await
+        self.get_json::<DibbsRfpRecord>(&path, &q).await
     }
 
     /// Stream every DIBBS request-for-proposal matching `opts`.
-    pub fn iterate_dibbs_rfps(&self, opts: ListDibbsRfpsOptions) -> PageStream<Record> {
-        let opts = Arc::new(opts);
-        let fetch: FetchFn<Record> = Box::new(move |client, page, cursor| {
-            let mut next = (*opts).clone();
-            next.page = page;
-            next.cursor = cursor;
-            Box::pin(async move { client.list_dibbs_rfps(next).await })
-        });
-        PageStream::new(self.clone(), fetch)
+    pub fn iterate_dibbs_rfps(&self, opts: ListDibbsRfpsOptions) -> PageStream<DibbsRfpRecord> {
+        PageStream::over(self, opts, move |client, next| async move {
+            client.list_dibbs_rfps(next).await
+        })
     }
 
     /// `GET /api/dibbs/awards/` — one page of DIBBS award line item records.
-    pub async fn list_dibbs_awards(&self, opts: ListDibbsAwardsOptions) -> Result<Page<Record>> {
-        let q = opts.to_query();
+    pub async fn list_dibbs_awards(
+        &self,
+        opts: ListDibbsAwardsOptions,
+    ) -> Result<Page<DibbsAwardRecord>> {
+        let q = opts.to_query()?;
         self.get_page("/api/dibbs/awards/", &q).await
     }
 
     /// `GET /api/dibbs/awards/{uuid}/` — a single DIBBS award line item.
+    ///
+    /// Sends [`SHAPE_DIBBS_AWARDS_MINIMAL`](crate::SHAPE_DIBBS_AWARDS_MINIMAL) unless `opts` names a `shape`.
     pub async fn get_dibbs_award(
         &self,
         uuid: &str,
         opts: Option<GetDibbsOptions>,
-    ) -> Result<Record> {
+    ) -> Result<DibbsAwardRecord> {
         if uuid.is_empty() {
             return Err(Error::Validation {
                 message: "get_dibbs_award: uuid is required".into(),
                 response: None,
             });
         }
-        let q = opts.unwrap_or_default().to_query();
+        let q = opts
+            .unwrap_or_default()
+            .to_query(Some(crate::SHAPE_DIBBS_AWARDS_MINIMAL));
         let path = format!("/api/dibbs/awards/{}/", urlencoding(uuid));
-        self.get_json::<Record>(&path, &q).await
+        self.get_json::<DibbsAwardRecord>(&path, &q).await
     }
 
     /// Stream every DIBBS award line item matching `opts`.
-    pub fn iterate_dibbs_awards(&self, opts: ListDibbsAwardsOptions) -> PageStream<Record> {
-        let opts = Arc::new(opts);
-        let fetch: FetchFn<Record> = Box::new(move |client, page, cursor| {
-            let mut next = (*opts).clone();
-            next.page = page;
-            next.cursor = cursor;
-            Box::pin(async move { client.list_dibbs_awards(next).await })
-        });
-        PageStream::new(self.clone(), fetch)
+    pub fn iterate_dibbs_awards(
+        &self,
+        opts: ListDibbsAwardsOptions,
+    ) -> PageStream<DibbsAwardRecord> {
+        PageStream::over(self, opts, move |client, next| async move {
+            client.list_dibbs_awards(next).await
+        })
     }
 }
 
@@ -564,7 +556,7 @@ mod tests {
             .search("v-search")
             .ordering("v-ordering")
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "open").as_deref(), Some("true"));
         assert_eq!(get_q(&q, "nsn").as_deref(), Some("v-nsn"));
         assert_eq!(get_q(&q, "fsc").as_deref(), Some("v-fsc"));
@@ -597,33 +589,36 @@ mod tests {
         );
         assert_eq!(get_q(&q, "search").as_deref(), Some("v-search"));
         assert_eq!(get_q(&q, "ordering").as_deref(), Some("v-ordering"));
-        assert_eq!(q.len(), 17);
+        assert_eq!(q.len(), 18);
     }
 
     #[test]
     fn list_dibbs_rfqs_open_false_is_a_filter_not_an_absence() {
         let opts = ListDibbsRfqsOptions::builder().open(false).build();
-        assert_eq!(get_q(&opts.to_query(), "open").as_deref(), Some("false"));
+        assert_eq!(
+            get_q(&opts.to_query().expect("query"), "open").as_deref(),
+            Some("false")
+        );
     }
 
     #[test]
-    fn list_dibbs_rfqs_zero_value_omitted() {
-        assert!(ListDibbsRfqsOptions::builder()
+    fn list_dibbs_rfqs_unset_options_send_only_the_defaults() {
+        let q = ListDibbsRfqsOptions::builder()
             .build()
             .to_query()
-            .is_empty());
+            .expect("query");
+        assert_eq!(q.default_shape(), Some(crate::SHAPE_DIBBS_RFQS_MINIMAL));
+        assert_eq!(q, vec![("limit".to_string(), "25".to_string())]);
     }
 
     #[test]
-    fn list_dibbs_rfqs_cursor_wins_over_page_and_shape_emits() {
+    fn list_dibbs_rfqs_sends_page_and_shape_emits() {
         let opts = ListDibbsRfqsOptions::builder()
             .page(3u32)
-            .cursor("c0".to_string())
             .shape(crate::SHAPE_DIBBS_RFQS_MINIMAL)
             .build();
-        let q = opts.to_query();
-        assert_eq!(get_q(&q, "cursor").as_deref(), Some("c0"));
-        assert_eq!(get_q(&q, "page"), None);
+        let q = opts.to_query().expect("query");
+        assert_eq!(get_q(&q, "page").as_deref(), Some("3"));
         assert_eq!(
             get_q(&q, "shape").as_deref(),
             Some(crate::SHAPE_DIBBS_RFQS_MINIMAL)
@@ -637,7 +632,8 @@ mod tests {
         let q = ListDibbsRfqsOptions::builder()
             .extra(extra)
             .build()
-            .to_query();
+            .to_query()
+            .expect("query");
         assert!(q.contains(&("custom_x".into(), "xv".into())));
     }
 
@@ -670,7 +666,7 @@ mod tests {
             .search("v-search")
             .ordering("v-ordering")
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "open").as_deref(), Some("true"));
         assert_eq!(get_q(&q, "nsn").as_deref(), Some("v-nsn"));
         assert_eq!(get_q(&q, "fsc").as_deref(), Some("v-fsc"));
@@ -696,33 +692,36 @@ mod tests {
         );
         assert_eq!(get_q(&q, "search").as_deref(), Some("v-search"));
         assert_eq!(get_q(&q, "ordering").as_deref(), Some("v-ordering"));
-        assert_eq!(q.len(), 13);
+        assert_eq!(q.len(), 14);
     }
 
     #[test]
     fn list_dibbs_rfps_open_false_is_a_filter_not_an_absence() {
         let opts = ListDibbsRfpsOptions::builder().open(false).build();
-        assert_eq!(get_q(&opts.to_query(), "open").as_deref(), Some("false"));
+        assert_eq!(
+            get_q(&opts.to_query().expect("query"), "open").as_deref(),
+            Some("false")
+        );
     }
 
     #[test]
-    fn list_dibbs_rfps_zero_value_omitted() {
-        assert!(ListDibbsRfpsOptions::builder()
+    fn list_dibbs_rfps_unset_options_send_only_the_defaults() {
+        let q = ListDibbsRfpsOptions::builder()
             .build()
             .to_query()
-            .is_empty());
+            .expect("query");
+        assert_eq!(q.default_shape(), Some(crate::SHAPE_DIBBS_RFPS_MINIMAL));
+        assert_eq!(q, vec![("limit".to_string(), "25".to_string())]);
     }
 
     #[test]
-    fn list_dibbs_rfps_cursor_wins_over_page_and_shape_emits() {
+    fn list_dibbs_rfps_sends_page_and_shape_emits() {
         let opts = ListDibbsRfpsOptions::builder()
             .page(3u32)
-            .cursor("c0".to_string())
             .shape(crate::SHAPE_DIBBS_RFPS_MINIMAL)
             .build();
-        let q = opts.to_query();
-        assert_eq!(get_q(&q, "cursor").as_deref(), Some("c0"));
-        assert_eq!(get_q(&q, "page"), None);
+        let q = opts.to_query().expect("query");
+        assert_eq!(get_q(&q, "page").as_deref(), Some("3"));
         assert_eq!(
             get_q(&q, "shape").as_deref(),
             Some(crate::SHAPE_DIBBS_RFPS_MINIMAL)
@@ -736,7 +735,8 @@ mod tests {
         let q = ListDibbsRfpsOptions::builder()
             .extra(extra)
             .build()
-            .to_query();
+            .to_query()
+            .expect("query");
         assert!(q.contains(&("custom_x".into(), "xv".into())));
     }
 
@@ -774,7 +774,7 @@ mod tests {
             .search("v-search")
             .ordering("v-ordering")
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "nsn").as_deref(), Some("v-nsn"));
         assert_eq!(get_q(&q, "fsc").as_deref(), Some("v-fsc"));
         assert_eq!(get_q(&q, "part_number").as_deref(), Some("v-part_number"));
@@ -817,27 +817,27 @@ mod tests {
         );
         assert_eq!(get_q(&q, "search").as_deref(), Some("v-search"));
         assert_eq!(get_q(&q, "ordering").as_deref(), Some("v-ordering"));
-        assert_eq!(q.len(), 18);
+        assert_eq!(q.len(), 19);
     }
 
     #[test]
-    fn list_dibbs_awards_zero_value_omitted() {
-        assert!(ListDibbsAwardsOptions::builder()
+    fn list_dibbs_awards_unset_options_send_only_the_defaults() {
+        let q = ListDibbsAwardsOptions::builder()
             .build()
             .to_query()
-            .is_empty());
+            .expect("query");
+        assert_eq!(q.default_shape(), Some(crate::SHAPE_DIBBS_AWARDS_MINIMAL));
+        assert_eq!(q, vec![("limit".to_string(), "25".to_string())]);
     }
 
     #[test]
-    fn list_dibbs_awards_cursor_wins_over_page_and_shape_emits() {
+    fn list_dibbs_awards_sends_page_and_shape_emits() {
         let opts = ListDibbsAwardsOptions::builder()
             .page(3u32)
-            .cursor("c0".to_string())
             .shape(crate::SHAPE_DIBBS_AWARDS_MINIMAL)
             .build();
-        let q = opts.to_query();
-        assert_eq!(get_q(&q, "cursor").as_deref(), Some("c0"));
-        assert_eq!(get_q(&q, "page"), None);
+        let q = opts.to_query().expect("query");
+        assert_eq!(get_q(&q, "page").as_deref(), Some("3"));
         assert_eq!(
             get_q(&q, "shape").as_deref(),
             Some(crate::SHAPE_DIBBS_AWARDS_MINIMAL)
@@ -851,7 +851,8 @@ mod tests {
         let q = ListDibbsAwardsOptions::builder()
             .extra(extra)
             .build()
-            .to_query();
+            .to_query()
+            .expect("query");
         assert!(q.contains(&("custom_x".into(), "xv".into())));
     }
 
@@ -874,7 +875,7 @@ mod tests {
             .flat(true)
             .flat_lists(true)
             .build()
-            .to_query();
+            .to_query(None);
         assert_eq!(get_q(&q, "shape").as_deref(), Some("a,b"));
         assert_eq!(get_q(&q, "flat").as_deref(), Some("true"));
         assert_eq!(get_q(&q, "flat_lists").as_deref(), Some("true"));

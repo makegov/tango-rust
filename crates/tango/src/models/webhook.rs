@@ -3,8 +3,10 @@
 //! Wire types are mirrored from `tango-node/src/models/Webhooks.ts`. Every
 //! struct carries `#[serde(flatten)] extra: HashMap<String, Value>` so a
 //! server-side schema addition surfaces as `extra["new_field"]` rather than
-//! being dropped during deserialization.
+//! being dropped during deserialization. Timestamps decode into UTC
+//! `chrono` values; the API sends them with no offset, and they are UTC.
 
+use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::HashMap;
@@ -32,12 +34,30 @@ pub struct WebhookEndpoint {
     /// Whether the endpoint is enabled.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub is_active: Option<bool>,
-    /// ISO timestamp the endpoint was created.
+    /// Why the endpoint was disabled, such as an administrator's pause or a maintenance freeze; an empty string while it is active.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub created_at: Option<String>,
-    /// ISO timestamp the endpoint was last updated.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub updated_at: Option<String>,
+    pub disabled_reason: Option<String>,
+    /// When the endpoint was disabled, automatically or by hand; `None` while it is active.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::datetime",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub disabled_at: Option<DateTime<Utc>>,
+    /// When the endpoint was created.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::datetime",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub created_at: Option<DateTime<Utc>>,
+    /// When the endpoint was last updated.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::datetime",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub updated_at: Option<DateTime<Utc>>,
     /// Forward-compatible bucket.
     #[serde(flatten)]
     pub extra: HashMap<String, Value>,
@@ -49,6 +69,7 @@ pub struct WebhookEndpoint {
 /// `name` and `callback_url` are required. The Tango API enforces
 /// `unique(user, name)` on endpoints; the SDK validates this client-side
 /// for a cleaner error than the server's 400.
+///
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct WebhookEndpointCreateInput {
     /// Human-readable name (must be unique per user).
@@ -58,9 +79,18 @@ pub struct WebhookEndpointCreateInput {
     /// Whether to enable on creation. Server defaults to `true` when omitted.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub is_active: Option<bool>,
-    /// Event types to subscribe to. Empty means "all event types".
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub event_types: Vec<String>,
+}
+
+impl WebhookEndpointCreateInput {
+    /// A create body with `name` and `callback_url`, leaving `is_active` to the server's default (`true`).
+    #[must_use]
+    pub fn new(name: impl Into<String>, callback_url: impl Into<String>) -> Self {
+        Self {
+            name: name.into(),
+            callback_url: callback_url.into(),
+            is_active: None,
+        }
+    }
 }
 
 /// PATCH body for
@@ -77,9 +107,6 @@ pub struct WebhookEndpointUpdateInput {
     /// Enable/disable.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub is_active: Option<bool>,
-    /// Replace the subscribed event-type list.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub event_types: Vec<String>,
 }
 
 // ---------------------------------------------------------------------------
@@ -118,9 +145,16 @@ pub struct WebhookEventTypesResponse {
 /// One timestamped batch of synthetic events in a sample-payload response.
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
 pub struct WebhookSampleDelivery {
-    /// ISO timestamp for the sample.
+    /// When the sample was generated.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::datetime",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub timestamp: Option<DateTime<Utc>>,
+    /// A fresh UUID for the sample delivery, as a real delivery carries.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub timestamp: Option<String>,
+    pub delivery_id: Option<String>,
     /// The events in this batch (each event is a free-form JSON object).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub events: Vec<Value>,
@@ -198,9 +232,6 @@ pub struct WebhookTestDeliveryResult {
     /// Error message, when `success` is false.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub error: Option<String>,
-    /// Response body returned by the destination.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub response_body: Option<String>,
     /// The synthetic body the server delivered.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub test_payload: Option<Value>,
@@ -240,12 +271,20 @@ pub struct WebhookAlert {
     /// Lifecycle status (`"active"`, `"paused"`, …).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub status: Option<String>,
-    /// ISO timestamp the alert was created.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub created_at: Option<String>,
-    /// ISO timestamp the alert was last checked.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub last_checked_at: Option<String>,
+    /// When the alert was created.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::datetime",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub created_at: Option<DateTime<Utc>>,
+    /// When the alert was last checked.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::datetime",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub last_checked_at: Option<DateTime<Utc>>,
     /// Number of resources the alert has matched.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub match_count: Option<i64>,
@@ -299,4 +338,58 @@ pub struct WebhookAlertUpdateInput {
     /// Enable / pause.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub is_active: Option<bool>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    fn utc(text: &str) -> Option<DateTime<Utc>> {
+        DateTime::parse_from_rfc3339(text)
+            .ok()
+            .map(|t| t.with_timezone(&Utc))
+    }
+
+    #[test]
+    fn endpoint_reads_every_field_the_api_returns() {
+        let endpoint: WebhookEndpoint = serde_json::from_value(json!({
+            "id": "6f1c2d3e-4b5a-4c7d-8e9f-0a1b2c3d4e5f",
+            "name": "alerts",
+            "callback_url": "https://hooks.example.com/tango",
+            "secret": "a1b2c3",
+            "is_active": false,
+            "disabled_reason": "admin_disabled",
+            "disabled_at": "2026-12-01T08:30:00.123456",
+            "created_at": "2026-11-02T14:30:00",
+            "updated_at": "2026-12-01T08:30:00.123456"
+        }))
+        .expect("decode");
+        assert_eq!(endpoint.disabled_reason.as_deref(), Some("admin_disabled"));
+        assert_eq!(endpoint.disabled_at, utc("2026-12-01T08:30:00.123456Z"));
+        assert_eq!(endpoint.created_at, utc("2026-11-02T14:30:00Z"));
+        assert!(endpoint.extra.is_empty());
+    }
+
+    #[test]
+    fn an_unparseable_endpoint_timestamp_fails_the_decode() {
+        let sent = json!({"id": "x", "created_at": "yesterday"});
+        assert!(serde_json::from_value::<WebhookEndpoint>(sent).is_err());
+    }
+
+    #[test]
+    fn sample_delivery_reads_its_id_and_timestamp() {
+        let delivery: WebhookSampleDelivery = serde_json::from_value(json!({
+            "timestamp": "2026-12-09T12:34:56.789012",
+            "delivery_id": "0b7e3c1a-2f4d-4e6b-9a8c-1d2e3f4a5b6c",
+            "events": [{"event_type": "alerts.contract.match"}]
+        }))
+        .expect("decode");
+        assert_eq!(delivery.timestamp, utc("2026-12-09T12:34:56.789012Z"));
+        assert_eq!(
+            delivery.delivery_id.as_deref(),
+            Some("0b7e3c1a-2f4d-4e6b-9a8c-1d2e3f4a5b6c")
+        );
+        assert!(delivery.extra.is_empty());
+    }
 }

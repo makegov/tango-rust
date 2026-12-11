@@ -15,14 +15,16 @@
 
 use crate::client::Client;
 use crate::error::{Error, Result};
-use crate::internal::{apply_pagination, push_opt};
+use crate::internal::{
+    apply_extra, push_cursor, push_opt, push_page, push_shaping, shape_options, Query,
+    DEFAULT_LIMIT, LISTINGS_DEFAULT_LIMIT, TRANSACTIONS_DEFAULT_LIMIT,
+};
 use crate::models::{AssistanceAwardListing, AssistanceAwardRecord, AssistanceTransaction};
-use crate::pagination::{FetchFn, Page, PageStream};
+use crate::pagination::{paged, Page, PageStream};
+use crate::params::{Comma, Pipe};
 use crate::resources::agencies::urlencoding;
-use crate::Record;
 use bon::Builder;
 use std::collections::BTreeMap;
-use std::sync::Arc;
 
 const GRANTS: &str = "grants";
 const LOANS: &str = "loans";
@@ -38,12 +40,14 @@ const OTHER: &str = "other";
 #[non_exhaustive]
 pub struct ListAssistanceAwardsOptions {
     /// Page size (server default 25).
+    /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
     #[builder(into)]
     pub limit: Option<u32>,
     /// Keyset cursor. Pass the `cursor` field from the previous [`Page`](crate::Page).
     #[builder(into)]
     pub cursor: Option<String>,
     /// Comma-separated field selector. Unset, the server returns [`SHAPE_ASSISTANCE_AWARDS_MINIMAL`](crate::SHAPE_ASSISTANCE_AWARDS_MINIMAL).
+    /// Unset sends [`SHAPE_ASSISTANCE_AWARDS_MINIMAL`](crate::SHAPE_ASSISTANCE_AWARDS_MINIMAL); an empty string sends no `shape`, so the API applies its own default.
     #[builder(into)]
     pub shape: Option<String>,
     /// Collapse nested objects into dot-separated keys. Requires [`shape`](Self::shape).
@@ -55,49 +59,52 @@ pub struct ListAssistanceAwardsOptions {
     /// Joiner for flattened keys (only sent when `flat=true`; server default `.`).
     #[builder(into)]
     pub joiner: Option<String>,
+    /// Ask for an exact `count` instead of the estimate the API reports past 1,000 matches; it costs the server a full count.
+    #[builder(default)]
+    pub exact: bool,
 
     /// Award key (exact). OR via `|`.
     #[builder(into)]
-    pub key: Option<String>,
+    pub key: Option<Pipe>,
     /// Federal Award Identification Number (exact). OR via `|`.
     #[builder(into)]
-    pub fain: Option<String>,
+    pub fain: Option<Pipe>,
     /// Unique Record Identifier, carried by aggregate records (exact). OR via `|`.
     #[builder(into)]
-    pub uri: Option<String>,
+    pub uri: Option<Pipe>,
     /// Funding opportunity number the award was made under, as on the Grants.gov opportunity (exact). OR via `|`.
     #[builder(into)]
-    pub funding_opportunity_number: Option<String>,
+    pub funding_opportunity_number: Option<Pipe>,
 
     /// Recipient UEI (exact). OR via `|`.
     #[builder(into)]
-    pub uei: Option<String>,
+    pub uei: Option<Pipe>,
     /// Recipient name or UEI, matched against the recipients closest to it by name; a term under three characters is a 400. OR via `|` only (the word `OR` is not a separator here).
     #[builder(into)]
-    pub recipient: Option<String>,
+    pub recipient: Option<Pipe>,
 
     /// Awarding agency: code, name or abbreviation, best-effort. OR via `|`.
     #[builder(into)]
-    pub awarding_agency: Option<String>,
+    pub awarding_agency: Option<Pipe>,
     /// Funding agency or department, matched like [`awarding_agency`](Self::awarding_agency). OR via `|`.
     #[builder(into)]
-    pub funding_agency: Option<String>,
+    pub funding_agency: Option<Pipe>,
 
     /// The award's PRIMARY assistance listing (CFDA) number, e.g. `93.778`. OR via `|`.
     #[builder(into)]
-    pub cfda_number: Option<String>,
+    pub cfda_number: Option<Pipe>,
     /// GSDM assistance type code (`F001`–`F010`), case-insensitive. OR via `|`. A code outside the endpoint's group matches nothing.
     #[builder(into)]
-    pub assistance_type: Option<String>,
+    pub assistance_type: Option<Pipe>,
     /// Record type: `1` aggregate, `2` non-aggregate, `3` individual recipient (PII-redacted). OR via `|`.
     #[builder(into)]
-    pub record_type: Option<String>,
+    pub record_type: Option<Pipe>,
     /// Business funds indicator: `NON` (not Recovery Act) or `REC` (Recovery Act), case-insensitive.
     #[builder(into)]
-    pub business_funds_indicator: Option<String>,
+    pub business_funds_indicator: Option<Pipe>,
     /// Disaster Emergency Fund Code, e.g. `L` for COVID-19, matched as a whole code within the award's list. OR via `|`.
     #[builder(into)]
-    pub disaster_emergency_fund_code: Option<String>,
+    pub disaster_emergency_fund_code: Option<Pipe>,
 
     /// Award date (exact, `YYYY-MM-DD`).
     #[builder(into)]
@@ -132,13 +139,13 @@ pub struct ListAssistanceAwardsOptions {
 
     /// Place-of-performance state code, e.g. `VA`, case-insensitive. OR via `|`.
     #[builder(into)]
-    pub pop_state: Option<String>,
+    pub pop_state: Option<Pipe>,
     /// Place-of-performance country code, ISO 3166 alpha-3, e.g. `USA`, case-insensitive. OR via `|`.
     #[builder(into)]
-    pub pop_country: Option<String>,
+    pub pop_country: Option<Pipe>,
     /// Place-of-performance five-digit ZIP code (exact). OR via `|`.
     #[builder(into)]
-    pub pop_zip: Option<String>,
+    pub pop_zip: Option<Pipe>,
 
     /// Lower bound for `obligated` (USD).
     #[builder(into)]
@@ -152,7 +159,7 @@ pub struct ListAssistanceAwardsOptions {
     pub search: Option<String>,
     /// One of `award_date`, `obligated` or `pragmatic_obligations`, prefix `-` for descending. The server defaults to `-award_date`.
     #[builder(into)]
-    pub ordering: Option<String>,
+    pub ordering: Option<Comma>,
 
     /// Escape hatch for parameters not first-classed here, e.g. `exact=true` for an exact `count`.
     #[builder(default)]
@@ -160,105 +167,77 @@ pub struct ListAssistanceAwardsOptions {
 }
 
 impl ListAssistanceAwardsOptions {
-    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
-        apply_pagination(
+    pub(crate) fn to_query(&self) -> Result<Query> {
+        let mut q = Query::default();
+        push_cursor(
             &mut q,
-            None,
-            self.limit,
             self.cursor.as_deref(),
+            self.limit,
+            Some(DEFAULT_LIMIT),
+        );
+        push_shaping(
+            &mut q,
             self.shape.as_deref(),
+            Some(crate::SHAPE_ASSISTANCE_AWARDS_MINIMAL),
             self.flat,
             self.flat_lists,
+            self.joiner.as_deref(),
         );
-        if self.flat {
-            push_opt(&mut q, "joiner", self.joiner.as_deref());
+        if self.exact {
+            q.push(("exact".into(), "true".into()));
         }
         for (name, value) in [
-            ("key", &self.key),
-            ("fain", &self.fain),
-            ("uri", &self.uri),
+            ("key", self.key.as_deref()),
+            ("fain", self.fain.as_deref()),
+            ("uri", self.uri.as_deref()),
             (
                 "funding_opportunity_number",
-                &self.funding_opportunity_number,
+                self.funding_opportunity_number.as_deref(),
             ),
-            ("uei", &self.uei),
-            ("recipient", &self.recipient),
-            ("awarding_agency", &self.awarding_agency),
-            ("funding_agency", &self.funding_agency),
-            ("cfda_number", &self.cfda_number),
-            ("assistance_type", &self.assistance_type),
-            ("record_type", &self.record_type),
-            ("business_funds_indicator", &self.business_funds_indicator),
+            ("uei", self.uei.as_deref()),
+            ("recipient", self.recipient.as_deref()),
+            ("awarding_agency", self.awarding_agency.as_deref()),
+            ("funding_agency", self.funding_agency.as_deref()),
+            ("cfda_number", self.cfda_number.as_deref()),
+            ("assistance_type", self.assistance_type.as_deref()),
+            ("record_type", self.record_type.as_deref()),
+            (
+                "business_funds_indicator",
+                self.business_funds_indicator.as_deref(),
+            ),
             (
                 "disaster_emergency_fund_code",
-                &self.disaster_emergency_fund_code,
+                self.disaster_emergency_fund_code.as_deref(),
             ),
-            ("award_date", &self.award_date),
-            ("award_date_gte", &self.award_date_gte),
-            ("award_date_lte", &self.award_date_lte),
-            ("fiscal_year", &self.fiscal_year),
-            ("fiscal_year_gte", &self.fiscal_year_gte),
-            ("fiscal_year_lte", &self.fiscal_year_lte),
-            ("pop_start_date_gte", &self.pop_start_date_gte),
-            ("pop_start_date_lte", &self.pop_start_date_lte),
-            ("pop_end_date_gte", &self.pop_end_date_gte),
-            ("pop_end_date_lte", &self.pop_end_date_lte),
-            ("pop_state", &self.pop_state),
-            ("pop_country", &self.pop_country),
-            ("pop_zip", &self.pop_zip),
-            ("obligated_gte", &self.obligated_gte),
-            ("obligated_lte", &self.obligated_lte),
-            ("search", &self.search),
-            ("ordering", &self.ordering),
+            ("award_date", self.award_date.as_deref()),
+            ("award_date_gte", self.award_date_gte.as_deref()),
+            ("award_date_lte", self.award_date_lte.as_deref()),
+            ("fiscal_year", self.fiscal_year.as_deref()),
+            ("fiscal_year_gte", self.fiscal_year_gte.as_deref()),
+            ("fiscal_year_lte", self.fiscal_year_lte.as_deref()),
+            ("pop_start_date_gte", self.pop_start_date_gte.as_deref()),
+            ("pop_start_date_lte", self.pop_start_date_lte.as_deref()),
+            ("pop_end_date_gte", self.pop_end_date_gte.as_deref()),
+            ("pop_end_date_lte", self.pop_end_date_lte.as_deref()),
+            ("pop_state", self.pop_state.as_deref()),
+            ("pop_country", self.pop_country.as_deref()),
+            ("pop_zip", self.pop_zip.as_deref()),
+            ("obligated_gte", self.obligated_gte.as_deref()),
+            ("obligated_lte", self.obligated_lte.as_deref()),
+            ("search", self.search.as_deref()),
+            ("ordering", self.ordering.as_deref()),
         ] {
-            push_opt(&mut q, name, value.as_deref());
+            push_opt(&mut q, name, value);
         }
-        for (k, v) in &self.extra {
-            if !v.is_empty() {
-                q.push((k.clone(), v.clone()));
-            }
-        }
-        q
+        apply_extra(&mut q, &self.extra)?;
+        Ok(q)
     }
 }
 
-/// Options for [`Client::get_assistance_grant`], [`Client::get_assistance_loan`], [`Client::get_assistance_direct_payment`] and [`Client::get_assistance_other`].
-#[derive(Debug, Clone, Default, Builder, PartialEq, Eq)]
-#[non_exhaustive]
-pub struct GetAssistanceAwardOptions {
-    /// Shape selector. Unset, the server returns [`SHAPE_ASSISTANCE_AWARDS_MINIMAL`](crate::SHAPE_ASSISTANCE_AWARDS_MINIMAL).
-    #[builder(into)]
-    pub shape: Option<String>,
-    /// Flatten nested objects into dot-separated keys. Flattened keys do not match [`AssistanceAwardRecord`]'s fields and land in its `extra`.
-    #[builder(default)]
-    pub flat: bool,
-    /// When `flat=true`, also flatten list-valued nested fields.
-    #[builder(default)]
-    pub flat_lists: bool,
-    /// Joiner for flattened keys (only sent when `flat=true`).
-    #[builder(into)]
-    pub joiner: Option<String>,
-}
-
-impl GetAssistanceAwardOptions {
-    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
-        apply_pagination(
-            &mut q,
-            None,
-            None,
-            None,
-            self.shape.as_deref(),
-            self.flat,
-            self.flat_lists,
-        );
-        if self.flat {
-            push_opt(&mut q, "joiner", self.joiner.as_deref());
-        }
-        q
-    }
-}
+shape_options!(
+    /// Options for [`Client::get_assistance_grant`], [`Client::get_assistance_loan`], [`Client::get_assistance_direct_payment`] and [`Client::get_assistance_other`].
+    GetAssistanceAwardOptions
+);
 
 /// Options for an assistance award's `/transactions/` and `/listings/` sub-routes.
 ///
@@ -271,15 +250,40 @@ pub struct AssistanceSubresourceOptions {
     #[builder(into)]
     pub page: Option<u32>,
     /// Page size.
+    /// Unset sends 100 on the transactions route and 10 on the listings route; `0` sends no `limit`, so the API applies its own default.
     #[builder(into)]
     pub limit: Option<u32>,
 }
 
 impl AssistanceSubresourceOptions {
-    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
-        apply_pagination(&mut q, self.page, self.limit, None, None, false, false);
+    pub(crate) fn to_query(&self, default_limit: u32) -> Query {
+        let mut q = Query::default();
+        push_page(&mut q, self.page, self.limit, Some(default_limit));
         q
+    }
+}
+
+/// An assistance award's page-numbered sub-route.
+#[derive(Debug, Clone, Copy)]
+enum AwardSubroute {
+    Transactions,
+    Listings,
+}
+
+impl AwardSubroute {
+    fn segment(self) -> &'static str {
+        match self {
+            Self::Transactions => "transactions",
+            Self::Listings => "listings",
+        }
+    }
+
+    /// The `limit` sent when the caller sets none.
+    fn default_limit(self) -> u32 {
+        match self {
+            Self::Transactions => TRANSACTIONS_DEFAULT_LIMIT,
+            Self::Listings => LISTINGS_DEFAULT_LIMIT,
+        }
     }
 }
 
@@ -293,13 +297,16 @@ fn require_key(method: &str, key: &str) -> Result<()> {
     Ok(())
 }
 
+paged!(cursor: ListAssistanceAwardsOptions);
+paged!(page: AssistanceSubresourceOptions);
+
 impl Client {
     async fn list_assistance_awards(
         &self,
         group: &str,
         opts: ListAssistanceAwardsOptions,
-    ) -> Result<Page<Record>> {
-        let q = opts.to_query();
+    ) -> Result<Page<AssistanceAwardRecord>> {
+        let q = opts.to_query()?;
         self.get_page(&format!("/api/assistance/{group}/"), &q)
             .await
     }
@@ -308,14 +315,10 @@ impl Client {
         &self,
         group: &'static str,
         opts: ListAssistanceAwardsOptions,
-    ) -> PageStream<Record> {
-        let opts = Arc::new(opts);
-        let fetch: FetchFn<Record> = Box::new(move |client, _page, cursor| {
-            let mut next = (*opts).clone();
-            next.cursor = cursor;
-            Box::pin(async move { client.list_assistance_awards(group, next).await })
-        });
-        PageStream::new(self.clone(), fetch)
+    ) -> PageStream<AssistanceAwardRecord> {
+        PageStream::over(self, opts, move |client, next| async move {
+            client.list_assistance_awards(group, next).await
+        })
     }
 
     async fn get_assistance_award(
@@ -326,7 +329,9 @@ impl Client {
         opts: Option<GetAssistanceAwardOptions>,
     ) -> Result<AssistanceAwardRecord> {
         require_key(method, key)?;
-        let q = opts.unwrap_or_default().to_query();
+        let q = opts
+            .unwrap_or_default()
+            .to_query(Some(crate::SHAPE_ASSISTANCE_AWARDS_MINIMAL));
         let path = format!("/api/assistance/{group}/{}/", urlencoding(key));
         self.get_json::<AssistanceAwardRecord>(&path, &q).await
     }
@@ -336,24 +341,48 @@ impl Client {
         method: &str,
         group: &str,
         key: &str,
-        sub: &str,
+        sub: AwardSubroute,
         opts: Option<AssistanceSubresourceOptions>,
     ) -> Result<Page<T>> {
         require_key(method, key)?;
-        let q = opts.unwrap_or_default().to_query();
-        let path = format!("/api/assistance/{group}/{}/{sub}/", urlencoding(key));
+        let q = opts.unwrap_or_default().to_query(sub.default_limit());
+        let path = format!(
+            "/api/assistance/{group}/{}/{}/",
+            urlencoding(key),
+            sub.segment()
+        );
         self.get_page(&path, &q).await
+    }
+
+    fn iterate_assistance_award_subresource<T>(
+        &self,
+        method: &'static str,
+        group: &'static str,
+        key: &str,
+        sub: AwardSubroute,
+        opts: Option<AssistanceSubresourceOptions>,
+    ) -> PageStream<T>
+    where
+        T: serde::de::DeserializeOwned + Send + 'static,
+    {
+        let key = key.to_string();
+        PageStream::over(self, opts.unwrap_or_default(), move |client, next| {
+            let key = key.clone();
+            async move {
+                client
+                    .list_assistance_award_subresource(method, group, &key, sub, Some(next))
+                    .await
+            }
+        })
     }
 
     // ----- Grants and cooperative agreements -----
 
     /// `GET /api/assistance/grants/` — one page of grant and cooperative-agreement awards (`F001`, `F002`).
-    ///
-    /// Decode a row with [`AssistanceAwardRecord::from_record`].
     pub async fn list_assistance_grants(
         &self,
         opts: ListAssistanceAwardsOptions,
-    ) -> Result<Page<Record>> {
+    ) -> Result<Page<AssistanceAwardRecord>> {
         self.list_assistance_awards(GRANTS, opts).await
     }
 
@@ -377,11 +406,13 @@ impl Client {
     pub fn iterate_assistance_grants(
         &self,
         opts: ListAssistanceAwardsOptions,
-    ) -> PageStream<Record> {
+    ) -> PageStream<AssistanceAwardRecord> {
         self.iterate_assistance_awards(GRANTS, opts)
     }
 
     /// `GET /api/assistance/grants/{key}/` — a single grant award. A retired key resolves to the award that carries it now.
+    ///
+    /// Sends [`SHAPE_ASSISTANCE_AWARDS_MINIMAL`](crate::SHAPE_ASSISTANCE_AWARDS_MINIMAL) unless `opts` names a `shape`.
     pub async fn get_assistance_grant(
         &self,
         key: &str,
@@ -401,10 +432,25 @@ impl Client {
             "list_assistance_grant_transactions",
             GRANTS,
             key,
-            "transactions",
+            AwardSubroute::Transactions,
             opts,
         )
         .await
+    }
+
+    /// Stream every transaction of a grant award, following the server's `page`.
+    pub fn iterate_assistance_grant_transactions(
+        &self,
+        key: &str,
+        opts: Option<AssistanceSubresourceOptions>,
+    ) -> PageStream<AssistanceTransaction> {
+        self.iterate_assistance_award_subresource(
+            "iterate_assistance_grant_transactions",
+            GRANTS,
+            key,
+            AwardSubroute::Transactions,
+            opts,
+        )
     }
 
     /// `GET /api/assistance/grants/{key}/listings/` — a grant award's money by assistance listing (CFDA), primary first; empty when the key names no award in the group.
@@ -417,10 +463,25 @@ impl Client {
             "list_assistance_grant_listings",
             GRANTS,
             key,
-            "listings",
+            AwardSubroute::Listings,
             opts,
         )
         .await
+    }
+
+    /// Stream every assistance-listing row of a grant award, following the server's `page`.
+    pub fn iterate_assistance_grant_listings(
+        &self,
+        key: &str,
+        opts: Option<AssistanceSubresourceOptions>,
+    ) -> PageStream<AssistanceAwardListing> {
+        self.iterate_assistance_award_subresource(
+            "iterate_assistance_grant_listings",
+            GRANTS,
+            key,
+            AwardSubroute::Listings,
+            opts,
+        )
     }
 
     // ----- Loans -----
@@ -431,7 +492,7 @@ impl Client {
     pub async fn list_assistance_loans(
         &self,
         opts: ListAssistanceAwardsOptions,
-    ) -> Result<Page<Record>> {
+    ) -> Result<Page<AssistanceAwardRecord>> {
         self.list_assistance_awards(LOANS, opts).await
     }
 
@@ -439,11 +500,13 @@ impl Client {
     pub fn iterate_assistance_loans(
         &self,
         opts: ListAssistanceAwardsOptions,
-    ) -> PageStream<Record> {
+    ) -> PageStream<AssistanceAwardRecord> {
         self.iterate_assistance_awards(LOANS, opts)
     }
 
     /// `GET /api/assistance/loans/{key}/` — a single loan award. A retired key resolves to the award that carries it now.
+    ///
+    /// Sends [`SHAPE_ASSISTANCE_AWARDS_MINIMAL`](crate::SHAPE_ASSISTANCE_AWARDS_MINIMAL) unless `opts` names a `shape`.
     pub async fn get_assistance_loan(
         &self,
         key: &str,
@@ -463,10 +526,25 @@ impl Client {
             "list_assistance_loan_transactions",
             LOANS,
             key,
-            "transactions",
+            AwardSubroute::Transactions,
             opts,
         )
         .await
+    }
+
+    /// Stream every transaction of a loan award, following the server's `page`.
+    pub fn iterate_assistance_loan_transactions(
+        &self,
+        key: &str,
+        opts: Option<AssistanceSubresourceOptions>,
+    ) -> PageStream<AssistanceTransaction> {
+        self.iterate_assistance_award_subresource(
+            "iterate_assistance_loan_transactions",
+            LOANS,
+            key,
+            AwardSubroute::Transactions,
+            opts,
+        )
     }
 
     /// `GET /api/assistance/loans/{key}/listings/` — a loan award's money by assistance listing (CFDA), primary first; empty when the key names no award in the group.
@@ -479,10 +557,25 @@ impl Client {
             "list_assistance_loan_listings",
             LOANS,
             key,
-            "listings",
+            AwardSubroute::Listings,
             opts,
         )
         .await
+    }
+
+    /// Stream every assistance-listing row of a loan award, following the server's `page`.
+    pub fn iterate_assistance_loan_listings(
+        &self,
+        key: &str,
+        opts: Option<AssistanceSubresourceOptions>,
+    ) -> PageStream<AssistanceAwardListing> {
+        self.iterate_assistance_award_subresource(
+            "iterate_assistance_loan_listings",
+            LOANS,
+            key,
+            AwardSubroute::Listings,
+            opts,
+        )
     }
 
     // ----- Direct payments -----
@@ -491,7 +584,7 @@ impl Client {
     pub async fn list_assistance_direct_payments(
         &self,
         opts: ListAssistanceAwardsOptions,
-    ) -> Result<Page<Record>> {
+    ) -> Result<Page<AssistanceAwardRecord>> {
         self.list_assistance_awards(DIRECT_PAYMENTS, opts).await
     }
 
@@ -499,11 +592,13 @@ impl Client {
     pub fn iterate_assistance_direct_payments(
         &self,
         opts: ListAssistanceAwardsOptions,
-    ) -> PageStream<Record> {
+    ) -> PageStream<AssistanceAwardRecord> {
         self.iterate_assistance_awards(DIRECT_PAYMENTS, opts)
     }
 
     /// `GET /api/assistance/direct_payments/{key}/` — a single direct-payment award. A retired key resolves to the award that carries it now.
+    ///
+    /// Sends [`SHAPE_ASSISTANCE_AWARDS_MINIMAL`](crate::SHAPE_ASSISTANCE_AWARDS_MINIMAL) unless `opts` names a `shape`.
     pub async fn get_assistance_direct_payment(
         &self,
         key: &str,
@@ -523,10 +618,25 @@ impl Client {
             "list_assistance_direct_payment_transactions",
             DIRECT_PAYMENTS,
             key,
-            "transactions",
+            AwardSubroute::Transactions,
             opts,
         )
         .await
+    }
+
+    /// Stream every transaction of a direct-payment award, following the server's `page`.
+    pub fn iterate_assistance_direct_payment_transactions(
+        &self,
+        key: &str,
+        opts: Option<AssistanceSubresourceOptions>,
+    ) -> PageStream<AssistanceTransaction> {
+        self.iterate_assistance_award_subresource(
+            "iterate_assistance_direct_payment_transactions",
+            DIRECT_PAYMENTS,
+            key,
+            AwardSubroute::Transactions,
+            opts,
+        )
     }
 
     /// `GET /api/assistance/direct_payments/{key}/listings/` — a direct-payment award's money by assistance listing (CFDA), primary first; empty when the key names no award in the group.
@@ -539,10 +649,25 @@ impl Client {
             "list_assistance_direct_payment_listings",
             DIRECT_PAYMENTS,
             key,
-            "listings",
+            AwardSubroute::Listings,
             opts,
         )
         .await
+    }
+
+    /// Stream every assistance-listing row of a direct-payment award, following the server's `page`.
+    pub fn iterate_assistance_direct_payment_listings(
+        &self,
+        key: &str,
+        opts: Option<AssistanceSubresourceOptions>,
+    ) -> PageStream<AssistanceAwardListing> {
+        self.iterate_assistance_award_subresource(
+            "iterate_assistance_direct_payment_listings",
+            DIRECT_PAYMENTS,
+            key,
+            AwardSubroute::Listings,
+            opts,
+        )
     }
 
     // ----- Other assistance -----
@@ -551,7 +676,7 @@ impl Client {
     pub async fn list_assistance_other(
         &self,
         opts: ListAssistanceAwardsOptions,
-    ) -> Result<Page<Record>> {
+    ) -> Result<Page<AssistanceAwardRecord>> {
         self.list_assistance_awards(OTHER, opts).await
     }
 
@@ -559,11 +684,13 @@ impl Client {
     pub fn iterate_assistance_other(
         &self,
         opts: ListAssistanceAwardsOptions,
-    ) -> PageStream<Record> {
+    ) -> PageStream<AssistanceAwardRecord> {
         self.iterate_assistance_awards(OTHER, opts)
     }
 
     /// `GET /api/assistance/other/{key}/` — a single other-assistance award. A retired key resolves to the award that carries it now.
+    ///
+    /// Sends [`SHAPE_ASSISTANCE_AWARDS_MINIMAL`](crate::SHAPE_ASSISTANCE_AWARDS_MINIMAL) unless `opts` names a `shape`.
     pub async fn get_assistance_other(
         &self,
         key: &str,
@@ -583,10 +710,25 @@ impl Client {
             "list_assistance_other_transactions",
             OTHER,
             key,
-            "transactions",
+            AwardSubroute::Transactions,
             opts,
         )
         .await
+    }
+
+    /// Stream every transaction of a other-assistance award, following the server's `page`.
+    pub fn iterate_assistance_other_transactions(
+        &self,
+        key: &str,
+        opts: Option<AssistanceSubresourceOptions>,
+    ) -> PageStream<AssistanceTransaction> {
+        self.iterate_assistance_award_subresource(
+            "iterate_assistance_other_transactions",
+            OTHER,
+            key,
+            AwardSubroute::Transactions,
+            opts,
+        )
     }
 
     /// `GET /api/assistance/other/{key}/listings/` — an other-assistance award's money by assistance listing (CFDA), primary first; empty when the key names no award in the group.
@@ -599,10 +741,25 @@ impl Client {
             "list_assistance_other_listings",
             OTHER,
             key,
-            "listings",
+            AwardSubroute::Listings,
             opts,
         )
         .await
+    }
+
+    /// Stream every assistance-listing row of a other-assistance award, following the server's `page`.
+    pub fn iterate_assistance_other_listings(
+        &self,
+        key: &str,
+        opts: Option<AssistanceSubresourceOptions>,
+    ) -> PageStream<AssistanceAwardListing> {
+        self.iterate_assistance_award_subresource(
+            "iterate_assistance_other_listings",
+            OTHER,
+            key,
+            AwardSubroute::Listings,
+            opts,
+        )
     }
 }
 
@@ -648,7 +805,7 @@ mod tests {
             .search("port infrastructure")
             .ordering("-pragmatic_obligations")
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         let want = [
             ("key", "K1|K2"),
             ("fain", "693JF72640002"),
@@ -681,16 +838,23 @@ mod tests {
             ("search", "port infrastructure"),
             ("ordering", "-pragmatic_obligations"),
         ];
-        assert_eq!(q.len(), want.len(), "unexpected query {q:?}");
+        assert_eq!(q.len(), want.len() + 1, "unexpected query {q:?}");
         for (k, v) in want {
             assert_eq!(get_q(&q, k).as_deref(), Some(v), "param {k}");
         }
     }
 
     #[test]
-    fn empty_options_send_nothing() {
-        let q = ListAssistanceAwardsOptions::builder().build().to_query();
-        assert!(q.is_empty(), "expected empty query, got {q:?}");
+    fn unset_options_send_only_the_defaults() {
+        let q = ListAssistanceAwardsOptions::builder()
+            .build()
+            .to_query()
+            .expect("query");
+        assert_eq!(
+            q.default_shape(),
+            Some(crate::SHAPE_ASSISTANCE_AWARDS_MINIMAL)
+        );
+        assert_eq!(q, vec![("limit".to_string(), "25".to_string())]);
     }
 
     #[test]
@@ -700,7 +864,8 @@ mod tests {
             .cursor("WyIyMDI2LTEwLTE2Il0".to_string())
             .shape(crate::SHAPE_ASSISTANCE_AWARDS_MINIMAL)
             .build()
-            .to_query();
+            .to_query()
+            .expect("query");
         assert_eq!(get_q(&q, "limit").as_deref(), Some("50"));
         assert_eq!(get_q(&q, "cursor").as_deref(), Some("WyIyMDI2LTEwLTE2Il0"));
         assert_eq!(
@@ -714,7 +879,8 @@ mod tests {
         let q = ListAssistanceAwardsOptions::builder()
             .joiner("__")
             .build()
-            .to_query();
+            .to_query()
+            .expect("query");
         assert!(!q.iter().any(|(k, _)| k == "joiner"));
         let q = ListAssistanceAwardsOptions::builder()
             .shape("key,recipient(uei)")
@@ -722,7 +888,8 @@ mod tests {
             .flat_lists(true)
             .joiner("__")
             .build()
-            .to_query();
+            .to_query()
+            .expect("query");
         assert_eq!(get_q(&q, "flat").as_deref(), Some("true"));
         assert_eq!(get_q(&q, "flat_lists").as_deref(), Some("true"));
         assert_eq!(get_q(&q, "joiner").as_deref(), Some("__"));
@@ -735,8 +902,19 @@ mod tests {
         let q = ListAssistanceAwardsOptions::builder()
             .extra(extra)
             .build()
-            .to_query();
-        assert_eq!(q, vec![("exact".to_string(), "true".to_string())]);
+            .to_query()
+            .expect("query");
+        assert_eq!(
+            q.default_shape(),
+            Some(crate::SHAPE_ASSISTANCE_AWARDS_MINIMAL)
+        );
+        assert_eq!(
+            q,
+            vec![
+                ("limit".to_string(), "25".to_string()),
+                ("exact".to_string(), "true".to_string())
+            ]
+        );
     }
 
     #[test]
@@ -746,13 +924,13 @@ mod tests {
             .flat(true)
             .joiner("__")
             .build()
-            .to_query();
+            .to_query(None);
         assert_eq!(get_q(&q, "shape").as_deref(), Some("key,listings(*)"));
         assert_eq!(get_q(&q, "flat").as_deref(), Some("true"));
         assert_eq!(get_q(&q, "joiner").as_deref(), Some("__"));
         assert!(GetAssistanceAwardOptions::builder()
             .build()
-            .to_query()
+            .to_query(None)
             .is_empty());
     }
 
@@ -762,13 +940,17 @@ mod tests {
             .page(2u32)
             .limit(500u32)
             .build()
-            .to_query();
+            .to_query(TRANSACTIONS_DEFAULT_LIMIT);
         assert_eq!(
             q,
             vec![
                 ("page".to_string(), "2".to_string()),
                 ("limit".to_string(), "500".to_string())
             ]
+        );
+        assert_eq!(
+            AssistanceSubresourceOptions::default().to_query(LISTINGS_DEFAULT_LIMIT),
+            vec![("limit".to_string(), "10".to_string())]
         );
     }
 

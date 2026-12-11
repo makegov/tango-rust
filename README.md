@@ -13,12 +13,13 @@ The sibling SDKs are `tango-python`, `tango-node` and `tango-go`. This Rust port
 ## Features
 
 - **Async-first** — built on `tokio` + `reqwest`. One runtime, clean `futures::Stream`-based pagination.
-- **Dynamic response shaping** — request exactly the fields you need via 34 built-in [`SHAPE_*`](https://docs.rs/makegov-tango/latest/tango/#constants) presets or a custom comma-separated field list.
+- **Dynamic response shaping** — request exactly the fields you need via 42 built-in [`SHAPE_*`](https://docs.rs/makegov-tango/latest/tango/#constants) presets or a custom comma-separated field list. A call that names no shape sends its route's preset, or no shape at all when the client is built with `DefaultShapeMode::ApiDefault`.
 - **Typed errors** — single [`Error`](https://docs.rs/makegov-tango/latest/tango/enum.Error.html) enum with rich payload variants (`Auth`, `NotFound`, `Validation`, `RateLimit`, `Timeout`, `Api`, `Transport`, `Decode`, `Build`). Programmatic dispatch via `err.status()` and `err.is_retryable()`.
-- **Smart retries** — automatic backoff on 5xx / 408 / 429 / transport errors, honoring the server's `Retry-After` header.
+- **Smart retries** — GET requests back off and retry on 5xx / 408 / transport errors and on a 429 whose wait is 10 seconds or less; writes are never retried, and a longer rate-limit wait (a daily lockout) is raised at once with the full wait.
 - **Compile-time-checked client builder** — via [`bon`](https://docs.rs/bon). Missing `api_key`? Won't compile.
 - **Async pagination** — `PageStream<T>` implements `futures::Stream`. Yields one item at a time, fetches successive pages automatically.
-- **Forward-compatible models** — every typed model carries `#[serde(flatten)] extra: HashMap<String, Value>` so a server-side schema addition surfaces in `record.extra["new_field"]` rather than being silently dropped.
+- **Typed records** — every shaped resource decodes into a record from [`tango::models`](https://docs.rs/makegov-tango/latest/tango/models/index.html) (`ContractRecord`, `EntityRecord`, `OpportunityRecord`, …) with every shape field typed and optional, nested expands included.
+- **Forward-compatible models** — every typed model carries `#[serde(flatten)] extra: HashMap<String, Value>`, so a server-side schema addition or an alias in a custom shape surfaces in `record.extra["new_field"]` rather than being silently dropped.
 - **Webhook signing** — in the separate [`makegov-tango-webhooks`](https://docs.rs/makegov-tango-webhooks) crate: zero transport deps, HMAC-SHA256 verification, constant-time via `subtle`.
 
 ## Installation
@@ -53,8 +54,8 @@ async fn main() -> tango::Result<()> {
             .limit(25u32)
             .build(),
     ).await?;
-    for record in page.results {
-        println!("{:?}", record.get("piid"));
+    for contract in page.results {
+        println!("{:?}", contract.piid);
     }
 
     // Walk every page as a stream
@@ -64,8 +65,8 @@ async fn main() -> tango::Result<()> {
             .fiscal_year("2025")
             .build(),
     );
-    while let Some(record) = stream.try_next().await? {
-        println!("{:?}", record.get("piid"));
+    while let Some(contract) = stream.try_next().await? {
+        println!("{:?}", contract.piid);
     }
 
     Ok(())
@@ -116,7 +117,7 @@ let client = Client::builder()
 
 ### Dynamic response shaping
 
-Every list and get endpoint accepts a `shape` parameter selecting which fields the API returns. The SDK ships 34 presets matching the Node, Python, and Go SDKs:
+Every shaped list and get endpoint accepts a `shape` parameter selecting which fields the API returns. The SDK ships 42 presets matching the Python and Node SDKs, and a call that leaves `shape` unset sends its route's preset (`SHAPE_CONTRACTS_MINIMAL` on `list_contracts`, for example; see [Default shapes](#default-shapes)). Pass `.shape("")` to send no shape, so the API applies its own default:
 
 ```rust,no_run
 # use tango::{Client, ListContractsOptions, SHAPE_CONTRACTS_MINIMAL};
@@ -138,9 +139,33 @@ let page = client.list_contracts(
 
 See [`docs/SHAPES.md`](docs/SHAPES.md) for the full grammar and the available presets.
 
+### Default shapes
+
+A call that names no `shape` sends its route's MINIMAL preset, a narrow field set such as `SHAPE_CONTRACTS_MINIMAL` on `list_contracts` and `get_contract`. That is the default. To have those calls send no shape instead, so the API applies its own default (usually wider), set the client's default shape mode:
+
+```rust,no_run
+use tango::{Client, DefaultShapeMode};
+# fn run() -> tango::Result<()> {
+let client = Client::builder()
+    .api_key("your-api-key")
+    .default_shape_mode(DefaultShapeMode::ApiDefault)
+    .build()?;
+# Ok(()) }
+```
+
+The mode fills in only a missing shape, on every shaped list, `iterate_*`, and `get_*`. A call's own shape always wins:
+
+| The call passes | `DefaultShapeMode::Minimal` (default) | `DefaultShapeMode::ApiDefault` |
+| --- | --- | --- |
+| no `shape` | the route's `SHAPE_*` preset | no `shape`: the API's default |
+| `.shape("key,piid")` | `key,piid` | `key,piid` |
+| `.shape("")` | no `shape`: the API's default | no `shape`: the API's default |
+
+Either way the response decodes into the same typed record; a field the shape leaves out is `None`.
+
 ### Pagination
 
-List endpoints support both page-based and cursor-based pagination. `Page<T>` exposes the next URL plus the extracted `cursor` for keyset endpoints:
+Each list pages the way its route does. The keyset lists (contracts, IDVs, OTAs, OT IDVs, their sub-lists, and the assistance award lists) take `cursor`; every other list takes `page`, and each options type has only its route's param. An `extra` entry can't set that param: it's an `Error::Validation` naming the typed option. A list with no `limit` sends 25 (100 on the transaction lists, 10 on the assistance award listings); `limit(0)` sends none. `Page<T>` exposes the next URL plus the extracted `cursor` for keyset endpoints:
 
 ```rust,no_run
 # use tango::{Client, ListIDVsOptions};
@@ -184,7 +209,7 @@ if let Some(entries) = page
 # Ok(()) }
 ```
 
-Or just iterate via `PageStream<T>`:
+Or just iterate via `PageStream<T>`. A stream starts at the options' own `page` or `cursor` (the first page when unset), so passing a saved `cursor` resumes where an earlier stream stopped:
 
 ```rust,no_run
 # use tango::{Client, ListIDVsOptions};
@@ -226,7 +251,7 @@ if let Some(info) = client.rate_limit_info() {
 # Ok(()) }
 ```
 
-The client also automatically retries 429s, honoring `Retry-After`. See [`docs/CLIENT.md`](docs/CLIENT.md) for the full retry semantics.
+A GET that gets a 429 with a wait of 10 seconds or less is retried after that wait; a longer one, such as a daily lockout, returns `Error::RateLimit` at once with `retry_after` set to the full wait and `limit_type` naming `daily`, `burst`, or `premium_daily`. See [`docs/CLIENT.md`](docs/CLIENT.md) for the full retry semantics.
 
 ### Webhook verification
 
@@ -269,13 +294,15 @@ match client.get_agency("9700", None).await {
 
 `err.is_retryable()` reports the SDK's retry decision (it already retries internally; this is for callers building their own retry policies on top). `err.status()` returns the HTTP status when one is associated with the error.
 
+`err.response()` gives the parsed body. Its `detail()` is the API's explanation: today's API sends it as `error` on a 400 or 404, which `detail()` reads too. `issues()` lists rejected shape paths (`path` and `reason`) and is empty otherwise, and `code()` is set only on a plan-gated 403 (`tier_required`) until makegov/tango#4385 adds both to every error; see [`docs/CLIENT.md`](docs/CLIENT.md#error-handling).
+
 ## API methods
 
 The SDK exposes a method on `Client` for every public endpoint the sibling SDKs cover. The main resources are listed here; the **full method-by-method reference lives in [`docs/API_REFERENCE.md`](docs/API_REFERENCE.md)**.
 
 | Resource | List | Get | Iterate |
 | ---- | ---- | ---- | ---- |
-| Agencies | `list_agencies` | `get_agency` *(typed: `AgencyRecord`)* | — |
+| Agencies | `list_agencies` | `get_agency` | — |
 | Contracts | `list_contracts` | `get_contract` | `iterate_contracts` |
 | Entities | `list_entities` | `get_entity` | `iterate_entities` |
 | IDVs | `list_idvs` | `get_idv` | `iterate_idvs` |
@@ -283,13 +310,14 @@ The SDK exposes a method on `Client` for every public endpoint the sibling SDKs 
 | OTAs | `list_otas` | `get_ota` | `iterate_otas` |
 | OTIDVs | `list_otidvs` | `get_otidv` | `iterate_otidvs` |
 | Subawards | `list_subawards` | `get_subaward` | `iterate_subawards` |
+| Subgrants | `list_subgrants` | `get_subgrant` | `iterate_subgrants` |
 | Opportunities | `list_opportunities` | `get_opportunity` | `iterate_opportunities` |
 | Notices | `list_notices` | `get_notice` | `iterate_notices` |
 | Forecasts | `list_forecasts` | `get_forecast` | `iterate_forecasts` |
 | Grants | `list_grants` | `get_grant` | `iterate_grants` |
-| Protests | `list_protests` | `get_protest` *(typed: `ProtestRecord`)* | `iterate_protests` |
-| Assistance awards | `list_assistance_grants` / `_loans` / `_direct_payments` / `_other` | `get_assistance_grant` / `_loan` / `_direct_payment` / `_other` _(typed: `AssistanceAwardRecord`)_ | `iterate_assistance_*` |
-| Contract appeals | `list_contract_appeals` | `get_contract_appeal` *(typed: `ContractAppealRecord`)* | `iterate_contract_appeals` |
+| Protests | `list_protests` | `get_protest` | `iterate_protests` |
+| Assistance awards | `list_assistance_grants` / `_loans` / `_direct_payments` / `_other` | `get_assistance_grant` / `_loan` / `_direct_payment` / `_other` | `iterate_assistance_*` |
+| Contract appeals | `list_contract_appeals` | `get_contract_appeal` | `iterate_contract_appeals` |
 | DIBBS (DLA) | `list_dibbs_rfqs` / `list_dibbs_rfps` / `list_dibbs_awards` | `get_dibbs_rfq` / `get_dibbs_rfp` / `get_dibbs_award` | `iterate_dibbs_*` |
 | GSA eBuy | `list_ebuy_requests` | `get_ebuy_request` | `iterate_ebuy_requests` |
 | Exclusions | `list_exclusions` | `get_exclusion` | `iterate_exclusions` |
@@ -302,9 +330,11 @@ The SDK exposes a method on `Client` for every public endpoint the sibling SDKs 
 | NAICS / PSC | `list_naics` / `list_psc` | `get_naics` / `get_psc` | — |
 | Webhooks (CRUD) | `list_webhook_endpoints` / `list_webhook_alerts` | `get_` / `create_` / `update_` / `delete_` / `test_` | — |
 
-Sub-resources and lookups: `list_contract_subawards` / `_transactions`, `list_assistance_grant_transactions` / `_listings` (and the loan, direct-payment and other equivalents), `list_entity_contracts` / `_idvs` / `_otas` / `_otidvs` / `_subawards` / `_lcats` / `get_entity_metrics` / `get_entity_budget_flows`, `get_budget_account_quarters` / `_recipients`, `list_sled_opportunity_revisions` / `get_sled_coverage`, `get_ebuy_attachment_url` / `get_ebuy_access`, `list_idv_awards` / `_child_idvs` / `_transactions` / `_lcats`, `list_agency_awarding_contracts` / `_funding_contracts`, `list_vehicle_awardees` / `_orders`, `list_otidv_awards`, `list_gsa_elibrary_contracts`, `list_business_types`, `list_offices`, `list_departments`, `list_mas_sins`, `list_assistance_listings`, `list_lcats` (dispatcher). Meta: `resolve`, `validate`, `get_version`, `list_api_keys`. `list_opportunities` with `search` also matches attachment text. Metrics dispatcher: `list_metrics`.
+Sub-resources and lookups: `list_contract_subawards` / `_transactions`, `list_assistance_grant_transactions` / `_listings` / `_subgrants` (and the loan, direct-payment and other equivalents), `list_entity_subgrants`, `list_entity_contracts` / `_idvs` / `_otas` / `_otidvs` / `_subawards` / `_lcats` / `get_entity_metrics` / `get_entity_budget_flows`, `get_budget_account_quarters` / `_recipients`, `list_sled_opportunity_revisions` / `get_sled_coverage`, `get_ebuy_attachment_url` / `get_ebuy_access`, `list_idv_awards` / `_child_idvs` / `_transactions` / `_lcats`, `list_agency_awarding_contracts` / `_funding_contracts`, `list_vehicle_awardees` / `_orders`, `list_otidv_awards`, `list_gsa_elibrary_contracts`, `list_business_types`, `list_offices`, `list_departments`, `list_mas_sins`, `list_assistance_listings`, `list_lcats` (dispatcher). Meta: `resolve`, `validate`, `get_version`, `list_api_keys`. `list_opportunities` with `search` also matches attachment text. Metrics dispatcher: `list_metrics`. Every paged list has an `iterate_*` twin.
 
-**eBuy rows on the opportunities list.** `list_opportunities` and `iterate_opportunities` return every row as a `Record`. Rows from the eBuy listing (a `domain` of `ebuy` or `sam,ebuy`) carry `domain: "ebuy"` and a fixed set of fields whatever `shape` asks for; `tango::models::EbuyOpportunity::from_record` decodes one into the typed `EbuyOpportunity`, and returns `Ok(None)` for a row that isn't an eBuy row. When the combined listing returns SAM rows, the API doesn't apply `shape` to them, so they come back as the plain record the API sent, with `domain: "sam"`.
+Each shaped resource's methods return its record type from `tango::models`: `ContractRecord` for every contract list (an agency's, an entity's, an IDV's awards, and a vehicle's orders), `IDVRecord`, `EntityRecord`, and so on; [`docs/API_REFERENCE.md`](docs/API_REFERENCE.md) names the type each method returns. Routes without a shape return typed records too: `AwardTransaction` for transactions, `MetricsResponse` for metrics, `EntityBudgetFlow` for budget flows, `VersionInfo` for the version, and so on.
+
+**eBuy rows on the opportunities list.** `list_opportunities` and `iterate_opportunities` return every row as an `OpportunityRecord`. Rows from the eBuy listing (a `domain` of `ebuy` or `sam,ebuy`) carry `domain: "ebuy"` and a fixed set of fields whatever `shape` asks for, which land in the record's `extra`; `tango::models::EbuyOpportunity::from_opportunity` decodes one into the typed `EbuyOpportunity`, and returns `Ok(None)` for a row that isn't an eBuy row. When the combined listing returns SAM rows, the API doesn't apply `shape` to them, so they come back with `domain: "sam"` in `extra`.
 
 ```rust,no_run
 # use tango::{Client, ListOpportunitiesOptions};
@@ -314,9 +344,9 @@ Sub-resources and lookups: `list_contract_subawards` / `_transactions`, `list_as
 # let opts = ListOpportunitiesOptions::builder().build();
 let page = client.list_opportunities(opts).await?;
 for row in &page.results {
-    match EbuyOpportunity::from_record(row)? {
+    match EbuyOpportunity::from_opportunity(row)? {
         Some(ebuy) => println!("eBuy {:?} closes {:?}", ebuy.request_id, ebuy.closes_at),
-        None => println!("SAM {:?}", row.get("title")),
+        None => println!("SAM {:?}", row.title),
     }
 }
 # Ok(()) }
@@ -328,14 +358,16 @@ See [`docs/API_REFERENCE.md`](docs/API_REFERENCE.md) for full signatures, filter
 
 ## Workspace layout
 
-This is a Cargo workspace with two published crates:
+This is a Cargo workspace with three published crates:
 
 ```
 .
 ├── crates/
 │   ├── tango/             # main SDK
+│   ├── tango-derive/      # the ShapedRecord derive behind the typed records
 │   └── tango-webhooks/    # HMAC-SHA256 signing/verification (no transport deps)
 ├── docs/                  # in-repo guides
+├── xtask/                 # `cargo xtask models`: regenerates the typed records from the pinned shape contract and observed types
 ├── justfile               # task runner (test / fmt / lint / cover / release-check)
 ├── Cargo.toml             # workspace manifest
 └── README.md
@@ -348,7 +380,7 @@ In-repo guides:
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — crate layout, request lifecycle, design rationale
 - [`docs/CLIENT.md`](docs/CLIENT.md) — builder options, env vars, retry semantics, error model, rate-limit observability
 - [`docs/API_REFERENCE.md`](docs/API_REFERENCE.md) — method-by-method reference for every public method
-- [`docs/SHAPES.md`](docs/SHAPES.md) — shape grammar, the 34 presets, `flat` / `flat_lists`, trade-offs
+- [`docs/SHAPES.md`](docs/SHAPES.md) — shape grammar, default shapes, the 42 presets, `flat` / `flat_lists` / `joiner`, trade-offs
 - [`docs/WEBHOOKS.md`](docs/WEBHOOKS.md) — receiving deliveries, CRUD methods, troubleshooting
 
 External:

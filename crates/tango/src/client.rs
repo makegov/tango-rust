@@ -5,6 +5,8 @@
 //! called without an `api_key` (or `TANGO_API_KEY` in the environment).
 
 use crate::error::{Error, Result};
+use crate::internal::Query;
+use crate::shapes::DefaultShapeMode;
 use crate::transport::{self, Body, RateLimitInfo};
 use bon::bon;
 use reqwest::header::HeaderMap;
@@ -30,6 +32,7 @@ pub(crate) struct ClientInner {
     pub(crate) retries: u32,
     pub(crate) retry_backoff: Duration,
     pub(crate) user_agent: String,
+    pub(crate) default_shape_mode: DefaultShapeMode,
     rate_limit: RwLock<Option<RateLimitInfo>>,
     last_headers: RwLock<Option<HeaderMap>>,
 }
@@ -42,6 +45,7 @@ impl std::fmt::Debug for ClientInner {
             .field("retries", &self.retries)
             .field("retry_backoff", &self.retry_backoff)
             .field("user_agent", &self.user_agent)
+            .field("default_shape_mode", &self.default_shape_mode)
             .field("api_key", &"<redacted>")
             .finish_non_exhaustive()
     }
@@ -115,13 +119,11 @@ impl Client {
         /// Per-request timeout. Defaults to 30 seconds. `Duration::ZERO`
         /// disables the deadline.
         timeout: Option<Duration>,
-        /// Number of retries on retryable failures (5xx / 408 / 429 /
-        /// transport). The first attempt is not counted, so the total
-        /// attempt count is `retries + 1`. Defaults to 3.
+        /// Retries for a GET on 5xx, 408, transport errors, or a 429 waiting at most 10 seconds; writes are never retried.
+        ///
+        /// Total attempts are `retries + 1`. Defaults to 3.
         retries: Option<u32>,
-        /// Initial backoff between retries; doubles each attempt, capped
-        /// at 10 seconds. The server's `Retry-After` header overrides
-        /// this. Defaults to 250ms.
+        /// Initial backoff between retries; doubles each attempt, capped at 10 seconds. A 429's wait overrides this. Defaults to 250ms.
         retry_backoff: Option<Duration>,
         /// Custom `User-Agent`. Defaults to `tango-rust/<version>`.
         #[builder(into)]
@@ -138,6 +140,10 @@ impl Client {
         /// `http_client` when your proxy or TLS setup has to apply to those
         /// calls too.
         no_redirect_http_client: Option<reqwest::Client>,
+        /// What a shaped route sends when the call names no `shape`: its `SHAPE_*` preset ([`DefaultShapeMode::Minimal`], the default) or none, so the API applies its own default ([`DefaultShapeMode::ApiDefault`]).
+        ///
+        /// A call's own `shape` always wins, and `.shape("")` sends none in either mode.
+        default_shape_mode: Option<DefaultShapeMode>,
     ) -> Result<Self> {
         let api_key = match api_key.filter(|s| !s.is_empty()) {
             Some(k) => k,
@@ -180,6 +186,7 @@ impl Client {
                 retries,
                 retry_backoff,
                 user_agent,
+                default_shape_mode: default_shape_mode.unwrap_or_default(),
                 rate_limit: RwLock::new(None),
                 last_headers: RwLock::new(None),
             }),
@@ -223,7 +230,13 @@ impl Client {
         self.inner.last_headers.read().ok().and_then(|g| g.clone())
     }
 
-    pub(crate) fn build_url(&self, path: &str, query: &[(String, String)]) -> Result<reqwest::Url> {
+    /// The request URL: `path` with `pairs`, plus `default_shape` as `shape` when the client's [`DefaultShapeMode`] sends presets and `pairs` names no `shape`.
+    pub(crate) fn build_url(
+        &self,
+        path: &str,
+        pairs: &[(String, String)],
+        default_shape: Option<&str>,
+    ) -> Result<reqwest::Url> {
         let base = self.inner.base_url.trim_end_matches('/');
         let path = if path.starts_with('/') {
             path.to_string()
@@ -232,9 +245,12 @@ impl Client {
         };
         let mut url = reqwest::Url::parse(&format!("{base}{path}"))
             .map_err(|e| Error::Build(format!("parse url {base}{path}: {e}")))?;
-        if !query.is_empty() {
+        let wire: Vec<(&str, &str)> =
+            crate::internal::wire_pairs(pairs, default_shape, self.inner.default_shape_mode)
+                .collect();
+        if !wire.is_empty() {
             let mut pairs = url.query_pairs_mut();
-            for (k, v) in query {
+            for (k, v) in wire {
                 pairs.append_pair(k, v);
             }
         }
@@ -245,9 +261,9 @@ impl Client {
     pub(crate) async fn get_json<T: serde::de::DeserializeOwned>(
         &self,
         path: &str,
-        query: &[(String, String)],
+        query: &Query,
     ) -> Result<T> {
-        let url = self.build_url(path, query)?;
+        let url = self.build_url(path, query, query.default_shape())?;
         let bytes =
             transport::send_with_retries(&self.inner, reqwest::Method::GET, url, Body::None)
                 .await?;
@@ -258,9 +274,9 @@ impl Client {
     pub(crate) async fn get_page<T: serde::de::DeserializeOwned>(
         &self,
         path: &str,
-        query: &[(String, String)],
+        query: &Query,
     ) -> Result<crate::Page<T>> {
-        let url = self.build_url(path, query)?;
+        let url = self.build_url(path, query, query.default_shape())?;
         let (bytes, headers) = transport::send_with_retries_and_headers(
             &self.inner,
             reqwest::Method::GET,
@@ -273,12 +289,8 @@ impl Client {
 
     /// Internal: GET `path` without following redirects and return the
     /// resolved `Location` of the 3xx response.
-    pub(crate) async fn get_redirect_location(
-        &self,
-        path: &str,
-        query: &[(String, String)],
-    ) -> Result<String> {
-        let url = self.build_url(path, query)?;
+    pub(crate) async fn get_redirect_location(&self, path: &str, query: &Query) -> Result<String> {
+        let url = self.build_url(path, query, query.default_shape())?;
         transport::redirect_location_with_retries(&self.inner, url).await
     }
 
@@ -288,7 +300,7 @@ impl Client {
         path: &str,
         body: &B,
     ) -> Result<T> {
-        let url = self.build_url(path, &[])?;
+        let url = self.build_url(path, &[], None)?;
         let value = serde_json::to_value(body).map_err(Error::Decode)?;
         let bytes = transport::send_with_retries(
             &self.inner,
@@ -311,7 +323,7 @@ impl Client {
         path: &str,
         body: &B,
     ) -> Result<T> {
-        let url = self.build_url(path, &[])?;
+        let url = self.build_url(path, &[], None)?;
         let value = serde_json::to_value(body).map_err(Error::Decode)?;
         let bytes = transport::send_with_retries(
             &self.inner,
@@ -328,7 +340,7 @@ impl Client {
 
     /// Internal: DELETE `path` and discard the response.
     pub(crate) async fn delete_no_content(&self, path: &str) -> Result<()> {
-        let url = self.build_url(path, &[])?;
+        let url = self.build_url(path, &[], None)?;
         transport::send_with_retries(&self.inner, reqwest::Method::DELETE, url, Body::None).await?;
         Ok(())
     }
@@ -366,6 +378,41 @@ mod tests {
     }
 
     #[test]
+    fn default_shape_mode_defaults_to_minimal() {
+        let c = Client::builder().api_key("x").build().expect("build");
+        assert_eq!(c.inner.default_shape_mode, DefaultShapeMode::Minimal);
+        assert_eq!(DefaultShapeMode::default(), DefaultShapeMode::Minimal);
+    }
+
+    #[test]
+    fn build_url_resolves_the_sdk_default_shape_per_mode() {
+        let pairs = [("limit".to_string(), "25".to_string())];
+        let minimal = Client::builder()
+            .api_key("x")
+            .base_url("https://example.test")
+            .build()
+            .expect("build");
+        let url = minimal
+            .build_url("/api/contracts/", &pairs, Some("key"))
+            .expect("url");
+        assert_eq!(url.query(), Some("limit=25&shape=key"));
+        let api_default = Client::builder()
+            .api_key("x")
+            .base_url("https://example.test")
+            .default_shape_mode(DefaultShapeMode::ApiDefault)
+            .build()
+            .expect("build");
+        let url = api_default
+            .build_url("/api/contracts/", &pairs, Some("key"))
+            .expect("url");
+        assert_eq!(url.query(), Some("limit=25"));
+        let url = api_default
+            .build_url("/api/contracts/", &[], Some("key"))
+            .expect("url");
+        assert_eq!(url.as_str(), "https://example.test/api/contracts/");
+    }
+
+    #[test]
     fn build_url_joins_path_and_query() {
         let c = Client::builder()
             .api_key("x")
@@ -376,6 +423,7 @@ mod tests {
             .build_url(
                 "/api/contracts/",
                 &[("limit".into(), "25".into()), ("page".into(), "1".into())],
+                None,
             )
             .expect("url");
         let s = url.to_string();
@@ -387,7 +435,7 @@ mod tests {
     #[test]
     fn build_url_handles_missing_leading_slash() {
         let c = Client::builder().api_key("x").build().expect("build");
-        let url = c.build_url("api/version/", &[]).expect("url");
+        let url = c.build_url("api/version/", &[], None).expect("url");
         assert!(url.path().ends_with("/api/version/"));
     }
 

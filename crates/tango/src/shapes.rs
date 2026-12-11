@@ -10,13 +10,26 @@
 /// The public Tango SaaS endpoint.
 pub const DEFAULT_BASE_URL: &str = "https://tango.makegov.com";
 
+/// What a shaped route sends when the call names no `shape`; set it with `.default_shape_mode(...)` on [`Client::builder`](crate::Client::builder).
+///
+/// A call's own `shape` always wins: a non-empty one is sent as given, and `.shape("")` sends none, whatever the mode.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum DefaultShapeMode {
+    /// Send the route's `SHAPE_*` preset, the narrow field set each method documents. The default.
+    #[default]
+    Minimal,
+    /// Send no `shape`, so the API applies its own default, usually wider than the preset.
+    ApiDefault,
+}
+
 /// Default shape for [`Client::list_contracts`](crate::Client::list_contracts).
 pub const SHAPE_CONTRACTS_MINIMAL: &str =
     "key,piid,award_date,recipient(display_name),description,total_contract_value";
 
 /// Default shape for the four assistance award lists and details, e.g. [`Client::list_assistance_grants`](crate::Client::list_assistance_grants) and [`Client::get_assistance_grant`](crate::Client::get_assistance_grant).
 ///
-/// Mirrors the API's own default (the same for list and detail), and names exactly the fields [`AssistanceAwardRecord`](crate::models::AssistanceAwardRecord) types.
+/// Mirrors the API's own default (the same for list and detail).
 pub const SHAPE_ASSISTANCE_AWARDS_MINIMAL: &str = concat!(
     "key,fain,uri,award_date,fiscal_year,assistance_type(code,description),",
     "record_type,cfda_number,assistance_listing(number,title),title,",
@@ -27,7 +40,7 @@ pub const SHAPE_ASSISTANCE_AWARDS_MINIMAL: &str = concat!(
 
 /// Default shape for [`Client::list_budget_accounts`](crate::Client::list_budget_accounts) and [`Client::get_budget_account`](crate::Client::get_budget_account).
 ///
-/// Mirrors the API's own default budget-account shape, including `data_through_period`, `account_category` and `source_anomalies` (decode the latter with [`BudgetSourceAnomaly::from_record`](crate::models::BudgetSourceAnomaly::from_record)).
+/// Mirrors the API's own default budget-account shape, including `data_through_period`, `account_category` and `source_anomalies` (typed as [`BudgetSourceAnomaly`](crate::models::BudgetSourceAnomaly) on [`BudgetAccountRecord::source_anomalies`](crate::models::BudgetAccountRecord::source_anomalies)).
 pub const SHAPE_BUDGET_ACCOUNTS_MINIMAL: &str = concat!(
     "id,federal_account_symbol,fiscal_year,data_through_period,agency_code,agency_name,",
     "bureau_name,",
@@ -71,11 +84,19 @@ pub const SHAPE_PROTESTS_MINIMAL: &str =
 /// Suggested list shape for
 /// [`Client::list_contract_appeals`](crate::Client::list_contract_appeals).
 ///
-/// Deliberately does not name `decision_text`. The decision body needs an Enterprise plan, so a suggested shape carrying it would make every list page pay for text most callers are not served.
+/// Mirrors the API's own list default. Deliberately does not name `decision_text`: the decision body needs an Enterprise plan, so a suggested shape carrying it would make every list page pay for text most callers are not served.
 /// Name it explicitly when you are entitled to it; `text_status` and `text_char_count` describe the text at every plan.
-pub const SHAPE_CONTRACT_APPEALS_MINIMAL: &str = concat!(
-    "uuid,board,docket_numbers,decision_date,appellant,judge,",
-    "decision_type,url,listed",
+pub const SHAPE_CONTRACT_APPEALS_MINIMAL: &str =
+    "uuid,board,docket_numbers,decision_date,appellant,judge,decision_type,url";
+
+/// Suggested detail shape for
+/// [`Client::get_contract_appeal`](crate::Client::get_contract_appeal).
+///
+/// Mirrors the API's own detail default. `decision_text` is left out for the same reason as on the list: it runs to about 100,000 characters and needs an Enterprise plan.
+pub const SHAPE_CONTRACT_APPEALS_COMPREHENSIVE: &str = concat!(
+    "uuid,board,docket_numbers,decision_date,appellant,judge,decision_type,url,",
+    "docket_raw,docket_source,decision_date_repaired,decision_type_raw,",
+    "listing_year,first_listed_at,listed,text_status,text_char_count",
 );
 
 /// Suggested list shape for [`Client::list_dibbs_rfqs`](crate::Client::list_dibbs_rfqs).
@@ -175,6 +196,10 @@ pub const SHAPE_OTIDVS_MINIMAL: &str = concat!(
 pub const SHAPE_SUBAWARDS_MINIMAL: &str =
     "award_key,prime_recipient(uei,display_name),subaward_recipient(uei,display_name)";
 
+/// Default shape for the subgrant lists and detail, e.g. [`Client::list_subgrants`](crate::Client::list_subgrants) and [`Client::get_subgrant`](crate::Client::get_subgrant): the subgrant twin of [`SHAPE_SUBAWARDS_MINIMAL`].
+pub const SHAPE_SUBGRANTS_MINIMAL: &str =
+    "award_key,prime_recipient(uei,display_name),subgrant_recipient(uei,display_name)";
+
 /// Default shape for [`Client::list_gsa_elibrary_contracts`](crate::Client::list_gsa_elibrary_contracts).
 pub const SHAPE_GSA_ELIBRARY_CONTRACTS_MINIMAL: &str = concat!(
     "uuid,contract_number,schedule,recipient(display_name,uei),",
@@ -230,16 +255,6 @@ pub const SHAPE_SLED_OPPORTUNITIES_COMPREHENSIVE: &str = concat!(
     "first_seen_at,last_seen_at,last_change_seen_at,",
     "organization(*),contact(*),meta(*),attachments(*),revisions(*)",
 );
-
-/// Suggested shape for
-/// [`Client::list_sled_opportunity_revisions`](crate::Client::list_sled_opportunity_revisions).
-///
-/// `changes` — the per-field before and after — is omitted on purpose: it needs
-/// a Small plan, so naming it in a default shape would 403 a Free caller on a
-/// field they never asked to gate. `changed_fields` names what moved at every
-/// plan.
-pub const SHAPE_SLED_REVISIONS_MINIMAL: &str =
-    "observed_at,sequence,kind,changed_fields,source_declared";
 
 /// Suggested list shape for
 /// [`Client::list_sled_forecasts`](crate::Client::list_sled_forecasts).
@@ -322,9 +337,45 @@ pub const SHAPE_EBUY_REQUESTS_MINIMAL: &str = concat!(
     "link_count,last_seen",
 );
 
+/// Suggested detail shape for [`Client::get_ebuy_request`](crate::Client::get_ebuy_request).
+///
+/// Mirrors the API's own detail default, with the attachment fields named rather than `attachments(*)`. `extracted_text` is left out: document bodies are large and the API serves them only when named.
+pub const SHAPE_EBUY_REQUESTS_COMPREHENSIVE: &str = concat!(
+    "rfq_id,request_type,title,description,schedule,sin,status,buyer_name,",
+    "buyer_agency,buyer_agency_code,buyer_email,buyer_user_id,reference_number,",
+    "award_method,contract_type,commercial_type,follow_on,source_sought,issue_date,",
+    "close_date,cancel_date,last_mod_date,pop_start_date,pop_end_date,oco_name,",
+    "oco_title,oco_agency,oco_phone,oco_aac,ocs_name,ocs_title,ocs_agency,ocs_phone,",
+    "ocs_aac,amendment_count,mod_version,qa_document_count,attachment_count,",
+    "link_count,amendments,line_items,addresses,detail_fetched,first_seen,last_seen,",
+    "organization(*),",
+    "attachments(doc_seq_num,doc_name,doc_type,doc_path,is_link,doc_session_date)",
+);
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn contract_appeal_detail_shape_extends_the_list_shape() {
+        assert!(SHAPE_CONTRACT_APPEALS_COMPREHENSIVE
+            .starts_with(&format!("{SHAPE_CONTRACT_APPEALS_MINIMAL},")));
+        for shape in [
+            SHAPE_CONTRACT_APPEALS_MINIMAL,
+            SHAPE_CONTRACT_APPEALS_COMPREHENSIVE,
+        ] {
+            assert!(!shape.contains("decision_text"), "{shape}");
+        }
+        assert!(!SHAPE_CONTRACT_APPEALS_MINIMAL
+            .split(',')
+            .any(|f| f == "listed"));
+    }
+
+    #[test]
+    fn ebuy_detail_shape_leaves_out_document_text() {
+        assert!(!SHAPE_EBUY_REQUESTS_COMPREHENSIVE.contains("extracted_text"));
+        assert!(SHAPE_EBUY_REQUESTS_COMPREHENSIVE.contains("description"));
+    }
 
     #[test]
     fn vehicle_shapes_carry_company_counts() {

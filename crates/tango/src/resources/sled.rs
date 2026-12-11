@@ -13,13 +13,16 @@
 
 use crate::client::Client;
 use crate::error::{Error, Result};
-use crate::internal::{apply_pagination, push_opt, push_opt_bool};
-use crate::pagination::{FetchFn, Page, PageStream};
+use crate::internal::{
+    apply_extra, push_opt, push_opt_bool, push_page, push_shaping, shape_options, Query,
+    DEFAULT_LIMIT,
+};
+use crate::models::{SledCoverage, SledForecastRecord, SledOpportunityRecord, SledRevision};
+use crate::pagination::{paged, Page, PageStream};
+use crate::params::{Comma, Pipe};
 use crate::resources::agencies::urlencoding;
-use crate::Record;
 use bon::Builder;
 use std::collections::BTreeMap;
-use std::sync::Arc;
 
 /// Options for [`Client::list_sled_opportunities`] and
 /// [`Client::iterate_sled_opportunities`].
@@ -44,14 +47,13 @@ pub struct ListSledOpportunitiesOptions {
     #[builder(into)]
     pub page: Option<u32>,
     /// Page size (server caps at 100).
+    /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
     #[builder(into)]
     pub limit: Option<u32>,
-    /// Keyset cursor.
-    #[builder(into)]
-    pub cursor: Option<String>,
     /// Comma-separated field selector. Use
     /// [`SHAPE_SLED_OPPORTUNITIES_MINIMAL`](crate::SHAPE_SLED_OPPORTUNITIES_MINIMAL)
     /// or roll your own.
+    /// Unset sends [`SHAPE_SLED_OPPORTUNITIES_MINIMAL`](crate::SHAPE_SLED_OPPORTUNITIES_MINIMAL); an empty string sends no `shape`, so the API applies its own default.
     #[builder(into)]
     pub shape: Option<String>,
     /// Collapse nested objects into dot-separated keys.
@@ -60,20 +62,23 @@ pub struct ListSledOpportunitiesOptions {
     /// When [`flat`](Self::flat) is also true, flatten list-valued fields.
     #[builder(default)]
     pub flat_lists: bool,
+    /// Separator between flattened keys, sent only with [`flat`](Self::flat); the API defaults to `.`.
+    #[builder(into)]
+    pub joiner: Option<String>,
 
     /// Two-letter state or territory code. Multi-value: `"TX|OK"`.
     #[builder(into)]
-    pub state: Option<String>,
+    pub state: Option<Pipe>,
     /// Level of government: `"state"`, `"local"`, `"education"`, or
     /// `"unknown"` for the aggregator rows that cannot tell state from local.
     #[builder(into)]
-    pub jurisdiction: Option<String>,
+    pub jurisdiction: Option<Pipe>,
     /// `"open"`, `"closed"`, `"awarded"`, `"cancelled"` or `"unknown"`. With
     /// [`active`](Self::active) also unset the API returns open only;
     /// `"unknown"` (standing rosters, dateless RFIs) is hidden by that default
     /// and reachable with `"open|unknown"`.
     #[builder(into)]
-    pub status: Option<String>,
+    pub status: Option<Pipe>,
     /// Sugar for federal-shaped callers: `true` is `status=open`, `false` is its
     /// complement (so it includes `unknown`). `Option<bool>` so that `false` is
     /// a real filter value rather than an absent one.
@@ -83,16 +88,16 @@ pub struct ListSledOpportunitiesOptions {
     /// resolution behind it — state agencies have no entry in the federal
     /// organization tree.
     #[builder(into)]
-    pub agency: Option<String>,
+    pub agency: Option<Pipe>,
     /// The number a human would quote. Null on roughly a third of the corpus,
     /// where the portal publishes none.
     #[builder(into)]
-    pub solicitation_number: Option<String>,
+    pub solicitation_number: Option<Pipe>,
     /// `"rfp"`, `"ifb"`, `"rfq"`, `"rfi"`, `"itb"`, `"sole_source"`, `"grant"`
     /// or `"other"`. `"null"` (the portal states no type) is a distinct answer
     /// from `"other"` (a type the vocabulary does not recognize).
     #[builder(into)]
-    pub solicitation_type: Option<String>,
+    pub solicitation_type: Option<Pipe>,
     /// Whether the solicitation advertises at least one document.
     #[builder(into)]
     pub has_documents: Option<bool>,
@@ -100,29 +105,29 @@ pub struct ListSledOpportunitiesOptions {
     /// `"status_change"`, `"documents_added"`, `"documents_removed"`,
     /// `"documents_replaced"`, `"title_change"` or `"content_change"`.
     #[builder(into)]
-    pub revision_kind: Option<String>,
+    pub revision_kind: Option<Pipe>,
 
     /// Exact match within the `naics` category scheme only. Thin on purpose:
     /// scheme tagging is mid-migration, so only a small share of entries are
     /// tagged NAICS. Prefer [`category_code`](Self::category_code) unless you
     /// need scheme precision.
     #[builder(into)]
-    pub naics: Option<String>,
+    pub naics: Option<Pipe>,
     /// Exact match within the `nigp` scheme, the most widely tagged of the four.
     #[builder(into)]
-    pub nigp: Option<String>,
+    pub nigp: Option<Pipe>,
     /// Exact match within the `unspsc` scheme.
     #[builder(into)]
-    pub unspsc: Option<String>,
+    pub unspsc: Option<Pipe>,
     /// Exact match within the `text` scheme, where the code is the portal's own
     /// human label.
     #[builder(into)]
-    pub category: Option<String>,
+    pub category: Option<Pipe>,
     /// Match a code under ANY scheme, including the untagged pre-migration
     /// strings. The escape hatch when a scheme-specific filter returns less than
     /// you expected.
     #[builder(into)]
-    pub category_code: Option<String>,
+    pub category_code: Option<Pipe>,
 
     /// Lower bound on `posted_date` (ISO `YYYY-MM-DD`, inclusive).
     #[builder(into)]
@@ -159,25 +164,25 @@ pub struct ListSledOpportunitiesOptions {
     /// Support filter identifying the source portal's platform family. In no
     /// response shape, and not a stable value.
     #[builder(into)]
-    pub platform: Option<String>,
+    pub platform: Option<Pipe>,
     /// Support filter — the portal's own identifier.
     #[builder(into)]
-    pub native_id: Option<String>,
+    pub native_id: Option<Pipe>,
     /// Support filter — Tango's opaque lake key. At most 500 values.
     #[builder(into)]
-    pub external_id: Option<String>,
+    pub external_id: Option<Pipe>,
 
     /// Ranked full-text search over title, agency, identifiers, category labels
     /// and description, widened by the solicitations whose ATTACHMENT text
     /// matched (min 2 characters). A row that matched on its description gains a
     /// `snippet` field; a title-or-agency match carries none.
     #[builder(into)]
-    pub search: Option<String>,
+    pub search: Option<Pipe>,
     /// One of `rank`, `response_deadline`, `posted_date`, `first_seen_at`,
     /// `last_seen_at`, `last_change_seen_at`, `modified`. `rank` requires a
     /// non-empty [`search`](Self::search).
     #[builder(into)]
-    pub ordering: Option<String>,
+    pub ordering: Option<Comma>,
 
     /// When `Some(true)`, add `description` and `contact` to each list row. `description` is detail-only by default because its longest values run past 120,000 characters.
     pub verbose: Option<bool>,
@@ -188,16 +193,16 @@ pub struct ListSledOpportunitiesOptions {
 }
 
 impl ListSledOpportunitiesOptions {
-    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
-        apply_pagination(
+    pub(crate) fn to_query(&self) -> Result<Query> {
+        let mut q = Query::default();
+        push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
+        push_shaping(
             &mut q,
-            self.page,
-            self.limit,
-            self.cursor.as_deref(),
             self.shape.as_deref(),
+            Some(crate::SHAPE_SLED_OPPORTUNITIES_MINIMAL),
             self.flat,
             self.flat_lists,
+            self.joiner.as_deref(),
         );
         push_opt(&mut q, "state", self.state.as_deref());
         push_opt(&mut q, "jurisdiction", self.jurisdiction.as_deref());
@@ -252,17 +257,15 @@ impl ListSledOpportunitiesOptions {
         push_opt(&mut q, "search", self.search.as_deref());
         push_opt_bool(&mut q, "verbose", self.verbose);
         push_opt(&mut q, "ordering", self.ordering.as_deref());
-        for (k, v) in &self.extra {
-            if !v.is_empty() {
-                q.push((k.clone(), v.clone()));
-            }
-        }
-        q
+        apply_extra(&mut q, &self.extra)?;
+        Ok(q)
     }
 }
 
 /// Options for [`Client::list_sled_opportunity_revisions`], the nested
 /// `/revisions/` route.
+///
+/// The route is page-numbered and unshaped: it takes `page`, `limit`, and the four filters below, and returns every revision field whatever `shape` names.
 #[derive(Debug, Clone, Default, Builder, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct ListSledOpportunityRevisionsOptions {
@@ -270,27 +273,14 @@ pub struct ListSledOpportunityRevisionsOptions {
     #[builder(into)]
     pub page: Option<u32>,
     /// Page size (server caps at 100).
+    /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
     #[builder(into)]
     pub limit: Option<u32>,
-    /// Keyset cursor.
-    #[builder(into)]
-    pub cursor: Option<String>,
-    /// Comma-separated field selector. Use
-    /// [`SHAPE_SLED_REVISIONS_MINIMAL`](crate::SHAPE_SLED_REVISIONS_MINIMAL),
-    /// which omits the plan-gated `changes` leaf.
-    #[builder(into)]
-    pub shape: Option<String>,
-    /// Collapse nested objects into dot-separated keys.
-    #[builder(default)]
-    pub flat: bool,
-    /// When [`flat`](Self::flat) is also true, flatten list-valued fields.
-    #[builder(default)]
-    pub flat_lists: bool,
 
     /// A revision kind, plus `"enrichment"` — which the `revisions(*)` expand
     /// excludes and this route serves. Multi-value: use `|`.
     #[builder(into)]
-    pub kind: Option<String>,
+    pub kind: Option<Pipe>,
     /// Whether a portal's own amendment marker moved at this emission. True on
     /// about 5% of revisions; everything else is Tango inferring the change from
     /// the diff.
@@ -309,27 +299,15 @@ pub struct ListSledOpportunityRevisionsOptions {
 }
 
 impl ListSledOpportunityRevisionsOptions {
-    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
-        apply_pagination(
-            &mut q,
-            self.page,
-            self.limit,
-            self.cursor.as_deref(),
-            self.shape.as_deref(),
-            self.flat,
-            self.flat_lists,
-        );
+    pub(crate) fn to_query(&self) -> Result<Query> {
+        let mut q = Query::default();
+        push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
         push_opt(&mut q, "kind", self.kind.as_deref());
         push_opt_bool(&mut q, "source_declared", self.source_declared);
         push_opt(&mut q, "observed_after", self.observed_after.as_deref());
         push_opt(&mut q, "observed_before", self.observed_before.as_deref());
-        for (k, v) in &self.extra {
-            if !v.is_empty() {
-                q.push((k.clone(), v.clone()));
-            }
-        }
-        q
+        apply_extra(&mut q, &self.extra)?;
+        Ok(q)
     }
 }
 
@@ -347,14 +325,13 @@ pub struct ListSledForecastsOptions {
     #[builder(into)]
     pub page: Option<u32>,
     /// Page size (server caps at 100).
+    /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
     #[builder(into)]
     pub limit: Option<u32>,
-    /// Keyset cursor.
-    #[builder(into)]
-    pub cursor: Option<String>,
     /// Comma-separated field selector. Use
     /// [`SHAPE_SLED_FORECASTS_MINIMAL`](crate::SHAPE_SLED_FORECASTS_MINIMAL)
     /// or roll your own.
+    /// Unset sends [`SHAPE_SLED_FORECASTS_MINIMAL`](crate::SHAPE_SLED_FORECASTS_MINIMAL); an empty string sends no `shape`, so the API applies its own default.
     #[builder(into)]
     pub shape: Option<String>,
     /// Collapse nested objects into dot-separated keys.
@@ -363,27 +340,30 @@ pub struct ListSledForecastsOptions {
     /// When [`flat`](Self::flat) is also true, flatten list-valued fields.
     #[builder(default)]
     pub flat_lists: bool,
+    /// Separator between flattened keys, sent only with [`flat`](Self::flat); the API defaults to `.`.
+    #[builder(into)]
+    pub joiner: Option<String>,
 
     /// Two-letter state code. Multi-value: use `|`.
     #[builder(into)]
-    pub state: Option<String>,
+    pub state: Option<Pipe>,
     /// Substring match on the buyer's published text (min 2 characters).
     #[builder(into)]
-    pub agency: Option<String>,
+    pub agency: Option<Pipe>,
     /// The portal's own category word, passed through verbatim.
     #[builder(into)]
-    pub procurement_category: Option<String>,
+    pub procurement_category: Option<Pipe>,
     /// The portal's own method word, passed through verbatim.
     #[builder(into)]
-    pub procurement_method: Option<String>,
+    pub procurement_method: Option<Pipe>,
     /// The number the state expects to award under, where it publishes one in
     /// advance.
     #[builder(into)]
-    pub contract_number: Option<String>,
+    pub contract_number: Option<Pipe>,
     /// Substring match on the incumbent vendor's name as published. NOT resolved
     /// to a Tango entity.
     #[builder(into)]
-    pub incumbent_name: Option<String>,
+    pub incumbent_name: Option<Pipe>,
     /// Lower bound on the estimated advertisement date (inclusive). Remember the
     /// date is a QUARTER START, not a posting date.
     #[builder(into)]
@@ -406,12 +386,12 @@ pub struct ListSledForecastsOptions {
     /// Ranked full-text search over title, agency and description (min 2
     /// characters).
     #[builder(into)]
-    pub search: Option<String>,
+    pub search: Option<Pipe>,
     /// One of `rank`, `estimated_advertisement_date`, `first_seen_at`,
     /// `last_seen_at`, `modified`. `rank` requires a non-empty
     /// [`search`](Self::search).
     #[builder(into)]
-    pub ordering: Option<String>,
+    pub ordering: Option<Comma>,
 
     /// Escape hatch for filter keys not yet first-classed on this struct.
     #[builder(default)]
@@ -419,16 +399,16 @@ pub struct ListSledForecastsOptions {
 }
 
 impl ListSledForecastsOptions {
-    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
-        apply_pagination(
+    pub(crate) fn to_query(&self) -> Result<Query> {
+        let mut q = Query::default();
+        push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
+        push_shaping(
             &mut q,
-            self.page,
-            self.limit,
-            self.cursor.as_deref(),
             self.shape.as_deref(),
+            Some(crate::SHAPE_SLED_FORECASTS_MINIMAL),
             self.flat,
             self.flat_lists,
+            self.joiner.as_deref(),
         );
         push_opt(&mut q, "state", self.state.as_deref());
         push_opt(&mut q, "agency", self.agency.as_deref());
@@ -464,44 +444,18 @@ impl ListSledForecastsOptions {
         push_opt(&mut q, "modified_before", self.modified_before.as_deref());
         push_opt(&mut q, "search", self.search.as_deref());
         push_opt(&mut q, "ordering", self.ordering.as_deref());
-        for (k, v) in &self.extra {
-            if !v.is_empty() {
-                q.push((k.clone(), v.clone()));
-            }
-        }
-        q
+        apply_extra(&mut q, &self.extra)?;
+        Ok(q)
     }
 }
 
-/// Options for [`Client::get_sled_opportunity`] and
-/// [`Client::get_sled_forecast`].
-#[derive(Debug, Clone, Default, Builder, PartialEq, Eq)]
-#[non_exhaustive]
-pub struct GetSledOptions {
-    /// Shape selector. When empty, the server returns its default detail shape.
-    #[builder(into)]
-    pub shape: Option<String>,
-    /// Flatten nested objects into dot-separated keys.
-    #[builder(default)]
-    pub flat: bool,
-    /// When `flat=true`, also flatten list-valued nested fields.
-    #[builder(default)]
-    pub flat_lists: bool,
-}
+shape_options!(
+    /// Options for [`Client::get_sled_opportunity`] and
+    /// [`Client::get_sled_forecast`].
+    GetSledOptions
+);
 
-impl GetSledOptions {
-    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
-        push_opt(&mut q, "shape", self.shape.as_deref());
-        if self.flat {
-            q.push(("flat".into(), "true".into()));
-        }
-        if self.flat_lists {
-            q.push(("flat_lists".into(), "true".into()));
-        }
-        q
-    }
-}
+paged!(page: ListSledOpportunityRevisionsOptions, ListSledOpportunitiesOptions, ListSledForecastsOptions);
 
 impl Client {
     /// `GET /api/sled/opportunities/` — one page of state, local and education
@@ -515,8 +469,8 @@ impl Client {
     pub async fn list_sled_opportunities(
         &self,
         opts: ListSledOpportunitiesOptions,
-    ) -> Result<Page<Record>> {
-        let q = opts.to_query();
+    ) -> Result<Page<SledOpportunityRecord>> {
+        let q = opts.to_query()?;
         self.get_page("/api/sled/opportunities/", &q).await
     }
 
@@ -535,20 +489,24 @@ impl Client {
     ///
     /// Searching document text and reading it are separate: `search` matches
     /// inside attachment text on every plan and returns no fragment of it.
+    ///
+    /// Sends [`SHAPE_SLED_OPPORTUNITIES_COMPREHENSIVE`](crate::SHAPE_SLED_OPPORTUNITIES_COMPREHENSIVE) unless `opts` names a `shape`.
     pub async fn get_sled_opportunity(
         &self,
         opportunity_id: &str,
         opts: Option<GetSledOptions>,
-    ) -> Result<Record> {
+    ) -> Result<SledOpportunityRecord> {
         if opportunity_id.is_empty() {
             return Err(Error::Validation {
                 message: "get_sled_opportunity: opportunity_id is required".into(),
                 response: None,
             });
         }
-        let q = opts.unwrap_or_default().to_query();
+        let q = opts
+            .unwrap_or_default()
+            .to_query(Some(crate::SHAPE_SLED_OPPORTUNITIES_COMPREHENSIVE));
         let path = format!("/api/sled/opportunities/{}/", urlencoding(opportunity_id));
-        self.get_json::<Record>(&path, &q).await
+        self.get_json::<SledOpportunityRecord>(&path, &q).await
     }
 
     /// `GET /api/sled/opportunities/{opportunity_id}/revisions/` — one
@@ -569,19 +527,32 @@ impl Client {
         &self,
         opportunity_id: &str,
         opts: ListSledOpportunityRevisionsOptions,
-    ) -> Result<Page<Record>> {
+    ) -> Result<Page<SledRevision>> {
         if opportunity_id.is_empty() {
             return Err(Error::Validation {
                 message: "list_sled_opportunity_revisions: opportunity_id is required".into(),
                 response: None,
             });
         }
-        let q = opts.to_query();
+        let q = opts.to_query()?;
         let path = format!(
             "/api/sled/opportunities/{}/revisions/",
             urlencoding(opportunity_id)
         );
         self.get_page(&path, &q).await
+    }
+
+    /// Stream every revision of one SLED solicitation, following the server's `page`.
+    pub fn iterate_sled_opportunity_revisions(
+        &self,
+        opportunity_id: &str,
+        opts: ListSledOpportunityRevisionsOptions,
+    ) -> PageStream<SledRevision> {
+        let id = opportunity_id.to_string();
+        PageStream::over(self, opts, move |client, next| {
+            let id = id.clone();
+            async move { client.list_sled_opportunity_revisions(&id, next).await }
+        })
     }
 
     /// `GET /api/sled/opportunities/coverage/` — the per-state coverage rollup.
@@ -594,8 +565,8 @@ impl Client {
     /// Every state row carries all five status buckets whether or not they have
     /// rows, so a total and two buckets never invite subtraction. Takes no
     /// parameters and is neither shaped nor paginated.
-    pub async fn get_sled_coverage(&self) -> Result<Record> {
-        self.get_json::<Record>("/api/sled/opportunities/coverage/", &[])
+    pub async fn get_sled_coverage(&self) -> Result<SledCoverage> {
+        self.get_json::<SledCoverage>("/api/sled/opportunities/coverage/", &Query::default())
             .await
     }
 
@@ -603,53 +574,50 @@ impl Client {
     pub async fn list_sled_forecasts(
         &self,
         opts: ListSledForecastsOptions,
-    ) -> Result<Page<Record>> {
-        let q = opts.to_query();
+    ) -> Result<Page<SledForecastRecord>> {
+        let q = opts.to_query()?;
         self.get_page("/api/sled/forecasts/", &q).await
     }
 
     /// `GET /api/sled/forecasts/{forecast_id}/` — one forecast.
+    ///
+    /// Sends [`SHAPE_SLED_FORECASTS_COMPREHENSIVE`](crate::SHAPE_SLED_FORECASTS_COMPREHENSIVE) unless `opts` names a `shape`.
     pub async fn get_sled_forecast(
         &self,
         forecast_id: &str,
         opts: Option<GetSledOptions>,
-    ) -> Result<Record> {
+    ) -> Result<SledForecastRecord> {
         if forecast_id.is_empty() {
             return Err(Error::Validation {
                 message: "get_sled_forecast: forecast_id is required".into(),
                 response: None,
             });
         }
-        let q = opts.unwrap_or_default().to_query();
+        let q = opts
+            .unwrap_or_default()
+            .to_query(Some(crate::SHAPE_SLED_FORECASTS_COMPREHENSIVE));
         let path = format!("/api/sled/forecasts/{}/", urlencoding(forecast_id));
-        self.get_json::<Record>(&path, &q).await
+        self.get_json::<SledForecastRecord>(&path, &q).await
     }
 
     /// Stream every SLED solicitation matching `opts`.
     pub fn iterate_sled_opportunities(
         &self,
         opts: ListSledOpportunitiesOptions,
-    ) -> PageStream<Record> {
-        let opts = Arc::new(opts);
-        let fetch: FetchFn<Record> = Box::new(move |client, page, cursor| {
-            let mut next = (*opts).clone();
-            next.page = page;
-            next.cursor = cursor;
-            Box::pin(async move { client.list_sled_opportunities(next).await })
-        });
-        PageStream::new(self.clone(), fetch)
+    ) -> PageStream<SledOpportunityRecord> {
+        PageStream::over(self, opts, move |client, next| async move {
+            client.list_sled_opportunities(next).await
+        })
     }
 
     /// Stream every SLED forecast matching `opts`.
-    pub fn iterate_sled_forecasts(&self, opts: ListSledForecastsOptions) -> PageStream<Record> {
-        let opts = Arc::new(opts);
-        let fetch: FetchFn<Record> = Box::new(move |client, page, cursor| {
-            let mut next = (*opts).clone();
-            next.page = page;
-            next.cursor = cursor;
-            Box::pin(async move { client.list_sled_forecasts(next).await })
-        });
-        PageStream::new(self.clone(), fetch)
+    pub fn iterate_sled_forecasts(
+        &self,
+        opts: ListSledForecastsOptions,
+    ) -> PageStream<SledForecastRecord> {
+        PageStream::over(self, opts, move |client, next| async move {
+            client.list_sled_forecasts(next).await
+        })
     }
 }
 
@@ -693,7 +661,7 @@ mod tests {
             .search("environmental mitigation")
             .ordering("response_deadline")
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         for (key, want) in [
             ("state", "TX|OK"),
             ("jurisdiction", "local|education"),
@@ -733,7 +701,7 @@ mod tests {
     #[test]
     fn no_liveness_filter_is_sent_when_none_requested() {
         let opts = ListSledOpportunitiesOptions::builder().state("TX").build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "state").as_deref(), Some("TX"));
         assert_eq!(get_q(&q, "status"), None);
         assert_eq!(get_q(&q, "active"), None);
@@ -744,7 +712,10 @@ mod tests {
         let opts = ListSledOpportunitiesOptions::builder()
             .active(false)
             .build();
-        assert_eq!(get_q(&opts.to_query(), "active").as_deref(), Some("false"));
+        assert_eq!(
+            get_q(&opts.to_query().expect("query"), "active").as_deref(),
+            Some("false")
+        );
     }
 
     #[test]
@@ -753,7 +724,7 @@ mod tests {
             .has_documents(false)
             .build();
         assert_eq!(
-            get_q(&opts.to_query(), "has_documents").as_deref(),
+            get_q(&opts.to_query().expect("query"), "has_documents").as_deref(),
             Some("false")
         );
     }
@@ -765,16 +736,20 @@ mod tests {
         let opts = ListSledOpportunitiesOptions::builder()
             .status("closed")
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "status").as_deref(), Some("closed"));
         assert_eq!(get_q(&q, "source_status"), None);
     }
 
     #[test]
-    fn list_sled_opportunities_zero_value_omitted() {
+    fn list_sled_opportunities_unset_options_send_only_the_defaults() {
         let opts = ListSledOpportunitiesOptions::builder().build();
-        let q = opts.to_query();
-        assert!(q.is_empty(), "expected empty query, got {q:?}");
+        let q = opts.to_query().expect("query");
+        assert_eq!(
+            q.default_shape(),
+            Some(crate::SHAPE_SLED_OPPORTUNITIES_MINIMAL)
+        );
+        assert_eq!(q, vec![("limit".to_string(), "25".to_string())]);
     }
 
     #[test]
@@ -782,7 +757,10 @@ mod tests {
         let mut extra = BTreeMap::new();
         extra.insert("verbose".to_string(), "true".to_string());
         let opts = ListSledOpportunitiesOptions::builder().extra(extra).build();
-        assert!(opts.to_query().contains(&("verbose".into(), "true".into())));
+        assert!(opts
+            .to_query()
+            .expect("query")
+            .contains(&("verbose".into(), "true".into())));
     }
 
     #[test]
@@ -793,7 +771,7 @@ mod tests {
             .observed_after("2026-09-01")
             .observed_before("2026-09-30")
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "kind").as_deref(), Some("deadline_change"));
         assert_eq!(get_q(&q, "source_declared").as_deref(), Some("true"));
         assert_eq!(get_q(&q, "observed_after").as_deref(), Some("2026-09-01"));
@@ -808,23 +786,8 @@ mod tests {
             .kind("enrichment")
             .build();
         assert_eq!(
-            get_q(&opts.to_query(), "kind").as_deref(),
+            get_q(&opts.to_query().expect("query"), "kind").as_deref(),
             Some("enrichment")
-        );
-    }
-
-    /// `changes` needs a Small plan, so naming it in the suggested revision shape
-    /// would 403 a Free caller on a field they never asked to gate.
-    #[test]
-    fn revisions_shape_omits_plan_gated_changes() {
-        let shape = crate::SHAPE_SLED_REVISIONS_MINIMAL;
-        assert!(
-            !shape.split(',').any(|f| f == "changes"),
-            "SHAPE_SLED_REVISIONS_MINIMAL must not name the Small-gated `changes` leaf: {shape}"
-        );
-        assert!(
-            shape.contains("changed_fields"),
-            "SHAPE_SLED_REVISIONS_MINIMAL should carry `changed_fields`, which every plan can read: {shape}"
         );
     }
 
@@ -887,7 +850,7 @@ mod tests {
             .search("data center")
             .ordering("estimated_advertisement_date")
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "state").as_deref(), Some("MD"));
         assert_eq!(
             get_q(&q, "procurement_method").as_deref(),
@@ -910,7 +873,7 @@ mod tests {
             .flat(true)
             .flat_lists(true)
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query(None);
         assert_eq!(
             get_q(&q, "shape").as_deref(),
             Some(crate::SHAPE_SLED_OPPORTUNITIES_COMPREHENSIVE)
@@ -920,14 +883,30 @@ mod tests {
     }
 
     #[test]
-    fn cursor_wins_over_page() {
-        let opts = ListSledOpportunitiesOptions::builder()
-            .page(2u32)
-            .cursor("xyz".to_string())
-            .build();
-        let q = opts.to_query();
-        assert_eq!(get_q(&q, "cursor").as_deref(), Some("xyz"));
-        assert_eq!(get_q(&q, "page"), None);
+    fn sends_page() {
+        let opts = ListSledOpportunitiesOptions::builder().page(2u32).build();
+        let q = opts.to_query().expect("query");
+        assert_eq!(get_q(&q, "page").as_deref(), Some("2"));
+    }
+
+    #[test]
+    fn sled_revision_decodes_without_changes() {
+        let value = serde_json::json!({
+            "opportunity_id": "md-123",
+            "meta": {"revision_count": 1, "upgrade_hints": {"fields": [{"field": "revisions.changes", "required_tier": "Small"}]}},
+            "revisions": [{"kind": "deadline_change", "changed_fields": ["response_deadline"]}]
+        });
+        let rec: SledOpportunityRecord = serde_json::from_value(value).expect("decode");
+        let revision = &rec.revisions.as_deref().expect("revisions")[0];
+        assert_eq!(revision.changes, None);
+        assert!(!revision.extra.contains_key("changes"));
+        assert_eq!(
+            revision.changed_fields.as_deref(),
+            Some(&["response_deadline".to_string()][..])
+        );
+        let meta = rec.meta.expect("meta");
+        assert_eq!(meta.revision_count, Some(1));
+        assert!(meta.extra.contains_key("upgrade_hints"));
     }
 
     #[tokio::test]
@@ -974,9 +953,13 @@ mod tests {
         let q = ListSledOpportunitiesOptions::builder()
             .verbose(true)
             .build()
-            .to_query();
+            .to_query()
+            .expect("query");
         assert_eq!(get_q(&q, "verbose").as_deref(), Some("true"));
-        let q = ListSledOpportunitiesOptions::builder().build().to_query();
+        let q = ListSledOpportunitiesOptions::builder()
+            .build()
+            .to_query()
+            .expect("query");
         assert_eq!(get_q(&q, "verbose"), None);
     }
 }

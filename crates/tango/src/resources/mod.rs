@@ -4,6 +4,7 @@
 pub(crate) mod agencies;
 pub(crate) mod assistance;
 pub(crate) mod award_announcements;
+mod award_filters;
 pub(crate) mod budget;
 pub(crate) mod contract_appeals;
 pub(crate) mod contracts;
@@ -28,6 +29,7 @@ pub(crate) mod resolve_validate;
 pub(crate) mod sbir;
 pub(crate) mod sled;
 pub(crate) mod subawards;
+pub(crate) mod subgrants;
 pub(crate) mod vehicle_subresources;
 pub(crate) mod vehicles;
 pub(crate) mod webhooks_api;
@@ -41,10 +43,11 @@ pub use assistance::{
 };
 pub use award_announcements::{GetAwardAnnouncementOptions, ListAwardAnnouncementsOptions};
 pub use budget::{
-    BudgetAccountQuartersOptions, BudgetAccountRecipientsOptions, ListBudgetAccountsOptions,
+    BudgetAccountQuartersOptions, BudgetAccountRecipientsOptions, GetBudgetAccountOptions,
+    ListBudgetAccountsOptions,
 };
 pub use contract_appeals::{GetContractAppealOptions, ListContractAppealsOptions};
-pub use contracts::ListContractsOptions;
+pub use contracts::{GetContractOptions, ListContractsOptions, ListTransactionsOptions};
 pub use dibbs::{
     GetDibbsOptions, ListDibbsAwardsOptions, ListDibbsRfpsOptions, ListDibbsRfqsOptions,
 };
@@ -56,20 +59,23 @@ pub use federal_register::{
     GetFederalRegisterDocumentOptions, ListFederalRegisterDocumentsOptions,
 };
 pub use gsa::{GetGsaElibraryContractOptions, ListGsaElibraryContractsOptions};
-pub use idv_subresources::IdvSubresourceOptions;
+pub use idv_subresources::{ListIdvAwardsOptions, ListIdvChildIdvsOptions};
 pub use idvs::{GetIDVOptions, ListIDVsOptions};
 pub use itdashboard::{GetItdashboardOptions, ListItdashboardOptions};
-pub use lcats::ListLcatsOptions;
+pub use lcats::{LcatSubresourceOptions, ListLcatsOptions};
 pub use lookups::{
+    GetAssistanceListingOptions, GetBusinessTypeOptions, GetDepartmentOptions, GetMasSinOptions,
+    GetNaicsOptions, GetOfficeOptions, GetOrganizationOptions, GetPscOptions,
     ListAssistanceListingsOptions, ListBusinessTypesOptions, ListDepartmentsOptions,
     ListMasSinsOptions, ListNaicsOptions, ListOfficesOptions, ListOrganizationsOptions,
     ListPscOptions,
 };
-pub use meta::ListApiKeysOptions;
 pub use metrics::{
-    ListMetricsOptions, METRICS_OWNER_ENTITY, METRICS_OWNER_NAICS, METRICS_OWNER_PSC,
+    ListMetricsOptions, MetricsOptions, METRICS_OWNER_ENTITY, METRICS_OWNER_NAICS,
+    METRICS_OWNER_PSC,
 };
 pub use opportunities::{
+    GetForecastOptions, GetGrantOptions, GetNoticeOptions, GetOpportunityOptions,
     ListForecastsOptions, ListGrantsOptions, ListNoticesOptions, ListOpportunitiesOptions,
 };
 pub use otas::{
@@ -81,12 +87,8 @@ pub use sled::{
     GetSledOptions, ListSledForecastsOptions, ListSledOpportunitiesOptions,
     ListSledOpportunityRevisionsOptions,
 };
-pub use subawards::ListSubawardsOptions;
+pub use subawards::{GetSubawardOptions, ListSubawardsOptions};
+pub use subgrants::{GetSubgrantOptions, ListSubgrantsOptions};
 pub use vehicle_subresources::{ListVehicleAwardeesOptions, ListVehicleOrdersOptions};
 pub use vehicles::{GetVehicleOptions, ListVehiclesOptions};
-// Other resources re-export their option types from this module once their
-// Phase 2 agent fills them in.
-
-// Wave E (webhooks_api + resolve_validate): no new option types. Webhook list
-// endpoints reuse `crate::ListOptions`; resolve/validate take typed inputs
-// from `crate::models`.
+pub use webhooks_api::{ListWebhookAlertsOptions, ListWebhookEndpointsOptions};

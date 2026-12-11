@@ -4,13 +4,16 @@
 
 use crate::client::Client;
 use crate::error::{Error, Result};
-use crate::internal::{apply_pagination, push_opt, push_opt_bool};
-use crate::pagination::{FetchFn, Page, PageStream};
+use crate::internal::{
+    apply_extra, push_opt, push_opt_bool, push_page, push_shaping, shape_options, Query,
+    DEFAULT_LIMIT,
+};
+use crate::models::{SbirSolicitationRecord, SbirTopicRecord};
+use crate::pagination::{paged, Page, PageStream};
+use crate::params::{Comma, Pipe};
 use crate::resources::agencies::urlencoding;
-use crate::Record;
 use bon::Builder;
 use std::collections::BTreeMap;
-use std::sync::Arc;
 
 /// Options for [`Client::list_sbir_topics`] and [`Client::iterate_sbir_topics`].
 #[derive(Debug, Clone, Default, Builder, PartialEq, Eq)]
@@ -20,12 +23,11 @@ pub struct ListSbirTopicsOptions {
     #[builder(into)]
     pub page: Option<u32>,
     /// Page size (server caps at 100).
+    /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
     #[builder(into)]
     pub limit: Option<u32>,
-    /// Keyset cursor.
-    #[builder(into)]
-    pub cursor: Option<String>,
     /// Comma-separated field selector. Use [`SHAPE_SBIR_TOPICS_MINIMAL`](crate::SHAPE_SBIR_TOPICS_MINIMAL) or roll your own.
+    /// Unset sends [`SHAPE_SBIR_TOPICS_MINIMAL`](crate::SHAPE_SBIR_TOPICS_MINIMAL); an empty string sends no `shape`, so the API applies its own default.
     #[builder(into)]
     pub shape: Option<String>,
     /// Collapse nested objects into dot-separated keys.
@@ -34,13 +36,16 @@ pub struct ListSbirTopicsOptions {
     /// When [`flat`](Self::flat) is also true, flatten list-valued fields.
     #[builder(default)]
     pub flat_lists: bool,
+    /// Separator between flattened keys, sent only with [`flat`](Self::flat); the API defaults to `.`.
+    #[builder(into)]
+    pub joiner: Option<String>,
 
     /// Whether the topic is accepting proposals today: `open`, `closed`, or `unknown` (no close date and no parent solicitation to inherit one from).
     #[builder(into)]
     pub activity: Option<String>,
     /// Agency name, abbreviation or code (e.g. `HHS`), matched against the topic's resolved organization and rolled up the hierarchy, so `HHS` includes NIH topics. OR several with `|`. A token that does not resolve falls back to a partial, case-insensitive match on the raw agency text.
     #[builder(into)]
-    pub agency: Option<String>,
+    pub agency: Option<Pipe>,
     /// Topic number.
     #[builder(into)]
     pub topic_number: Option<String>,
@@ -79,7 +84,7 @@ pub struct ListSbirTopicsOptions {
     pub search: Option<String>,
     /// One of `activity`, `close_date`, `open_date`, `release_date`, `year`, `modified`, each optionally `-` prefixed.
     #[builder(into)]
-    pub ordering: Option<String>,
+    pub ordering: Option<Comma>,
 
     /// Escape hatch for filter keys not yet first-classed on this struct.
     #[builder(default)]
@@ -87,16 +92,16 @@ pub struct ListSbirTopicsOptions {
 }
 
 impl ListSbirTopicsOptions {
-    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
-        apply_pagination(
+    pub(crate) fn to_query(&self) -> Result<Query> {
+        let mut q = Query::default();
+        push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
+        push_shaping(
             &mut q,
-            self.page,
-            self.limit,
-            self.cursor.as_deref(),
             self.shape.as_deref(),
+            Some(crate::SHAPE_SBIR_TOPICS_MINIMAL),
             self.flat,
             self.flat_lists,
+            self.joiner.as_deref(),
         );
         push_opt(&mut q, "activity", self.activity.as_deref());
         push_opt(&mut q, "agency", self.agency.as_deref());
@@ -129,12 +134,8 @@ impl ListSbirTopicsOptions {
         );
         push_opt(&mut q, "search", self.search.as_deref());
         push_opt(&mut q, "ordering", self.ordering.as_deref());
-        for (k, v) in &self.extra {
-            if !v.is_empty() {
-                q.push((k.clone(), v.clone()));
-            }
-        }
-        q
+        apply_extra(&mut q, &self.extra)?;
+        Ok(q)
     }
 }
 
@@ -146,12 +147,11 @@ pub struct ListSbirSolicitationsOptions {
     #[builder(into)]
     pub page: Option<u32>,
     /// Page size (server caps at 100).
+    /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
     #[builder(into)]
     pub limit: Option<u32>,
-    /// Keyset cursor.
-    #[builder(into)]
-    pub cursor: Option<String>,
     /// Comma-separated field selector. Use [`SHAPE_SBIR_SOLICITATIONS_MINIMAL`](crate::SHAPE_SBIR_SOLICITATIONS_MINIMAL) or roll your own.
+    /// Unset sends [`SHAPE_SBIR_SOLICITATIONS_MINIMAL`](crate::SHAPE_SBIR_SOLICITATIONS_MINIMAL); an empty string sends no `shape`, so the API applies its own default.
     #[builder(into)]
     pub shape: Option<String>,
     /// Collapse nested objects into dot-separated keys.
@@ -160,6 +160,9 @@ pub struct ListSbirSolicitationsOptions {
     /// When [`flat`](Self::flat) is also true, flatten list-valued fields.
     #[builder(default)]
     pub flat_lists: bool,
+    /// Separator between flattened keys, sent only with [`flat`](Self::flat); the API defaults to `.`.
+    #[builder(into)]
+    pub joiner: Option<String>,
 
     /// Whether the cycle is open today: `open` or `closed`.
     #[builder(into)]
@@ -198,7 +201,7 @@ pub struct ListSbirSolicitationsOptions {
     pub search: Option<String>,
     /// One of `activity`, `start_date`, `end_date`, `year`, `modified`, each optionally `-` prefixed.
     #[builder(into)]
-    pub ordering: Option<String>,
+    pub ordering: Option<Comma>,
 
     /// Escape hatch for filter keys not yet first-classed on this struct.
     #[builder(default)]
@@ -206,16 +209,16 @@ pub struct ListSbirSolicitationsOptions {
 }
 
 impl ListSbirSolicitationsOptions {
-    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
-        apply_pagination(
+    pub(crate) fn to_query(&self) -> Result<Query> {
+        let mut q = Query::default();
+        push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
+        push_shaping(
             &mut q,
-            self.page,
-            self.limit,
-            self.cursor.as_deref(),
             self.shape.as_deref(),
+            Some(crate::SHAPE_SBIR_SOLICITATIONS_MINIMAL),
             self.flat,
             self.flat_lists,
+            self.joiner.as_deref(),
         );
         push_opt(&mut q, "activity", self.activity.as_deref());
         push_opt(&mut q, "program", self.program.as_deref());
@@ -242,119 +245,94 @@ impl ListSbirSolicitationsOptions {
         push_opt(&mut q, "end_date_before", self.end_date_before.as_deref());
         push_opt(&mut q, "search", self.search.as_deref());
         push_opt(&mut q, "ordering", self.ordering.as_deref());
-        for (k, v) in &self.extra {
-            if !v.is_empty() {
-                q.push((k.clone(), v.clone()));
-            }
-        }
-        q
+        apply_extra(&mut q, &self.extra)?;
+        Ok(q)
     }
 }
 
-/// Options for [`Client::get_sbir_topic`], [`Client::get_sbir_solicitation`].
-#[derive(Debug, Clone, Default, Builder, PartialEq, Eq)]
-#[non_exhaustive]
-pub struct GetSbirOptions {
-    /// Shape selector. When empty, the server returns its default detail shape.
-    #[builder(into)]
-    pub shape: Option<String>,
-    /// Flatten nested objects into dot-separated keys.
-    #[builder(default)]
-    pub flat: bool,
-    /// When `flat=true`, also flatten list-valued nested fields.
-    #[builder(default)]
-    pub flat_lists: bool,
-}
+shape_options!(
+    /// Options for [`Client::get_sbir_topic`], [`Client::get_sbir_solicitation`].
+    GetSbirOptions
+);
 
-impl GetSbirOptions {
-    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
-        push_opt(&mut q, "shape", self.shape.as_deref());
-        if self.flat {
-            q.push(("flat".into(), "true".into()));
-        }
-        if self.flat_lists {
-            q.push(("flat_lists".into(), "true".into()));
-        }
-        q
-    }
-}
+paged!(page: ListSbirTopicsOptions, ListSbirSolicitationsOptions);
 
 impl Client {
     /// `GET /api/sbir/topics/` — one page of SBIR/STTR topic records.
-    pub async fn list_sbir_topics(&self, opts: ListSbirTopicsOptions) -> Result<Page<Record>> {
-        let q = opts.to_query();
+    pub async fn list_sbir_topics(
+        &self,
+        opts: ListSbirTopicsOptions,
+    ) -> Result<Page<SbirTopicRecord>> {
+        let q = opts.to_query()?;
         self.get_page("/api/sbir/topics/", &q).await
     }
 
     /// `GET /api/sbir/topics/{topic_id}/` — a single SBIR/STTR topic.
+    ///
+    /// Sends [`SHAPE_SBIR_TOPICS_MINIMAL`](crate::SHAPE_SBIR_TOPICS_MINIMAL) unless `opts` names a `shape`.
     pub async fn get_sbir_topic(
         &self,
         topic_id: &str,
         opts: Option<GetSbirOptions>,
-    ) -> Result<Record> {
+    ) -> Result<SbirTopicRecord> {
         if topic_id.is_empty() {
             return Err(Error::Validation {
                 message: "get_sbir_topic: topic_id is required".into(),
                 response: None,
             });
         }
-        let q = opts.unwrap_or_default().to_query();
+        let q = opts
+            .unwrap_or_default()
+            .to_query(Some(crate::SHAPE_SBIR_TOPICS_MINIMAL));
         let path = format!("/api/sbir/topics/{}/", urlencoding(topic_id));
-        self.get_json::<Record>(&path, &q).await
+        self.get_json::<SbirTopicRecord>(&path, &q).await
     }
 
     /// Stream every SBIR/STTR topic matching `opts`.
-    pub fn iterate_sbir_topics(&self, opts: ListSbirTopicsOptions) -> PageStream<Record> {
-        let opts = Arc::new(opts);
-        let fetch: FetchFn<Record> = Box::new(move |client, page, cursor| {
-            let mut next = (*opts).clone();
-            next.page = page;
-            next.cursor = cursor;
-            Box::pin(async move { client.list_sbir_topics(next).await })
-        });
-        PageStream::new(self.clone(), fetch)
+    pub fn iterate_sbir_topics(&self, opts: ListSbirTopicsOptions) -> PageStream<SbirTopicRecord> {
+        PageStream::over(self, opts, move |client, next| async move {
+            client.list_sbir_topics(next).await
+        })
     }
 
     /// `GET /api/sbir/solicitations/` — one page of DoD DSIP solicitation cycle records.
     pub async fn list_sbir_solicitations(
         &self,
         opts: ListSbirSolicitationsOptions,
-    ) -> Result<Page<Record>> {
-        let q = opts.to_query();
+    ) -> Result<Page<SbirSolicitationRecord>> {
+        let q = opts.to_query()?;
         self.get_page("/api/sbir/solicitations/", &q).await
     }
 
     /// `GET /api/sbir/solicitations/{solicitation_id}/` — a single DoD DSIP solicitation cycle.
+    ///
+    /// Sends [`SHAPE_SBIR_SOLICITATIONS_MINIMAL`](crate::SHAPE_SBIR_SOLICITATIONS_MINIMAL) unless `opts` names a `shape`.
     pub async fn get_sbir_solicitation(
         &self,
         solicitation_id: &str,
         opts: Option<GetSbirOptions>,
-    ) -> Result<Record> {
+    ) -> Result<SbirSolicitationRecord> {
         if solicitation_id.is_empty() {
             return Err(Error::Validation {
                 message: "get_sbir_solicitation: solicitation_id is required".into(),
                 response: None,
             });
         }
-        let q = opts.unwrap_or_default().to_query();
+        let q = opts
+            .unwrap_or_default()
+            .to_query(Some(crate::SHAPE_SBIR_SOLICITATIONS_MINIMAL));
         let path = format!("/api/sbir/solicitations/{}/", urlencoding(solicitation_id));
-        self.get_json::<Record>(&path, &q).await
+        self.get_json::<SbirSolicitationRecord>(&path, &q).await
     }
 
     /// Stream every DoD DSIP solicitation cycle matching `opts`.
     pub fn iterate_sbir_solicitations(
         &self,
         opts: ListSbirSolicitationsOptions,
-    ) -> PageStream<Record> {
-        let opts = Arc::new(opts);
-        let fetch: FetchFn<Record> = Box::new(move |client, page, cursor| {
-            let mut next = (*opts).clone();
-            next.page = page;
-            next.cursor = cursor;
-            Box::pin(async move { client.list_sbir_solicitations(next).await })
-        });
-        PageStream::new(self.clone(), fetch)
+    ) -> PageStream<SbirSolicitationRecord> {
+        PageStream::over(self, opts, move |client, next| async move {
+            client.list_sbir_solicitations(next).await
+        })
     }
 }
 
@@ -384,7 +362,7 @@ mod tests {
             .search("v-search")
             .ordering("v-ordering")
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "activity").as_deref(), Some("v-activity"));
         assert_eq!(get_q(&q, "agency").as_deref(), Some("v-agency"));
         assert_eq!(get_q(&q, "topic_number").as_deref(), Some("v-topic_number"));
@@ -420,27 +398,27 @@ mod tests {
         );
         assert_eq!(get_q(&q, "search").as_deref(), Some("v-search"));
         assert_eq!(get_q(&q, "ordering").as_deref(), Some("v-ordering"));
-        assert_eq!(q.len(), 14);
+        assert_eq!(q.len(), 15);
     }
 
     #[test]
-    fn list_sbir_topics_zero_value_omitted() {
-        assert!(ListSbirTopicsOptions::builder()
+    fn list_sbir_topics_unset_options_send_only_the_defaults() {
+        let q = ListSbirTopicsOptions::builder()
             .build()
             .to_query()
-            .is_empty());
+            .expect("query");
+        assert_eq!(q.default_shape(), Some(crate::SHAPE_SBIR_TOPICS_MINIMAL));
+        assert_eq!(q, vec![("limit".to_string(), "25".to_string())]);
     }
 
     #[test]
-    fn list_sbir_topics_cursor_wins_over_page_and_shape_emits() {
+    fn list_sbir_topics_sends_page_and_shape_emits() {
         let opts = ListSbirTopicsOptions::builder()
             .page(3u32)
-            .cursor("c0".to_string())
             .shape(crate::SHAPE_SBIR_TOPICS_MINIMAL)
             .build();
-        let q = opts.to_query();
-        assert_eq!(get_q(&q, "cursor").as_deref(), Some("c0"));
-        assert_eq!(get_q(&q, "page"), None);
+        let q = opts.to_query().expect("query");
+        assert_eq!(get_q(&q, "page").as_deref(), Some("3"));
         assert_eq!(
             get_q(&q, "shape").as_deref(),
             Some(crate::SHAPE_SBIR_TOPICS_MINIMAL)
@@ -454,7 +432,8 @@ mod tests {
         let q = ListSbirTopicsOptions::builder()
             .extra(extra)
             .build()
-            .to_query();
+            .to_query()
+            .expect("query");
         assert!(q.contains(&("custom_x".into(), "xv".into())));
     }
 
@@ -487,7 +466,7 @@ mod tests {
             .search("v-search")
             .ordering("v-ordering")
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "activity").as_deref(), Some("v-activity"));
         assert_eq!(get_q(&q, "program").as_deref(), Some("v-program"));
         assert_eq!(
@@ -519,7 +498,7 @@ mod tests {
         );
         assert_eq!(get_q(&q, "search").as_deref(), Some("v-search"));
         assert_eq!(get_q(&q, "ordering").as_deref(), Some("v-ordering"));
-        assert_eq!(q.len(), 13);
+        assert_eq!(q.len(), 14);
     }
 
     #[test]
@@ -528,29 +507,32 @@ mod tests {
             .out_of_cycle(false)
             .build();
         assert_eq!(
-            get_q(&opts.to_query(), "out_of_cycle").as_deref(),
+            get_q(&opts.to_query().expect("query"), "out_of_cycle").as_deref(),
             Some("false")
         );
     }
 
     #[test]
-    fn list_sbir_solicitations_zero_value_omitted() {
-        assert!(ListSbirSolicitationsOptions::builder()
+    fn list_sbir_solicitations_unset_options_send_only_the_defaults() {
+        let q = ListSbirSolicitationsOptions::builder()
             .build()
             .to_query()
-            .is_empty());
+            .expect("query");
+        assert_eq!(
+            q.default_shape(),
+            Some(crate::SHAPE_SBIR_SOLICITATIONS_MINIMAL)
+        );
+        assert_eq!(q, vec![("limit".to_string(), "25".to_string())]);
     }
 
     #[test]
-    fn list_sbir_solicitations_cursor_wins_over_page_and_shape_emits() {
+    fn list_sbir_solicitations_sends_page_and_shape_emits() {
         let opts = ListSbirSolicitationsOptions::builder()
             .page(3u32)
-            .cursor("c0".to_string())
             .shape(crate::SHAPE_SBIR_SOLICITATIONS_MINIMAL)
             .build();
-        let q = opts.to_query();
-        assert_eq!(get_q(&q, "cursor").as_deref(), Some("c0"));
-        assert_eq!(get_q(&q, "page"), None);
+        let q = opts.to_query().expect("query");
+        assert_eq!(get_q(&q, "page").as_deref(), Some("3"));
         assert_eq!(
             get_q(&q, "shape").as_deref(),
             Some(crate::SHAPE_SBIR_SOLICITATIONS_MINIMAL)
@@ -564,7 +546,8 @@ mod tests {
         let q = ListSbirSolicitationsOptions::builder()
             .extra(extra)
             .build()
-            .to_query();
+            .to_query()
+            .expect("query");
         assert!(q.contains(&("custom_x".into(), "xv".into())));
     }
 
@@ -587,7 +570,7 @@ mod tests {
             .flat(true)
             .flat_lists(true)
             .build()
-            .to_query();
+            .to_query(None);
         assert_eq!(get_q(&q, "shape").as_deref(), Some("a,b"));
         assert_eq!(get_q(&q, "flat").as_deref(), Some("true"));
         assert_eq!(get_q(&q, "flat_lists").as_deref(), Some("true"));
@@ -598,7 +581,8 @@ mod tests {
         let q = ListSbirTopicsOptions::builder()
             .cycle_name("DOD_SBIR_2026_P1_CBZ")
             .build()
-            .to_query();
+            .to_query()
+            .expect("query");
         assert_eq!(
             get_q(&q, "cycle_name").as_deref(),
             Some("DOD_SBIR_2026_P1_CBZ")

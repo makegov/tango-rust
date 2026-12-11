@@ -2,13 +2,15 @@
 
 use crate::client::Client;
 use crate::error::{Error, Result};
-use crate::internal::{apply_pagination, push_opt};
-use crate::pagination::{FetchFn, Page, PageStream};
+use crate::internal::{
+    apply_extra, push_opt, push_page, push_shaping, shape_options, Query, DEFAULT_LIMIT,
+};
+use crate::models::GsaElibraryContractRecord;
+use crate::pagination::{paged, Page, PageStream};
+use crate::params::{Comma, Pipe};
 use crate::resources::agencies::urlencoding;
-use crate::Record;
 use bon::Builder;
 use std::collections::BTreeMap;
-use std::sync::Arc;
 
 /// Options for [`Client::list_gsa_elibrary_contracts`] and
 /// [`Client::iterate_gsa_elibrary_contracts`].
@@ -19,14 +21,13 @@ pub struct ListGsaElibraryContractsOptions {
     #[builder(into)]
     pub page: Option<u32>,
     /// Page size (server caps at 100).
+    /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
     #[builder(into)]
     pub limit: Option<u32>,
-    /// Keyset cursor.
-    #[builder(into)]
-    pub cursor: Option<String>,
     /// Comma-separated field selector. Use
     /// [`SHAPE_GSA_ELIBRARY_CONTRACTS_MINIMAL`](crate::SHAPE_GSA_ELIBRARY_CONTRACTS_MINIMAL)
     /// or roll your own.
+    /// Unset sends [`SHAPE_GSA_ELIBRARY_CONTRACTS_MINIMAL`](crate::SHAPE_GSA_ELIBRARY_CONTRACTS_MINIMAL); an empty string sends no `shape`, so the API applies its own default.
     #[builder(into)]
     pub shape: Option<String>,
     /// Collapse nested objects into dot-separated keys.
@@ -35,6 +36,9 @@ pub struct ListGsaElibraryContractsOptions {
     /// When [`flat`](Self::flat) is also true, flatten list-valued fields.
     #[builder(default)]
     pub flat_lists: bool,
+    /// Separator between flattened keys, sent only with [`flat`](Self::flat); the API defaults to `.`.
+    #[builder(into)]
+    pub joiner: Option<String>,
 
     /// GSA schedule filter (e.g. `"MAS"`).
     #[builder(into)]
@@ -50,16 +54,16 @@ pub struct ListGsaElibraryContractsOptions {
     pub piid: Option<String>,
     /// Recipient UEI filter.
     #[builder(into)]
-    pub uei: Option<String>,
+    pub uei: Option<Pipe>,
     /// Special Item Number filter.
     #[builder(into)]
-    pub sin: Option<String>,
+    pub sin: Option<Pipe>,
     /// Free-text search filter.
     #[builder(into)]
-    pub search: Option<String>,
+    pub search: Option<Pipe>,
     /// Server-side sort spec (prefix `-` for descending).
     #[builder(into)]
-    pub ordering: Option<String>,
+    pub ordering: Option<Comma>,
 
     /// Escape hatch for filter keys not yet first-classed on this struct.
     #[builder(default)]
@@ -67,16 +71,16 @@ pub struct ListGsaElibraryContractsOptions {
 }
 
 impl ListGsaElibraryContractsOptions {
-    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
-        apply_pagination(
+    pub(crate) fn to_query(&self) -> Result<Query> {
+        let mut q = Query::default();
+        push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
+        push_shaping(
             &mut q,
-            self.page,
-            self.limit,
-            self.cursor.as_deref(),
             self.shape.as_deref(),
+            Some(crate::SHAPE_GSA_ELIBRARY_CONTRACTS_MINIMAL),
             self.flat,
             self.flat_lists,
+            self.joiner.as_deref(),
         );
         push_opt(&mut q, "schedule", self.schedule.as_deref());
         push_opt(&mut q, "contract_number", self.contract_number.as_deref());
@@ -86,85 +90,58 @@ impl ListGsaElibraryContractsOptions {
         push_opt(&mut q, "sin", self.sin.as_deref());
         push_opt(&mut q, "search", self.search.as_deref());
         push_opt(&mut q, "ordering", self.ordering.as_deref());
-        for (k, v) in &self.extra {
-            if !v.is_empty() {
-                q.push((k.clone(), v.clone()));
-            }
-        }
-        q
+        apply_extra(&mut q, &self.extra)?;
+        Ok(q)
     }
 }
 
-/// Options for [`Client::get_gsa_elibrary_contract`].
-#[derive(Debug, Clone, Default, Builder, PartialEq, Eq)]
-#[non_exhaustive]
-pub struct GetGsaElibraryContractOptions {
-    /// Shape selector. When empty, the server returns its comprehensive default.
-    #[builder(into)]
-    pub shape: Option<String>,
-    /// Flatten nested objects into dot-separated keys.
-    #[builder(default)]
-    pub flat: bool,
-    /// When `flat=true`, also flatten list-valued nested fields.
-    #[builder(default)]
-    pub flat_lists: bool,
-}
+shape_options!(
+    /// Options for [`Client::get_gsa_elibrary_contract`].
+    GetGsaElibraryContractOptions
+);
 
-impl GetGsaElibraryContractOptions {
-    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
-        push_opt(&mut q, "shape", self.shape.as_deref());
-        if self.flat {
-            q.push(("flat".into(), "true".into()));
-        }
-        if self.flat_lists {
-            q.push(("flat_lists".into(), "true".into()));
-        }
-        q
-    }
-}
+paged!(page: ListGsaElibraryContractsOptions);
 
 impl Client {
     /// `GET /api/gsa_elibrary_contracts/` — one page of GSA eLibrary contracts.
     pub async fn list_gsa_elibrary_contracts(
         &self,
         opts: ListGsaElibraryContractsOptions,
-    ) -> Result<Page<Record>> {
-        let q = opts.to_query();
+    ) -> Result<Page<GsaElibraryContractRecord>> {
+        let q = opts.to_query()?;
         self.get_page("/api/gsa_elibrary_contracts/", &q).await
     }
 
     /// `GET /api/gsa_elibrary_contracts/{uuid}/` — fetch a single GSA eLibrary
     /// contract by UUID.
+    ///
+    /// Sends [`SHAPE_GSA_ELIBRARY_CONTRACTS_MINIMAL`](crate::SHAPE_GSA_ELIBRARY_CONTRACTS_MINIMAL) unless `opts` names a `shape`.
     pub async fn get_gsa_elibrary_contract(
         &self,
         uuid: &str,
         opts: Option<GetGsaElibraryContractOptions>,
-    ) -> Result<Record> {
+    ) -> Result<GsaElibraryContractRecord> {
         if uuid.is_empty() {
             return Err(Error::Validation {
                 message: "get_gsa_elibrary_contract: uuid is required".into(),
                 response: None,
             });
         }
-        let q = opts.unwrap_or_default().to_query();
+        let q = opts
+            .unwrap_or_default()
+            .to_query(Some(crate::SHAPE_GSA_ELIBRARY_CONTRACTS_MINIMAL));
         let path = format!("/api/gsa_elibrary_contracts/{}/", urlencoding(uuid));
-        self.get_json::<Record>(&path, &q).await
+        self.get_json::<GsaElibraryContractRecord>(&path, &q).await
     }
 
     /// Stream every GSA eLibrary contract matching `opts`.
     pub fn iterate_gsa_elibrary_contracts(
         &self,
         opts: ListGsaElibraryContractsOptions,
-    ) -> PageStream<Record> {
-        let opts = Arc::new(opts);
-        let fetch: FetchFn<Record> = Box::new(move |client, page, cursor| {
-            let mut next = (*opts).clone();
-            next.page = page;
-            next.cursor = cursor;
-            Box::pin(async move { client.list_gsa_elibrary_contracts(next).await })
-        });
-        PageStream::new(self.clone(), fetch)
+    ) -> PageStream<GsaElibraryContractRecord> {
+        PageStream::over(self, opts, move |client, next| async move {
+            client.list_gsa_elibrary_contracts(next).await
+        })
     }
 }
 
@@ -188,7 +165,7 @@ mod tests {
             .search("cyber")
             .ordering("-contract_number")
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "schedule").as_deref(), Some("MAS"));
         assert_eq!(
             get_q(&q, "contract_number").as_deref(),
@@ -203,10 +180,14 @@ mod tests {
     }
 
     #[test]
-    fn list_gsa_zero_value_omitted() {
+    fn list_gsa_unset_options_send_only_the_defaults() {
         let opts = ListGsaElibraryContractsOptions::builder().build();
-        let q = opts.to_query();
-        assert!(q.is_empty(), "expected empty query, got {q:?}");
+        let q = opts.to_query().expect("query");
+        assert_eq!(
+            q.default_shape(),
+            Some(crate::SHAPE_GSA_ELIBRARY_CONTRACTS_MINIMAL)
+        );
+        assert_eq!(q, vec![("limit".to_string(), "25".to_string())]);
     }
 
     #[test]
@@ -214,7 +195,7 @@ mod tests {
         let opts = ListGsaElibraryContractsOptions::builder()
             .shape(crate::SHAPE_GSA_ELIBRARY_CONTRACTS_MINIMAL)
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(
             get_q(&q, "shape").as_deref(),
             Some(crate::SHAPE_GSA_ELIBRARY_CONTRACTS_MINIMAL)
@@ -222,14 +203,12 @@ mod tests {
     }
 
     #[test]
-    fn list_gsa_cursor_wins_over_page() {
+    fn list_gsa_sends_page() {
         let opts = ListGsaElibraryContractsOptions::builder()
             .page(4u32)
-            .cursor("c0".to_string())
             .build();
-        let q = opts.to_query();
-        assert_eq!(get_q(&q, "cursor").as_deref(), Some("c0"));
-        assert_eq!(get_q(&q, "page"), None);
+        let q = opts.to_query().expect("query");
+        assert_eq!(get_q(&q, "page").as_deref(), Some("4"));
     }
 
     #[test]
@@ -239,7 +218,7 @@ mod tests {
         let opts = ListGsaElibraryContractsOptions::builder()
             .extra(extra)
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert!(q.contains(&("custom_x".into(), "xv".into())));
     }
 

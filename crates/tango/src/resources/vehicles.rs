@@ -3,13 +3,15 @@
 
 use crate::client::Client;
 use crate::error::{Error, Result};
-use crate::internal::{apply_pagination, push_opt, push_opt_u32};
-use crate::pagination::{FetchFn, Page, PageStream};
+use crate::internal::{
+    apply_extra, push_opt, push_opt_u32, push_page, push_shaping, Query, DEFAULT_LIMIT,
+};
+use crate::models::VehicleRecord;
+use crate::pagination::{paged, Page, PageStream};
+use crate::params::{Comma, Pipe};
 use crate::resources::agencies::urlencoding;
-use crate::Record;
 use bon::Builder;
 use std::collections::BTreeMap;
-use std::sync::Arc;
 
 /// Options for [`Client::list_vehicles`] and [`Client::iterate_vehicles`].
 ///
@@ -19,17 +21,16 @@ use std::sync::Arc;
 #[non_exhaustive]
 pub struct ListVehiclesOptions {
     // ----- Pagination + shape -----
-    /// 1-based page number. Mutually exclusive with [`cursor`](Self::cursor).
+    /// 1-based page number.
     #[builder(into)]
     pub page: Option<u32>,
     /// Page size (server caps at 100 on most endpoints).
+    /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
     #[builder(into)]
     pub limit: Option<u32>,
-    /// Keyset cursor for cursor-paginated endpoints.
-    #[builder(into)]
-    pub cursor: Option<String>,
     /// Comma-separated field selector. Use a [`SHAPE_*`](crate::shapes)
     /// constant or roll your own.
+    /// Unset sends [`SHAPE_VEHICLES_MINIMAL`](crate::SHAPE_VEHICLES_MINIMAL); an empty string sends no `shape`, so the API applies its own default.
     #[builder(into)]
     pub shape: Option<String>,
     /// Collapse nested objects into dot-separated keys.
@@ -48,16 +49,16 @@ pub struct ListVehiclesOptions {
     pub search: Option<String>,
     /// Vehicle type filter (e.g. `"IDC"`).
     #[builder(into)]
-    pub vehicle_type: Option<String>,
+    pub vehicle_type: Option<Pipe>,
     /// Type of IDC filter (e.g. `"GWAC"`).
     #[builder(into)]
-    pub type_of_idc: Option<String>,
+    pub type_of_idc: Option<Pipe>,
     /// Contract type filter (e.g. `"FFP"`).
     #[builder(into)]
-    pub contract_type: Option<String>,
+    pub contract_type: Option<Pipe>,
     /// Set-aside filter (e.g. `"8A"`).
     #[builder(into)]
-    pub set_aside: Option<String>,
+    pub set_aside: Option<Pipe>,
     /// Who-can-use filter (e.g. `"All"`).
     #[builder(into)]
     pub who_can_use: Option<String>,
@@ -72,7 +73,7 @@ pub struct ListVehiclesOptions {
     pub program_acronym: Option<String>,
     /// Awarding agency CGAC code.
     #[builder(into)]
-    pub agency: Option<String>,
+    pub agency: Option<Pipe>,
     /// Organization ID filter.
     #[builder(into)]
     pub organization_id: Option<String>,
@@ -111,7 +112,7 @@ pub struct ListVehiclesOptions {
     pub last_date_to_order_before: Option<String>,
     /// Server-side sort spec. Server enforces a strict allowlist.
     #[builder(into)]
-    pub ordering: Option<String>,
+    pub ordering: Option<Comma>,
 
     /// Escape hatch for filter keys not yet first-classed on this struct.
     #[builder(default)]
@@ -119,18 +120,17 @@ pub struct ListVehiclesOptions {
 }
 
 impl ListVehiclesOptions {
-    fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
-        apply_pagination(
+    fn to_query(&self) -> Result<Query> {
+        let mut q = Query::default();
+        push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
+        push_shaping(
             &mut q,
-            self.page,
-            self.limit,
-            self.cursor.as_deref(),
             self.shape.as_deref(),
+            Some(crate::SHAPE_VEHICLES_MINIMAL),
             self.flat,
             self.flat_lists,
+            self.joiner.as_deref(),
         );
-        push_opt(&mut q, "joiner", self.joiner.as_deref());
         push_opt(&mut q, "search", self.search.as_deref());
         push_opt(&mut q, "vehicle_type", self.vehicle_type.as_deref());
         push_opt(&mut q, "type_of_idc", self.type_of_idc.as_deref());
@@ -175,12 +175,8 @@ impl ListVehiclesOptions {
         );
         push_opt(&mut q, "ordering", self.ordering.as_deref());
 
-        for (k, v) in &self.extra {
-            if !v.is_empty() {
-                q.push((k.clone(), v.clone()));
-            }
-        }
-        q
+        apply_extra(&mut q, &self.extra)?;
+        Ok(q)
     }
 }
 
@@ -190,6 +186,7 @@ impl ListVehiclesOptions {
 #[non_exhaustive]
 pub struct GetVehicleOptions {
     /// Comma-separated field selector for dynamic response shaping.
+    /// Unset sends [`SHAPE_VEHICLES_COMPREHENSIVE`](crate::SHAPE_VEHICLES_COMPREHENSIVE); an empty string sends no `shape`, so the API applies its own default.
     #[builder(into)]
     pub shape: Option<String>,
     /// Collapse nested objects into dot-separated keys.
@@ -198,33 +195,49 @@ pub struct GetVehicleOptions {
     /// When [`flat`](Self::flat) is also true, flatten list-valued fields.
     #[builder(default)]
     pub flat_lists: bool,
+    /// Separator between flattened keys, sent only with [`flat`](Self::flat); the API defaults to `.`.
+    #[builder(into)]
+    pub joiner: Option<String>,
+    /// Narrows the `awardees(...)` expand to awards matching this text; the vehicle itself is returned either way.
+    #[builder(into)]
+    pub search: Option<String>,
 }
 
 impl GetVehicleOptions {
-    fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
-        push_opt(&mut q, "shape", self.shape.as_deref());
-        if self.flat {
-            q.push(("flat".into(), "true".into()));
-        }
-        if self.flat_lists {
-            q.push(("flat_lists".into(), "true".into()));
-        }
+    fn to_query(&self) -> Query {
+        let mut q = Query::default();
+        push_shaping(
+            &mut q,
+            self.shape.as_deref(),
+            Some(crate::SHAPE_VEHICLES_COMPREHENSIVE),
+            self.flat,
+            self.flat_lists,
+            self.joiner.as_deref(),
+        );
+        push_opt(&mut q, "search", self.search.as_deref());
         q
     }
 }
 
+paged!(page: ListVehiclesOptions);
+
 impl Client {
     /// `GET /api/vehicles/` — one page of contracting-vehicle records.
-    pub async fn list_vehicles(&self, opts: ListVehiclesOptions) -> Result<Page<Record>> {
-        let q = opts.to_query();
+    pub async fn list_vehicles(&self, opts: ListVehiclesOptions) -> Result<Page<VehicleRecord>> {
+        let q = opts.to_query()?;
         self.get_page("/api/vehicles/", &q).await
     }
 
     /// `GET /api/vehicles/{uuid}/` — fetch a single contracting vehicle.
     ///
     /// The embedded solicitation accepts the opportunity attachment counts (Tango API 5.9.0): `opportunity(meta(files_count,links_count))`. Both are null until counted, so treat null as unknown, not zero.
-    pub async fn get_vehicle(&self, uuid: &str, opts: Option<GetVehicleOptions>) -> Result<Record> {
+    ///
+    /// Sends [`SHAPE_VEHICLES_COMPREHENSIVE`](crate::SHAPE_VEHICLES_COMPREHENSIVE) unless `opts` names a `shape`.
+    pub async fn get_vehicle(
+        &self,
+        uuid: &str,
+        opts: Option<GetVehicleOptions>,
+    ) -> Result<VehicleRecord> {
         if uuid.is_empty() {
             return Err(Error::Validation {
                 message: "get_vehicle: uuid is required".into(),
@@ -233,19 +246,14 @@ impl Client {
         }
         let q = opts.unwrap_or_default().to_query();
         let path = format!("/api/vehicles/{}/", urlencoding(uuid));
-        self.get_json::<Record>(&path, &q).await
+        self.get_json::<VehicleRecord>(&path, &q).await
     }
 
     /// Stream every contracting-vehicle record matching `opts`.
-    pub fn iterate_vehicles(&self, opts: ListVehiclesOptions) -> PageStream<Record> {
-        let opts = Arc::new(opts);
-        let fetch: FetchFn<Record> = Box::new(move |client, page, cursor| {
-            let mut next = (*opts).clone();
-            next.page = page;
-            next.cursor = cursor;
-            Box::pin(async move { client.list_vehicles(next).await })
-        });
-        PageStream::new(self.clone(), fetch)
+    pub fn iterate_vehicles(&self, opts: ListVehiclesOptions) -> PageStream<VehicleRecord> {
+        PageStream::over(self, opts, move |client, next| async move {
+            client.list_vehicles(next).await
+        })
     }
 }
 
@@ -271,7 +279,7 @@ mod tests {
             .fiscal_year("2024")
             .ordering("total_obligated")
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "search").as_deref(), Some("oasis"));
         assert_eq!(get_q(&q, "vehicle_type").as_deref(), Some("IDC"));
         assert_eq!(get_q(&q, "type_of_idc").as_deref(), Some("GWAC"));
@@ -292,7 +300,7 @@ mod tests {
             .order_count_min(100u32)
             .order_count_max(9999u32)
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "idv_count_min").as_deref(), Some("3"));
         assert_eq!(get_q(&q, "idv_count_max").as_deref(), Some("50"));
         assert_eq!(get_q(&q, "order_count_min").as_deref(), Some("100"));
@@ -305,7 +313,7 @@ mod tests {
             .idv_count_min(0u32)
             .order_count_max(0u32)
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert!(!q.iter().any(|(k, _)| k == "idv_count_min"));
         assert!(!q.iter().any(|(k, _)| k == "order_count_max"));
     }
@@ -315,7 +323,7 @@ mod tests {
         let mut extra = BTreeMap::new();
         extra.insert("version".to_string(), "v2".to_string());
         let opts = ListVehiclesOptions::builder().extra(extra).build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "version").as_deref(), Some("v2"));
     }
 

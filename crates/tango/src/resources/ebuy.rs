@@ -13,14 +13,15 @@
 
 use crate::client::Client;
 use crate::error::{Error, Result};
-use crate::internal::{apply_pagination, push_opt};
-use crate::models::EbuyAccess;
-use crate::pagination::{FetchFn, Page, PageStream};
+use crate::internal::{
+    apply_extra, push_opt, push_page, push_shaping, shape_options, Query, DEFAULT_LIMIT,
+};
+use crate::models::{EbuyAccess, EbuyRequestRecord};
+use crate::pagination::{paged, Page, PageStream};
+use crate::params::{Comma, Pipe};
 use crate::resources::agencies::urlencoding;
-use crate::Record;
 use bon::Builder;
 use std::collections::BTreeMap;
-use std::sync::Arc;
 
 /// Options for [`Client::list_ebuy_requests`] and [`Client::iterate_ebuy_requests`].
 ///
@@ -32,12 +33,11 @@ pub struct ListEbuyRequestsOptions {
     #[builder(into)]
     pub page: Option<u32>,
     /// Page size (server caps at 100).
+    /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
     #[builder(into)]
     pub limit: Option<u32>,
-    /// Keyset cursor.
-    #[builder(into)]
-    pub cursor: Option<String>,
     /// Comma-separated field selector. Use [`SHAPE_EBUY_REQUESTS_MINIMAL`](crate::SHAPE_EBUY_REQUESTS_MINIMAL) or roll your own; `organization(*)` and `attachments(*)` are the expands. `attachments(*)` does not carry a document's text: name `attachments(extracted_text)` for that.
+    /// Unset sends [`SHAPE_EBUY_REQUESTS_MINIMAL`](crate::SHAPE_EBUY_REQUESTS_MINIMAL); an empty string sends no `shape`, so the API applies its own default.
     #[builder(into)]
     pub shape: Option<String>,
     /// Collapse nested objects into dot-separated keys.
@@ -46,37 +46,40 @@ pub struct ListEbuyRequestsOptions {
     /// When [`flat`](Self::flat) is also true, flatten list-valued fields.
     #[builder(default)]
     pub flat_lists: bool,
+    /// Separator between flattened keys, sent only with [`flat`](Self::flat); the API defaults to `.`.
+    #[builder(into)]
+    pub joiner: Option<String>,
 
     /// Full-text search over title, description, reference number, request id and attachment text. Results rank by relevance unless [`ordering`](Self::ordering) is set, and a title, description or identifier hit always ranks above an attachment-text-only hit.
     #[builder(into)]
-    pub search: Option<String>,
+    pub search: Option<Pipe>,
     /// eBuy request id, exact (e.g. `RFQ1835158`).
     #[builder(into)]
-    pub rfq_id: Option<String>,
+    pub rfq_id: Option<Pipe>,
     /// The buyer's own solicitation or reference number. Dash-insensitive.
     #[builder(into)]
-    pub reference_number: Option<String>,
+    pub reference_number: Option<Pipe>,
     /// Request type: `RFQ`, `RFP` or `RFI`.
     #[builder(into)]
-    pub request_type: Option<String>,
+    pub request_type: Option<Pipe>,
     /// Status as last seen: `Open` or `Cancelled`. Frozen, not a currency signal — an `Open` request may have closed since; read `last_seen` for staleness.
     #[builder(into)]
-    pub status: Option<String>,
+    pub status: Option<Pipe>,
     /// Special Item Number the request was posted under.
     #[builder(into)]
-    pub sin: Option<String>,
+    pub sin: Option<Pipe>,
     /// GSA schedule the request was posted under.
     #[builder(into)]
-    pub schedule: Option<String>,
+    pub schedule: Option<Pipe>,
     /// Buying department name, exactly as published (free text).
     #[builder(into)]
-    pub buyer_agency: Option<String>,
+    pub buyer_agency: Option<Pipe>,
     /// Agency name, abbreviation or code, matched against the buyer's resolved organization including every sub-agency and office beneath it.
     #[builder(into)]
-    pub agency: Option<String>,
+    pub agency: Option<Pipe>,
     /// Narrow to one of your own linked contracts. A contract you are not linked to returns nothing rather than an error.
     #[builder(into)]
-    pub contract_number: Option<String>,
+    pub contract_number: Option<Pipe>,
 
     /// Lower bound on `issue_date` (ISO `YYYY-MM-DD`, inclusive).
     #[builder(into)]
@@ -93,7 +96,7 @@ pub struct ListEbuyRequestsOptions {
 
     /// Sort key: `issue_date`, `close_date`, `last_seen` or `modified`, prefixed with `-` for descending. The server default is `-issue_date`.
     #[builder(into)]
-    pub ordering: Option<String>,
+    pub ordering: Option<Comma>,
 
     /// Escape hatch for filter keys not yet first-classed on this struct.
     #[builder(default)]
@@ -101,16 +104,16 @@ pub struct ListEbuyRequestsOptions {
 }
 
 impl ListEbuyRequestsOptions {
-    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
-        apply_pagination(
+    pub(crate) fn to_query(&self) -> Result<Query> {
+        let mut q = Query::default();
+        push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
+        push_shaping(
             &mut q,
-            self.page,
-            self.limit,
-            self.cursor.as_deref(),
             self.shape.as_deref(),
+            Some(crate::SHAPE_EBUY_REQUESTS_MINIMAL),
             self.flat,
             self.flat_lists,
+            self.joiner.as_deref(),
         );
         push_opt(&mut q, "search", self.search.as_deref());
         push_opt(&mut q, "rfq_id", self.rfq_id.as_deref());
@@ -135,50 +138,27 @@ impl ListEbuyRequestsOptions {
             self.close_date_before.as_deref(),
         );
         push_opt(&mut q, "ordering", self.ordering.as_deref());
-        for (k, v) in &self.extra {
-            if !v.is_empty() {
-                q.push((k.clone(), v.clone()));
-            }
-        }
-        q
+        apply_extra(&mut q, &self.extra)?;
+        Ok(q)
     }
 }
 
-/// Options for [`Client::get_ebuy_request`].
-#[derive(Debug, Clone, Default, Builder, PartialEq, Eq)]
-#[non_exhaustive]
-pub struct GetEbuyRequestOptions {
-    /// Shape selector. When empty, the server returns every field plus `organization(*)` and `attachments(*)`. Neither that default nor `attachments(*)` carries a document's text: name `attachments(extracted_text)` for that.
-    #[builder(into)]
-    pub shape: Option<String>,
-    /// Flatten nested objects into dot-separated keys.
-    #[builder(default)]
-    pub flat: bool,
-    /// When `flat=true`, also flatten list-valued nested fields.
-    #[builder(default)]
-    pub flat_lists: bool,
-}
+shape_options!(
+    /// Options for [`Client::get_ebuy_request`].
+    GetEbuyRequestOptions
+);
 
-impl GetEbuyRequestOptions {
-    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
-        push_opt(&mut q, "shape", self.shape.as_deref());
-        if self.flat {
-            q.push(("flat".into(), "true".into()));
-        }
-        if self.flat_lists {
-            q.push(("flat_lists".into(), "true".into()));
-        }
-        q
-    }
-}
+paged!(page: ListEbuyRequestsOptions);
 
 impl Client {
     /// `GET /api/ebuy/requests/` — one page of the eBuy requests visible to your account.
     ///
     /// Requires the Pro plan (below it the API returns 403). With no linked schedule contract the page is empty rather than an error; call [`get_ebuy_access`](Self::get_ebuy_access) to tell the two apart.
-    pub async fn list_ebuy_requests(&self, opts: ListEbuyRequestsOptions) -> Result<Page<Record>> {
-        let q = opts.to_query();
+    pub async fn list_ebuy_requests(
+        &self,
+        opts: ListEbuyRequestsOptions,
+    ) -> Result<Page<EbuyRequestRecord>> {
+        let q = opts.to_query()?;
         self.get_page("/api/ebuy/requests/", &q).await
     }
 
@@ -194,20 +174,24 @@ impl Client {
     /// ```
     ///
     /// The `extracted_text` key is absent rather than null on an attachment with no text (a link, an empty scan, or a document not yet extracted), so read it with `get` instead of indexing.
+    ///
+    /// Sends [`SHAPE_EBUY_REQUESTS_COMPREHENSIVE`](crate::SHAPE_EBUY_REQUESTS_COMPREHENSIVE) unless `opts` names a `shape`.
     pub async fn get_ebuy_request(
         &self,
         rfq_id: &str,
         opts: Option<GetEbuyRequestOptions>,
-    ) -> Result<Record> {
+    ) -> Result<EbuyRequestRecord> {
         if rfq_id.is_empty() {
             return Err(Error::Validation {
                 message: "get_ebuy_request: rfq_id is required".into(),
                 response: None,
             });
         }
-        let q = opts.unwrap_or_default().to_query();
+        let q = opts
+            .unwrap_or_default()
+            .to_query(Some(crate::SHAPE_EBUY_REQUESTS_COMPREHENSIVE));
         let path = format!("/api/ebuy/requests/{}/", urlencoding(rfq_id));
-        self.get_json::<Record>(&path, &q).await
+        self.get_json::<EbuyRequestRecord>(&path, &q).await
     }
 
     /// `GET /api/ebuy/requests/{rfq_id}/attachments/{doc_seq_num}/download/` — a short-lived download URL for one stored attachment.
@@ -226,7 +210,7 @@ impl Client {
             "/api/ebuy/requests/{}/attachments/{doc_seq_num}/download/",
             urlencoding(rfq_id)
         );
-        match self.get_redirect_location(&path, &[]).await {
+        match self.get_redirect_location(&path, &Query::default()).await {
             Err(Error::Validation {
                 message,
                 response: Some(body),
@@ -254,19 +238,18 @@ impl Client {
 
     /// `GET /api/ebuy/access/` — whether your account can read eBuy requests, and why not when it can't.
     pub async fn get_ebuy_access(&self) -> Result<EbuyAccess> {
-        self.get_json::<EbuyAccess>("/api/ebuy/access/", &[]).await
+        self.get_json::<EbuyAccess>("/api/ebuy/access/", &Query::default())
+            .await
     }
 
     /// Stream every eBuy request matching `opts`.
-    pub fn iterate_ebuy_requests(&self, opts: ListEbuyRequestsOptions) -> PageStream<Record> {
-        let opts = Arc::new(opts);
-        let fetch: FetchFn<Record> = Box::new(move |client, page, cursor| {
-            let mut next = (*opts).clone();
-            next.page = page;
-            next.cursor = cursor;
-            Box::pin(async move { client.list_ebuy_requests(next).await })
-        });
-        PageStream::new(self.clone(), fetch)
+    pub fn iterate_ebuy_requests(
+        &self,
+        opts: ListEbuyRequestsOptions,
+    ) -> PageStream<EbuyRequestRecord> {
+        PageStream::over(self, opts, move |client, next| async move {
+            client.list_ebuy_requests(next).await
+        })
     }
 }
 
@@ -297,7 +280,7 @@ mod tests {
             .close_date_before("2026-07-31")
             .ordering("-close_date")
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         for (k, v) in [
             ("search", "cybersecurity"),
             ("rfq_id", "RFQ1835158"),
@@ -317,15 +300,17 @@ mod tests {
         ] {
             assert_eq!(get_q(&q, k).as_deref(), Some(v), "{k}");
         }
-        assert_eq!(q.len(), 15);
+        assert_eq!(q.len(), 16);
     }
 
     #[test]
-    fn list_ebuy_requests_zero_value_omitted() {
-        assert!(ListEbuyRequestsOptions::builder()
+    fn list_ebuy_requests_unset_options_send_only_the_defaults() {
+        let q = ListEbuyRequestsOptions::builder()
             .build()
             .to_query()
-            .is_empty());
+            .expect("query");
+        assert_eq!(q.default_shape(), Some(crate::SHAPE_EBUY_REQUESTS_MINIMAL));
+        assert_eq!(q, vec![("limit".to_string(), "25".to_string())]);
     }
 
     #[test]
@@ -334,7 +319,7 @@ mod tests {
             .shape("rfq_id,attachments(*)")
             .flat(true)
             .build()
-            .to_query();
+            .to_query(None);
         assert_eq!(get_q(&q, "shape").as_deref(), Some("rfq_id,attachments(*)"));
         assert_eq!(get_q(&q, "flat").as_deref(), Some("true"));
         assert_eq!(get_q(&q, "flat_lists"), None);

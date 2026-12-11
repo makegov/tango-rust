@@ -5,13 +5,16 @@
 
 use crate::client::Client;
 use crate::error::{Error, Result};
-use crate::internal::{apply_pagination, push_opt, push_opt_bool};
-use crate::pagination::{FetchFn, Page, PageStream};
+use crate::internal::{
+    apply_extra, push_opt, push_opt_bool, push_page, push_shaping, shape_options, Query,
+    DEFAULT_LIMIT,
+};
+use crate::models::ExclusionRecord;
+use crate::pagination::{paged, Page, PageStream};
+use crate::params::{Comma, Pipe};
 use crate::resources::agencies::urlencoding;
-use crate::Record;
 use bon::Builder;
 use std::collections::BTreeMap;
-use std::sync::Arc;
 
 /// Options for [`Client::list_exclusions`] and [`Client::iterate_exclusions`].
 #[derive(Debug, Clone, Default, Builder, PartialEq, Eq)]
@@ -21,12 +24,11 @@ pub struct ListExclusionsOptions {
     #[builder(into)]
     pub page: Option<u32>,
     /// Page size (server caps at 100).
+    /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
     #[builder(into)]
     pub limit: Option<u32>,
-    /// Keyset cursor.
-    #[builder(into)]
-    pub cursor: Option<String>,
     /// Comma-separated field selector. Use [`SHAPE_EXCLUSIONS_MINIMAL`](crate::SHAPE_EXCLUSIONS_MINIMAL) or roll your own.
+    /// Unset sends [`SHAPE_EXCLUSIONS_MINIMAL`](crate::SHAPE_EXCLUSIONS_MINIMAL); an empty string sends no `shape`, so the API applies its own default.
     #[builder(into)]
     pub shape: Option<String>,
     /// Collapse nested objects into dot-separated keys.
@@ -35,6 +37,9 @@ pub struct ListExclusionsOptions {
     /// When [`flat`](Self::flat) is also true, flatten list-valued fields.
     #[builder(default)]
     pub flat_lists: bool,
+    /// Separator between flattened keys, sent only with [`flat`](Self::flat); the API defaults to `.`.
+    #[builder(into)]
+    pub joiner: Option<String>,
 
     /// Whether the exclusion is in force as of today: not delisted, already activated, and not yet terminated. Derived at query time. `Some(false)` reaches the server as a filter value.
     pub active: Option<bool>,
@@ -42,34 +47,34 @@ pub struct ListExclusionsOptions {
     pub delisted: Option<bool>,
     /// Classification type (e.g. `Firm|Individual`).
     #[builder(into)]
-    pub classification_type: Option<String>,
+    pub classification_type: Option<Pipe>,
     /// Exclusion type. Supports OR via `|`.
     #[builder(into)]
-    pub exclusion_type: Option<String>,
+    pub exclusion_type: Option<Pipe>,
     /// Exclusion program (e.g. `Reciprocal`).
     #[builder(into)]
-    pub exclusion_program: Option<String>,
+    pub exclusion_program: Option<Pipe>,
     /// The excluding agency as a Tango agency name, abbreviation, code or organization key (e.g. `DOD`). Matches by name, abbreviation, or code (CGAC, FPDS, Federal Hierarchy key or AAC) and includes every sub-agency and office beneath it; OR several with `|`. A token that does not resolve falls back to an exact match on `excluding_agency_code`.
     #[builder(into)]
-    pub agency: Option<String>,
+    pub agency: Option<Pipe>,
     /// Code of the agency that issued the exclusion.
     #[builder(into)]
-    pub excluding_agency_code: Option<String>,
+    pub excluding_agency_code: Option<Pipe>,
     /// Name of the agency that issued the exclusion.
     #[builder(into)]
-    pub excluding_agency_name: Option<String>,
+    pub excluding_agency_name: Option<Pipe>,
     /// SAM UEI on the exclusion record.
     #[builder(into)]
-    pub uei: Option<String>,
+    pub uei: Option<Pipe>,
     /// CAGE code. Supports OR via `|`.
     #[builder(into)]
-    pub cage_code: Option<String>,
+    pub cage_code: Option<Pipe>,
     /// National Provider Identifier. Supports OR via `|`.
     #[builder(into)]
-    pub npi: Option<String>,
+    pub npi: Option<Pipe>,
     /// UEI of the linked Tango entity. Set only when the exclusion's UEI matches a registered entity.
     #[builder(into)]
-    pub entity_uei: Option<String>,
+    pub entity_uei: Option<Pipe>,
     /// Activation date on or after (`YYYY-MM-DD`).
     #[builder(into)]
     pub activate_date_after: Option<String>,
@@ -90,10 +95,10 @@ pub struct ListExclusionsOptions {
     pub update_date_before: Option<String>,
     /// Full-text search across names, excluding agency, and comments.
     #[builder(into)]
-    pub search: Option<String>,
+    pub search: Option<Pipe>,
     /// One of `activate_date`, `termination_date`, `create_date`, `update_date`, `modified`, each optionally `-` prefixed.
     #[builder(into)]
-    pub ordering: Option<String>,
+    pub ordering: Option<Comma>,
 
     /// Escape hatch for filter keys not yet first-classed on this struct.
     #[builder(default)]
@@ -101,16 +106,16 @@ pub struct ListExclusionsOptions {
 }
 
 impl ListExclusionsOptions {
-    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
-        apply_pagination(
+    pub(crate) fn to_query(&self) -> Result<Query> {
+        let mut q = Query::default();
+        push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
+        push_shaping(
             &mut q,
-            self.page,
-            self.limit,
-            self.cursor.as_deref(),
             self.shape.as_deref(),
+            Some(crate::SHAPE_EXCLUSIONS_MINIMAL),
             self.flat,
             self.flat_lists,
+            self.joiner.as_deref(),
         );
         push_opt_bool(&mut q, "active", self.active);
         push_opt_bool(&mut q, "delisted", self.delisted);
@@ -172,78 +177,54 @@ impl ListExclusionsOptions {
         );
         push_opt(&mut q, "search", self.search.as_deref());
         push_opt(&mut q, "ordering", self.ordering.as_deref());
-        for (k, v) in &self.extra {
-            if !v.is_empty() {
-                q.push((k.clone(), v.clone()));
-            }
-        }
-        q
+        apply_extra(&mut q, &self.extra)?;
+        Ok(q)
     }
 }
 
-/// Options for [`Client::get_exclusion`].
-#[derive(Debug, Clone, Default, Builder, PartialEq, Eq)]
-#[non_exhaustive]
-pub struct GetExclusionOptions {
-    /// Shape selector. When empty, the server returns its default detail shape.
-    #[builder(into)]
-    pub shape: Option<String>,
-    /// Flatten nested objects into dot-separated keys.
-    #[builder(default)]
-    pub flat: bool,
-    /// When `flat=true`, also flatten list-valued nested fields.
-    #[builder(default)]
-    pub flat_lists: bool,
-}
+shape_options!(
+    /// Options for [`Client::get_exclusion`].
+    GetExclusionOptions
+);
 
-impl GetExclusionOptions {
-    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
-        push_opt(&mut q, "shape", self.shape.as_deref());
-        if self.flat {
-            q.push(("flat".into(), "true".into()));
-        }
-        if self.flat_lists {
-            q.push(("flat_lists".into(), "true".into()));
-        }
-        q
-    }
-}
+paged!(page: ListExclusionsOptions);
 
 impl Client {
     /// `GET /api/exclusions/` — one page of exclusion records.
-    pub async fn list_exclusions(&self, opts: ListExclusionsOptions) -> Result<Page<Record>> {
-        let q = opts.to_query();
+    pub async fn list_exclusions(
+        &self,
+        opts: ListExclusionsOptions,
+    ) -> Result<Page<ExclusionRecord>> {
+        let q = opts.to_query()?;
         self.get_page("/api/exclusions/", &q).await
     }
 
     /// `GET /api/exclusions/{exclusion_key}/` — a single exclusion.
+    ///
+    /// Sends [`SHAPE_EXCLUSIONS_MINIMAL`](crate::SHAPE_EXCLUSIONS_MINIMAL) unless `opts` names a `shape`.
     pub async fn get_exclusion(
         &self,
         exclusion_key: &str,
         opts: Option<GetExclusionOptions>,
-    ) -> Result<Record> {
+    ) -> Result<ExclusionRecord> {
         if exclusion_key.is_empty() {
             return Err(Error::Validation {
                 message: "get_exclusion: exclusion_key is required".into(),
                 response: None,
             });
         }
-        let q = opts.unwrap_or_default().to_query();
+        let q = opts
+            .unwrap_or_default()
+            .to_query(Some(crate::SHAPE_EXCLUSIONS_MINIMAL));
         let path = format!("/api/exclusions/{}/", urlencoding(exclusion_key));
-        self.get_json::<Record>(&path, &q).await
+        self.get_json::<ExclusionRecord>(&path, &q).await
     }
 
     /// Stream every exclusion matching `opts`.
-    pub fn iterate_exclusions(&self, opts: ListExclusionsOptions) -> PageStream<Record> {
-        let opts = Arc::new(opts);
-        let fetch: FetchFn<Record> = Box::new(move |client, page, cursor| {
-            let mut next = (*opts).clone();
-            next.page = page;
-            next.cursor = cursor;
-            Box::pin(async move { client.list_exclusions(next).await })
-        });
-        PageStream::new(self.clone(), fetch)
+    pub fn iterate_exclusions(&self, opts: ListExclusionsOptions) -> PageStream<ExclusionRecord> {
+        PageStream::over(self, opts, move |client, next| async move {
+            client.list_exclusions(next).await
+        })
     }
 }
 
@@ -278,7 +259,7 @@ mod tests {
             .search("v-search")
             .ordering("v-ordering")
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "active").as_deref(), Some("true"));
         assert_eq!(get_q(&q, "delisted").as_deref(), Some("true"));
         assert_eq!(
@@ -331,33 +312,36 @@ mod tests {
         );
         assert_eq!(get_q(&q, "search").as_deref(), Some("v-search"));
         assert_eq!(get_q(&q, "ordering").as_deref(), Some("v-ordering"));
-        assert_eq!(q.len(), 19);
+        assert_eq!(q.len(), 20);
     }
 
     #[test]
     fn list_exclusions_active_false_is_a_filter_not_an_absence() {
         let opts = ListExclusionsOptions::builder().active(false).build();
-        assert_eq!(get_q(&opts.to_query(), "active").as_deref(), Some("false"));
+        assert_eq!(
+            get_q(&opts.to_query().expect("query"), "active").as_deref(),
+            Some("false")
+        );
     }
 
     #[test]
-    fn list_exclusions_zero_value_omitted() {
-        assert!(ListExclusionsOptions::builder()
+    fn list_exclusions_unset_options_send_only_the_defaults() {
+        let q = ListExclusionsOptions::builder()
             .build()
             .to_query()
-            .is_empty());
+            .expect("query");
+        assert_eq!(q.default_shape(), Some(crate::SHAPE_EXCLUSIONS_MINIMAL));
+        assert_eq!(q, vec![("limit".to_string(), "25".to_string())]);
     }
 
     #[test]
-    fn list_exclusions_cursor_wins_over_page_and_shape_emits() {
+    fn list_exclusions_sends_page_and_shape_emits() {
         let opts = ListExclusionsOptions::builder()
             .page(3u32)
-            .cursor("c0".to_string())
             .shape(crate::SHAPE_EXCLUSIONS_MINIMAL)
             .build();
-        let q = opts.to_query();
-        assert_eq!(get_q(&q, "cursor").as_deref(), Some("c0"));
-        assert_eq!(get_q(&q, "page"), None);
+        let q = opts.to_query().expect("query");
+        assert_eq!(get_q(&q, "page").as_deref(), Some("3"));
         assert_eq!(
             get_q(&q, "shape").as_deref(),
             Some(crate::SHAPE_EXCLUSIONS_MINIMAL)
@@ -371,7 +355,8 @@ mod tests {
         let q = ListExclusionsOptions::builder()
             .extra(extra)
             .build()
-            .to_query();
+            .to_query()
+            .expect("query");
         assert!(q.contains(&("custom_x".into(), "xv".into())));
     }
 
@@ -394,7 +379,7 @@ mod tests {
             .flat(true)
             .flat_lists(true)
             .build()
-            .to_query();
+            .to_query(None);
         assert_eq!(get_q(&q, "shape").as_deref(), Some("a,b"));
         assert_eq!(get_q(&q, "flat").as_deref(), Some("true"));
         assert_eq!(get_q(&q, "flat_lists").as_deref(), Some("true"));
@@ -405,7 +390,8 @@ mod tests {
         let q = ListExclusionsOptions::builder()
             .agency("DOD|HHS")
             .build()
-            .to_query();
+            .to_query()
+            .expect("query");
         assert_eq!(get_q(&q, "agency").as_deref(), Some("DOD|HHS"));
     }
 }

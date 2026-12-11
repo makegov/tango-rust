@@ -29,8 +29,8 @@
 //!     )
 //!     .await?;
 //!
-//! for record in page.results {
-//!     println!("{:?}", record.get("piid"));
+//! for contract in page.results {
+//!     println!("{:?}", contract.piid);
 //! }
 //! # Ok(()) }
 //! ```
@@ -84,6 +84,11 @@
 //! [`SHAPE_CONTRACTS_MINIMAL`] — and you can also pass a custom field list.
 //! See the [`shapes`] module.
 //!
+//! A call that names no shape sends its route's preset. Build the client with `.default_shape_mode(DefaultShapeMode::ApiDefault)` to send no shape instead, so the API applies its own default; see [`DefaultShapeMode`].
+//!
+//! Every shaped resource decodes into a typed record from [`models`] (`ContractRecord`, `EntityRecord`, …) whose fields are all optional, since a shape can omit any of them.
+//! Keys a record does not model, such as an alias in a custom shape, land in its `extra` map.
+//!
 //! ## Webhook signing
 //!
 //! Webhook delivery verification is in the separate [`makegov-tango-webhooks`]
@@ -97,14 +102,12 @@
 #![warn(missing_docs)]
 #![warn(rust_2018_idioms)]
 #![cfg_attr(docsrs, feature(doc_cfg))]
-// Internal helpers used by Phase 2 resource modules. Suppressed for now so
-// foundation work compiles cleanly before Wave-2 agents fill in the surface.
-#![allow(dead_code)]
 
 mod client;
 mod error;
 mod internal;
 mod pagination;
+mod params;
 mod resources;
 mod transport;
 mod version;
@@ -115,24 +118,25 @@ pub mod shapes;
 // ---------- Public surface ----------
 
 pub use client::{Client, DEFAULT_RETRIES, DEFAULT_RETRY_BACKOFF, DEFAULT_TIMEOUT};
-pub use error::{Error, ErrorBody, Result};
-pub use internal::ListOptions;
+pub use error::{Error, ErrorBody, ErrorIssue, Result};
 pub use pagination::{Page, PageStream};
+pub use params::{Comma, Pipe};
 pub use shapes::{
-    DEFAULT_BASE_URL, SHAPE_ASSISTANCE_AWARDS_MINIMAL, SHAPE_AWARD_ANNOUNCEMENTS_COMPREHENSIVE,
-    SHAPE_AWARD_ANNOUNCEMENTS_MINIMAL, SHAPE_BUDGET_ACCOUNTS_MINIMAL, SHAPE_CONTRACTS_MINIMAL,
+    DefaultShapeMode, DEFAULT_BASE_URL, SHAPE_ASSISTANCE_AWARDS_MINIMAL,
+    SHAPE_AWARD_ANNOUNCEMENTS_COMPREHENSIVE, SHAPE_AWARD_ANNOUNCEMENTS_MINIMAL,
+    SHAPE_BUDGET_ACCOUNTS_MINIMAL, SHAPE_CONTRACTS_MINIMAL, SHAPE_CONTRACT_APPEALS_COMPREHENSIVE,
     SHAPE_CONTRACT_APPEALS_MINIMAL, SHAPE_DIBBS_AWARDS_MINIMAL, SHAPE_DIBBS_RFPS_MINIMAL,
-    SHAPE_DIBBS_RFQS_MINIMAL, SHAPE_EBUY_REQUESTS_MINIMAL, SHAPE_ENTITIES_COMPREHENSIVE,
-    SHAPE_ENTITIES_MINIMAL, SHAPE_EXCLUSIONS_MINIMAL, SHAPE_FEDERAL_REGISTER_COMPREHENSIVE,
-    SHAPE_FEDERAL_REGISTER_MINIMAL, SHAPE_FORECASTS_MINIMAL, SHAPE_GRANTS_MINIMAL,
-    SHAPE_GSA_ELIBRARY_CONTRACTS_MINIMAL, SHAPE_IDVS_COMPREHENSIVE, SHAPE_IDVS_MINIMAL,
-    SHAPE_ITDASHBOARD_INVESTMENTS_COMPREHENSIVE, SHAPE_ITDASHBOARD_INVESTMENTS_MINIMAL,
-    SHAPE_NOTICES_MINIMAL, SHAPE_OPPORTUNITIES_MINIMAL, SHAPE_ORGANIZATIONS_MINIMAL,
-    SHAPE_OTAS_MINIMAL, SHAPE_OTIDVS_MINIMAL, SHAPE_PROTESTS_MINIMAL,
+    SHAPE_DIBBS_RFQS_MINIMAL, SHAPE_EBUY_REQUESTS_COMPREHENSIVE, SHAPE_EBUY_REQUESTS_MINIMAL,
+    SHAPE_ENTITIES_COMPREHENSIVE, SHAPE_ENTITIES_MINIMAL, SHAPE_EXCLUSIONS_MINIMAL,
+    SHAPE_FEDERAL_REGISTER_COMPREHENSIVE, SHAPE_FEDERAL_REGISTER_MINIMAL, SHAPE_FORECASTS_MINIMAL,
+    SHAPE_GRANTS_MINIMAL, SHAPE_GSA_ELIBRARY_CONTRACTS_MINIMAL, SHAPE_IDVS_COMPREHENSIVE,
+    SHAPE_IDVS_MINIMAL, SHAPE_ITDASHBOARD_INVESTMENTS_COMPREHENSIVE,
+    SHAPE_ITDASHBOARD_INVESTMENTS_MINIMAL, SHAPE_NOTICES_MINIMAL, SHAPE_OPPORTUNITIES_MINIMAL,
+    SHAPE_ORGANIZATIONS_MINIMAL, SHAPE_OTAS_MINIMAL, SHAPE_OTIDVS_MINIMAL, SHAPE_PROTESTS_MINIMAL,
     SHAPE_SBIR_SOLICITATIONS_MINIMAL, SHAPE_SBIR_TOPICS_MINIMAL,
     SHAPE_SLED_FORECASTS_COMPREHENSIVE, SHAPE_SLED_FORECASTS_MINIMAL,
     SHAPE_SLED_OPPORTUNITIES_COMPREHENSIVE, SHAPE_SLED_OPPORTUNITIES_MINIMAL,
-    SHAPE_SLED_REVISIONS_MINIMAL, SHAPE_SUBAWARDS_MINIMAL, SHAPE_VEHICLES_COMPREHENSIVE,
+    SHAPE_SUBAWARDS_MINIMAL, SHAPE_SUBGRANTS_MINIMAL, SHAPE_VEHICLES_COMPREHENSIVE,
     SHAPE_VEHICLES_MINIMAL, SHAPE_VEHICLE_AWARDEES_MINIMAL, SHAPE_VEHICLE_ORDERS_MINIMAL,
 };
 pub use transport::RateLimitInfo;
@@ -142,10 +146,5 @@ pub use version::VERSION;
 // without diving into module paths.
 pub use resources::*;
 
-/// A free-form list result record. Used as the `T` for shape-driven list
-/// endpoints whose response schema depends on the requested `shape`.
-///
-/// `Record` is just a [`serde_json::Map`]. Use `record.get("field_name")` to
-/// pull a field, or `serde_json::from_value(Value::Object(record))` to
-/// deserialize into your own typed struct.
-pub type Record = serde_json::Map<String, serde_json::Value>;
+/// The `chrono` crate the records' dates (`NaiveDate`) and timestamps (`DateTime<Utc>`) come from, so a caller can name those types without matching its version.
+pub use chrono;

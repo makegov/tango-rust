@@ -85,7 +85,7 @@ A merge releases when its PR carries a version label:
 | `version:major` | A breaking change from 1.0 on. |
 | `skip version` | Keeps the PR out of the release tally, whatever else it carries. |
 
-On every merge to `main`, `.github/workflows/version.yml` folds the changelog fragments. If any PR merged since the last `v*` tag carries a version label, it takes the largest, moves the workspace version and every file that tracks it in lockstep (`scripts/bump_version.py`), runs the tests, turns `## [Unreleased]` into the new version's section, commits, tags `vX.Y.Z`, creates the GitHub Release, and starts `.github/workflows/release.yml`, which publishes both crates to crates.io (`makegov-tango-webhooks` first, then `makegov-tango`). An unlabeled merge never releases; its entry waits under `## [Unreleased]` for the next labeled one.
+On every merge to `main`, `.github/workflows/version.yml` folds the changelog fragments. If any PR merged since the last `v*` tag carries a version label, it takes the largest, moves the workspace version and every file that tracks it in lockstep (`scripts/bump_version.py`), runs the tests, turns `## [Unreleased]` into the new version's section, commits, tags `vX.Y.Z`, creates the GitHub Release, and starts `.github/workflows/release.yml`, which publishes the three crates to crates.io (`makegov-tango-webhooks`, then `makegov-tango-derive`, then `makegov-tango`, which depends on it). An unlabeled merge never releases; its entry waits under `## [Unreleased]` for the next labeled one.
 
 To cut a release without a new merge, run the `auto-release` workflow from the Actions tab, or:
 

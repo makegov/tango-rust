@@ -1,245 +1,211 @@
 //! IDV sub-resources: awards, child IDVs, transactions, LCATs.
 //!
-//! Endpoints under `/api/idvs/{key}/…/` that share a common parameter shape.
-//! The Go SDK uses a mix of `ListIDVsOptions` (awards/child-idvs),
-//! `ListOptions` (transactions), and `EntityLcatsOptions`
-//! (lcats); the Rust port consolidates these behind a single
-//! [`IdvSubresourceOptions`] (pagination + shape + ordering + search + joiner)
-//! since the surface server-side params for these endpoints are identical at
-//! the SDK level.
+//! Awards take [`ListIdvAwardsOptions`], child IDVs [`ListIdvChildIdvsOptions`], transactions [`ListTransactionsOptions`], and LCATs [`LcatSubresourceOptions`](crate::LcatSubresourceOptions).
 
 use crate::client::Client;
 use crate::error::{Error, Result};
-use crate::internal::{apply_pagination, push_opt};
-use crate::pagination::{FetchFn, Page, PageStream};
+use crate::internal::{apply_extra, Query};
+use crate::models::{AwardTransaction, ContractRecord, IDVRecord, LcatRecord};
+use crate::pagination::{paged, Page, PageStream};
+use crate::params::{Comma, Pipe};
 use crate::resources::agencies::urlencoding;
-use crate::Record;
-use bon::Builder;
-use std::collections::BTreeMap;
-use std::sync::Arc;
+use crate::resources::award_filters::award_list_options;
+use crate::resources::contracts::ListTransactionsOptions;
+use crate::resources::lcats::LcatSubresourceOptions;
+use serde::de::DeserializeOwned;
 
-/// Options shared by every IDV sub-resource list endpoint
-/// (`/api/idvs/{key}/awards/`, `/child-idvs/`, `/transactions/`,
-/// `/lcats/`).
-///
-/// Carries pagination + shape + ordering + search + joiner. Use the `extra`
-/// field to forward filters not yet first-classed on this struct.
-#[derive(Debug, Clone, Default, Builder, PartialEq, Eq)]
-#[non_exhaustive]
-pub struct IdvSubresourceOptions {
-    /// 1-based page number. Mutually exclusive with [`cursor`](Self::cursor).
-    #[builder(into)]
-    pub page: Option<u32>,
-    /// Page size.
-    #[builder(into)]
-    pub limit: Option<u32>,
-    /// Keyset cursor for cursor-paginated endpoints.
-    #[builder(into)]
-    pub cursor: Option<String>,
-    /// Comma-separated field selector.
-    #[builder(into)]
-    pub shape: Option<String>,
-    /// Collapse nested objects into dot-separated keys.
-    #[builder(default)]
-    pub flat: bool,
-    /// When [`flat`](Self::flat) is also true, flatten list-valued fields.
-    #[builder(default)]
-    pub flat_lists: bool,
-    /// Joiner for flattened keys (only sent when `flat=true`).
-    #[builder(into)]
-    pub joiner: Option<String>,
-    /// Server-side sort spec (prefix `-` for descending).
-    #[builder(into)]
-    pub ordering: Option<String>,
-    /// Free-text search filter.
-    #[builder(into)]
-    pub search: Option<String>,
-    /// Escape hatch for filter keys not yet first-classed.
-    #[builder(default)]
-    pub extra: BTreeMap<String, String>,
-}
+award_list_options!(
+    contract,
+    /// Options for [`Client::list_idv_awards`] and [`Client::iterate_idv_awards`]: the awards (task and delivery orders) under one IDV, filtered like [`Client::list_contracts`].
+    ///
+    /// The route is keyset-paginated, so it pages with `cursor`, never `page`.
+    ListIdvAwardsOptions,
+    SHAPE_CONTRACTS_MINIMAL {
+        /// Ask for an exact `count` instead of the estimate the API reports past 1,000 matches; it costs the server a full count.
+        #[builder(default)]
+        exact: bool,
+    }
+);
 
-impl IdvSubresourceOptions {
-    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
-        apply_pagination(
-            &mut q,
-            self.page,
-            self.limit,
-            self.cursor.as_deref(),
-            self.shape.as_deref(),
-            self.flat,
-            self.flat_lists,
-        );
-        if self.flat {
-            if let Some(j) = self.joiner.as_deref().filter(|s| !s.is_empty()) {
-                q.push(("joiner".into(), j.into()));
-            }
+impl ListIdvAwardsOptions {
+    pub(crate) fn to_query(&self) -> Result<Query> {
+        let mut q = Query::default();
+        self.push_award_params(&mut q);
+        if self.exact {
+            q.push(("exact".into(), "true".into()));
         }
-        push_opt(&mut q, "ordering", self.ordering.as_deref());
-        push_opt(&mut q, "search", self.search.as_deref());
-        for (k, v) in &self.extra {
-            if !v.is_empty() {
-                q.push((k.clone(), v.clone()));
-            }
-        }
-        q
+        apply_extra(&mut q, &self.extra)?;
+        Ok(q)
     }
 }
+
+award_list_options!(
+    idv,
+    /// Options for [`Client::list_idv_child_idvs`] and [`Client::iterate_idv_child_idvs`]: the IDVs nested under one IDV, filtered like [`Client::list_idvs`].
+    ///
+    /// The route is keyset-paginated, so it pages with `cursor`, never `page`.
+    ListIdvChildIdvsOptions,
+    SHAPE_IDVS_MINIMAL {
+        /// Ask for an exact `count` instead of the estimate the API reports past 1,000 matches; it costs the server a full count.
+        #[builder(default)]
+        exact: bool,
+    }
+);
+
+impl ListIdvChildIdvsOptions {
+    pub(crate) fn to_query(&self) -> Result<Query> {
+        let mut q = Query::default();
+        self.push_award_params(&mut q);
+        if self.exact {
+            q.push(("exact".into(), "true".into()));
+        }
+        apply_extra(&mut q, &self.extra)?;
+        Ok(q)
+    }
+}
+
+paged!(cursor: ListIdvAwardsOptions, ListIdvChildIdvsOptions);
 
 impl Client {
     /// `GET /api/idvs/{key}/awards/` — task-order awards under a parent IDV.
     pub async fn list_idv_awards(
         &self,
         key: &str,
-        opts: IdvSubresourceOptions,
-    ) -> Result<Page<Record>> {
-        list_idv_subresource(self, key, "awards", opts).await
+        opts: ListIdvAwardsOptions,
+    ) -> Result<Page<ContractRecord>> {
+        list_idv_child(self, key, "awards", opts.to_query()?).await
     }
 
     /// Stream every task-order award under `key`.
-    pub fn iterate_idv_awards(&self, key: &str, opts: IdvSubresourceOptions) -> PageStream<Record> {
-        iterate_idv_subresource(self, key.to_string(), "awards", opts)
+    pub fn iterate_idv_awards(
+        &self,
+        key: &str,
+        opts: ListIdvAwardsOptions,
+    ) -> PageStream<ContractRecord> {
+        let key = key.to_string();
+        PageStream::over(self, opts, move |client, next| {
+            let key = key.clone();
+            async move { client.list_idv_awards(&key, next).await }
+        })
     }
 
     /// `GET /api/idvs/{key}/idvs/` — child IDVs nested under a parent IDV.
     pub async fn list_idv_child_idvs(
         &self,
         key: &str,
-        opts: IdvSubresourceOptions,
-    ) -> Result<Page<Record>> {
-        list_idv_subresource(self, key, "idvs", opts).await
+        opts: ListIdvChildIdvsOptions,
+    ) -> Result<Page<IDVRecord>> {
+        list_idv_child(self, key, "idvs", opts.to_query()?).await
     }
 
     /// Stream every child IDV under `key`.
     pub fn iterate_idv_child_idvs(
         &self,
         key: &str,
-        opts: IdvSubresourceOptions,
-    ) -> PageStream<Record> {
-        iterate_idv_subresource(self, key.to_string(), "idvs", opts)
+        opts: ListIdvChildIdvsOptions,
+    ) -> PageStream<IDVRecord> {
+        let key = key.to_string();
+        PageStream::over(self, opts, move |client, next| {
+            let key = key.clone();
+            async move { client.list_idv_child_idvs(&key, next).await }
+        })
     }
 
-    /// `GET /api/idvs/{key}/transactions/` — raw transaction history backing
-    /// an IDV.
+    /// `GET /api/idvs/{key}/transactions/` — the actions on one IDV, latest first, each with its `action_type` as `{code, description}`. The route takes only `page` and `limit`.
     pub async fn list_idv_transactions(
         &self,
         key: &str,
-        opts: IdvSubresourceOptions,
-    ) -> Result<Page<Record>> {
-        list_idv_subresource(self, key, "transactions", opts).await
+        opts: ListTransactionsOptions,
+    ) -> Result<Page<AwardTransaction>> {
+        if key.is_empty() {
+            return Err(Error::Validation {
+                message: "list_idv_transactions: key is required".into(),
+                response: None,
+            });
+        }
+        let q = opts.to_query();
+        let path = format!("/api/idvs/{}/transactions/", urlencoding(key));
+        self.get_page(&path, &q).await
     }
 
     /// Stream every transaction backing `key`.
     pub fn iterate_idv_transactions(
         &self,
         key: &str,
-        opts: IdvSubresourceOptions,
-    ) -> PageStream<Record> {
-        iterate_idv_subresource(self, key.to_string(), "transactions", opts)
+        opts: ListTransactionsOptions,
+    ) -> PageStream<AwardTransaction> {
+        let key = key.to_string();
+        PageStream::over(self, opts, move |client, next| {
+            let key = key.clone();
+            async move { client.list_idv_transactions(&key, next).await }
+        })
     }
 
     /// `GET /api/idvs/{key}/lcats/` — Labor Categories (LCATs) under an IDV.
     pub async fn list_idv_lcats(
         &self,
         key: &str,
-        opts: IdvSubresourceOptions,
-    ) -> Result<Page<Record>> {
+        opts: LcatSubresourceOptions,
+    ) -> Result<Page<LcatRecord>> {
         list_idv_subresource(self, key, "lcats", opts).await
     }
 
     /// Stream every LCAT under `key`.
-    pub fn iterate_idv_lcats(&self, key: &str, opts: IdvSubresourceOptions) -> PageStream<Record> {
+    pub fn iterate_idv_lcats(
+        &self,
+        key: &str,
+        opts: LcatSubresourceOptions,
+    ) -> PageStream<LcatRecord> {
         iterate_idv_subresource(self, key.to_string(), "lcats", opts)
     }
 }
 
-async fn list_idv_subresource(
+async fn list_idv_subresource<T: DeserializeOwned + Send + 'static>(
     client: &Client,
     key: &str,
     segment: &str,
-    opts: IdvSubresourceOptions,
-) -> Result<Page<Record>> {
+    opts: LcatSubresourceOptions,
+) -> Result<Page<T>> {
+    list_idv_child(client, key, segment, opts.to_query()?).await
+}
+
+async fn list_idv_child<T: DeserializeOwned + Send + 'static>(
+    client: &Client,
+    key: &str,
+    segment: &str,
+    q: Query,
+) -> Result<Page<T>> {
     if key.is_empty() {
         return Err(Error::Validation {
             message: "IDV sub-resource: key is required".into(),
             response: None,
         });
     }
-    let q = opts.to_query();
     let path = format!("/api/idvs/{}/{segment}/", urlencoding(key));
     client.get_page(&path, &q).await
 }
 
-fn iterate_idv_subresource(
+fn iterate_idv_subresource<T: DeserializeOwned + Send + 'static>(
     client: &Client,
     key: String,
     segment: &'static str,
-    opts: IdvSubresourceOptions,
-) -> PageStream<Record> {
-    let opts = Arc::new(opts);
-    let key = Arc::new(key);
-    let fetch: FetchFn<Record> = Box::new(move |client, page, cursor| {
-        let mut next = (*opts).clone();
-        next.page = page;
-        next.cursor = cursor;
+    opts: LcatSubresourceOptions,
+) -> PageStream<T> {
+    PageStream::over(client, opts, move |client, next| {
         let key = key.clone();
-        Box::pin(async move { list_idv_subresource(&client, &key, segment, next).await })
-    });
-    PageStream::new(client.clone(), fetch)
+        async move { list_idv_subresource(&client, &key, segment, next).await }
+    })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    fn get_q(q: &[(String, String)], k: &str) -> Option<String> {
-        q.iter().find(|(kk, _)| kk == k).map(|(_, v)| v.clone())
-    }
-
-    #[test]
-    fn options_emit_pagination_and_search() {
-        let opts = IdvSubresourceOptions::builder()
-            .limit(10u32)
-            .ordering("-award_date")
-            .search("software")
-            .build();
-        let q = opts.to_query();
-        assert_eq!(get_q(&q, "limit").as_deref(), Some("10"));
-        assert_eq!(get_q(&q, "ordering").as_deref(), Some("-award_date"));
-        assert_eq!(get_q(&q, "search").as_deref(), Some("software"));
-    }
-
-    #[test]
-    fn joiner_only_when_flat() {
-        let opts = IdvSubresourceOptions::builder()
-            .joiner("__".to_string())
-            .build();
-        let q = opts.to_query();
-        assert!(!q.iter().any(|(k, _)| k == "joiner"));
-
-        let opts = IdvSubresourceOptions::builder()
-            .flat(true)
-            .joiner("__".to_string())
-            .build();
-        let q = opts.to_query();
-        assert!(q.contains(&("joiner".into(), "__".into())));
-    }
-
-    #[test]
-    fn extra_forwards_arbitrary_params() {
-        let mut extra = BTreeMap::new();
-        extra.insert("region".to_string(), "west".to_string());
-        let opts = IdvSubresourceOptions::builder().extra(extra).build();
-        let q = opts.to_query();
-        assert!(q.contains(&("region".into(), "west".into())));
-    }
-
     #[tokio::test]
     async fn list_idv_awards_empty_key_returns_validation() {
         let client = Client::builder().api_key("x").build().expect("build");
         let err = client
-            .list_idv_awards("", IdvSubresourceOptions::default())
+            .list_idv_awards("", ListIdvAwardsOptions::default())
             .await
             .expect_err("must error");
         match err {
@@ -252,7 +218,7 @@ mod tests {
     async fn list_idv_lcats_empty_key_returns_validation() {
         let client = Client::builder().api_key("x").build().expect("build");
         let err = client
-            .list_idv_lcats("", IdvSubresourceOptions::default())
+            .list_idv_lcats("", LcatSubresourceOptions::default())
             .await
             .expect_err("must error");
         match err {

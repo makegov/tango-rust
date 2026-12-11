@@ -13,8 +13,8 @@
 //!     .awarding_agency("9700")
 //!     .build();
 //! let mut stream = client.iterate_contracts(opts);
-//! while let Some(record) = stream.try_next().await? {
-//!     println!("{:?}", record.get("piid"));
+//! while let Some(contract) = stream.try_next().await? {
+//!     println!("{:?}", contract.piid);
 //! }
 //! # Ok(()) }
 //! ```
@@ -64,6 +64,12 @@ pub struct Page<T> {
     /// back via the `cursor` option to fetch the next page. Empty when the
     /// endpoint is offset-paginated or no cursor is set.
     pub cursor: Option<String>,
+    /// The federal account symbol of the account-year [`Client::get_budget_account_quarters`](crate::Client::get_budget_account_quarters) and [`Client::get_budget_account_recipients`](crate::Client::get_budget_account_recipients) list, which those routes send beside `results`; `None` on every other route.
+    pub federal_account_symbol: Option<String>,
+    /// The fiscal year a budget page covers: the account-year's on the budget account quarters and recipients, and the `fiscal_year` filter on [`Client::get_entity_budget_flows`](crate::Client::get_entity_budget_flows), `None` there when unfiltered; `None` on every other route.
+    pub fiscal_year: Option<i64>,
+    /// The UEI of the entity [`Client::get_entity_budget_flows`](crate::Client::get_entity_budget_flows) lists, which that route sends beside `results`; `None` on every other route.
+    pub uei: Option<String>,
     /// The actual data for this page.
     pub results: Vec<T>,
 }
@@ -83,6 +89,12 @@ struct RawPage<T> {
     upstream_warnings: Option<serde_json::Value>,
     #[serde(default)]
     page_metadata: Option<serde_json::Value>,
+    #[serde(default, deserialize_with = "crate::models::de::string")]
+    federal_account_symbol: Option<String>,
+    #[serde(default, deserialize_with = "crate::models::de::int")]
+    fiscal_year: Option<i64>,
+    #[serde(default, deserialize_with = "crate::models::de::string")]
+    uei: Option<String>,
     #[serde(default = "Vec::new")]
     results: Vec<T>,
 }
@@ -118,6 +130,9 @@ impl<T> Page<T> {
                 .filter(|w| !w.is_empty()),
             page_metadata: raw.page_metadata,
             cursor,
+            federal_account_symbol: raw.federal_account_symbol,
+            fiscal_year: raw.fiscal_year,
+            uei: raw.uei,
             results: raw.results,
         };
         if out.count == 0 {
@@ -168,16 +183,62 @@ fn extract_page(url: &str) -> Option<u32> {
 /// Future produced by a [`FetchFn`].
 type FetchFut<T> = Pin<Box<dyn Future<Output = Result<Page<T>>> + Send>>;
 
-/// Fetcher signature for [`PageStream`]: given the next `(page, cursor)`,
-/// return a future for the next [`Page<T>`].
-pub(crate) type FetchFn<T> =
-    Box<dyn FnMut(Client, Option<u32>, Option<String>) -> FetchFut<T> + Send>;
+/// Fetcher behind a [`PageStream`]: given the page to fetch, return a future for it.
+type FetchFn<T> = Box<dyn FnMut(Client, Position) -> FetchFut<T> + Send>;
+
+/// Which page a paged list fetches: a page number on a page-numbered route, a keyset cursor on a keyset route. `None` asks for the first page.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum Position {
+    /// `page` on a page-numbered route.
+    Page(Option<u32>),
+    /// `cursor` on a keyset route.
+    Cursor(Option<String>),
+}
+
+/// An options type a [`PageStream`] drives: where the caller asked to start, and how to point it at the stream's next page.
+pub(crate) trait Paged: Clone + Send + 'static {
+    /// The page or cursor these options ask for.
+    fn position(&self) -> Position;
+    /// Point the options at `to`, a position of the same kind [`position`](Self::position) returns.
+    fn seek(&mut self, to: Position);
+}
+
+/// Implements [`Paged`] for options types whose route pages by `page` or by `cursor`.
+macro_rules! paged {
+    (page: $($ty:ty),+ $(,)?) => {
+        $(impl $crate::pagination::Paged for $ty {
+            fn position(&self) -> $crate::pagination::Position {
+                $crate::pagination::Position::Page(self.page)
+            }
+            fn seek(&mut self, to: $crate::pagination::Position) {
+                if let $crate::pagination::Position::Page(page) = to {
+                    self.page = page;
+                }
+            }
+        })+
+    };
+    (cursor: $($ty:ty),+ $(,)?) => {
+        $(impl $crate::pagination::Paged for $ty {
+            fn position(&self) -> $crate::pagination::Position {
+                $crate::pagination::Position::Cursor(self.cursor.clone())
+            }
+            fn seek(&mut self, to: $crate::pagination::Position) {
+                if let $crate::pagination::Position::Cursor(cursor) = to {
+                    self.cursor = cursor;
+                }
+            }
+        })+
+    };
+}
+pub(crate) use paged;
 
 /// An async stream over every result of a paginated list endpoint.
 ///
-/// Yields `T` items one at a time, fetching successive pages on demand. The
-/// stream follows `?cursor=` when the server returns one in `next`, falling
-/// back to `?page=` for offset-paginated endpoints.
+/// Yields `T` items one at a time, fetching successive pages on demand.
+///
+/// The first request asks for the options' own page or cursor, so a stream can resume where another stopped.
+///
+/// Later requests follow the server's `next`: its `cursor` on a keyset route, its `page` on a page-numbered one. The stream stops when `next` is null, and ends with [`Error::Pagination`] when `next` lacks that param.
 ///
 /// Construct with the `iterate_*` methods on [`Client`]; you typically use
 /// `try_next().await` (via [`futures::TryStreamExt`]) or `collect_all().await`.
@@ -189,9 +250,10 @@ pub(crate) type FetchFn<T> =
 pub struct PageStream<T> {
     client: Client,
     fetch: FetchFn<T>,
-    next_page: Option<u32>,
-    next_cursor: Option<String>,
+    next: Position,
     buf: std::vec::IntoIter<T>,
+    /// Raised once the buffered page is drained: the server's `next` named nothing the stream can follow.
+    stuck: Option<Error>,
     done: bool,
     in_flight: Option<FetchFut<T>>,
 }
@@ -206,8 +268,7 @@ impl<T> Unpin for PageStream<T> {}
 impl<T> std::fmt::Debug for PageStream<T> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("PageStream")
-            .field("next_page", &self.next_page)
-            .field("next_cursor", &self.next_cursor)
+            .field("next", &self.next)
             .field("done", &self.done)
             .finish_non_exhaustive()
     }
@@ -217,14 +278,39 @@ impl<T> PageStream<T>
 where
     T: Send + 'static,
 {
-    pub(crate) fn new(client: Client, fetch: FetchFn<T>) -> Self {
+    /// A stream that calls `list` with `opts` pointed at each page in turn, starting from the page or cursor `opts` names.
+    pub(crate) fn over<O, F, Fut>(client: &Client, opts: O, list: F) -> Self
+    where
+        O: Paged,
+        F: Fn(Client, O) -> Fut + Send + 'static,
+        Fut: Future<Output = Result<Page<T>>> + Send + 'static,
+    {
+        let next = opts.position();
+        let fetch: FetchFn<T> = Box::new(move |client, to| {
+            let mut page_opts = opts.clone();
+            page_opts.seek(to);
+            Box::pin(list(client, page_opts))
+        });
         Self {
-            client,
+            client: client.clone(),
             fetch,
-            next_page: None,
-            next_cursor: None,
+            next,
             buf: Vec::new().into_iter(),
+            stuck: None,
             done: false,
+            in_flight: None,
+        }
+    }
+
+    /// A stream that yields `err` and ends, for an `iterate_*` whose arguments failed validation before any request.
+    pub(crate) fn failed(client: &Client, err: Error) -> Self {
+        Self {
+            client: client.clone(),
+            fetch: Box::new(|_, _| unreachable!("a failed stream never fetches")),
+            next: Position::Page(None),
+            buf: Vec::new().into_iter(),
+            stuck: Some(err),
+            done: true,
             in_flight: None,
         }
     }
@@ -256,16 +342,17 @@ where
             if let Some(item) = this.buf.next() {
                 return Poll::Ready(Some(Ok(item)));
             }
+            if let Some(err) = this.stuck.take() {
+                this.done = true;
+                return Poll::Ready(Some(Err(err)));
+            }
             if this.done {
                 return Poll::Ready(None);
             }
 
             // 2. Drive any in-flight fetch, or start a new one.
             if this.in_flight.is_none() {
-                let client = this.client.clone();
-                let page = this.next_page;
-                let cursor = this.next_cursor.clone();
-                let fut = (this.fetch)(client, page, cursor);
+                let fut = (this.fetch)(this.client.clone(), this.next.clone());
                 this.in_flight = Some(fut);
             }
 
@@ -297,22 +384,22 @@ where
 
                     // Decide how to advance to the next page.
                     match next.as_deref() {
-                        None => {
-                            this.done = true;
-                            this.next_page = None;
-                            this.next_cursor = None;
-                        }
+                        None => this.done = true,
                         Some(next_url) => {
-                            if let Some(c) = cursor {
-                                this.next_cursor = Some(c);
-                                this.next_page = None;
-                            } else if let Some(p) = extract_page(next_url) {
-                                this.next_page = Some(p);
-                                this.next_cursor = None;
-                            } else {
-                                this.done = true;
-                                this.next_page = None;
-                                this.next_cursor = None;
+                            this.next = match this.next {
+                                Position::Cursor(_) => Position::Cursor(cursor),
+                                Position::Page(_) => Position::Page(extract_page(next_url)),
+                            };
+                            let param = match this.next {
+                                Position::Cursor(None) => Some("cursor"),
+                                Position::Page(None) => Some("page"),
+                                _ => None,
+                            };
+                            if let Some(param) = param {
+                                this.stuck = Some(Error::Pagination {
+                                    param,
+                                    next: next_url.to_string(),
+                                });
                             }
                         }
                     }
@@ -326,6 +413,21 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn budget_pages_keep_their_page_level_fields() {
+        let quarters = br#"{"count": 1, "next": null, "previous": null, "results": [], "federal_account_symbol": "020-4159", "fiscal_year": 2025}"#;
+        let page: Page<serde_json::Value> = Page::decode(quarters).expect("decode");
+        assert_eq!(page.federal_account_symbol.as_deref(), Some("020-4159"));
+        assert_eq!(page.fiscal_year, Some(2025));
+        assert_eq!(page.uei, None);
+
+        let flows = br#"{"count": 0, "next": null, "previous": null, "results": [], "uei": "ZQGGHJH74DW7", "fiscal_year": null}"#;
+        let page: Page<serde_json::Value> = Page::decode(flows).expect("decode");
+        assert_eq!(page.uei.as_deref(), Some("ZQGGHJH74DW7"));
+        assert_eq!(page.fiscal_year, None);
+        assert_eq!(page.federal_account_symbol, None);
+    }
 
     #[test]
     fn decode_basic_page() {

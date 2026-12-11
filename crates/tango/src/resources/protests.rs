@@ -2,14 +2,15 @@
 
 use crate::client::Client;
 use crate::error::{Error, Result};
-use crate::internal::{apply_pagination, push_opt};
+use crate::internal::{
+    apply_extra, push_opt, push_page, push_shaping, shape_options, Query, DEFAULT_LIMIT,
+};
 use crate::models::ProtestRecord;
-use crate::pagination::{FetchFn, Page, PageStream};
+use crate::pagination::{paged, Page, PageStream};
+use crate::params::Pipe;
 use crate::resources::agencies::urlencoding;
-use crate::Record;
 use bon::Builder;
 use std::collections::BTreeMap;
-use std::sync::Arc;
 
 /// Options for [`Client::list_protests`] and [`Client::iterate_protests`].
 ///
@@ -24,13 +25,12 @@ pub struct ListProtestsOptions {
     #[builder(into)]
     pub page: Option<u32>,
     /// Page size (server caps at 100).
+    /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
     #[builder(into)]
     pub limit: Option<u32>,
-    /// Keyset cursor.
-    #[builder(into)]
-    pub cursor: Option<String>,
     /// Comma-separated field selector. Use
     /// [`SHAPE_PROTESTS_MINIMAL`](crate::SHAPE_PROTESTS_MINIMAL) or roll your own.
+    /// Unset sends [`SHAPE_PROTESTS_MINIMAL`](crate::SHAPE_PROTESTS_MINIMAL); an empty string sends no `shape`, so the API applies its own default.
     #[builder(into)]
     pub shape: Option<String>,
     /// Collapse nested objects into dot-separated keys.
@@ -39,38 +39,41 @@ pub struct ListProtestsOptions {
     /// When [`flat`](Self::flat) is also true, flatten list-valued fields.
     #[builder(default)]
     pub flat_lists: bool,
+    /// Separator between flattened keys, sent only with [`flat`](Self::flat); the API defaults to `.`.
+    #[builder(into)]
+    pub joiner: Option<String>,
 
     /// Source system filter: `"gao"`, `"cofc"` or `"sba_oha"`.
     ///
     /// The API returns these lowercase; the filter itself is case-insensitive.
     #[builder(into)]
-    pub source_system: Option<String>,
+    pub source_system: Option<Pipe>,
     /// Outcome filter: `"Denied"`, `"Dismissed"`, `"Withdrawn"` or `"Sustained"`; SBA OHA adds `"Granted"`, `"Remanded"`, `"Reversed"` and `"Vacated"`.
     ///
     /// The API returns these title-case; the filter itself is case-insensitive.
     #[builder(into)]
-    pub outcome: Option<String>,
+    pub outcome: Option<Pipe>,
     /// Case type filter.
     #[builder(into)]
-    pub case_type: Option<String>,
+    pub case_type: Option<Pipe>,
     /// Agency filter: a name, abbreviation, or code (CGAC, FPDS, AAC). Multi-value OR via `|`.
     #[builder(into)]
-    pub agency: Option<String>,
+    pub agency: Option<Pipe>,
     /// Source-system case number filter.
     #[builder(into)]
-    pub case_number: Option<String>,
+    pub case_number: Option<Pipe>,
     /// Solicitation number filter.
     #[builder(into)]
-    pub solicitation_number: Option<String>,
+    pub solicitation_number: Option<Pipe>,
     /// NAICS code at issue. Only SBA OHA size and NAICS appeals carry one, so GAO and COFC records never match.
     #[builder(into)]
     pub naics_code: Option<String>,
     /// Protester name filter.
     #[builder(into)]
-    pub protester: Option<String>,
+    pub protester: Option<Pipe>,
     /// Free-text search filter.
     #[builder(into)]
-    pub search: Option<String>,
+    pub search: Option<Pipe>,
 
     /// Lower bound on `filed_date` (ISO `YYYY-MM-DD`, inclusive).
     #[builder(into)]
@@ -91,16 +94,16 @@ pub struct ListProtestsOptions {
 }
 
 impl ListProtestsOptions {
-    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
-        apply_pagination(
+    pub(crate) fn to_query(&self) -> Result<Query> {
+        let mut q = Query::default();
+        push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
+        push_shaping(
             &mut q,
-            self.page,
-            self.limit,
-            self.cursor.as_deref(),
             self.shape.as_deref(),
+            Some(crate::SHAPE_PROTESTS_MINIMAL),
             self.flat,
             self.flat_lists,
+            self.joiner.as_deref(),
         );
         push_opt(&mut q, "source_system", self.source_system.as_deref());
         push_opt(&mut q, "outcome", self.outcome.as_deref());
@@ -131,49 +134,23 @@ impl ListProtestsOptions {
             "decision_date_before",
             self.decision_date_before.as_deref(),
         );
-        for (k, v) in &self.extra {
-            if !v.is_empty() {
-                q.push((k.clone(), v.clone()));
-            }
-        }
-        q
+        apply_extra(&mut q, &self.extra)?;
+        Ok(q)
     }
 }
 
-/// Options for [`Client::get_protest`]. The detail endpoint returns a typed
-/// [`ProtestRecord`]; `shape` lets callers override the server's default.
-#[derive(Debug, Clone, Default, Builder, PartialEq, Eq)]
-#[non_exhaustive]
-pub struct GetProtestOptions {
-    /// Shape selector. When empty, the server returns its default detail shape.
-    #[builder(into)]
-    pub shape: Option<String>,
-    /// Flatten nested objects into dot-separated keys.
-    #[builder(default)]
-    pub flat: bool,
-    /// When `flat=true`, also flatten list-valued nested fields.
-    #[builder(default)]
-    pub flat_lists: bool,
-}
+shape_options!(
+    /// Options for [`Client::get_protest`]. The detail endpoint returns a typed
+    /// [`ProtestRecord`]; `shape` lets callers override the server's default.
+    GetProtestOptions
+);
 
-impl GetProtestOptions {
-    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
-        push_opt(&mut q, "shape", self.shape.as_deref());
-        if self.flat {
-            q.push(("flat".into(), "true".into()));
-        }
-        if self.flat_lists {
-            q.push(("flat_lists".into(), "true".into()));
-        }
-        q
-    }
-}
+paged!(page: ListProtestsOptions);
 
 impl Client {
     /// `GET /api/protests/` — one page of bid-protest records.
-    pub async fn list_protests(&self, opts: ListProtestsOptions) -> Result<Page<Record>> {
-        let q = opts.to_query();
+    pub async fn list_protests(&self, opts: ListProtestsOptions) -> Result<Page<ProtestRecord>> {
+        let q = opts.to_query()?;
         self.get_page("/api/protests/", &q).await
     }
 
@@ -181,6 +158,8 @@ impl Client {
     ///
     /// Returns a typed [`ProtestRecord`]; forward-compatible server fields land
     /// in [`ProtestRecord::extra`].
+    ///
+    /// Sends [`SHAPE_PROTESTS_MINIMAL`](crate::SHAPE_PROTESTS_MINIMAL) unless `opts` names a `shape`.
     pub async fn get_protest(
         &self,
         case_id: &str,
@@ -192,21 +171,18 @@ impl Client {
                 response: None,
             });
         }
-        let q = opts.unwrap_or_default().to_query();
+        let q = opts
+            .unwrap_or_default()
+            .to_query(Some(crate::SHAPE_PROTESTS_MINIMAL));
         let path = format!("/api/protests/{}/", urlencoding(case_id));
         self.get_json::<ProtestRecord>(&path, &q).await
     }
 
     /// Stream every protest matching `opts`.
-    pub fn iterate_protests(&self, opts: ListProtestsOptions) -> PageStream<Record> {
-        let opts = Arc::new(opts);
-        let fetch: FetchFn<Record> = Box::new(move |client, page, cursor| {
-            let mut next = (*opts).clone();
-            next.page = page;
-            next.cursor = cursor;
-            Box::pin(async move { client.list_protests(next).await })
-        });
-        PageStream::new(self.clone(), fetch)
+    pub fn iterate_protests(&self, opts: ListProtestsOptions) -> PageStream<ProtestRecord> {
+        PageStream::over(self, opts, move |client, next| async move {
+            client.list_protests(next).await
+        })
     }
 }
 
@@ -234,7 +210,7 @@ mod tests {
             .decision_date_after("2024-02-01")
             .decision_date_before("2024-12-31")
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "source_system").as_deref(), Some("gao"));
         assert_eq!(get_q(&q, "outcome").as_deref(), Some("Sustained"));
         assert_eq!(get_q(&q, "case_type").as_deref(), Some("Bid Protest"));
@@ -261,26 +237,23 @@ mod tests {
     #[test]
     fn list_protests_naics_code_emits() {
         let opts = ListProtestsOptions::builder().naics_code("541512").build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "naics_code").as_deref(), Some("541512"));
     }
 
     #[test]
-    fn list_protests_zero_value_omitted() {
+    fn list_protests_unset_options_send_only_the_defaults() {
         let opts = ListProtestsOptions::builder().build();
-        let q = opts.to_query();
-        assert!(q.is_empty(), "expected empty query, got {q:?}");
+        let q = opts.to_query().expect("query");
+        assert_eq!(q.default_shape(), Some(crate::SHAPE_PROTESTS_MINIMAL));
+        assert_eq!(q, vec![("limit".to_string(), "25".to_string())]);
     }
 
     #[test]
-    fn list_protests_cursor_wins_over_page() {
-        let opts = ListProtestsOptions::builder()
-            .page(2u32)
-            .cursor("xyz".to_string())
-            .build();
-        let q = opts.to_query();
-        assert_eq!(get_q(&q, "cursor").as_deref(), Some("xyz"));
-        assert_eq!(get_q(&q, "page"), None);
+    fn list_protests_sends_page() {
+        let opts = ListProtestsOptions::builder().page(2u32).build();
+        let q = opts.to_query().expect("query");
+        assert_eq!(get_q(&q, "page").as_deref(), Some("2"));
     }
 
     #[test]
@@ -289,7 +262,7 @@ mod tests {
             .shape(crate::SHAPE_PROTESTS_MINIMAL)
             .flat(true)
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(
             get_q(&q, "shape").as_deref(),
             Some(crate::SHAPE_PROTESTS_MINIMAL)
@@ -302,7 +275,7 @@ mod tests {
         let mut extra = BTreeMap::new();
         extra.insert("custom_x".to_string(), "xv".to_string());
         let opts = ListProtestsOptions::builder().extra(extra).build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert!(q.contains(&("custom_x".into(), "xv".into())));
     }
 
@@ -313,7 +286,7 @@ mod tests {
             .flat(true)
             .flat_lists(true)
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query(None);
         assert_eq!(get_q(&q, "shape").as_deref(), Some("docket(*)"));
         assert_eq!(get_q(&q, "flat").as_deref(), Some("true"));
         assert_eq!(get_q(&q, "flat_lists").as_deref(), Some("true"));
@@ -329,7 +302,7 @@ mod tests {
             "outcome": "Sustained",
             "filed_date": "2024-01-15",
             "decision_date": "2024-04-20",
-            "agency": {"code": "9700", "name": "DoD"},
+            "agency": "Department of Defense",
             "future_field": "still here"
         });
         let rec: ProtestRecord = serde_json::from_value(value).expect("decode");
@@ -338,14 +311,31 @@ mod tests {
         assert_eq!(rec.title.as_deref(), Some("Acme Corp Protest"));
         assert_eq!(rec.source_system.as_deref(), Some("gao"));
         assert_eq!(rec.outcome.as_deref(), Some("Sustained"));
-        assert_eq!(rec.filed_date.as_deref(), Some("2024-01-15"));
-        assert_eq!(rec.decision_date.as_deref(), Some("2024-04-20"));
-        // Unknown / not-first-classed fields land in `extra` via #[serde(flatten)].
-        assert!(rec.extra.contains_key("agency"));
+        assert_eq!(rec.filed_date, chrono::NaiveDate::from_ymd_opt(2024, 1, 15));
+        assert_eq!(
+            rec.decision_date,
+            chrono::NaiveDate::from_ymd_opt(2024, 4, 20)
+        );
+        assert_eq!(rec.agency.as_deref(), Some("Department of Defense"));
         assert_eq!(
             rec.extra.get("future_field").and_then(|v| v.as_str()),
             Some("still here")
         );
+    }
+
+    #[test]
+    fn protest_docket_decodes_without_decision_text() {
+        let value = serde_json::json!({
+            "case_id": "b-12345-1",
+            "dockets": [{"case_number": "b-12345.1", "decision_date": "2024-04-20", "outcome": "Denied"}],
+            "meta": {"upgrade_hints": {"fields": [{"field": "dockets.decision_text", "required_tier": "Enterprise"}]}}
+        });
+        let rec: ProtestRecord = serde_json::from_value(value).expect("decode");
+        let docket = &rec.dockets.as_deref().expect("dockets")[0];
+        assert_eq!(docket.decision_text, None);
+        assert!(!docket.extra.contains_key("decision_text"));
+        assert_eq!(docket.outcome.as_deref(), Some("Denied"));
+        assert!(rec.extra.contains_key("meta"));
     }
 
     #[tokio::test]

@@ -2,272 +2,92 @@
 
 use crate::client::Client;
 use crate::error::{Error, Result};
-use crate::internal::{apply_pagination, push_opt};
-use crate::pagination::{FetchFn, Page, PageStream};
+use crate::internal::{apply_extra, push_opt, shape_options, Query};
+use crate::models::IDVRecord;
+use crate::pagination::{paged, Page, PageStream};
+use crate::params::{Comma, Pipe};
 use crate::resources::agencies::urlencoding;
-use crate::Record;
-use bon::Builder;
-use std::collections::BTreeMap;
-use std::sync::Arc;
+use crate::resources::award_filters::award_list_options;
 
-/// Options for [`Client::list_idvs`] and [`Client::iterate_idvs`].
-///
-/// Mirrors the Go SDK's `ListIDVsOptions`. All filters are sent as query
-/// parameters; empty/None values are omitted.
-#[allow(clippy::upper_case_acronyms)]
-#[derive(Debug, Clone, Default, Builder, PartialEq, Eq)]
-#[non_exhaustive]
-pub struct ListIDVsOptions {
-    // ----- Pagination + shape (shared across every list endpoint) -----
-    /// 1-based page number. Mutually exclusive with [`cursor`](Self::cursor).
-    #[builder(into)]
-    pub page: Option<u32>,
-    /// Page size (server caps at 100 on most endpoints).
-    #[builder(into)]
-    pub limit: Option<u32>,
-    /// Keyset cursor for cursor-paginated endpoints. Pass the `cursor` field
-    /// from the previous [`Page`](crate::Page).
-    #[builder(into)]
-    pub cursor: Option<String>,
-    /// Comma-separated field selector. Use a `SHAPE_*` constant or roll your own.
-    #[builder(into)]
-    pub shape: Option<String>,
-    /// Collapse nested objects into dot-separated keys.
+award_list_options!(
+    idv,
+    /// Options for [`Client::list_idvs`] and [`Client::iterate_idvs`].
+    ///
+    /// Mirrors the Go SDK's `ListIDVsOptions`. All filters are sent as query
+    /// parameters; empty/None values are omitted.
+    #[allow(clippy::upper_case_acronyms)]
+    ListIDVsOptions,
+    SHAPE_IDVS_MINIMAL {
+    /// Ask for an exact `count` instead of the estimate the API reports past 1,000 matches; it costs the server a full count.
     #[builder(default)]
-    pub flat: bool,
-    /// When [`flat`](Self::flat) is also true, flatten list-valued fields.
-    #[builder(default)]
-    pub flat_lists: bool,
-
-    // ----- Resource filters -----
-    /// Single-day `award_date` filter (ISO `YYYY-MM-DD`).
-    #[builder(into)]
-    pub award_date: Option<String>,
-    /// Lower bound for `award_date` (inclusive).
-    #[builder(into)]
-    pub award_date_gte: Option<String>,
-    /// Upper bound for `award_date` (inclusive).
-    #[builder(into)]
-    pub award_date_lte: Option<String>,
-    /// Awarding agency CGAC code (e.g. `"9700"`).
-    #[builder(into)]
-    pub awarding_agency: Option<String>,
-    /// Funding agency CGAC code.
-    #[builder(into)]
-    pub funding_agency: Option<String>,
-    /// Lower bound for the IDV's expiration date.
-    #[builder(into)]
-    pub expiring_gte: Option<String>,
-    /// Upper bound for the IDV's expiration date.
-    #[builder(into)]
-    pub expiring_lte: Option<String>,
-    /// `fiscal_year` filter.
-    #[builder(into)]
-    pub fiscal_year: Option<String>,
-    /// Lower bound for `fiscal_year`.
-    #[builder(into)]
-    pub fiscal_year_gte: Option<String>,
-    /// Upper bound for `fiscal_year`.
-    #[builder(into)]
-    pub fiscal_year_lte: Option<String>,
-    /// IDV type code (e.g. `"A"`).
-    #[builder(into)]
-    pub idv_type: Option<String>,
-    /// Lower bound for the IDV's last date to order.
-    #[builder(into)]
-    pub last_date_to_order_gte: Option<String>,
-    /// Upper bound for the IDV's last date to order.
-    #[builder(into)]
-    pub last_date_to_order_lte: Option<String>,
-    /// NAICS code.
-    #[builder(into)]
-    pub naics: Option<String>,
-    /// Server-side sort spec (prefix `-` for descending).
-    #[builder(into)]
-    pub ordering: Option<String>,
-    /// Procurement Instrument Identifier filter.
-    #[builder(into)]
-    pub piid: Option<String>,
-    /// Lower bound for period-of-performance start date.
-    #[builder(into)]
-    pub pop_start_date_gte: Option<String>,
-    /// Upper bound for period-of-performance start date.
-    #[builder(into)]
-    pub pop_start_date_lte: Option<String>,
-    /// PSC code.
-    #[builder(into)]
-    pub psc: Option<String>,
-    /// Recipient name filter.
-    #[builder(into)]
-    pub recipient: Option<String>,
-    /// Free-text search filter.
-    #[builder(into)]
-    pub search: Option<String>,
-    /// Set-aside filter.
-    #[builder(into)]
-    pub set_aside: Option<String>,
+    exact: bool,
     /// Solicitation identifier filter.
     #[builder(into)]
-    pub solicitation_identifier: Option<String>,
-    /// Recipient UEI filter. Several UEIs joined by `|` match awards to any of them, up to 500 (Tango API 5.11.0).
-    #[builder(into)]
-    pub uei: Option<String>,
-    /// FPDS commercial item acquisition procedures code (Tango API 5.10.0), case-insensitive: `A` (commercial products/services), `B` (products or services pursuant to FAR 12.102(f)), `C` (services pursuant to FAR 12.102(g)), `D` (commercial procedures not used) or `E` (DoD Section 803 Commercial Solutions Opening). OR several with `|`, e.g. `A|E`; an unknown or multi-character code matches nothing. The API does not offer it on OTAs or OT IDVs.
-    #[builder(into)]
-    pub commercial_item_acquisition_procedures: Option<String>,
-
-    /// Filter by Tango award key (the detail-endpoint identifier). Supports multi-value OR via `|`.
-    #[builder(into)]
-    pub key: Option<String>,
-
-    /// Escape hatch for filter keys not yet first-classed on this struct.
-    #[builder(default)]
-    pub extra: BTreeMap<String, String>,
-}
+    solicitation_identifier: Option<Pipe>,
+    }
+);
 
 impl ListIDVsOptions {
-    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
-        apply_pagination(
-            &mut q,
-            self.page,
-            self.limit,
-            self.cursor.as_deref(),
-            self.shape.as_deref(),
-            self.flat,
-            self.flat_lists,
-        );
-
-        push_opt(&mut q, "award_date", self.award_date.as_deref());
-        push_opt(&mut q, "award_date_gte", self.award_date_gte.as_deref());
-        push_opt(&mut q, "award_date_lte", self.award_date_lte.as_deref());
-        push_opt(&mut q, "awarding_agency", self.awarding_agency.as_deref());
-        push_opt(&mut q, "funding_agency", self.funding_agency.as_deref());
-        push_opt(&mut q, "expiring_gte", self.expiring_gte.as_deref());
-        push_opt(&mut q, "expiring_lte", self.expiring_lte.as_deref());
-        push_opt(&mut q, "fiscal_year", self.fiscal_year.as_deref());
-        push_opt(&mut q, "fiscal_year_gte", self.fiscal_year_gte.as_deref());
-        push_opt(&mut q, "fiscal_year_lte", self.fiscal_year_lte.as_deref());
-        push_opt(&mut q, "idv_type", self.idv_type.as_deref());
-        push_opt(
-            &mut q,
-            "last_date_to_order_gte",
-            self.last_date_to_order_gte.as_deref(),
-        );
-        push_opt(
-            &mut q,
-            "last_date_to_order_lte",
-            self.last_date_to_order_lte.as_deref(),
-        );
-        push_opt(&mut q, "naics", self.naics.as_deref());
-        push_opt(&mut q, "ordering", self.ordering.as_deref());
-        push_opt(&mut q, "piid", self.piid.as_deref());
-        push_opt(&mut q, "key", self.key.as_deref());
-        push_opt(
-            &mut q,
-            "pop_start_date_gte",
-            self.pop_start_date_gte.as_deref(),
-        );
-        push_opt(
-            &mut q,
-            "pop_start_date_lte",
-            self.pop_start_date_lte.as_deref(),
-        );
-        push_opt(&mut q, "psc", self.psc.as_deref());
-        push_opt(&mut q, "recipient", self.recipient.as_deref());
-        push_opt(&mut q, "search", self.search.as_deref());
-        push_opt(&mut q, "set_aside", self.set_aside.as_deref());
+    pub(crate) fn to_query(&self) -> Result<Query> {
+        let mut q = Query::default();
+        self.push_award_params(&mut q);
+        if self.exact {
+            q.push(("exact".into(), "true".into()));
+        }
         push_opt(
             &mut q,
             "solicitation_identifier",
             self.solicitation_identifier.as_deref(),
         );
-        push_opt(&mut q, "uei", self.uei.as_deref());
-        push_opt(
-            &mut q,
-            "commercial_item_acquisition_procedures",
-            self.commercial_item_acquisition_procedures.as_deref(),
-        );
-
-        for (k, v) in &self.extra {
-            if !v.is_empty() {
-                q.push((k.clone(), v.clone()));
-            }
-        }
-        q
+        apply_extra(&mut q, &self.extra)?;
+        Ok(q)
     }
 }
 
-/// Options for [`Client::get_idv`].
-#[allow(clippy::upper_case_acronyms)]
-#[derive(Debug, Clone, Default, Builder, PartialEq, Eq)]
-#[non_exhaustive]
-pub struct GetIDVOptions {
-    /// Shape selector. When empty, the server returns its comprehensive default.
-    #[builder(into)]
-    pub shape: Option<String>,
-    /// Flatten nested objects into dot-separated keys.
-    #[builder(default)]
-    pub flat: bool,
-    /// When `flat=true`, also flatten list-valued nested fields.
-    #[builder(default)]
-    pub flat_lists: bool,
-}
+shape_options!(
+    /// Options for [`Client::get_idv`].
+    #[allow(clippy::upper_case_acronyms)]
+    GetIDVOptions
+);
 
-impl GetIDVOptions {
-    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
-        push_opt(&mut q, "shape", self.shape.as_deref());
-        if self.flat {
-            q.push(("flat".into(), "true".into()));
-        }
-        if self.flat_lists {
-            q.push(("flat_lists".into(), "true".into()));
-        }
-        q
-    }
-}
+paged!(cursor: ListIDVsOptions);
 
 impl Client {
     /// `GET /api/idvs/` — one page of Indefinite Delivery Vehicle records.
-    pub async fn list_idvs(&self, opts: ListIDVsOptions) -> Result<Page<Record>> {
-        let q = opts.to_query();
+    pub async fn list_idvs(&self, opts: ListIDVsOptions) -> Result<Page<IDVRecord>> {
+        let q = opts.to_query()?;
         self.get_page("/api/idvs/", &q).await
     }
 
     /// `GET /api/idvs/{key}/` — fetch a single IDV by key.
     ///
-    /// Returns a free-form [`Record`]; deserialize into your own struct via
-    /// `serde_json::from_value(Value::Object(record))` if you need typed fields.
-    pub async fn get_idv(&self, key: &str, opts: Option<GetIDVOptions>) -> Result<Record> {
+    /// Sends [`SHAPE_IDVS_COMPREHENSIVE`](crate::SHAPE_IDVS_COMPREHENSIVE) unless `opts` names a `shape`.
+    pub async fn get_idv(&self, key: &str, opts: Option<GetIDVOptions>) -> Result<IDVRecord> {
         if key.is_empty() {
             return Err(Error::Validation {
                 message: "get_idv: key is required".into(),
                 response: None,
             });
         }
-        let q = opts.unwrap_or_default().to_query();
+        let q = opts
+            .unwrap_or_default()
+            .to_query(Some(crate::SHAPE_IDVS_COMPREHENSIVE));
         let path = format!("/api/idvs/{}/", urlencoding(key));
-        self.get_json::<Record>(&path, &q).await
+        self.get_json::<IDVRecord>(&path, &q).await
     }
 
-    /// Stream every IDV record matching `opts`. The stream follows `?cursor=`
-    /// (or `?page=` fallback) on the server's `next` URL.
-    pub fn iterate_idvs(&self, opts: ListIDVsOptions) -> PageStream<Record> {
-        let opts = Arc::new(opts);
-        let fetch: FetchFn<Record> = Box::new(move |client, page, cursor| {
-            let mut next = (*opts).clone();
-            next.page = page;
-            next.cursor = cursor;
-            Box::pin(async move { client.list_idvs(next).await })
-        });
-        PageStream::new(self.clone(), fetch)
+    /// Stream every IDV record matching `opts`, starting at `opts.cursor` (the first page when unset) and following the `cursor` in the server's `next` URL.
+    pub fn iterate_idvs(&self, opts: ListIDVsOptions) -> PageStream<IDVRecord> {
+        PageStream::over(self, opts, move |client, next| async move {
+            client.list_idvs(next).await
+        })
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::collections::BTreeMap;
 
     fn get_q(q: &[(String, String)], k: &str) -> Option<String> {
         q.iter().find(|(kk, _)| kk == k).map(|(_, v)| v.clone())
@@ -290,7 +110,7 @@ mod tests {
             .uei("UEI12345")
             .ordering("-award_date")
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "award_date").as_deref(), Some("2024-01-01"));
         assert_eq!(get_q(&q, "awarding_agency").as_deref(), Some("9700"));
         assert_eq!(get_q(&q, "funding_agency").as_deref(), Some("9800"));
@@ -310,10 +130,11 @@ mod tests {
     }
 
     #[test]
-    fn list_idvs_zero_value_omitted() {
+    fn list_idvs_unset_options_send_only_the_defaults() {
         let opts = ListIDVsOptions::builder().build();
-        let q = opts.to_query();
-        assert!(q.is_empty(), "expected empty query, got {q:?}");
+        let q = opts.to_query().expect("query");
+        assert_eq!(q.default_shape(), Some(crate::SHAPE_IDVS_MINIMAL));
+        assert_eq!(q, vec![("limit".to_string(), "25".to_string())]);
     }
 
     #[test]
@@ -321,19 +142,15 @@ mod tests {
         let mut extra = BTreeMap::new();
         extra.insert("custom_x".to_string(), "xval".to_string());
         let opts = ListIDVsOptions::builder().extra(extra).build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert!(q.contains(&("custom_x".into(), "xval".into())));
     }
 
     #[test]
-    fn list_idvs_cursor_wins_over_page() {
-        let opts = ListIDVsOptions::builder()
-            .page(3u32)
-            .cursor("abc".to_string())
-            .build();
-        let q = opts.to_query();
+    fn list_idvs_sends_cursor() {
+        let opts = ListIDVsOptions::builder().cursor("abc".to_string()).build();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "cursor").as_deref(), Some("abc"));
-        assert_eq!(get_q(&q, "page"), None);
     }
 
     #[test]
@@ -343,7 +160,7 @@ mod tests {
             .flat(true)
             .flat_lists(true)
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query(None);
         assert!(q.contains(&("shape".into(), "idvs(minimal)".into())));
         assert!(q.contains(&("flat".into(), "true".into())));
         assert!(q.contains(&("flat_lists".into(), "true".into())));
@@ -363,7 +180,11 @@ mod tests {
 
     #[test]
     fn list_idvs_key_filter_emits() {
-        let q = ListIDVsOptions::builder().key("K1").build().to_query();
+        let q = ListIDVsOptions::builder()
+            .key("K1")
+            .build()
+            .to_query()
+            .expect("query");
         assert_eq!(get_q(&q, "key").as_deref(), Some("K1"));
     }
 
@@ -372,7 +193,8 @@ mod tests {
         let q = ListIDVsOptions::builder()
             .commercial_item_acquisition_procedures("A|E")
             .build()
-            .to_query();
+            .to_query()
+            .expect("query");
         assert_eq!(
             get_q(&q, "commercial_item_acquisition_procedures").as_deref(),
             Some("A|E")

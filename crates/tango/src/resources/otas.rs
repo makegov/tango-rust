@@ -3,13 +3,15 @@
 
 use crate::client::Client;
 use crate::error::{Error, Result};
-use crate::internal::{apply_pagination, push_opt};
-use crate::pagination::{FetchFn, Page, PageStream};
+use crate::internal::{
+    apply_extra, push_cursor, push_opt, push_shaping, shape_options, Query, DEFAULT_LIMIT,
+};
+use crate::models::{OTARecord, OTIDVRecord};
+use crate::pagination::{paged, Page, PageStream};
+use crate::params::{Comma, Pipe};
 use crate::resources::agencies::urlencoding;
-use crate::Record;
 use bon::Builder;
 use std::collections::BTreeMap;
-use std::sync::Arc;
 
 // ============================================================================
 // OTAs (/api/otas/)
@@ -23,11 +25,9 @@ use std::sync::Arc;
 #[derive(Debug, Clone, Default, Builder, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct ListOTAsOptions {
-    // ----- Pagination + shape (shared across every list endpoint) -----
-    /// 1-based page number. Mutually exclusive with [`cursor`](Self::cursor).
-    #[builder(into)]
-    pub page: Option<u32>,
+    // ----- Pagination + shape -----
     /// Page size (server caps at 100 on most endpoints).
+    /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
     #[builder(into)]
     pub limit: Option<u32>,
     /// Keyset cursor for cursor-paginated endpoints. Pass the `cursor` field
@@ -36,6 +36,7 @@ pub struct ListOTAsOptions {
     pub cursor: Option<String>,
     /// Comma-separated field selector. Use [`SHAPE_OTAS_MINIMAL`](crate::SHAPE_OTAS_MINIMAL)
     /// or roll your own.
+    /// Unset sends [`SHAPE_OTAS_MINIMAL`](crate::SHAPE_OTAS_MINIMAL); an empty string sends no `shape`, so the API applies its own default.
     #[builder(into)]
     pub shape: Option<String>,
     /// Collapse nested objects into dot-separated keys.
@@ -52,10 +53,10 @@ pub struct ListOTAsOptions {
     // ----- Identifiers + agencies -----
     /// Awarding agency CGAC code.
     #[builder(into)]
-    pub awarding_agency: Option<String>,
+    pub awarding_agency: Option<Pipe>,
     /// Funding agency CGAC code.
     #[builder(into)]
-    pub funding_agency: Option<String>,
+    pub funding_agency: Option<Pipe>,
     /// Procurement Instrument Identifier.
     #[builder(into)]
     pub piid: Option<String>,
@@ -64,7 +65,7 @@ pub struct ListOTAsOptions {
     pub recipient: Option<String>,
     /// Recipient UEI. Several UEIs joined by `|` match awards to any of them, up to 500 (Tango API 5.11.0).
     #[builder(into)]
-    pub uei: Option<String>,
+    pub uei: Option<Pipe>,
 
     // ----- Fiscal-year bounds -----
     /// `fiscal_year` filter.
@@ -108,18 +109,18 @@ pub struct ListOTAsOptions {
 
     /// PSC code.
     #[builder(into)]
-    pub psc: Option<String>,
+    pub psc: Option<Pipe>,
 
     /// Free-text search filter.
     #[builder(into)]
     pub search: Option<String>,
     /// Server-side sort spec (prefix `-` for descending).
     #[builder(into)]
-    pub ordering: Option<String>,
+    pub ordering: Option<Comma>,
 
     /// Filter by Tango award key (the detail-endpoint identifier). Supports multi-value OR via `|`.
     #[builder(into)]
-    pub key: Option<String>,
+    pub key: Option<Pipe>,
 
     /// Escape hatch for filter keys not yet first-classed on this struct.
     #[builder(default)]
@@ -127,18 +128,22 @@ pub struct ListOTAsOptions {
 }
 
 impl ListOTAsOptions {
-    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
-        apply_pagination(
+    pub(crate) fn to_query(&self) -> Result<Query> {
+        let mut q = Query::default();
+        push_cursor(
             &mut q,
-            self.page,
-            self.limit,
             self.cursor.as_deref(),
+            self.limit,
+            Some(DEFAULT_LIMIT),
+        );
+        push_shaping(
+            &mut q,
             self.shape.as_deref(),
+            Some(crate::SHAPE_OTAS_MINIMAL),
             self.flat,
             self.flat_lists,
+            self.joiner.as_deref(),
         );
-        push_opt(&mut q, "joiner", self.joiner.as_deref());
         push_opt(&mut q, "awarding_agency", self.awarding_agency.as_deref());
         push_opt(&mut q, "funding_agency", self.funding_agency.as_deref());
         push_opt(&mut q, "piid", self.piid.as_deref());
@@ -168,44 +173,16 @@ impl ListOTAsOptions {
         push_opt(&mut q, "psc", self.psc.as_deref());
         push_opt(&mut q, "search", self.search.as_deref());
         push_opt(&mut q, "ordering", self.ordering.as_deref());
-        for (k, v) in &self.extra {
-            if !v.is_empty() {
-                q.push((k.clone(), v.clone()));
-            }
-        }
-        q
+        apply_extra(&mut q, &self.extra)?;
+        Ok(q)
     }
 }
 
-/// Options for [`Client::get_ota`].
-#[allow(clippy::upper_case_acronyms)]
-#[derive(Debug, Clone, Default, Builder, PartialEq, Eq)]
-#[non_exhaustive]
-pub struct GetOTAOptions {
-    /// Shape selector. When empty, the server returns its comprehensive default.
-    #[builder(into)]
-    pub shape: Option<String>,
-    /// Flatten nested objects into dot-separated keys.
-    #[builder(default)]
-    pub flat: bool,
-    /// When `flat=true`, also flatten list-valued nested fields.
-    #[builder(default)]
-    pub flat_lists: bool,
-}
-
-impl GetOTAOptions {
-    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
-        push_opt(&mut q, "shape", self.shape.as_deref());
-        if self.flat {
-            q.push(("flat".into(), "true".into()));
-        }
-        if self.flat_lists {
-            q.push(("flat_lists".into(), "true".into()));
-        }
-        q
-    }
-}
+shape_options!(
+    /// Options for [`Client::get_ota`].
+    #[allow(clippy::upper_case_acronyms)]
+    GetOTAOptions
+);
 
 // ============================================================================
 // OTIDVs (/api/otidvs/)
@@ -218,10 +195,8 @@ impl GetOTAOptions {
 #[derive(Debug, Clone, Default, Builder, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct ListOTIDVsOptions {
-    /// 1-based page number.
-    #[builder(into)]
-    pub page: Option<u32>,
     /// Page size.
+    /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
     #[builder(into)]
     pub limit: Option<u32>,
     /// Keyset cursor.
@@ -229,6 +204,7 @@ pub struct ListOTIDVsOptions {
     pub cursor: Option<String>,
     /// Comma-separated field selector. Use
     /// [`SHAPE_OTIDVS_MINIMAL`](crate::SHAPE_OTIDVS_MINIMAL) or roll your own.
+    /// Unset sends [`SHAPE_OTIDVS_MINIMAL`](crate::SHAPE_OTIDVS_MINIMAL); an empty string sends no `shape`, so the API applies its own default.
     #[builder(into)]
     pub shape: Option<String>,
     /// Collapse nested objects into dot-separated keys.
@@ -244,10 +220,10 @@ pub struct ListOTIDVsOptions {
 
     /// Awarding agency CGAC code.
     #[builder(into)]
-    pub awarding_agency: Option<String>,
+    pub awarding_agency: Option<Pipe>,
     /// Funding agency CGAC code.
     #[builder(into)]
-    pub funding_agency: Option<String>,
+    pub funding_agency: Option<Pipe>,
     /// Procurement Instrument Identifier.
     #[builder(into)]
     pub piid: Option<String>,
@@ -256,7 +232,7 @@ pub struct ListOTIDVsOptions {
     pub recipient: Option<String>,
     /// Recipient UEI. Several UEIs joined by `|` match awards to any of them, up to 500 (Tango API 5.11.0).
     #[builder(into)]
-    pub uei: Option<String>,
+    pub uei: Option<Pipe>,
 
     /// `fiscal_year` filter.
     #[builder(into)]
@@ -298,18 +274,18 @@ pub struct ListOTIDVsOptions {
 
     /// PSC code.
     #[builder(into)]
-    pub psc: Option<String>,
+    pub psc: Option<Pipe>,
 
     /// Free-text search filter.
     #[builder(into)]
     pub search: Option<String>,
     /// Server-side sort spec (prefix `-` for descending).
     #[builder(into)]
-    pub ordering: Option<String>,
+    pub ordering: Option<Comma>,
 
     /// Filter by Tango award key (the detail-endpoint identifier). Supports multi-value OR via `|`.
     #[builder(into)]
-    pub key: Option<String>,
+    pub key: Option<Pipe>,
 
     /// Escape hatch for filter keys not yet first-classed.
     #[builder(default)]
@@ -317,18 +293,22 @@ pub struct ListOTIDVsOptions {
 }
 
 impl ListOTIDVsOptions {
-    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
-        apply_pagination(
+    pub(crate) fn to_query(&self) -> Result<Query> {
+        let mut q = Query::default();
+        push_cursor(
             &mut q,
-            self.page,
-            self.limit,
             self.cursor.as_deref(),
+            self.limit,
+            Some(DEFAULT_LIMIT),
+        );
+        push_shaping(
+            &mut q,
             self.shape.as_deref(),
+            Some(crate::SHAPE_OTIDVS_MINIMAL),
             self.flat,
             self.flat_lists,
+            self.joiner.as_deref(),
         );
-        push_opt(&mut q, "joiner", self.joiner.as_deref());
         push_opt(&mut q, "awarding_agency", self.awarding_agency.as_deref());
         push_opt(&mut q, "funding_agency", self.funding_agency.as_deref());
         push_opt(&mut q, "piid", self.piid.as_deref());
@@ -358,44 +338,16 @@ impl ListOTIDVsOptions {
         push_opt(&mut q, "psc", self.psc.as_deref());
         push_opt(&mut q, "search", self.search.as_deref());
         push_opt(&mut q, "ordering", self.ordering.as_deref());
-        for (k, v) in &self.extra {
-            if !v.is_empty() {
-                q.push((k.clone(), v.clone()));
-            }
-        }
-        q
+        apply_extra(&mut q, &self.extra)?;
+        Ok(q)
     }
 }
 
-/// Options for [`Client::get_otidv`].
-#[allow(clippy::upper_case_acronyms)]
-#[derive(Debug, Clone, Default, Builder, PartialEq, Eq)]
-#[non_exhaustive]
-pub struct GetOTIDVOptions {
-    /// Shape selector. When empty, the server returns its comprehensive default.
-    #[builder(into)]
-    pub shape: Option<String>,
-    /// Flatten nested objects into dot-separated keys.
-    #[builder(default)]
-    pub flat: bool,
-    /// When `flat=true`, also flatten list-valued nested fields.
-    #[builder(default)]
-    pub flat_lists: bool,
-}
-
-impl GetOTIDVOptions {
-    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
-        push_opt(&mut q, "shape", self.shape.as_deref());
-        if self.flat {
-            q.push(("flat".into(), "true".into()));
-        }
-        if self.flat_lists {
-            q.push(("flat_lists".into(), "true".into()));
-        }
-        q
-    }
-}
+shape_options!(
+    /// Options for [`Client::get_otidv`].
+    #[allow(clippy::upper_case_acronyms)]
+    GetOTIDVOptions
+);
 
 // ============================================================================
 // OTIDV awards (/api/otidvs/{key}/awards/)
@@ -408,16 +360,15 @@ impl GetOTIDVOptions {
 #[derive(Debug, Clone, Default, Builder, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct ListOTIDVAwardsOptions {
-    /// 1-based page number.
-    #[builder(into)]
-    pub page: Option<u32>,
     /// Page size.
+    /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
     #[builder(into)]
     pub limit: Option<u32>,
     /// Keyset cursor.
     #[builder(into)]
     pub cursor: Option<String>,
     /// Comma-separated field selector.
+    /// Unset sends [`SHAPE_CONTRACTS_MINIMAL`](crate::SHAPE_CONTRACTS_MINIMAL); an empty string sends no `shape`, so the API applies its own default.
     #[builder(into)]
     pub shape: Option<String>,
     /// Collapse nested objects into dot-separated keys.
@@ -433,10 +384,10 @@ pub struct ListOTIDVAwardsOptions {
 
     /// Awarding agency CGAC code.
     #[builder(into)]
-    pub awarding_agency: Option<String>,
+    pub awarding_agency: Option<Pipe>,
     /// Funding agency CGAC code.
     #[builder(into)]
-    pub funding_agency: Option<String>,
+    pub funding_agency: Option<Pipe>,
     /// Procurement Instrument Identifier.
     #[builder(into)]
     pub piid: Option<String>,
@@ -445,7 +396,7 @@ pub struct ListOTIDVAwardsOptions {
     pub recipient: Option<String>,
     /// Recipient UEI.
     #[builder(into)]
-    pub uei: Option<String>,
+    pub uei: Option<Pipe>,
 
     /// `fiscal_year` filter.
     #[builder(into)]
@@ -487,18 +438,18 @@ pub struct ListOTIDVAwardsOptions {
 
     /// PSC code.
     #[builder(into)]
-    pub psc: Option<String>,
+    pub psc: Option<Pipe>,
 
     /// Free-text search filter.
     #[builder(into)]
     pub search: Option<String>,
     /// Server-side sort spec.
     #[builder(into)]
-    pub ordering: Option<String>,
+    pub ordering: Option<Comma>,
 
     /// Filter by Tango award key (the detail-endpoint identifier). Supports multi-value OR via `|`.
     #[builder(into)]
-    pub key: Option<String>,
+    pub key: Option<Pipe>,
 
     /// Escape hatch for filter keys not yet first-classed.
     #[builder(default)]
@@ -506,18 +457,22 @@ pub struct ListOTIDVAwardsOptions {
 }
 
 impl ListOTIDVAwardsOptions {
-    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
-        apply_pagination(
+    pub(crate) fn to_query(&self) -> Result<Query> {
+        let mut q = Query::default();
+        push_cursor(
             &mut q,
-            self.page,
-            self.limit,
             self.cursor.as_deref(),
+            self.limit,
+            Some(DEFAULT_LIMIT),
+        );
+        push_shaping(
+            &mut q,
             self.shape.as_deref(),
+            Some(crate::SHAPE_CONTRACTS_MINIMAL),
             self.flat,
             self.flat_lists,
+            self.joiner.as_deref(),
         );
-        push_opt(&mut q, "joiner", self.joiner.as_deref());
         push_opt(&mut q, "awarding_agency", self.awarding_agency.as_deref());
         push_opt(&mut q, "funding_agency", self.funding_agency.as_deref());
         push_opt(&mut q, "piid", self.piid.as_deref());
@@ -547,12 +502,8 @@ impl ListOTIDVAwardsOptions {
         push_opt(&mut q, "psc", self.psc.as_deref());
         push_opt(&mut q, "search", self.search.as_deref());
         push_opt(&mut q, "ordering", self.ordering.as_deref());
-        for (k, v) in &self.extra {
-            if !v.is_empty() {
-                q.push((k.clone(), v.clone()));
-            }
-        }
-        q
+        apply_extra(&mut q, &self.extra)?;
+        Ok(q)
     }
 }
 
@@ -560,67 +511,67 @@ impl ListOTIDVAwardsOptions {
 // Client methods
 // ============================================================================
 
+paged!(cursor: ListOTAsOptions, ListOTIDVsOptions, ListOTIDVAwardsOptions);
+
 impl Client {
     /// `GET /api/otas/` — one page of Other Transaction Authority award actions.
-    pub async fn list_otas(&self, opts: ListOTAsOptions) -> Result<Page<Record>> {
-        let q = opts.to_query();
+    pub async fn list_otas(&self, opts: ListOTAsOptions) -> Result<Page<OTARecord>> {
+        let q = opts.to_query()?;
         self.get_page("/api/otas/", &q).await
     }
 
     /// `GET /api/otas/{key}/` — fetch a single OTA by key.
-    pub async fn get_ota(&self, key: &str, opts: Option<GetOTAOptions>) -> Result<Record> {
+    ///
+    /// Sends [`SHAPE_OTAS_MINIMAL`](crate::SHAPE_OTAS_MINIMAL) unless `opts` names a `shape`.
+    pub async fn get_ota(&self, key: &str, opts: Option<GetOTAOptions>) -> Result<OTARecord> {
         if key.is_empty() {
             return Err(Error::Validation {
                 message: "get_ota: key is required".into(),
                 response: None,
             });
         }
-        let q = opts.unwrap_or_default().to_query();
+        let q = opts
+            .unwrap_or_default()
+            .to_query(Some(crate::SHAPE_OTAS_MINIMAL));
         let path = format!("/api/otas/{}/", urlencoding(key));
-        self.get_json::<Record>(&path, &q).await
+        self.get_json::<OTARecord>(&path, &q).await
     }
 
     /// Stream every OTA matching `opts`.
-    pub fn iterate_otas(&self, opts: ListOTAsOptions) -> PageStream<Record> {
-        let opts = Arc::new(opts);
-        let fetch: FetchFn<Record> = Box::new(move |client, page, cursor| {
-            let mut next = (*opts).clone();
-            next.page = page;
-            next.cursor = cursor;
-            Box::pin(async move { client.list_otas(next).await })
-        });
-        PageStream::new(self.clone(), fetch)
+    pub fn iterate_otas(&self, opts: ListOTAsOptions) -> PageStream<OTARecord> {
+        PageStream::over(self, opts, move |client, next| async move {
+            client.list_otas(next).await
+        })
     }
 
     /// `GET /api/otidvs/` — one page of Other Transaction IDV parent records.
-    pub async fn list_otidvs(&self, opts: ListOTIDVsOptions) -> Result<Page<Record>> {
-        let q = opts.to_query();
+    pub async fn list_otidvs(&self, opts: ListOTIDVsOptions) -> Result<Page<OTIDVRecord>> {
+        let q = opts.to_query()?;
         self.get_page("/api/otidvs/", &q).await
     }
 
     /// `GET /api/otidvs/{key}/` — fetch a single OTIDV by key.
-    pub async fn get_otidv(&self, key: &str, opts: Option<GetOTIDVOptions>) -> Result<Record> {
+    ///
+    /// Sends [`SHAPE_OTIDVS_MINIMAL`](crate::SHAPE_OTIDVS_MINIMAL) unless `opts` names a `shape`.
+    pub async fn get_otidv(&self, key: &str, opts: Option<GetOTIDVOptions>) -> Result<OTIDVRecord> {
         if key.is_empty() {
             return Err(Error::Validation {
                 message: "get_otidv: key is required".into(),
                 response: None,
             });
         }
-        let q = opts.unwrap_or_default().to_query();
+        let q = opts
+            .unwrap_or_default()
+            .to_query(Some(crate::SHAPE_OTIDVS_MINIMAL));
         let path = format!("/api/otidvs/{}/", urlencoding(key));
-        self.get_json::<Record>(&path, &q).await
+        self.get_json::<OTIDVRecord>(&path, &q).await
     }
 
     /// Stream every OTIDV matching `opts`.
-    pub fn iterate_otidvs(&self, opts: ListOTIDVsOptions) -> PageStream<Record> {
-        let opts = Arc::new(opts);
-        let fetch: FetchFn<Record> = Box::new(move |client, page, cursor| {
-            let mut next = (*opts).clone();
-            next.page = page;
-            next.cursor = cursor;
-            Box::pin(async move { client.list_otidvs(next).await })
-        });
-        PageStream::new(self.clone(), fetch)
+    pub fn iterate_otidvs(&self, opts: ListOTIDVsOptions) -> PageStream<OTIDVRecord> {
+        PageStream::over(self, opts, move |client, next| async move {
+            client.list_otidvs(next).await
+        })
     }
 
     /// `GET /api/otidvs/{key}/awards/` — child awards under an OTIDV parent.
@@ -628,14 +579,14 @@ impl Client {
         &self,
         key: &str,
         opts: ListOTIDVAwardsOptions,
-    ) -> Result<Page<Record>> {
+    ) -> Result<Page<OTARecord>> {
         if key.is_empty() {
             return Err(Error::Validation {
                 message: "list_otidv_awards: key is required".into(),
                 response: None,
             });
         }
-        let q = opts.to_query();
+        let q = opts.to_query()?;
         let path = format!("/api/otidvs/{}/awards/", urlencoding(key));
         self.get_page(&path, &q).await
     }
@@ -645,17 +596,12 @@ impl Client {
         &self,
         key: &str,
         opts: ListOTIDVAwardsOptions,
-    ) -> PageStream<Record> {
-        let opts = Arc::new(opts);
-        let key = Arc::new(key.to_string());
-        let fetch: FetchFn<Record> = Box::new(move |client, page, cursor| {
-            let mut next = (*opts).clone();
-            next.page = page;
-            next.cursor = cursor;
+    ) -> PageStream<OTARecord> {
+        let key = key.to_string();
+        PageStream::over(self, opts, move |client, next| {
             let key = key.clone();
-            Box::pin(async move { client.list_otidv_awards(&key, next).await })
-        });
-        PageStream::new(self.clone(), fetch)
+            async move { client.list_otidv_awards(&key, next).await }
+        })
     }
 }
 
@@ -691,7 +637,7 @@ mod tests {
             .search("hypersonics")
             .ordering("-award_date")
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "awarding_agency").as_deref(), Some("9700"));
         assert_eq!(get_q(&q, "funding_agency").as_deref(), Some("9800"));
         assert_eq!(get_q(&q, "piid").as_deref(), Some("FA8650"));
@@ -707,10 +653,11 @@ mod tests {
     }
 
     #[test]
-    fn list_otas_zero_value_omitted() {
+    fn list_otas_unset_options_send_only_the_defaults() {
         let opts = ListOTAsOptions::builder().build();
-        let q = opts.to_query();
-        assert!(q.is_empty(), "expected empty query, got {q:?}");
+        let q = opts.to_query().expect("query");
+        assert_eq!(q.default_shape(), Some(crate::SHAPE_OTAS_MINIMAL));
+        assert_eq!(q, vec![("limit".to_string(), "25".to_string())]);
     }
 
     #[test]
@@ -718,19 +665,15 @@ mod tests {
         let mut extra = BTreeMap::new();
         extra.insert("custom_x".to_string(), "xval".to_string());
         let opts = ListOTAsOptions::builder().extra(extra).build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert!(q.contains(&("custom_x".into(), "xval".into())));
     }
 
     #[test]
-    fn list_otas_cursor_wins_over_page() {
-        let opts = ListOTAsOptions::builder()
-            .page(3u32)
-            .cursor("abc".to_string())
-            .build();
-        let q = opts.to_query();
+    fn list_otas_sends_cursor() {
+        let opts = ListOTAsOptions::builder().cursor("abc".to_string()).build();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "cursor").as_deref(), Some("abc"));
-        assert_eq!(get_q(&q, "page"), None);
     }
 
     #[test]
@@ -741,7 +684,7 @@ mod tests {
             .flat_lists(true)
             .joiner("__")
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(
             get_q(&q, "shape").as_deref(),
             Some(crate::SHAPE_OTAS_MINIMAL)
@@ -762,7 +705,7 @@ mod tests {
             .search("hypersonics")
             .ordering("-award_date")
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "awarding_agency").as_deref(), Some("9700"));
         assert_eq!(get_q(&q, "piid").as_deref(), Some("FA8650"));
         assert_eq!(get_q(&q, "uei").as_deref(), Some("UEI123"));
@@ -779,7 +722,7 @@ mod tests {
             .recipient("Acme")
             .search("kw")
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "awarding_agency").as_deref(), Some("9700"));
         assert_eq!(get_q(&q, "recipient").as_deref(), Some("Acme"));
         assert_eq!(get_q(&q, "search").as_deref(), Some("kw"));
@@ -826,14 +769,23 @@ mod tests {
 
     #[test]
     fn ota_family_key_filter_emits() {
-        let q = ListOTAsOptions::builder().key("K1").build().to_query();
+        let q = ListOTAsOptions::builder()
+            .key("K1")
+            .build()
+            .to_query()
+            .expect("query");
         assert_eq!(get_q(&q, "key").as_deref(), Some("K1"));
-        let q = ListOTIDVsOptions::builder().key("K2").build().to_query();
+        let q = ListOTIDVsOptions::builder()
+            .key("K2")
+            .build()
+            .to_query()
+            .expect("query");
         assert_eq!(get_q(&q, "key").as_deref(), Some("K2"));
         let q = ListOTIDVAwardsOptions::builder()
             .key("K3")
             .build()
-            .to_query();
+            .to_query()
+            .expect("query");
         assert_eq!(get_q(&q, "key").as_deref(), Some("K3"));
     }
 }

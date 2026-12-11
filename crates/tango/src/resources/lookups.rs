@@ -6,13 +6,19 @@
 
 use crate::client::Client;
 use crate::error::{Error, Result};
-use crate::internal::{apply_pagination, deprecated_ignored_setters, push_opt, push_opt_bool};
-use crate::pagination::{FetchFn, Page, PageStream};
+use crate::internal::{
+    apply_extra, push_opt, push_opt_bool, push_page, push_shaping, shape_options, Query,
+    DEFAULT_LIMIT,
+};
+use crate::models::{
+    AssistanceListingRecord, BusinessTypeRecord, DepartmentRecord, MasSinRecord, NaicsRecord,
+    OfficeRecord, OrganizationRecord, PscRecord,
+};
+use crate::pagination::{paged, Page, PageStream};
+use crate::params::Pipe;
 use crate::resources::agencies::urlencoding;
-use crate::Record;
 use bon::Builder;
 use std::collections::BTreeMap;
-use std::sync::Arc;
 
 // =====================================================================
 // Organizations
@@ -26,12 +32,11 @@ pub struct ListOrganizationsOptions {
     #[builder(into)]
     pub page: Option<u32>,
     /// Page size (server caps at 100).
+    /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
     #[builder(into)]
     pub limit: Option<u32>,
-    /// Keyset cursor (mutually exclusive with page).
-    #[builder(into)]
-    pub cursor: Option<String>,
     /// Comma-separated field selector.
+    /// Unset sends [`SHAPE_ORGANIZATIONS_MINIMAL`](crate::SHAPE_ORGANIZATIONS_MINIMAL); an empty string sends no `shape`, so the API applies its own default.
     #[builder(into)]
     pub shape: Option<String>,
     /// Collapse nested objects into dot-separated keys.
@@ -40,13 +45,16 @@ pub struct ListOrganizationsOptions {
     /// When [`flat`](Self::flat) is also true, flatten list-valued fields.
     #[builder(default)]
     pub flat_lists: bool,
+    /// Separator between flattened keys, sent only with [`flat`](Self::flat); the API defaults to `.`.
+    #[builder(into)]
+    pub joiner: Option<String>,
 
     /// Free-text search filter.
     #[builder(into)]
-    pub search: Option<String>,
-    /// Filter by organization type.
-    #[builder(into)]
-    pub r#type: Option<String>,
+    pub search: Option<Pipe>,
+    /// Organization types to match, any of them: `DEPARTMENT`, `AGENCY`, `MAJOR COMMAND`, `SUB COMMAND`, or `OFFICE`. Each is sent as its own `type=` key; the API ignores a value it doesn't know, so an unknown type matches nothing rather than failing.
+    #[builder(default, with = |types: impl IntoIterator<Item = impl Into<String>>| types.into_iter().map(Into::into).collect())]
+    pub r#type: Vec<String>,
     /// Filter by hierarchy level (e.g. `"1"` for departments).
     #[builder(into)]
     pub level: Option<String>,
@@ -66,29 +74,27 @@ pub struct ListOrganizationsOptions {
 }
 
 impl ListOrganizationsOptions {
-    fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
-        apply_pagination(
+    fn to_query(&self) -> Result<Query> {
+        let mut q = Query::default();
+        push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
+        push_shaping(
             &mut q,
-            self.page,
-            self.limit,
-            self.cursor.as_deref(),
             self.shape.as_deref(),
+            Some(crate::SHAPE_ORGANIZATIONS_MINIMAL),
             self.flat,
             self.flat_lists,
+            self.joiner.as_deref(),
         );
         push_opt(&mut q, "search", self.search.as_deref());
-        push_opt(&mut q, "type", self.r#type.as_deref());
+        for t in self.r#type.iter().filter(|t| !t.is_empty()) {
+            q.push(("type".into(), t.clone()));
+        }
         push_opt(&mut q, "level", self.level.as_deref());
         push_opt(&mut q, "cgac", self.cgac.as_deref());
         push_opt(&mut q, "parent", self.parent.as_deref());
         push_opt_bool(&mut q, "include_inactive", self.include_inactive);
-        for (k, v) in &self.extra {
-            if !v.is_empty() {
-                q.push((k.clone(), v.clone()));
-            }
-        }
-        q
+        apply_extra(&mut q, &self.extra)?;
+        Ok(q)
     }
 }
 
@@ -104,11 +110,9 @@ pub struct ListNaicsOptions {
     #[builder(into)]
     pub page: Option<u32>,
     /// Page size (server caps at 100).
+    /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
     #[builder(into)]
     pub limit: Option<u32>,
-    /// Keyset cursor.
-    #[builder(into)]
-    pub cursor: Option<String>,
     /// Comma-separated field selector.
     #[builder(into)]
     pub shape: Option<String>,
@@ -118,6 +122,9 @@ pub struct ListNaicsOptions {
     /// When [`flat`](Self::flat) is also true, flatten list-valued fields.
     #[builder(default)]
     pub flat_lists: bool,
+    /// Separator between flattened keys, sent only with [`flat`](Self::flat); the API defaults to `.`.
+    #[builder(into)]
+    pub joiner: Option<String>,
 
     /// Free-text search filter.
     #[builder(into)]
@@ -147,16 +154,16 @@ pub struct ListNaicsOptions {
 }
 
 impl ListNaicsOptions {
-    fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
-        apply_pagination(
+    fn to_query(&self) -> Result<Query> {
+        let mut q = Query::default();
+        push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
+        push_shaping(
             &mut q,
-            self.page,
-            self.limit,
-            self.cursor.as_deref(),
             self.shape.as_deref(),
+            None,
             self.flat,
             self.flat_lists,
+            self.joiner.as_deref(),
         );
         push_opt(&mut q, "search", self.search.as_deref());
         push_opt(&mut q, "revenue_limit", self.revenue_limit.as_deref());
@@ -181,12 +188,8 @@ impl ListNaicsOptions {
             "employee_limit_lte",
             self.employee_limit_lte.as_deref(),
         );
-        for (k, v) in &self.extra {
-            if !v.is_empty() {
-                q.push((k.clone(), v.clone()));
-            }
-        }
-        q
+        apply_extra(&mut q, &self.extra)?;
+        Ok(q)
     }
 }
 
@@ -202,11 +205,9 @@ pub struct ListPscOptions {
     #[builder(into)]
     pub page: Option<u32>,
     /// Page size (server caps at 100).
+    /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
     #[builder(into)]
     pub limit: Option<u32>,
-    /// Keyset cursor.
-    #[builder(into)]
-    pub cursor: Option<String>,
     /// Comma-separated field selector.
     #[builder(into)]
     pub shape: Option<String>,
@@ -216,13 +217,10 @@ pub struct ListPscOptions {
     /// When [`flat`](Self::flat) is also true, flatten list-valued fields.
     #[builder(default)]
     pub flat_lists: bool,
+    /// Separator between flattened keys, sent only with [`flat`](Self::flat); the API defaults to `.`.
+    #[builder(into)]
+    pub joiner: Option<String>,
 
-    /// Not sent: `/api/psc/` has no search, and the API returns 400 for a query param it doesn't read. Page through the list and match client-side.
-    #[deprecated(
-        note = "ignored and never sent; the endpoint has no search. Removed in the next major version."
-    )]
-    #[builder(into, setters(vis = "", name = search_internal))]
-    pub search: Option<String>,
     /// `Some(true)` returns only codes with contract award history. `Some(false)` is the same as unset: the server applies no filter.
     pub has_awards: Option<bool>,
 
@@ -231,27 +229,21 @@ pub struct ListPscOptions {
     pub extra: BTreeMap<String, String>,
 }
 
-deprecated_ignored_setters!(ListPscOptionsBuilder, list_psc_options_builder::SetSearch, Search, search / maybe_search => search_internal / maybe_search_internal, "ignored and never sent: /api/psc/ has no search. Removed in the next major version.");
-
 impl ListPscOptions {
-    fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
-        apply_pagination(
+    fn to_query(&self) -> Result<Query> {
+        let mut q = Query::default();
+        push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
+        push_shaping(
             &mut q,
-            self.page,
-            self.limit,
-            self.cursor.as_deref(),
             self.shape.as_deref(),
+            None,
             self.flat,
             self.flat_lists,
+            self.joiner.as_deref(),
         );
         push_opt_bool(&mut q, "has_awards", self.has_awards);
-        for (k, v) in &self.extra {
-            if !v.is_empty() {
-                q.push((k.clone(), v.clone()));
-            }
-        }
-        q
+        apply_extra(&mut q, &self.extra)?;
+        Ok(q)
     }
 }
 
@@ -267,11 +259,9 @@ pub struct ListMasSinsOptions {
     #[builder(into)]
     pub page: Option<u32>,
     /// Page size.
+    /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
     #[builder(into)]
     pub limit: Option<u32>,
-    /// Keyset cursor.
-    #[builder(into)]
-    pub cursor: Option<String>,
     /// Comma-separated field selector.
     #[builder(into)]
     pub shape: Option<String>,
@@ -281,6 +271,9 @@ pub struct ListMasSinsOptions {
     /// When [`flat`](Self::flat) is also true, flatten list-valued fields.
     #[builder(default)]
     pub flat_lists: bool,
+    /// Separator between flattened keys, sent only with [`flat`](Self::flat); the API defaults to `.`.
+    #[builder(into)]
+    pub joiner: Option<String>,
 
     /// Free-text search filter (SIN number, title, description).
     #[builder(into)]
@@ -292,24 +285,20 @@ pub struct ListMasSinsOptions {
 }
 
 impl ListMasSinsOptions {
-    fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
-        apply_pagination(
+    fn to_query(&self) -> Result<Query> {
+        let mut q = Query::default();
+        push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
+        push_shaping(
             &mut q,
-            self.page,
-            self.limit,
-            self.cursor.as_deref(),
             self.shape.as_deref(),
+            None,
             self.flat,
             self.flat_lists,
+            self.joiner.as_deref(),
         );
         push_opt(&mut q, "search", self.search.as_deref());
-        for (k, v) in &self.extra {
-            if !v.is_empty() {
-                q.push((k.clone(), v.clone()));
-            }
-        }
-        q
+        apply_extra(&mut q, &self.extra)?;
+        Ok(q)
     }
 }
 
@@ -325,11 +314,9 @@ pub struct ListAssistanceListingsOptions {
     #[builder(into)]
     pub page: Option<u32>,
     /// Page size.
+    /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
     #[builder(into)]
     pub limit: Option<u32>,
-    /// Keyset cursor.
-    #[builder(into)]
-    pub cursor: Option<String>,
     /// Comma-separated field selector.
     #[builder(into)]
     pub shape: Option<String>,
@@ -339,39 +326,29 @@ pub struct ListAssistanceListingsOptions {
     /// When [`flat`](Self::flat) is also true, flatten list-valued fields.
     #[builder(default)]
     pub flat_lists: bool,
-
-    /// Not sent: `/api/assistance_listings/` has no search, and the API returns 400 for a query param it doesn't read. Page through the list and match client-side.
-    #[deprecated(
-        note = "ignored and never sent; the endpoint has no search. Removed in the next major version."
-    )]
-    #[builder(into, setters(vis = "", name = search_internal))]
-    pub search: Option<String>,
+    /// Separator between flattened keys, sent only with [`flat`](Self::flat); the API defaults to `.`.
+    #[builder(into)]
+    pub joiner: Option<String>,
 
     /// Escape hatch for filter keys not first-classed here.
     #[builder(default)]
     pub extra: BTreeMap<String, String>,
 }
 
-deprecated_ignored_setters!(ListAssistanceListingsOptionsBuilder, list_assistance_listings_options_builder::SetSearch, Search, search / maybe_search => search_internal / maybe_search_internal, "ignored and never sent: /api/assistance_listings/ has no search. Removed in the next major version.");
-
 impl ListAssistanceListingsOptions {
-    fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
-        apply_pagination(
+    fn to_query(&self) -> Result<Query> {
+        let mut q = Query::default();
+        push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
+        push_shaping(
             &mut q,
-            self.page,
-            self.limit,
-            self.cursor.as_deref(),
             self.shape.as_deref(),
+            None,
             self.flat,
             self.flat_lists,
+            self.joiner.as_deref(),
         );
-        for (k, v) in &self.extra {
-            if !v.is_empty() {
-                q.push((k.clone(), v.clone()));
-            }
-        }
-        q
+        apply_extra(&mut q, &self.extra)?;
+        Ok(q)
     }
 }
 
@@ -387,11 +364,9 @@ pub struct ListBusinessTypesOptions {
     #[builder(into)]
     pub page: Option<u32>,
     /// Page size.
+    /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
     #[builder(into)]
     pub limit: Option<u32>,
-    /// Keyset cursor.
-    #[builder(into)]
-    pub cursor: Option<String>,
     /// Comma-separated field selector.
     #[builder(into)]
     pub shape: Option<String>,
@@ -401,39 +376,29 @@ pub struct ListBusinessTypesOptions {
     /// When [`flat`](Self::flat) is also true, flatten list-valued fields.
     #[builder(default)]
     pub flat_lists: bool,
-
-    /// Not sent: `/api/business_types/` has no search, and the API returns 400 for a query param it doesn't read. Page through the list and match client-side.
-    #[deprecated(
-        note = "ignored and never sent; the endpoint has no search. Removed in the next major version."
-    )]
-    #[builder(into, setters(vis = "", name = search_internal))]
-    pub search: Option<String>,
+    /// Separator between flattened keys, sent only with [`flat`](Self::flat); the API defaults to `.`.
+    #[builder(into)]
+    pub joiner: Option<String>,
 
     /// Escape hatch for filter keys not first-classed here.
     #[builder(default)]
     pub extra: BTreeMap<String, String>,
 }
 
-deprecated_ignored_setters!(ListBusinessTypesOptionsBuilder, list_business_types_options_builder::SetSearch, Search, search / maybe_search => search_internal / maybe_search_internal, "ignored and never sent: /api/business_types/ has no search. Removed in the next major version.");
-
 impl ListBusinessTypesOptions {
-    fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
-        apply_pagination(
+    fn to_query(&self) -> Result<Query> {
+        let mut q = Query::default();
+        push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
+        push_shaping(
             &mut q,
-            self.page,
-            self.limit,
-            self.cursor.as_deref(),
             self.shape.as_deref(),
+            None,
             self.flat,
             self.flat_lists,
+            self.joiner.as_deref(),
         );
-        for (k, v) in &self.extra {
-            if !v.is_empty() {
-                q.push((k.clone(), v.clone()));
-            }
-        }
-        q
+        apply_extra(&mut q, &self.extra)?;
+        Ok(q)
     }
 }
 
@@ -449,11 +414,9 @@ pub struct ListOfficesOptions {
     #[builder(into)]
     pub page: Option<u32>,
     /// Page size.
+    /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
     #[builder(into)]
     pub limit: Option<u32>,
-    /// Keyset cursor.
-    #[builder(into)]
-    pub cursor: Option<String>,
     /// Comma-separated field selector.
     #[builder(into)]
     pub shape: Option<String>,
@@ -463,10 +426,13 @@ pub struct ListOfficesOptions {
     /// When [`flat`](Self::flat) is also true, flatten list-valued fields.
     #[builder(default)]
     pub flat_lists: bool,
+    /// Separator between flattened keys, sent only with [`flat`](Self::flat); the API defaults to `.`.
+    #[builder(into)]
+    pub joiner: Option<String>,
 
     /// Free-text search filter (office name, code).
     #[builder(into)]
-    pub search: Option<String>,
+    pub search: Option<Pipe>,
 
     /// Escape hatch for filter keys not first-classed here.
     #[builder(default)]
@@ -474,24 +440,20 @@ pub struct ListOfficesOptions {
 }
 
 impl ListOfficesOptions {
-    fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
-        apply_pagination(
+    fn to_query(&self) -> Result<Query> {
+        let mut q = Query::default();
+        push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
+        push_shaping(
             &mut q,
-            self.page,
-            self.limit,
-            self.cursor.as_deref(),
             self.shape.as_deref(),
+            None,
             self.flat,
             self.flat_lists,
+            self.joiner.as_deref(),
         );
         push_opt(&mut q, "search", self.search.as_deref());
-        for (k, v) in &self.extra {
-            if !v.is_empty() {
-                q.push((k.clone(), v.clone()));
-            }
-        }
-        q
+        apply_extra(&mut q, &self.extra)?;
+        Ok(q)
     }
 }
 
@@ -511,11 +473,9 @@ pub struct ListDepartmentsOptions {
     #[builder(into)]
     pub page: Option<u32>,
     /// Page size.
+    /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
     #[builder(into)]
     pub limit: Option<u32>,
-    /// Keyset cursor.
-    #[builder(into)]
-    pub cursor: Option<String>,
     /// Comma-separated field selector.
     #[builder(into)]
     pub shape: Option<String>,
@@ -525,39 +485,29 @@ pub struct ListDepartmentsOptions {
     /// When [`flat`](Self::flat) is also true, flatten list-valued fields.
     #[builder(default)]
     pub flat_lists: bool,
-
-    /// Not sent: `/api/departments/` has no search, and the API returns 400 for a query param it doesn't read. Use [`ListOrganizationsOptions`] with `search` and `level = "1"`.
-    #[deprecated(
-        note = "ignored and never sent; use `list_organizations` with `search` and `level = \"1\"`. Removed in the next major version."
-    )]
-    #[builder(into, setters(vis = "", name = search_internal))]
-    pub search: Option<String>,
+    /// Separator between flattened keys, sent only with [`flat`](Self::flat); the API defaults to `.`.
+    #[builder(into)]
+    pub joiner: Option<String>,
 
     /// Escape hatch for filter keys not first-classed here.
     #[builder(default)]
     pub extra: BTreeMap<String, String>,
 }
 
-deprecated_ignored_setters!(ListDepartmentsOptionsBuilder, list_departments_options_builder::SetSearch, Search, search / maybe_search => search_internal / maybe_search_internal, "ignored and never sent: /api/departments/ has no search; use `list_organizations` with `search` and `level = \"1\"`. Removed in the next major version.");
-
 impl ListDepartmentsOptions {
-    fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
-        apply_pagination(
+    fn to_query(&self) -> Result<Query> {
+        let mut q = Query::default();
+        push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
+        push_shaping(
             &mut q,
-            self.page,
-            self.limit,
-            self.cursor.as_deref(),
             self.shape.as_deref(),
+            None,
             self.flat,
             self.flat_lists,
+            self.joiner.as_deref(),
         );
-        for (k, v) in &self.extra {
-            if !v.is_empty() {
-                q.push((k.clone(), v.clone()));
-            }
-        }
-        q
+        apply_extra(&mut q, &self.extra)?;
+        Ok(q)
     }
 }
 
@@ -565,29 +515,78 @@ impl ListDepartmentsOptions {
 // Client methods
 // =====================================================================
 
+shape_options!(
+    /// Options for [`Client::get_organization`].
+    GetOrganizationOptions
+);
+
+shape_options!(
+    /// Options for [`Client::get_naics`].
+    GetNaicsOptions
+);
+
+shape_options!(
+    /// Options for [`Client::get_psc`].
+    GetPscOptions
+);
+
+shape_options!(
+    /// Options for [`Client::get_mas_sin`].
+    GetMasSinOptions
+);
+
+shape_options!(
+    /// Options for [`Client::get_assistance_listing`].
+    GetAssistanceListingOptions
+);
+
+shape_options!(
+    /// Options for [`Client::get_business_type`].
+    GetBusinessTypeOptions
+);
+
+shape_options!(
+    /// Options for [`Client::get_office`].
+    GetOfficeOptions
+);
+
+shape_options!(
+    /// Options for [`Client::get_department`].
+    GetDepartmentOptions
+);
+
+paged!(page: ListOrganizationsOptions, ListNaicsOptions, ListPscOptions, ListMasSinsOptions, ListAssistanceListingsOptions, ListBusinessTypesOptions, ListOfficesOptions, ListDepartmentsOptions);
+
 impl Client {
     // ----- Organizations -----
 
     /// `GET /api/organizations/` — one page of organization records.
-    pub async fn list_organizations(&self, opts: ListOrganizationsOptions) -> Result<Page<Record>> {
-        let q = opts.to_query();
+    pub async fn list_organizations(
+        &self,
+        opts: ListOrganizationsOptions,
+    ) -> Result<Page<OrganizationRecord>> {
+        let q = opts.to_query()?;
         self.get_page("/api/organizations/", &q).await
     }
 
     /// Stream every organization record matching `opts`.
-    pub fn iterate_organizations(&self, opts: ListOrganizationsOptions) -> PageStream<Record> {
-        let opts = Arc::new(opts);
-        let fetch: FetchFn<Record> = Box::new(move |client, page, cursor| {
-            let mut next = (*opts).clone();
-            next.page = page;
-            next.cursor = cursor;
-            Box::pin(async move { client.list_organizations(next).await })
-        });
-        PageStream::new(self.clone(), fetch)
+    pub fn iterate_organizations(
+        &self,
+        opts: ListOrganizationsOptions,
+    ) -> PageStream<OrganizationRecord> {
+        PageStream::over(self, opts, move |client, next| async move {
+            client.list_organizations(next).await
+        })
     }
 
     /// `GET /api/organizations/{key}/` — fetch a single organization.
-    pub async fn get_organization(&self, key: &str) -> Result<Record> {
+    ///
+    /// Sends [`SHAPE_ORGANIZATIONS_MINIMAL`](crate::SHAPE_ORGANIZATIONS_MINIMAL) unless `opts` names a `shape`.
+    pub async fn get_organization(
+        &self,
+        key: &str,
+        opts: Option<GetOrganizationOptions>,
+    ) -> Result<OrganizationRecord> {
         if key.is_empty() {
             return Err(Error::Validation {
                 message: "get_organization: organization key is required".into(),
@@ -595,31 +594,36 @@ impl Client {
             });
         }
         let path = format!("/api/organizations/{}/", urlencoding(key));
-        self.get_json::<Record>(&path, &[]).await
+        self.get_json::<OrganizationRecord>(
+            &path,
+            &opts
+                .unwrap_or_default()
+                .to_query(Some(crate::SHAPE_ORGANIZATIONS_MINIMAL)),
+        )
+        .await
     }
 
     // ----- NAICS -----
 
     /// `GET /api/naics/` — one page of NAICS records.
-    pub async fn list_naics(&self, opts: ListNaicsOptions) -> Result<Page<Record>> {
-        let q = opts.to_query();
+    pub async fn list_naics(&self, opts: ListNaicsOptions) -> Result<Page<NaicsRecord>> {
+        let q = opts.to_query()?;
         self.get_page("/api/naics/", &q).await
     }
 
     /// Stream every NAICS record matching `opts`.
-    pub fn iterate_naics(&self, opts: ListNaicsOptions) -> PageStream<Record> {
-        let opts = Arc::new(opts);
-        let fetch: FetchFn<Record> = Box::new(move |client, page, cursor| {
-            let mut next = (*opts).clone();
-            next.page = page;
-            next.cursor = cursor;
-            Box::pin(async move { client.list_naics(next).await })
-        });
-        PageStream::new(self.clone(), fetch)
+    pub fn iterate_naics(&self, opts: ListNaicsOptions) -> PageStream<NaicsRecord> {
+        PageStream::over(self, opts, move |client, next| async move {
+            client.list_naics(next).await
+        })
     }
 
     /// `GET /api/naics/{code}/` — fetch a single NAICS record.
-    pub async fn get_naics(&self, code: &str) -> Result<Record> {
+    pub async fn get_naics(
+        &self,
+        code: &str,
+        opts: Option<GetNaicsOptions>,
+    ) -> Result<NaicsRecord> {
         if code.is_empty() {
             return Err(Error::Validation {
                 message: "get_naics: NAICS code is required".into(),
@@ -627,31 +631,27 @@ impl Client {
             });
         }
         let path = format!("/api/naics/{}/", urlencoding(code));
-        self.get_json::<Record>(&path, &[]).await
+        self.get_json::<NaicsRecord>(&path, &opts.unwrap_or_default().to_query(None))
+            .await
     }
 
     // ----- PSC -----
 
     /// `GET /api/psc/` — one page of PSC (Product/Service Code) records.
-    pub async fn list_psc(&self, opts: ListPscOptions) -> Result<Page<Record>> {
-        let q = opts.to_query();
+    pub async fn list_psc(&self, opts: ListPscOptions) -> Result<Page<PscRecord>> {
+        let q = opts.to_query()?;
         self.get_page("/api/psc/", &q).await
     }
 
     /// Stream every PSC record matching `opts`.
-    pub fn iterate_psc(&self, opts: ListPscOptions) -> PageStream<Record> {
-        let opts = Arc::new(opts);
-        let fetch: FetchFn<Record> = Box::new(move |client, page, cursor| {
-            let mut next = (*opts).clone();
-            next.page = page;
-            next.cursor = cursor;
-            Box::pin(async move { client.list_psc(next).await })
-        });
-        PageStream::new(self.clone(), fetch)
+    pub fn iterate_psc(&self, opts: ListPscOptions) -> PageStream<PscRecord> {
+        PageStream::over(self, opts, move |client, next| async move {
+            client.list_psc(next).await
+        })
     }
 
     /// `GET /api/psc/{code}/` — fetch a single PSC record.
-    pub async fn get_psc(&self, code: &str) -> Result<Record> {
+    pub async fn get_psc(&self, code: &str, opts: Option<GetPscOptions>) -> Result<PscRecord> {
         if code.is_empty() {
             return Err(Error::Validation {
                 message: "get_psc: PSC code is required".into(),
@@ -659,31 +659,31 @@ impl Client {
             });
         }
         let path = format!("/api/psc/{}/", urlencoding(code));
-        self.get_json::<Record>(&path, &[]).await
+        self.get_json::<PscRecord>(&path, &opts.unwrap_or_default().to_query(None))
+            .await
     }
 
     // ----- MAS SINs -----
 
     /// `GET /api/mas_sins/` — one page of GSA MAS Special Item Number records.
-    pub async fn list_mas_sins(&self, opts: ListMasSinsOptions) -> Result<Page<Record>> {
-        let q = opts.to_query();
+    pub async fn list_mas_sins(&self, opts: ListMasSinsOptions) -> Result<Page<MasSinRecord>> {
+        let q = opts.to_query()?;
         self.get_page("/api/mas_sins/", &q).await
     }
 
     /// Stream every MAS SIN record matching `opts`.
-    pub fn iterate_mas_sins(&self, opts: ListMasSinsOptions) -> PageStream<Record> {
-        let opts = Arc::new(opts);
-        let fetch: FetchFn<Record> = Box::new(move |client, page, cursor| {
-            let mut next = (*opts).clone();
-            next.page = page;
-            next.cursor = cursor;
-            Box::pin(async move { client.list_mas_sins(next).await })
-        });
-        PageStream::new(self.clone(), fetch)
+    pub fn iterate_mas_sins(&self, opts: ListMasSinsOptions) -> PageStream<MasSinRecord> {
+        PageStream::over(self, opts, move |client, next| async move {
+            client.list_mas_sins(next).await
+        })
     }
 
     /// `GET /api/mas_sins/{sin}/` — fetch a single MAS SIN record.
-    pub async fn get_mas_sin(&self, sin: &str) -> Result<Record> {
+    pub async fn get_mas_sin(
+        &self,
+        sin: &str,
+        opts: Option<GetMasSinOptions>,
+    ) -> Result<MasSinRecord> {
         if sin.is_empty() {
             return Err(Error::Validation {
                 message: "get_mas_sin: MAS SIN is required".into(),
@@ -691,7 +691,8 @@ impl Client {
             });
         }
         let path = format!("/api/mas_sins/{}/", urlencoding(sin));
-        self.get_json::<Record>(&path, &[]).await
+        self.get_json::<MasSinRecord>(&path, &opts.unwrap_or_default().to_query(None))
+            .await
     }
 
     // ----- Assistance Listings -----
@@ -700,8 +701,8 @@ impl Client {
     pub async fn list_assistance_listings(
         &self,
         opts: ListAssistanceListingsOptions,
-    ) -> Result<Page<Record>> {
-        let q = opts.to_query();
+    ) -> Result<Page<AssistanceListingRecord>> {
+        let q = opts.to_query()?;
         self.get_page("/api/assistance_listings/", &q).await
     }
 
@@ -709,20 +710,19 @@ impl Client {
     pub fn iterate_assistance_listings(
         &self,
         opts: ListAssistanceListingsOptions,
-    ) -> PageStream<Record> {
-        let opts = Arc::new(opts);
-        let fetch: FetchFn<Record> = Box::new(move |client, page, cursor| {
-            let mut next = (*opts).clone();
-            next.page = page;
-            next.cursor = cursor;
-            Box::pin(async move { client.list_assistance_listings(next).await })
-        });
-        PageStream::new(self.clone(), fetch)
+    ) -> PageStream<AssistanceListingRecord> {
+        PageStream::over(self, opts, move |client, next| async move {
+            client.list_assistance_listings(next).await
+        })
     }
 
     /// `GET /api/assistance_listings/{number}/` — fetch a single Assistance
     /// Listing (CFDA program) by its CFDA number (e.g. `"10.001"`).
-    pub async fn get_assistance_listing(&self, number: &str) -> Result<Record> {
+    pub async fn get_assistance_listing(
+        &self,
+        number: &str,
+        opts: Option<GetAssistanceListingOptions>,
+    ) -> Result<AssistanceListingRecord> {
         if number.is_empty() {
             return Err(Error::Validation {
                 message: "get_assistance_listing: assistance listing number is required".into(),
@@ -730,7 +730,8 @@ impl Client {
             });
         }
         let path = format!("/api/assistance_listings/{}/", urlencoding(number));
-        self.get_json::<Record>(&path, &[]).await
+        self.get_json::<AssistanceListingRecord>(&path, &opts.unwrap_or_default().to_query(None))
+            .await
     }
 
     // ----- Business Types -----
@@ -740,26 +741,28 @@ impl Client {
     pub async fn list_business_types(
         &self,
         opts: ListBusinessTypesOptions,
-    ) -> Result<Page<Record>> {
-        let q = opts.to_query();
+    ) -> Result<Page<BusinessTypeRecord>> {
+        let q = opts.to_query()?;
         self.get_page("/api/business_types/", &q).await
     }
 
     /// Stream every business-type record matching `opts`.
-    pub fn iterate_business_types(&self, opts: ListBusinessTypesOptions) -> PageStream<Record> {
-        let opts = Arc::new(opts);
-        let fetch: FetchFn<Record> = Box::new(move |client, page, cursor| {
-            let mut next = (*opts).clone();
-            next.page = page;
-            next.cursor = cursor;
-            Box::pin(async move { client.list_business_types(next).await })
-        });
-        PageStream::new(self.clone(), fetch)
+    pub fn iterate_business_types(
+        &self,
+        opts: ListBusinessTypesOptions,
+    ) -> PageStream<BusinessTypeRecord> {
+        PageStream::over(self, opts, move |client, next| async move {
+            client.list_business_types(next).await
+        })
     }
 
     /// `GET /api/business_types/{code}/` — fetch a single business-type
     /// reference record by its short code.
-    pub async fn get_business_type(&self, code: &str) -> Result<Record> {
+    pub async fn get_business_type(
+        &self,
+        code: &str,
+        opts: Option<GetBusinessTypeOptions>,
+    ) -> Result<BusinessTypeRecord> {
         if code.is_empty() {
             return Err(Error::Validation {
                 message: "get_business_type: business type code is required".into(),
@@ -767,32 +770,32 @@ impl Client {
             });
         }
         let path = format!("/api/business_types/{}/", urlencoding(code));
-        self.get_json::<Record>(&path, &[]).await
+        self.get_json::<BusinessTypeRecord>(&path, &opts.unwrap_or_default().to_query(None))
+            .await
     }
 
     // ----- Offices -----
 
     /// `GET /api/offices/` — one page of federal contracting office records.
-    pub async fn list_offices(&self, opts: ListOfficesOptions) -> Result<Page<Record>> {
-        let q = opts.to_query();
+    pub async fn list_offices(&self, opts: ListOfficesOptions) -> Result<Page<OfficeRecord>> {
+        let q = opts.to_query()?;
         self.get_page("/api/offices/", &q).await
     }
 
     /// Stream every office record matching `opts`.
-    pub fn iterate_offices(&self, opts: ListOfficesOptions) -> PageStream<Record> {
-        let opts = Arc::new(opts);
-        let fetch: FetchFn<Record> = Box::new(move |client, page, cursor| {
-            let mut next = (*opts).clone();
-            next.page = page;
-            next.cursor = cursor;
-            Box::pin(async move { client.list_offices(next).await })
-        });
-        PageStream::new(self.clone(), fetch)
+    pub fn iterate_offices(&self, opts: ListOfficesOptions) -> PageStream<OfficeRecord> {
+        PageStream::over(self, opts, move |client, next| async move {
+            client.list_offices(next).await
+        })
     }
 
     /// `GET /api/offices/{code}/` — fetch a single office record by its
     /// FPDS-NG office code.
-    pub async fn get_office(&self, code: &str) -> Result<Record> {
+    pub async fn get_office(
+        &self,
+        code: &str,
+        opts: Option<GetOfficeOptions>,
+    ) -> Result<OfficeRecord> {
         if code.is_empty() {
             return Err(Error::Validation {
                 message: "get_office: office code is required".into(),
@@ -800,7 +803,8 @@ impl Client {
             });
         }
         let path = format!("/api/offices/{}/", urlencoding(code));
-        self.get_json::<Record>(&path, &[]).await
+        self.get_json::<OfficeRecord>(&path, &opts.unwrap_or_default().to_query(None))
+            .await
     }
 
     // ----- Departments -----
@@ -810,28 +814,33 @@ impl Client {
     /// Prefer [`Client::list_organizations`] with `level = "1"` for new code.
     /// The standalone `/api/departments/` endpoint is retained for backward
     /// compatibility.
-    pub async fn list_departments(&self, opts: ListDepartmentsOptions) -> Result<Page<Record>> {
-        let q = opts.to_query();
+    pub async fn list_departments(
+        &self,
+        opts: ListDepartmentsOptions,
+    ) -> Result<Page<DepartmentRecord>> {
+        let q = opts.to_query()?;
         self.get_page("/api/departments/", &q).await
     }
 
     /// Stream every department record matching `opts`.
-    pub fn iterate_departments(&self, opts: ListDepartmentsOptions) -> PageStream<Record> {
-        let opts = Arc::new(opts);
-        let fetch: FetchFn<Record> = Box::new(move |client, page, cursor| {
-            let mut next = (*opts).clone();
-            next.page = page;
-            next.cursor = cursor;
-            Box::pin(async move { client.list_departments(next).await })
-        });
-        PageStream::new(self.clone(), fetch)
+    pub fn iterate_departments(
+        &self,
+        opts: ListDepartmentsOptions,
+    ) -> PageStream<DepartmentRecord> {
+        PageStream::over(self, opts, move |client, next| async move {
+            client.list_departments(next).await
+        })
     }
 
     /// `GET /api/departments/{code}/` — fetch a single department by code (e.g. `"97"` for DoD).
     ///
     /// The API's department `code` is an integer, so the returned record carries it as a JSON number (`97`), not a string.
     /// An agency's nested `department.code` is the same integer, while the agency's own `code` is a string (`"9700"`).
-    pub async fn get_department(&self, code: &str) -> Result<Record> {
+    pub async fn get_department(
+        &self,
+        code: &str,
+        opts: Option<GetDepartmentOptions>,
+    ) -> Result<DepartmentRecord> {
         if code.is_empty() {
             return Err(Error::Validation {
                 message: "get_department: department code is required".into(),
@@ -839,7 +848,8 @@ impl Client {
             });
         }
         let path = format!("/api/departments/{}/", urlencoding(code));
-        self.get_json::<Record>(&path, &[]).await
+        self.get_json::<DepartmentRecord>(&path, &opts.unwrap_or_default().to_query(None))
+            .await
     }
 }
 
@@ -856,9 +866,13 @@ mod tests {
         let q = ListPscOptions::builder()
             .has_awards(true)
             .build()
-            .to_query();
+            .to_query()
+            .expect("query");
         assert_eq!(get_q(&q, "has_awards").as_deref(), Some("true"));
-        assert!(ListPscOptions::builder().build().to_query().is_empty());
+        assert_eq!(
+            ListPscOptions::builder().build().to_query().expect("query"),
+            vec![("limit".to_string(), "25".to_string())]
+        );
     }
 
     // ----- Organizations -----
@@ -867,15 +881,15 @@ mod tests {
     fn organizations_emits_filters() {
         let opts = ListOrganizationsOptions::builder()
             .search("Defense")
-            .r#type("agency")
+            .r#type(["AGENCY"])
             .level("1")
             .cgac("097")
             .parent("DOD")
             .include_inactive(false)
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "search").as_deref(), Some("Defense"));
-        assert_eq!(get_q(&q, "type").as_deref(), Some("agency"));
+        assert_eq!(get_q(&q, "type").as_deref(), Some("AGENCY"));
         assert_eq!(get_q(&q, "level").as_deref(), Some("1"));
         assert_eq!(get_q(&q, "cgac").as_deref(), Some("097"));
         assert_eq!(get_q(&q, "parent").as_deref(), Some("DOD"));
@@ -885,7 +899,7 @@ mod tests {
     #[tokio::test]
     async fn get_organization_empty_key_is_validation() {
         let c = Client::builder().api_key("k").build().expect("client");
-        let err = c.get_organization("").await.expect_err("must error");
+        let err = c.get_organization("", None).await.expect_err("must error");
         assert!(matches!(err, Error::Validation { .. }));
     }
 
@@ -898,7 +912,7 @@ mod tests {
             .revenue_limit_gte("1000000")
             .employee_limit_lte("500")
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "search").as_deref(), Some("software"));
         assert_eq!(get_q(&q, "revenue_limit_gte").as_deref(), Some("1000000"));
         assert_eq!(get_q(&q, "employee_limit_lte").as_deref(), Some("500"));
@@ -907,46 +921,16 @@ mod tests {
     #[tokio::test]
     async fn get_naics_empty_code_is_validation() {
         let c = Client::builder().api_key("k").build().expect("client");
-        let err = c.get_naics("").await.expect_err("must error");
+        let err = c.get_naics("", None).await.expect_err("must error");
         assert!(matches!(err, Error::Validation { .. }));
     }
 
     // ----- PSC -----
 
-    #[test]
-    #[allow(deprecated)]
-    fn lookups_without_search_never_send_it() {
-        let only_limit = vec![("limit".to_string(), "5".to_string())];
-        let q = ListPscOptions::builder()
-            .limit(5u32)
-            .search("services")
-            .build()
-            .to_query();
-        assert_eq!(q, only_limit);
-        let q = ListAssistanceListingsOptions::builder()
-            .limit(5u32)
-            .search("10.001")
-            .build()
-            .to_query();
-        assert_eq!(q, only_limit);
-        let q = ListBusinessTypesOptions::builder()
-            .limit(5u32)
-            .search("8(a)")
-            .build()
-            .to_query();
-        assert_eq!(q, only_limit);
-        let q = ListDepartmentsOptions::builder()
-            .limit(5u32)
-            .search("Defense")
-            .build()
-            .to_query();
-        assert_eq!(q, only_limit);
-    }
-
     #[tokio::test]
     async fn get_psc_empty_code_is_validation() {
         let c = Client::builder().api_key("k").build().expect("client");
-        let err = c.get_psc("").await.expect_err("must error");
+        let err = c.get_psc("", None).await.expect_err("must error");
         assert!(matches!(err, Error::Validation { .. }));
     }
 
@@ -955,14 +939,14 @@ mod tests {
     #[test]
     fn mas_sins_emits_search() {
         let opts = ListMasSinsOptions::builder().search("54151S").build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "search").as_deref(), Some("54151S"));
     }
 
     #[tokio::test]
     async fn get_mas_sin_empty_is_validation() {
         let c = Client::builder().api_key("k").build().expect("client");
-        let err = c.get_mas_sin("").await.expect_err("must error");
+        let err = c.get_mas_sin("", None).await.expect_err("must error");
         assert!(matches!(err, Error::Validation { .. }));
     }
 
@@ -974,7 +958,7 @@ mod tests {
             .page(2u32)
             .limit(50u32)
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "page").as_deref(), Some("2"));
         assert_eq!(get_q(&q, "limit").as_deref(), Some("50"));
     }
@@ -982,7 +966,10 @@ mod tests {
     #[tokio::test]
     async fn get_assistance_listing_empty_is_validation() {
         let c = Client::builder().api_key("k").build().expect("client");
-        let err = c.get_assistance_listing("").await.expect_err("must error");
+        let err = c
+            .get_assistance_listing("", None)
+            .await
+            .expect_err("must error");
         assert!(matches!(err, Error::Validation { .. }));
     }
 
@@ -993,14 +980,14 @@ mod tests {
         let opts = ListBusinessTypesOptions::builder()
             .shape("code,name")
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "shape").as_deref(), Some("code,name"));
     }
 
     #[tokio::test]
     async fn get_business_type_empty_is_validation() {
         let c = Client::builder().api_key("k").build().expect("client");
-        let err = c.get_business_type("").await.expect_err("must error");
+        let err = c.get_business_type("", None).await.expect_err("must error");
         assert!(matches!(err, Error::Validation { .. }));
     }
 
@@ -1009,32 +996,23 @@ mod tests {
     #[test]
     fn offices_emits_search() {
         let opts = ListOfficesOptions::builder().search("FA8650").build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "search").as_deref(), Some("FA8650"));
     }
 
     #[tokio::test]
     async fn get_office_empty_is_validation() {
         let c = Client::builder().api_key("k").build().expect("client");
-        let err = c.get_office("").await.expect_err("must error");
+        let err = c.get_office("", None).await.expect_err("must error");
         assert!(matches!(err, Error::Validation { .. }));
     }
 
     // ----- Departments -----
 
-    #[test]
-    fn departments_passes_cursor() {
-        let opts = ListDepartmentsOptions::builder()
-            .cursor("abc".to_string())
-            .build();
-        let q = opts.to_query();
-        assert_eq!(get_q(&q, "cursor").as_deref(), Some("abc"));
-    }
-
     #[tokio::test]
     async fn get_department_empty_is_validation() {
         let c = Client::builder().api_key("k").build().expect("client");
-        let err = c.get_department("").await.expect_err("must error");
+        let err = c.get_department("", None).await.expect_err("must error");
         assert!(matches!(err, Error::Validation { .. }));
     }
 
@@ -1045,7 +1023,7 @@ mod tests {
         let mut extra = BTreeMap::new();
         extra.insert("custom".into(), "value".into());
         let opts = ListNaicsOptions::builder().extra(extra).build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "custom").as_deref(), Some("value"));
     }
 
@@ -1054,7 +1032,7 @@ mod tests {
         let mut extra = BTreeMap::new();
         extra.insert("skip".into(), String::new());
         let opts = ListPscOptions::builder().extra(extra).build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         assert_eq!(get_q(&q, "skip"), None);
     }
 }

@@ -6,15 +6,60 @@
 
 use crate::client::Client;
 use crate::error::{Error, Result};
+use crate::internal::{push_opt_u32, push_page, Query, DEFAULT_LIMIT};
 use crate::models::{
     WebhookAlert, WebhookAlertCreateInput, WebhookAlertUpdateInput, WebhookEndpoint,
     WebhookEndpointCreateInput, WebhookEndpointUpdateInput, WebhookEventTypesResponse,
     WebhookSamplePayloadResponse, WebhookTestDeliveryResult,
 };
-use crate::pagination::Page;
+use crate::pagination::{paged, Page, PageStream};
 use crate::resources::agencies::urlencoding;
-use crate::ListOptions;
+use bon::Builder;
 use serde::Serialize;
+
+/// Options for [`Client::list_webhook_endpoints`]: paging only.
+#[derive(Debug, Clone, Default, Builder, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct ListWebhookEndpointsOptions {
+    /// 1-based page number.
+    #[builder(into)]
+    pub page: Option<u32>,
+    /// Page size.
+    /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
+    #[builder(into)]
+    pub limit: Option<u32>,
+}
+
+impl ListWebhookEndpointsOptions {
+    fn to_query(&self) -> Query {
+        let mut q = Query::default();
+        push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
+        q
+    }
+}
+
+/// Options for [`Client::list_webhook_alerts`]: paging only.
+///
+/// The route reads its page size from `page_size`, not `limit`; the API caps it by plan (15 below Enterprise, up to 100).
+#[derive(Debug, Clone, Default, Builder, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct ListWebhookAlertsOptions {
+    /// 1-based page number.
+    #[builder(into)]
+    pub page: Option<u32>,
+    /// Page size, sent as `page_size`. Unset sends nothing, so the API applies its default.
+    #[builder(into)]
+    pub page_size: Option<u32>,
+}
+
+impl ListWebhookAlertsOptions {
+    fn to_query(&self) -> Query {
+        let mut q = Query::default();
+        push_opt_u32(&mut q, "page", self.page);
+        push_opt_u32(&mut q, "page_size", self.page_size);
+        q
+    }
+}
 
 /// Body for `POST /api/webhooks/endpoints/test-delivery/`. The canonical key
 /// is `endpoint` (per tango#2252).
@@ -27,19 +72,33 @@ struct TestDeliveryBody<'a> {
 // Webhook endpoints
 // ---------------------------------------------------------------------------
 
+paged!(page: ListWebhookEndpointsOptions, ListWebhookAlertsOptions);
+
 impl Client {
     /// `GET /api/webhooks/event-types/` — list the event types the server can emit.
     pub async fn list_webhook_event_types(&self) -> Result<WebhookEventTypesResponse> {
-        self.get_json::<WebhookEventTypesResponse>("/api/webhooks/event-types/", &[])
+        self.get_json::<WebhookEventTypesResponse>("/api/webhooks/event-types/", &Query::default())
             .await
     }
 
     /// `GET /api/webhooks/endpoints/` — list the caller's configured webhook
     /// endpoints. Pagination only — no resource-specific filters.
-    pub async fn list_webhook_endpoints(&self, opts: ListOptions) -> Result<Page<WebhookEndpoint>> {
-        let mut q = Vec::new();
-        opts.apply(&mut q);
+    pub async fn list_webhook_endpoints(
+        &self,
+        opts: ListWebhookEndpointsOptions,
+    ) -> Result<Page<WebhookEndpoint>> {
+        let q = opts.to_query();
         self.get_page("/api/webhooks/endpoints/", &q).await
+    }
+
+    /// Stream every webhook endpoint, following the server's `page`.
+    pub fn iterate_webhook_endpoints(
+        &self,
+        opts: ListWebhookEndpointsOptions,
+    ) -> PageStream<WebhookEndpoint> {
+        PageStream::over(self, opts, move |client, next| async move {
+            client.list_webhook_endpoints(next).await
+        })
     }
 
     /// `GET /api/webhooks/endpoints/{id}/` — fetch a single endpoint.
@@ -51,7 +110,8 @@ impl Client {
             });
         }
         let path = format!("/api/webhooks/endpoints/{}/", urlencoding(id));
-        self.get_json::<WebhookEndpoint>(&path, &[]).await
+        self.get_json::<WebhookEndpoint>(&path, &Query::default())
+            .await
     }
 
     /// `POST /api/webhooks/endpoints/` — create a new endpoint.
@@ -139,7 +199,7 @@ impl Client {
         &self,
         event_type: Option<&str>,
     ) -> Result<WebhookSamplePayloadResponse> {
-        let mut q = Vec::new();
+        let mut q = Query::default();
         if let Some(ev) = event_type.filter(|s| !s.is_empty()) {
             q.push(("event_type".into(), ev.into()));
         }
@@ -152,10 +212,22 @@ impl Client {
     // -----------------------------------------------------------------------
 
     /// `GET /api/webhooks/alerts/` — list the caller's filter-based subscriptions.
-    pub async fn list_webhook_alerts(&self, opts: ListOptions) -> Result<Page<WebhookAlert>> {
-        let mut q = Vec::new();
-        opts.apply(&mut q);
+    pub async fn list_webhook_alerts(
+        &self,
+        opts: ListWebhookAlertsOptions,
+    ) -> Result<Page<WebhookAlert>> {
+        let q = opts.to_query();
         self.get_page("/api/webhooks/alerts/", &q).await
+    }
+
+    /// Stream every webhook alert, following the server's `page` and keeping `page_size`.
+    pub fn iterate_webhook_alerts(
+        &self,
+        opts: ListWebhookAlertsOptions,
+    ) -> PageStream<WebhookAlert> {
+        PageStream::over(self, opts, move |client, next| async move {
+            client.list_webhook_alerts(next).await
+        })
     }
 
     /// `GET /api/webhooks/alerts/{id}/` — fetch a single alert.
@@ -167,7 +239,8 @@ impl Client {
             });
         }
         let path = format!("/api/webhooks/alerts/{}/", urlencoding(id));
-        self.get_json::<WebhookAlert>(&path, &[]).await
+        self.get_json::<WebhookAlert>(&path, &Query::default())
+            .await
     }
 
     /// `POST /api/webhooks/alerts/` — create a filter-based subscription.
@@ -289,12 +362,10 @@ mod tests {
     #[tokio::test]
     async fn create_endpoint_rejects_empty_name() {
         let err = client()
-            .create_webhook_endpoint(WebhookEndpointCreateInput {
-                name: String::new(),
-                callback_url: "https://example.com/hook".into(),
-                is_active: None,
-                event_types: vec![],
-            })
+            .create_webhook_endpoint(WebhookEndpointCreateInput::new(
+                "",
+                "https://example.com/hook",
+            ))
             .await
             .unwrap_err();
         assert!(matches!(err, Error::Validation { .. }));
@@ -303,12 +374,7 @@ mod tests {
     #[tokio::test]
     async fn create_endpoint_rejects_empty_callback_url() {
         let err = client()
-            .create_webhook_endpoint(WebhookEndpointCreateInput {
-                name: "my-hook".into(),
-                callback_url: String::new(),
-                is_active: None,
-                event_types: vec![],
-            })
+            .create_webhook_endpoint(WebhookEndpointCreateInput::new("my-hook", ""))
             .await
             .unwrap_err();
         assert!(matches!(err, Error::Validation { .. }));

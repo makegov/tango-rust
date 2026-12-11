@@ -49,11 +49,9 @@ integration:
 # Everything CI runs locally
 ci: fmt-check lint test
 
-# Dry-run the publish flow for both crates (catches version/metadata issues
-# before tagging). tango-webhooks goes first to match release.yml.
+# Dry-run the publish flow for every crate (catches version/metadata issues before tagging). `--workspace` verifies makegov-tango against the packaged makegov-tango-derive, which a per-crate dry run can't find until it's on crates.io.
 release-check:
-    cargo publish --dry-run -p makegov-tango-webhooks
-    cargo publish --dry-run -p makegov-tango
+    cargo publish --dry-run --workspace
 
 # Install pre-commit + pre-push git hooks. Requires uv (https://docs.astral.sh/uv/).
 # Hooks mirror what CI runs: fmt + check on commit, clippy on push.

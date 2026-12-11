@@ -39,10 +39,11 @@ let client = Client::from_env()?;
 | `api_key` | `Option<String>` (req'd) | `TANGO_API_KEY` env var | Empty string falls back to env var. |
 | `base_url` | `Option<String>` | `TANGO_BASE_URL` env, else `https://tango.makegov.com` | Trailing slash optional. |
 | `timeout` | `Option<Duration>` | 30s | `Duration::ZERO` disables the deadline. |
-| `retries` | `Option<u32>` | 3 | First attempt doesn't count; total attempts = `retries + 1`. |
-| `retry_backoff` | `Option<Duration>` | 250ms | Doubles each attempt, capped at 10s. `Retry-After` overrides. |
+| `retries` | `Option<u32>` | 3 | GET requests only. First attempt doesn't count; total attempts = `retries + 1`. |
+| `retry_backoff` | `Option<Duration>` | 250ms | Doubles each attempt, capped at 10s. A 429's wait overrides it. |
 | `user_agent` | `Option<String>` | `tango-rust/<version>` | Set to a service identifier in production. |
 | `http_client` | `Option<reqwest::Client>` | new default `reqwest::Client` | Inject for proxy/tracing/etc. Its built-in timeout is ignored — per-request deadlines are applied here. |
+| `default_shape_mode` | `Option<DefaultShapeMode>` | `DefaultShapeMode::Minimal` | What a shaped call that names no `shape` sends: its route's `SHAPE_*` preset (`Minimal`) or none, so the API applies its own default (`ApiDefault`). A call's own `shape` always wins. See [`SHAPES.md`](SHAPES.md#default-shapes). |
 
 ## Concurrency
 
@@ -86,11 +87,11 @@ The underlying `reqwest::Client::timeout` is ignored — the SDK applies its own
 
 ## Retries and backoff
 
-By default the SDK retries 4 times (3 retries + initial attempt) on:
+The SDK retries **GET requests only**. A POST, PATCH, or DELETE (`create_*`, `update_*`, `delete_*`, `test_webhook_endpoint`, `resolve`, `validate`) is sent once, so a write is never repeated. By default a GET is attempted up to 4 times (3 retries + initial attempt) on:
 
 - HTTP `5xx` server-side faults.
 - HTTP `408` (server-reported request timeout).
-- HTTP `429` (rate limited). When the response carries `Retry-After`, that value is used (capped at 10s); otherwise exponential backoff applies.
+- HTTP `429` (rate limited) whose wait is at most 10 seconds. The SDK sleeps for that wait (the body's `wait_in_seconds`, else `Retry-After`), or for the exponential backoff when the response names none. A 429 whose wait is longer, such as a daily lockout, is raised at once as `Error::RateLimit` carrying the full wait.
 - Transport-level errors: DNS, connection refused, TCP reset, TLS, hyper-internal errors.
 - Per-request timeouts.
 
@@ -167,9 +168,12 @@ match client.get_agency("9700", None).await {
     Err(Error::Transport(e)) => eprintln!("network error: {e}"),
     Err(Error::Decode(e)) => eprintln!("malformed response: {e}"),
     Err(Error::Build(s)) => eprintln!("SDK internal: {s}"),
+    Err(other) => eprintln!("{other}"),
 }
 # Ok(()) }
 ```
+
+An `iterate_*` stream ends with `Error::Pagination { param, next }` when the server's `next` URL lacks the param its route pages by (`cursor` or `page`), after yielding every row it fetched, rather than stopping quietly with part of the results.
 
 Helpers:
 
@@ -179,8 +183,25 @@ Helpers:
 
 The `response` payload on each variant exposes:
 
-- `response.message` — the server's own explanation, extracted from the body: the first non-empty string among the envelope keys `error`, `message` and `detail`, then the same keys inside a `detail` object (a plan gate's structured 403). Empty when the body has none. `Error::Api`'s `message` is this reason, or `API request failed with status <code>` when there is none or the body was not JSON.
+- `response.message` — the server's own explanation, extracted from the body: the first non-empty string among the envelope keys `error`, `message` and `detail`. Empty when the body has none. `Error::Api`'s `message` is this reason, or `API request failed with status <code>` when there is none or the body was not JSON.
 - `response.raw` — the full decoded JSON `Value`, in case you want to introspect a custom shape.
+- `response.detail()` — the API's explanation, naming the offending parameter or field: the body's `detail` when it is a string, else its `error`.
+- `response.code()` — the API's machine-readable error code; `None` when the body has none.
+- `response.issues()` — one `ErrorIssue` per rejected shape path or parameter (`path`, `location`, `reason`, `expected`, `received`, `suggestion`, each an `Option<String>`); empty when the body carried none.
+
+What today's API sends: an `error` string on a 400 or 404 (e.g. `{"error": "Unknown query parameter: 'awarding_agnecy'. Did you mean: 'awarding_agnecy' -> 'awarding_agency'?"}`), `issues` only on a rejected `shape`, each with just `path` and `reason`, `code` only on a plan-gated 403 (`tier_required`), and `detail` on a 429 or 401. `detail()` reads the `error` string when there is no `detail`. A `code` on every error, and `issues` for rejected parameters with `location` and `suggestion`, arrive with makegov/tango#4385; until then check `issues()` for emptiness before reading an entry:
+
+```rust
+# fn show(body: &tango::ErrorBody) {
+if let Some(issue) = body.issues().first() {
+    eprintln!("{:?}: {:?}", issue.path, issue.reason);
+} else if let Some(detail) = body.detail() {
+    eprintln!("{detail}");
+}
+# }
+```
+
+`Error::RateLimit` carries `retry_after`, the server's full wait in seconds (never capped), and `limit_type`: `"daily"`, `"burst"`, or `"premium_daily"` (a per-feature daily budget), read from the rate the API names in the 429's `detail`.
 
 ## Custom HTTP client
 

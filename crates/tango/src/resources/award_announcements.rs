@@ -12,13 +12,16 @@
 
 use crate::client::Client;
 use crate::error::{Error, Result};
-use crate::internal::{apply_pagination, push_opt, push_opt_bool};
-use crate::pagination::{FetchFn, Page, PageStream};
+use crate::internal::{
+    apply_extra, push_opt, push_opt_bool, push_page, push_shaping, shape_options, Query,
+    DEFAULT_LIMIT,
+};
+use crate::models::AwardAnnouncementRecord;
+use crate::pagination::{paged, Page, PageStream};
+use crate::params::{Comma, Pipe};
 use crate::resources::agencies::urlencoding;
-use crate::Record;
 use bon::Builder;
 use std::collections::BTreeMap;
-use std::sync::Arc;
 
 /// Options for [`Client::list_award_announcements`] and [`Client::iterate_award_announcements`].
 ///
@@ -31,9 +34,11 @@ pub struct ListAwardAnnouncementsOptions {
     #[builder(into)]
     pub page: Option<u32>,
     /// Page size (server default 10, cap 100).
+    /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
     #[builder(into)]
     pub limit: Option<u32>,
     /// Comma-separated field selector. Use [`SHAPE_AWARD_ANNOUNCEMENTS_MINIMAL`](crate::SHAPE_AWARD_ANNOUNCEMENTS_MINIMAL) or roll your own. Name `text` to get the announcement body on a list.
+    /// Unset sends [`SHAPE_AWARD_ANNOUNCEMENTS_MINIMAL`](crate::SHAPE_AWARD_ANNOUNCEMENTS_MINIMAL); an empty string sends no `shape`, so the API applies its own default.
     #[builder(into)]
     pub shape: Option<String>,
     /// Collapse nested objects into dot-separated keys.
@@ -42,6 +47,9 @@ pub struct ListAwardAnnouncementsOptions {
     /// When [`flat`](Self::flat) is also true, flatten list-valued fields.
     #[builder(default)]
     pub flat_lists: bool,
+    /// Separator between flattened keys, sent only with [`flat`](Self::flat); the API defaults to `.`.
+    #[builder(into)]
+    pub joiner: Option<String>,
 
     /// Full-text search over the title and text, at least two characters; a match in the title ranks above a match in the text. Wrap in double quotes for a phrase.
     #[builder(into)]
@@ -51,10 +59,10 @@ pub struct ListAwardAnnouncementsOptions {
     pub source: Option<String>,
     /// A Tango agency name, abbreviation, code or organization key for the awarding organization, e.g. `Navy`. OR several with `|`.
     #[builder(into)]
-    pub agency: Option<String>,
+    pub agency: Option<Pipe>,
     /// The DoD component as printed in the official release's section header, e.g. `NAVY`. Case-insensitive exact match; OR several with `|`. Generated announcements have no component.
     #[builder(into)]
-    pub component: Option<String>,
+    pub component: Option<Pipe>,
     /// Published on or after (`YYYY-MM-DD`).
     #[builder(into)]
     pub published_date_after: Option<String>,
@@ -75,7 +83,7 @@ pub struct ListAwardAnnouncementsOptions {
     pub amount_max: Option<String>,
     /// A contract number named in the announcement, e.g. `N00019-25-C-0070` or `N0001925C0070`. Dashes and case are ignored; OR several with `|`.
     #[builder(into)]
-    pub piid: Option<String>,
+    pub piid: Option<Pipe>,
     /// Case-insensitive substring match on the awardee names, at least three characters.
     #[builder(into)]
     pub awardee: Option<String>,
@@ -84,10 +92,10 @@ pub struct ListAwardAnnouncementsOptions {
     pub uei: Option<String>,
     /// Action type, e.g. `new_award`. OR several with `|`.
     #[builder(into)]
-    pub action_type: Option<String>,
+    pub action_type: Option<Pipe>,
     /// Announcement type. OR several with `|`.
     #[builder(into)]
-    pub announcement_type: Option<String>,
+    pub announcement_type: Option<Pipe>,
     /// Announces a civilian award.
     pub civilian: Option<bool>,
     /// `Some(true)` keeps announcements with at least one small-business awardee. `Some(false)` keeps those whose awardees are stated not to be small. Generated announcements state neither, so they match neither.
@@ -101,7 +109,7 @@ pub struct ListAwardAnnouncementsOptions {
 
     /// Sort key: `published_date`, `amount` or `rank`, prefixed with `-` for descending. The server default is `-published_date`, or `-rank` under a [`search`](Self::search). `rank` requires a non-empty `search`, and descending `published_date` and `amount` put rows with no value last.
     #[builder(into)]
-    pub ordering: Option<String>,
+    pub ordering: Option<Comma>,
 
     /// Escape hatch for filter keys not yet first-classed on this struct. The API answers an unknown key with a 400.
     #[builder(default)]
@@ -109,35 +117,38 @@ pub struct ListAwardAnnouncementsOptions {
 }
 
 impl ListAwardAnnouncementsOptions {
-    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
-        apply_pagination(
+    pub(crate) fn to_query(&self) -> Result<Query> {
+        let mut q = Query::default();
+        push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
+        push_shaping(
             &mut q,
-            self.page,
-            self.limit,
-            None,
             self.shape.as_deref(),
+            Some(crate::SHAPE_AWARD_ANNOUNCEMENTS_MINIMAL),
             self.flat,
             self.flat_lists,
+            self.joiner.as_deref(),
         );
         for (key, value) in [
-            ("search", &self.search),
-            ("source", &self.source),
-            ("agency", &self.agency),
-            ("component", &self.component),
-            ("published_date_after", &self.published_date_after),
-            ("published_date_before", &self.published_date_before),
-            ("award_date_after", &self.award_date_after),
-            ("award_date_before", &self.award_date_before),
-            ("amount_min", &self.amount_min),
-            ("amount_max", &self.amount_max),
-            ("piid", &self.piid),
-            ("awardee", &self.awardee),
-            ("uei", &self.uei),
-            ("action_type", &self.action_type),
-            ("announcement_type", &self.announcement_type),
+            ("search", self.search.as_deref()),
+            ("source", self.source.as_deref()),
+            ("agency", self.agency.as_deref()),
+            ("component", self.component.as_deref()),
+            ("published_date_after", self.published_date_after.as_deref()),
+            (
+                "published_date_before",
+                self.published_date_before.as_deref(),
+            ),
+            ("award_date_after", self.award_date_after.as_deref()),
+            ("award_date_before", self.award_date_before.as_deref()),
+            ("amount_min", self.amount_min.as_deref()),
+            ("amount_max", self.amount_max.as_deref()),
+            ("piid", self.piid.as_deref()),
+            ("awardee", self.awardee.as_deref()),
+            ("uei", self.uei.as_deref()),
+            ("action_type", self.action_type.as_deref()),
+            ("announcement_type", self.announcement_type.as_deref()),
         ] {
-            push_opt(&mut q, key, value.as_deref());
+            push_opt(&mut q, key, value);
         }
         push_opt_bool(&mut q, "civilian", self.civilian);
         push_opt_bool(&mut q, "small_business", self.small_business);
@@ -145,43 +156,17 @@ impl ListAwardAnnouncementsOptions {
         push_opt_bool(&mut q, "is_multiple_award", self.is_multiple_award);
         push_opt_bool(&mut q, "include_withdrawn", self.include_withdrawn);
         push_opt(&mut q, "ordering", self.ordering.as_deref());
-        for (k, v) in &self.extra {
-            if !v.is_empty() {
-                q.push((k.clone(), v.clone()));
-            }
-        }
-        q
+        apply_extra(&mut q, &self.extra)?;
+        Ok(q)
     }
 }
 
-/// Options for [`Client::get_award_announcement`].
-#[derive(Debug, Clone, Default, Builder, PartialEq, Eq)]
-#[non_exhaustive]
-pub struct GetAwardAnnouncementOptions {
-    /// Shape selector. When empty, the server returns its detail default, which [`SHAPE_AWARD_ANNOUNCEMENTS_COMPREHENSIVE`](crate::SHAPE_AWARD_ANNOUNCEMENTS_COMPREHENSIVE) mirrors.
-    #[builder(into)]
-    pub shape: Option<String>,
-    /// Flatten nested objects into dot-separated keys.
-    #[builder(default)]
-    pub flat: bool,
-    /// When `flat=true`, also flatten list-valued nested fields.
-    #[builder(default)]
-    pub flat_lists: bool,
-}
+shape_options!(
+    /// Options for [`Client::get_award_announcement`].
+    GetAwardAnnouncementOptions
+);
 
-impl GetAwardAnnouncementOptions {
-    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
-        push_opt(&mut q, "shape", self.shape.as_deref());
-        if self.flat {
-            q.push(("flat".into(), "true".into()));
-        }
-        if self.flat_lists {
-            q.push(("flat_lists".into(), "true".into()));
-        }
-        q
-    }
-}
+paged!(page: ListAwardAnnouncementsOptions);
 
 impl Client {
     /// `GET /api/news/award_announcements/` — one page of award announcements, newest publication first by default, or best match first under a `search`.
@@ -190,45 +175,45 @@ impl Client {
     pub async fn list_award_announcements(
         &self,
         opts: ListAwardAnnouncementsOptions,
-    ) -> Result<Page<Record>> {
-        let q = opts.to_query();
+    ) -> Result<Page<AwardAnnouncementRecord>> {
+        let q = opts.to_query()?;
         self.get_page("/api/news/award_announcements/", &q).await
     }
 
     /// `GET /api/news/award_announcements/{uuid}/` — one award announcement by its `uuid`, including one DoD later withdrew.
     ///
     /// `makegov_generated` rows are written by MakeGov from FPDS data with a language model and are not government text.
+    ///
+    /// Sends [`SHAPE_AWARD_ANNOUNCEMENTS_COMPREHENSIVE`](crate::SHAPE_AWARD_ANNOUNCEMENTS_COMPREHENSIVE) unless `opts` names a `shape`.
     pub async fn get_award_announcement(
         &self,
         announcement_uuid: &str,
         opts: Option<GetAwardAnnouncementOptions>,
-    ) -> Result<Record> {
+    ) -> Result<AwardAnnouncementRecord> {
         if announcement_uuid.is_empty() {
             return Err(Error::Validation {
                 message: "get_award_announcement: announcement_uuid is required".into(),
                 response: None,
             });
         }
-        let q = opts.unwrap_or_default().to_query();
+        let q = opts
+            .unwrap_or_default()
+            .to_query(Some(crate::SHAPE_AWARD_ANNOUNCEMENTS_COMPREHENSIVE));
         let path = format!(
             "/api/news/award_announcements/{}/",
             urlencoding(announcement_uuid)
         );
-        self.get_json::<Record>(&path, &q).await
+        self.get_json::<AwardAnnouncementRecord>(&path, &q).await
     }
 
     /// Stream every award announcement matching `opts`.
     pub fn iterate_award_announcements(
         &self,
         opts: ListAwardAnnouncementsOptions,
-    ) -> PageStream<Record> {
-        let opts = Arc::new(opts);
-        let fetch: FetchFn<Record> = Box::new(move |client, page, _cursor| {
-            let mut next = (*opts).clone();
-            next.page = page;
-            Box::pin(async move { client.list_award_announcements(next).await })
-        });
-        PageStream::new(self.clone(), fetch)
+    ) -> PageStream<AwardAnnouncementRecord> {
+        PageStream::over(self, opts, move |client, next| async move {
+            client.list_award_announcements(next).await
+        })
     }
 }
 
@@ -265,7 +250,7 @@ mod tests {
             .include_withdrawn(true)
             .ordering("-amount")
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         for (k, v) in [
             ("search", "\"hypersonic\""),
             ("source", "official_release"),
@@ -291,15 +276,20 @@ mod tests {
         ] {
             assert_eq!(get_q(&q, k).as_deref(), Some(v), "{k}");
         }
-        assert_eq!(q.len(), 21);
+        assert_eq!(q.len(), 22);
     }
 
     #[test]
-    fn list_award_announcements_zero_value_omitted() {
-        assert!(ListAwardAnnouncementsOptions::builder()
+    fn list_award_announcements_unset_options_send_only_the_defaults() {
+        let q = ListAwardAnnouncementsOptions::builder()
             .build()
             .to_query()
-            .is_empty());
+            .expect("query");
+        assert_eq!(
+            q.default_shape(),
+            Some(crate::SHAPE_AWARD_ANNOUNCEMENTS_MINIMAL)
+        );
+        assert_eq!(q, vec![("limit".to_string(), "25".to_string())]);
     }
 
     #[test]

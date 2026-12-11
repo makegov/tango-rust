@@ -42,14 +42,18 @@
 //! first differing byte, which protects against timing-based signature
 //! recovery attacks.
 //!
+//! # Verifying an `http::Request`
+//!
+//! The `http` feature adds `verify_request`, which checks a received `http::Request<B>` (any `B: AsRef<[u8]>`, such as `Vec<u8>` or `Bytes`) in one call, for any framework built on the `http` crate.
+//!
 //! # Why no axum/actix middleware?
 //!
-//! Transport adapters live behind cargo features added in a later release.
 //! This crate intentionally stays tiny — a verifier service depends on
 //! `tango-webhooks` alone, not the full SDK.
 
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]
+#![cfg_attr(docsrs, feature(doc_cfg))]
 
 use hmac::{Hmac, Mac};
 use sha2::Sha256;
@@ -148,6 +152,35 @@ pub fn verify(body: &[u8], header: &str, secret: &str) -> bool {
     };
 
     expected_bytes.ct_eq(&actual_bytes).into()
+}
+
+/// Verify a received [`http::Request`]: its `X-Tango-Signature` header against its raw body bytes, keyed by `secret`.
+///
+/// Returns `false` when the header is missing, not ASCII, malformed, or doesn't match, exactly as [`verify`] does. Buffer the body to bytes before calling (an axum `Bytes`, a hyper body collected into a `Vec<u8>`) and verify before parsing it.
+///
+/// # Examples
+///
+/// ```
+/// use tango_webhooks::{generate, verify_request, SIGNATURE_HEADER};
+///
+/// let body = br#"{"event_type":"alerts.contract.match"}"#.to_vec();
+/// let request = http::Request::builder()
+///     .method("POST")
+///     .header(SIGNATURE_HEADER, generate(&body, "secret"))
+///     .body(body)
+///     .unwrap();
+/// assert!(verify_request(&request, "secret"));
+/// assert!(!verify_request(&request, "wrong-secret"));
+/// ```
+#[cfg(feature = "http")]
+#[cfg_attr(docsrs, doc(cfg(feature = "http")))]
+#[must_use]
+pub fn verify_request<B: AsRef<[u8]>>(request: &http::Request<B>, secret: &str) -> bool {
+    request
+        .headers()
+        .get(SIGNATURE_HEADER)
+        .and_then(|v| v.to_str().ok())
+        .is_some_and(|header| verify(request.body().as_ref(), header, secret))
 }
 
 /// The decomposed form of an `X-Tango-Signature` header value.
@@ -382,5 +415,37 @@ mod tests {
         let a = parse(KNOWN_VECTOR).unwrap();
         let b = a.clone();
         assert_eq!(a, b);
+    }
+}
+
+#[cfg(all(test, feature = "http"))]
+mod http_tests {
+    use super::*;
+
+    fn request(header: Option<&str>, body: &[u8]) -> http::Request<Vec<u8>> {
+        let mut builder = http::Request::builder().method("POST").uri("/hook");
+        if let Some(h) = header {
+            builder = builder.header("x-tango-signature", h);
+        }
+        builder.body(body.to_vec()).unwrap()
+    }
+
+    #[test]
+    fn verify_request_checks_the_header_against_the_body() {
+        let body = br#"{"event_type":"alerts.contract.match"}"#;
+        let header = generate(body, "secret");
+        assert!(verify_request(&request(Some(&header), body), "secret"));
+        assert!(!verify_request(&request(Some(&header), body), "other"));
+        assert!(!verify_request(
+            &request(Some(&header), b"tampered"),
+            "secret"
+        ));
+    }
+
+    #[test]
+    fn verify_request_rejects_a_missing_or_garbled_header() {
+        let body = b"payload";
+        assert!(!verify_request(&request(None, body), "secret"));
+        assert!(!verify_request(&request(Some("sha256=zz"), body), "secret"));
     }
 }

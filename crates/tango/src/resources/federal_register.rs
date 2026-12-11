@@ -7,13 +7,16 @@
 
 use crate::client::Client;
 use crate::error::{Error, Result};
-use crate::internal::{apply_pagination, push_opt, push_opt_bool};
-use crate::pagination::{FetchFn, Page, PageStream};
+use crate::internal::{
+    apply_extra, push_opt, push_opt_bool, push_page, push_shaping, shape_options, Query,
+    DEFAULT_LIMIT,
+};
+use crate::models::FederalRegisterDocumentRecord;
+use crate::pagination::{paged, Page, PageStream};
+use crate::params::{Comma, Pipe};
 use crate::resources::agencies::urlencoding;
-use crate::Record;
 use bon::Builder;
 use std::collections::BTreeMap;
-use std::sync::Arc;
 
 /// Options for [`Client::list_federal_register_documents`] and [`Client::iterate_federal_register_documents`].
 ///
@@ -25,12 +28,11 @@ pub struct ListFederalRegisterDocumentsOptions {
     #[builder(into)]
     pub page: Option<u32>,
     /// Page size (server caps at 100).
+    /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
     #[builder(into)]
     pub limit: Option<u32>,
-    /// Keyset cursor.
-    #[builder(into)]
-    pub cursor: Option<String>,
     /// Comma-separated field selector. Use [`SHAPE_FEDERAL_REGISTER_MINIMAL`](crate::SHAPE_FEDERAL_REGISTER_MINIMAL) or roll your own. `full_text` is not available on the list.
+    /// Unset sends [`SHAPE_FEDERAL_REGISTER_MINIMAL`](crate::SHAPE_FEDERAL_REGISTER_MINIMAL); an empty string sends no `shape`, so the API applies its own default.
     #[builder(into)]
     pub shape: Option<String>,
     /// Collapse nested objects into dot-separated keys.
@@ -39,22 +41,25 @@ pub struct ListFederalRegisterDocumentsOptions {
     /// When [`flat`](Self::flat) is also true, flatten list-valued fields.
     #[builder(default)]
     pub flat_lists: bool,
+    /// Separator between flattened keys, sent only with [`flat`](Self::flat); the API defaults to `.`.
+    #[builder(into)]
+    pub joiner: Option<String>,
 
     /// Ranked full-text search over the title, abstract and action. Wrap in double quotes for a phrase.
     #[builder(into)]
     pub search: Option<String>,
     /// Exact FR document number, e.g. `2016-31922`. OR several with `|`. A number the Federal Register reused before 2016 matches every document that carries it.
     #[builder(into)]
-    pub document_number: Option<String>,
+    pub document_number: Option<Pipe>,
     /// Document type: `Notice`, `Rule`, `Proposed Rule`, `Presidential Document`, `Correction`, `Sunshine Act Document` or `Uncategorized Document` (case-insensitive). OR several with `|`. Documents published before 2008 are mostly `Uncategorized Document`.
     #[builder(into)]
-    pub r#type: Option<String>,
+    pub r#type: Option<Pipe>,
     /// A Tango agency name, abbreviation, code or organization key, e.g. `EPA`. Matches a document when any agency it lists falls within that organization, so a department includes its sub-agencies. OR several with `|`.
     #[builder(into)]
-    pub agency: Option<String>,
+    pub agency: Option<Pipe>,
     /// The Federal Register's own agency slug, e.g. `environmental-protection-agency`. OR several with `|`.
     #[builder(into)]
-    pub fr_agency: Option<String>,
+    pub fr_agency: Option<Pipe>,
     /// Published on or after (`YYYY-MM-DD`).
     #[builder(into)]
     pub publication_date_after: Option<String>,
@@ -85,14 +90,14 @@ pub struct ListFederalRegisterDocumentsOptions {
     pub significant: Option<bool>,
     /// A Regulation Identifier Number, e.g. `2060-AV16`. OR several with `|`.
     #[builder(into)]
-    pub rin: Option<String>,
+    pub rin: Option<Pipe>,
     /// Exact executive order number.
     #[builder(into)]
     pub executive_order_number: Option<String>,
 
     /// Sort key: `publication_date` (the server default, as `-publication_date`), `effective_on`, `comments_close_on`, `document_number` or `rank`, prefixed with `-` for descending. `rank` requires a non-empty [`search`](Self::search).
     #[builder(into)]
-    pub ordering: Option<String>,
+    pub ordering: Option<Comma>,
 
     /// Escape hatch for filter keys not yet first-classed on this struct.
     #[builder(default)]
@@ -100,16 +105,16 @@ pub struct ListFederalRegisterDocumentsOptions {
 }
 
 impl ListFederalRegisterDocumentsOptions {
-    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
-        apply_pagination(
+    pub(crate) fn to_query(&self) -> Result<Query> {
+        let mut q = Query::default();
+        push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
+        push_shaping(
             &mut q,
-            self.page,
-            self.limit,
-            self.cursor.as_deref(),
             self.shape.as_deref(),
+            Some(crate::SHAPE_FEDERAL_REGISTER_MINIMAL),
             self.flat,
             self.flat_lists,
+            self.joiner.as_deref(),
         );
         push_opt(&mut q, "search", self.search.as_deref());
         push_opt(&mut q, "document_number", self.document_number.as_deref());
@@ -117,14 +122,26 @@ impl ListFederalRegisterDocumentsOptions {
         push_opt(&mut q, "agency", self.agency.as_deref());
         push_opt(&mut q, "fr_agency", self.fr_agency.as_deref());
         for (key, value) in [
-            ("publication_date_after", &self.publication_date_after),
-            ("publication_date_before", &self.publication_date_before),
-            ("effective_on_after", &self.effective_on_after),
-            ("effective_on_before", &self.effective_on_before),
-            ("comments_close_on_after", &self.comments_close_on_after),
-            ("comments_close_on_before", &self.comments_close_on_before),
+            (
+                "publication_date_after",
+                self.publication_date_after.as_deref(),
+            ),
+            (
+                "publication_date_before",
+                self.publication_date_before.as_deref(),
+            ),
+            ("effective_on_after", self.effective_on_after.as_deref()),
+            ("effective_on_before", self.effective_on_before.as_deref()),
+            (
+                "comments_close_on_after",
+                self.comments_close_on_after.as_deref(),
+            ),
+            (
+                "comments_close_on_before",
+                self.comments_close_on_before.as_deref(),
+            ),
         ] {
-            push_opt(&mut q, key, value.as_deref());
+            push_opt(&mut q, key, value);
         }
         push_opt_bool(&mut q, "comments_open", self.comments_open);
         push_opt(&mut q, "cfr_title", self.cfr_title.as_deref());
@@ -137,51 +154,25 @@ impl ListFederalRegisterDocumentsOptions {
             self.executive_order_number.as_deref(),
         );
         push_opt(&mut q, "ordering", self.ordering.as_deref());
-        for (k, v) in &self.extra {
-            if !v.is_empty() {
-                q.push((k.clone(), v.clone()));
-            }
-        }
-        q
+        apply_extra(&mut q, &self.extra)?;
+        Ok(q)
     }
 }
 
-/// Options for [`Client::get_federal_register_document`].
-#[derive(Debug, Clone, Default, Builder, PartialEq, Eq)]
-#[non_exhaustive]
-pub struct GetFederalRegisterDocumentOptions {
-    /// Shape selector. When empty, the server returns its detail default, which [`SHAPE_FEDERAL_REGISTER_COMPREHENSIVE`](crate::SHAPE_FEDERAL_REGISTER_COMPREHENSIVE) mirrors. Name `full_text` to get the document's plain text, which can run to several MB.
-    #[builder(into)]
-    pub shape: Option<String>,
-    /// Flatten nested objects into dot-separated keys.
-    #[builder(default)]
-    pub flat: bool,
-    /// When `flat=true`, also flatten list-valued nested fields.
-    #[builder(default)]
-    pub flat_lists: bool,
-}
+shape_options!(
+    /// Options for [`Client::get_federal_register_document`].
+    GetFederalRegisterDocumentOptions
+);
 
-impl GetFederalRegisterDocumentOptions {
-    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
-        push_opt(&mut q, "shape", self.shape.as_deref());
-        if self.flat {
-            q.push(("flat".into(), "true".into()));
-        }
-        if self.flat_lists {
-            q.push(("flat_lists".into(), "true".into()));
-        }
-        q
-    }
-}
+paged!(page: ListFederalRegisterDocumentsOptions);
 
 impl Client {
     /// `GET /api/federal_register/` — one page of Federal Register documents, newest publication first by default.
     pub async fn list_federal_register_documents(
         &self,
         opts: ListFederalRegisterDocumentsOptions,
-    ) -> Result<Page<Record>> {
-        let q = opts.to_query();
+    ) -> Result<Page<FederalRegisterDocumentRecord>> {
+        let q = opts.to_query()?;
         self.get_page("/api/federal_register/", &q).await
     }
 
@@ -189,35 +180,35 @@ impl Client {
     ///
     /// The route takes the `uuid`, not the `document_number`, which is not unique on its own; find a document by number with [`list_federal_register_documents`](Self::list_federal_register_documents) and [`ListFederalRegisterDocumentsOptions::document_number`].
     /// `full_text` is returned only when named in `shape`.
+    ///
+    /// Sends [`SHAPE_FEDERAL_REGISTER_COMPREHENSIVE`](crate::SHAPE_FEDERAL_REGISTER_COMPREHENSIVE) unless `opts` names a `shape`.
     pub async fn get_federal_register_document(
         &self,
         document_uuid: &str,
         opts: Option<GetFederalRegisterDocumentOptions>,
-    ) -> Result<Record> {
+    ) -> Result<FederalRegisterDocumentRecord> {
         if document_uuid.is_empty() {
             return Err(Error::Validation {
                 message: "get_federal_register_document: document_uuid is required".into(),
                 response: None,
             });
         }
-        let q = opts.unwrap_or_default().to_query();
+        let q = opts
+            .unwrap_or_default()
+            .to_query(Some(crate::SHAPE_FEDERAL_REGISTER_COMPREHENSIVE));
         let path = format!("/api/federal_register/{}/", urlencoding(document_uuid));
-        self.get_json::<Record>(&path, &q).await
+        self.get_json::<FederalRegisterDocumentRecord>(&path, &q)
+            .await
     }
 
     /// Stream every Federal Register document matching `opts`.
     pub fn iterate_federal_register_documents(
         &self,
         opts: ListFederalRegisterDocumentsOptions,
-    ) -> PageStream<Record> {
-        let opts = Arc::new(opts);
-        let fetch: FetchFn<Record> = Box::new(move |client, page, cursor| {
-            let mut next = (*opts).clone();
-            next.page = page;
-            next.cursor = cursor;
-            Box::pin(async move { client.list_federal_register_documents(next).await })
-        });
-        PageStream::new(self.clone(), fetch)
+    ) -> PageStream<FederalRegisterDocumentRecord> {
+        PageStream::over(self, opts, move |client, next| async move {
+            client.list_federal_register_documents(next).await
+        })
     }
 }
 
@@ -251,7 +242,7 @@ mod tests {
             .executive_order_number("14028")
             .ordering("rank")
             .build();
-        let q = opts.to_query();
+        let q = opts.to_query().expect("query");
         for (k, v) in [
             ("search", "\"air quality\""),
             ("document_number", "2016-31922"),
@@ -274,15 +265,20 @@ mod tests {
         ] {
             assert_eq!(get_q(&q, k).as_deref(), Some(v), "{k}");
         }
-        assert_eq!(q.len(), 18);
+        assert_eq!(q.len(), 19);
     }
 
     #[test]
-    fn list_federal_register_documents_zero_value_omitted() {
-        assert!(ListFederalRegisterDocumentsOptions::builder()
+    fn list_federal_register_documents_unset_options_send_only_the_defaults() {
+        let q = ListFederalRegisterDocumentsOptions::builder()
             .build()
             .to_query()
-            .is_empty());
+            .expect("query");
+        assert_eq!(
+            q.default_shape(),
+            Some(crate::SHAPE_FEDERAL_REGISTER_MINIMAL)
+        );
+        assert_eq!(q, vec![("limit".to_string(), "25".to_string())]);
     }
 
     #[test]

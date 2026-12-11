@@ -11,14 +11,65 @@
 
 use crate::client::Client;
 use crate::error::{Error, Result};
-use crate::internal::{apply_pagination, push_opt};
-use crate::pagination::{FetchFn, Page, PageStream};
-use crate::resources::entity_subresources::EntitySubresourceOptions;
-use crate::resources::idv_subresources::IdvSubresourceOptions;
-use crate::Record;
+use crate::internal::{apply_extra, push_opt, push_page, push_shaping, Query, DEFAULT_LIMIT};
+use crate::models::LcatRecord;
+use crate::pagination::{paged, Page, PageStream};
+use crate::params::Comma;
 use bon::Builder;
 use std::collections::BTreeMap;
-use std::sync::Arc;
+
+/// Options for the page-numbered LCAT lists, [`Client::list_entity_lcats`] and [`Client::list_idv_lcats`] and their iterators.
+#[derive(Debug, Clone, Default, Builder, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct LcatSubresourceOptions {
+    /// 1-based page number.
+    #[builder(into)]
+    pub page: Option<u32>,
+    /// Page size (server caps at 100).
+    /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
+    #[builder(into)]
+    pub limit: Option<u32>,
+    /// Comma-separated field selector. Unset sends none, so the API applies its own default.
+    #[builder(into)]
+    pub shape: Option<String>,
+    /// Collapse nested objects into dot-separated keys.
+    #[builder(default)]
+    pub flat: bool,
+    /// When [`flat`](Self::flat) is also true, flatten list-valued fields.
+    #[builder(default)]
+    pub flat_lists: bool,
+    /// Separator between flattened keys, sent only with [`flat`](Self::flat); the API defaults to `.`.
+    #[builder(into)]
+    pub joiner: Option<String>,
+    /// Server-side sort spec (prefix `-` for descending).
+    #[builder(into)]
+    pub ordering: Option<Comma>,
+    /// Free-text search filter (labor category title, description).
+    #[builder(into)]
+    pub search: Option<String>,
+    /// Escape hatch for filter keys not first-classed here.
+    #[builder(default)]
+    pub extra: BTreeMap<String, String>,
+}
+
+impl LcatSubresourceOptions {
+    pub(crate) fn to_query(&self) -> Result<Query> {
+        let mut q = Query::default();
+        push_page(&mut q, self.page, self.limit, Some(DEFAULT_LIMIT));
+        push_shaping(
+            &mut q,
+            self.shape.as_deref(),
+            None,
+            self.flat,
+            self.flat_lists,
+            self.joiner.as_deref(),
+        );
+        push_opt(&mut q, "ordering", self.ordering.as_deref());
+        push_opt(&mut q, "search", self.search.as_deref());
+        apply_extra(&mut q, &self.extra)?;
+        Ok(q)
+    }
+}
 
 /// Options for [`Client::list_lcats`] and [`Client::iterate_lcats`].
 ///
@@ -40,11 +91,9 @@ pub struct ListLcatsOptions {
     #[builder(into)]
     pub page: Option<u32>,
     /// Page size (server caps at 100).
+    /// Unset sends 25; `0` sends no `limit`, so the API applies its own default.
     #[builder(into)]
     pub limit: Option<u32>,
-    /// Keyset cursor.
-    #[builder(into)]
-    pub cursor: Option<String>,
     /// Comma-separated field selector.
     #[builder(into)]
     pub shape: Option<String>,
@@ -54,6 +103,9 @@ pub struct ListLcatsOptions {
     /// When [`flat`](Self::flat) is also true, flatten list-valued fields.
     #[builder(default)]
     pub flat_lists: bool,
+    /// Separator between flattened keys, sent only with [`flat`](Self::flat); the API defaults to `.`.
+    #[builder(into)]
+    pub joiner: Option<String>,
 
     // ----- Sub-resource filters -----
     /// Free-text search filter (labor category title, description).
@@ -61,7 +113,7 @@ pub struct ListLcatsOptions {
     pub search: Option<String>,
     /// Server-side sort spec (prefix `-` for descending).
     #[builder(into)]
-    pub ordering: Option<String>,
+    pub ordering: Option<Comma>,
 
     /// Escape hatch for filter keys not first-classed here.
     #[builder(default)]
@@ -92,60 +144,19 @@ impl ListLcatsOptions {
         None
     }
 
-    /// Project the dispatcher options onto the entity sub-resource shape.
-    fn to_entity_opts(&self) -> EntitySubresourceOptions {
-        EntitySubresourceOptions {
+    /// The options the owner's own LCAT list takes.
+    fn to_sub_opts(&self) -> LcatSubresourceOptions {
+        LcatSubresourceOptions {
             page: self.page,
             limit: self.limit,
-            cursor: self.cursor.clone(),
             shape: self.shape.clone(),
             flat: self.flat,
             flat_lists: self.flat_lists,
-            joiner: None,
+            joiner: self.joiner.clone(),
             ordering: self.ordering.clone(),
             search: self.search.clone(),
             extra: self.extra.clone(),
         }
-    }
-
-    /// Project the dispatcher options onto the IDV sub-resource shape.
-    fn to_idv_opts(&self) -> IdvSubresourceOptions {
-        IdvSubresourceOptions {
-            page: self.page,
-            limit: self.limit,
-            cursor: self.cursor.clone(),
-            shape: self.shape.clone(),
-            flat: self.flat,
-            flat_lists: self.flat_lists,
-            joiner: None,
-            ordering: self.ordering.clone(),
-            search: self.search.clone(),
-            extra: self.extra.clone(),
-        }
-    }
-
-    /// Materialise the outgoing query-pair list for the dispatched call.
-    /// Mirrors the entity sub-resource shape (Wave A); used by tests and
-    /// by the iterate stream's fetch closure.
-    fn to_query(&self) -> Vec<(String, String)> {
-        let mut q = Vec::new();
-        apply_pagination(
-            &mut q,
-            self.page,
-            self.limit,
-            self.cursor.as_deref(),
-            self.shape.as_deref(),
-            self.flat,
-            self.flat_lists,
-        );
-        push_opt(&mut q, "search", self.search.as_deref());
-        push_opt(&mut q, "ordering", self.ordering.as_deref());
-        for (k, v) in &self.extra {
-            if !v.is_empty() {
-                q.push((k.clone(), v.clone()));
-            }
-        }
-        q
     }
 }
 
@@ -155,6 +166,8 @@ fn validation_missing_owner() -> Error {
         response: None,
     }
 }
+
+paged!(page: ListLcatsOptions, LcatSubresourceOptions);
 
 impl Client {
     /// Dispatcher: list LCATs for the owner specified by `opts.uei` or
@@ -167,14 +180,14 @@ impl Client {
     /// - Else: returns [`Error::Validation`].
     ///
     /// When both are set, `uei` wins (mirrors the Go SDK).
-    pub async fn list_lcats(&self, opts: ListLcatsOptions) -> Result<Page<Record>> {
+    pub async fn list_lcats(&self, opts: ListLcatsOptions) -> Result<Page<LcatRecord>> {
         match opts.target().ok_or_else(validation_missing_owner)? {
             LcatsTarget::Entity(uei) => {
-                let sub_opts = opts.to_entity_opts();
+                let sub_opts = opts.to_sub_opts();
                 self.list_entity_lcats(uei, sub_opts).await
             }
             LcatsTarget::Idv(key) => {
-                let sub_opts = opts.to_idv_opts();
+                let sub_opts = opts.to_sub_opts();
                 self.list_idv_lcats(key, sub_opts).await
             }
         }
@@ -183,25 +196,16 @@ impl Client {
     /// Stream every LCAT for the owner specified by `opts`. Same dispatch
     /// rules as [`Client::list_lcats`]; the validation error surfaces on
     /// the first poll.
-    pub fn iterate_lcats(&self, opts: ListLcatsOptions) -> PageStream<Record> {
-        let opts = Arc::new(opts);
-        let fetch: FetchFn<Record> = Box::new(move |client, page, cursor| {
-            let mut next = (*opts).clone();
-            next.page = page;
-            next.cursor = cursor;
-            Box::pin(async move { client.list_lcats(next).await })
-        });
-        PageStream::new(self.clone(), fetch)
+    pub fn iterate_lcats(&self, opts: ListLcatsOptions) -> PageStream<LcatRecord> {
+        PageStream::over(self, opts, move |client, next| async move {
+            client.list_lcats(next).await
+        })
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    fn get_q(q: &[(String, String)], k: &str) -> Option<String> {
-        q.iter().find(|(kk, _)| kk == k).map(|(_, v)| v.clone())
-    }
 
     // ----- Dispatch decision -----
 
@@ -266,42 +270,41 @@ mod tests {
         assert!(matches!(err, Error::Validation { .. }));
     }
 
-    // ----- Forwarded filters -----
-
     #[test]
-    fn forwards_search_and_ordering() {
-        let opts = ListLcatsOptions::builder()
-            .uei("UEI123")
-            .search("software engineer")
-            .ordering("labor_category")
-            .build();
-        let q = opts.to_query();
-        assert_eq!(get_q(&q, "search").as_deref(), Some("software engineer"));
-        assert_eq!(get_q(&q, "ordering").as_deref(), Some("labor_category"));
-    }
-
-    #[test]
-    fn forwards_pagination_and_shape() {
-        let opts = ListLcatsOptions::builder()
-            .uei("UEI123")
+    fn lcat_options_send_page_shaping_ordering_and_search() {
+        let q = LcatSubresourceOptions::builder()
             .page(2u32)
             .limit(50u32)
             .shape("labor_category,rate")
             .flat(true)
-            .build();
-        let q = opts.to_query();
-        assert_eq!(get_q(&q, "page").as_deref(), Some("2"));
-        assert_eq!(get_q(&q, "limit").as_deref(), Some("50"));
-        assert_eq!(get_q(&q, "shape").as_deref(), Some("labor_category,rate"));
-        assert_eq!(get_q(&q, "flat").as_deref(), Some("true"));
+            .joiner("__")
+            .ordering("labor_category")
+            .search("software engineer")
+            .build()
+            .to_query()
+            .expect("query");
+        assert_eq!(q.default_shape(), None);
+        assert_eq!(
+            q,
+            vec![
+                ("page".to_string(), "2".to_string()),
+                ("limit".to_string(), "50".to_string()),
+                ("shape".to_string(), "labor_category,rate".to_string()),
+                ("flat".to_string(), "true".to_string()),
+                ("joiner".to_string(), "__".to_string()),
+                ("ordering".to_string(), "labor_category".to_string()),
+                ("search".to_string(), "software engineer".to_string()),
+            ]
+        );
     }
 
     #[test]
-    fn extra_keys_pass_through() {
-        let mut extra = BTreeMap::new();
-        extra.insert("custom".into(), "value".into());
-        let opts = ListLcatsOptions::builder().uei("UEI1").extra(extra).build();
-        let q = opts.to_query();
-        assert_eq!(get_q(&q, "custom").as_deref(), Some("value"));
+    fn lcat_options_send_joiner_only_with_flat() {
+        let q = LcatSubresourceOptions::builder()
+            .joiner("__")
+            .build()
+            .to_query()
+            .expect("query");
+        assert!(!q.iter().any(|(k, _)| k == "joiner"));
     }
 }
