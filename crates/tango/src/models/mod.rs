@@ -33,7 +33,7 @@ pub use resolve::{ResolveCandidate, ResolveInput, ResolveResult, ResolveTargetTy
 pub use validate::{ValidateInput, ValidateInputType, ValidateResult};
 pub use webhook::{
     WebhookAlert, WebhookAlertCreateInput, WebhookAlertUpdateInput, WebhookEndpoint,
-    WebhookEndpointCreateInput, WebhookEndpointUpdateInput, WebhookEventType,
-    WebhookEventTypesResponse, WebhookSampleDelivery, WebhookSamplePayloadResponse,
-    WebhookSamplePayloadSample, WebhookTestDeliveryResult,
+    WebhookEndpointCreateInput, WebhookEndpointRotateSecretInput, WebhookEndpointUpdateInput,
+    WebhookEventType, WebhookEventTypesResponse, WebhookSampleDelivery,
+    WebhookSamplePayloadResponse, WebhookSamplePayloadSample, WebhookTestDeliveryResult,
 };

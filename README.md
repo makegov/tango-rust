@@ -20,7 +20,7 @@ The sibling SDKs are `tango-python`, `tango-node` and `tango-go`. This Rust port
 - **Async pagination** — `PageStream<T>` implements `futures::Stream`. Yields one item at a time, fetches successive pages automatically.
 - **Typed records** — every shaped resource decodes into a record from [`tango::models`](https://docs.rs/makegov-tango/latest/tango/models/index.html) (`ContractRecord`, `EntityRecord`, `OpportunityRecord`, …) with every shape field typed and optional, nested expands included.
 - **Forward-compatible models** — every typed model carries `#[serde(flatten)] extra: HashMap<String, Value>`, so a server-side schema addition or an alias in a custom shape surfaces in `record.extra["new_field"]` rather than being silently dropped.
-- **Webhook signing** — in the separate [`makegov-tango-webhooks`](https://docs.rs/makegov-tango-webhooks) crate: zero transport deps, HMAC-SHA256 verification, constant-time via `subtle`.
+- **Webhook signing** — in the separate [`makegov-tango-webhooks`](https://docs.rs/makegov-tango-webhooks) crate: zero transport deps, timestamped HMAC-SHA256 verification with replay protection and secret-rotation support, constant-time via `subtle`.
 
 ## Installation
 
@@ -32,7 +32,7 @@ makegov-tango = "0.5"
 makegov-tango-webhooks = "0.5"
 ```
 
-Crates publish under the `makegov-` prefix on crates.io; Rust imports stay short — `use tango::Client;` and `use tango_webhooks::verify;` — thanks to a `[lib] name` shim in each crate (same pattern as the `aws-sdk-*` family).
+Crates publish under the `makegov-` prefix on crates.io; Rust imports stay short — `use tango::Client;` and `use tango_webhooks::Verifier;` — thanks to a `[lib] name` shim in each crate (same pattern as the `aws-sdk-*` family).
 
 Requires Rust **1.80** or later.
 
@@ -258,15 +258,19 @@ A GET that gets a 429 with a wait of 10 seconds or less is retried after that wa
 Webhook signing lives in the separate [`makegov-tango-webhooks`](https://crates.io/crates/makegov-tango-webhooks) crate so a receiver service doesn't have to pull in the full SDK:
 
 ```rust
-use tango_webhooks::{verify, SIGNATURE_HEADER};
+use tango_webhooks::{Verifier, VerifyError};
 
-fn check(raw_body: &[u8], header_value: &str, secret: &str) -> bool {
-    verify(raw_body, header_value, secret)
+// `header_value` is the request's `X-Tango-Webhook-Signature` (`TIMESTAMPED_SIGNATURE_HEADER`).
+fn check(raw_body: &[u8], header_value: Option<&str>, secret: &str) -> Result<(), VerifyError> {
+    Verifier::new(secret).verify(raw_body, header_value, None)?;
+    Ok(())
 }
 ```
 
+`Verifier` rejects a delivery whose timestamp is more than five minutes off, and accepts several secrets so a receiver keeps verifying across a secret rotation. The deprecated body-only `X-Tango-Signature` header is still sent; `Verifier::allow_legacy_signature` falls back to it when the new header is absent. [`docs/WEBHOOKS.md`](docs/WEBHOOKS.md#migrating-from-x-tango-signature) has the migration.
+
 The CRUD methods for managing webhook endpoints and alerts live on `tango::Client`:
-`list_webhook_endpoints`, `create_webhook_endpoint`, `update_webhook_endpoint`, `delete_webhook_endpoint`, `test_webhook_endpoint`, `list_webhook_alerts`, `create_webhook_alert`, etc.
+`list_webhook_endpoints`, `create_webhook_endpoint`, `update_webhook_endpoint`, `rotate_webhook_endpoint_secret`, `delete_webhook_endpoint`, `test_webhook_endpoint`, `list_webhook_alerts`, `create_webhook_alert`, etc. Only create and rotate return the endpoint's `secret`.
 
 See [`docs/WEBHOOKS.md`](docs/WEBHOOKS.md) for the full surface, signature format, and middleware patterns.
 
@@ -328,7 +332,7 @@ The SDK exposes a method on `Client` for every public endpoint the sibling SDKs 
 | Budget accounts | `list_budget_accounts` | `get_budget_account` | `iterate_budget_accounts` |
 | IT Dashboard | `list_itdashboard` | `get_itdashboard` | `iterate_itdashboard` |
 | NAICS / PSC | `list_naics` / `list_psc` | `get_naics` / `get_psc` | — |
-| Webhooks (CRUD) | `list_webhook_endpoints` / `list_webhook_alerts` | `get_` / `create_` / `update_` / `delete_` / `test_` | — |
+| Webhooks (CRUD) | `list_webhook_endpoints` / `list_webhook_alerts` | `get_` / `create_` / `update_` / `rotate_webhook_endpoint_secret` / `delete_` / `test_` | — |
 
 Sub-resources and lookups: `list_contract_subawards` / `_transactions`, `list_assistance_grant_transactions` / `_listings` / `_subgrants` (and the loan, direct-payment and other equivalents), `list_entity_subgrants`, `list_entity_contracts` / `_idvs` / `_otas` / `_otidvs` / `_subawards` / `_lcats` / `get_entity_metrics` / `get_entity_budget_flows`, `get_budget_account_quarters` / `_recipients`, `list_sled_opportunity_revisions` / `get_sled_coverage`, `get_ebuy_attachment_url` / `get_ebuy_access`, `list_idv_awards` / `_child_idvs` / `_transactions` / `_lcats`, `list_agency_awarding_contracts` / `_funding_contracts`, `list_vehicle_awardees` / `_orders`, `list_otidv_awards`, `list_gsa_elibrary_contracts`, `list_business_types`, `list_offices`, `list_departments`, `list_mas_sins`, `list_assistance_listings`, `list_lcats` (dispatcher). Meta: `resolve`, `validate`, `get_version`, `list_api_keys`. `list_opportunities` with `search` also matches attachment text. Metrics dispatcher: `list_metrics`. Every paged list has an `iterate_*` twin.
 
