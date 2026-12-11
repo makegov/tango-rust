@@ -9,13 +9,16 @@ use crate::error::{Error, Result};
 use crate::internal::{push_opt_u32, push_page, Query, DEFAULT_LIMIT};
 use crate::models::{
     WebhookAlert, WebhookAlertCreateInput, WebhookAlertUpdateInput, WebhookEndpoint,
-    WebhookEndpointCreateInput, WebhookEndpointUpdateInput, WebhookEventTypesResponse,
-    WebhookSamplePayloadResponse, WebhookTestDeliveryResult,
+    WebhookEndpointCreateInput, WebhookEndpointRotateSecretInput, WebhookEndpointUpdateInput,
+    WebhookEventTypesResponse, WebhookSamplePayloadResponse, WebhookTestDeliveryResult,
 };
 use crate::pagination::{paged, Page, PageStream};
 use crate::resources::agencies::urlencoding;
 use bon::Builder;
 use serde::Serialize;
+
+/// The longest rotation overlap the API accepts, in hours.
+const MAX_ROTATION_OVERLAP_HOURS: u32 = 168;
 
 /// Options for [`Client::list_webhook_endpoints`]: paging only.
 #[derive(Debug, Clone, Default, Builder, PartialEq, Eq)]
@@ -116,6 +119,8 @@ impl Client {
 
     /// `POST /api/webhooks/endpoints/` — create a new endpoint.
     ///
+    /// The response carries the endpoint's signing `secret`; store it, because later reads never return it.
+    ///
     /// `name` and `callback_url` are required. The Tango API enforces
     /// `unique(user, name)` on endpoints, so the SDK validates client-side
     /// for a cleaner error than the server's 400 on duplicates.
@@ -154,6 +159,35 @@ impl Client {
         }
         let path = format!("/api/webhooks/endpoints/{}/", urlencoding(id));
         self.patch_json::<_, WebhookEndpoint>(&path, &input).await
+    }
+
+    /// `POST /api/webhooks/endpoints/{id}/rotate-secret/` — issue a new signing secret and return it once, in `secret`.
+    ///
+    /// The old secret keeps signing deliveries alongside the new one until `previous_secret_expires_at`, so a receiver verifying `X-Tango-Webhook-Signature` can deploy the new secret without dropping deliveries. The legacy `X-Tango-Signature` header switches to the new secret at once. `overlap_hours` must be 0 to 168; unset, the server uses 24.
+    pub async fn rotate_webhook_endpoint_secret(
+        &self,
+        id: &str,
+        input: WebhookEndpointRotateSecretInput,
+    ) -> Result<WebhookEndpoint> {
+        if id.is_empty() {
+            return Err(Error::Validation {
+                message: "RotateWebhookEndpointSecret: id is required".into(),
+                response: None,
+            });
+        }
+        if input
+            .overlap_hours
+            .is_some_and(|h| h > MAX_ROTATION_OVERLAP_HOURS)
+        {
+            return Err(Error::Validation {
+                message: format!(
+                    "RotateWebhookEndpointSecret: overlap_hours must be 0 to {MAX_ROTATION_OVERLAP_HOURS}"
+                ),
+                response: None,
+            });
+        }
+        let path = format!("/api/webhooks/endpoints/{}/rotate-secret/", urlencoding(id));
+        self.post_json::<_, WebhookEndpoint>(&path, &input).await
     }
 
     /// `DELETE /api/webhooks/endpoints/{id}/` — remove an endpoint.
@@ -348,6 +382,27 @@ mod tests {
     #[tokio::test]
     async fn delete_endpoint_rejects_empty_id() {
         let err = client().delete_webhook_endpoint("").await.unwrap_err();
+        assert!(matches!(err, Error::Validation { .. }));
+    }
+
+    #[tokio::test]
+    async fn rotate_secret_rejects_empty_id() {
+        let err = client()
+            .rotate_webhook_endpoint_secret("", WebhookEndpointRotateSecretInput::default())
+            .await
+            .unwrap_err();
+        assert!(matches!(err, Error::Validation { .. }));
+    }
+
+    #[tokio::test]
+    async fn rotate_secret_rejects_an_overlap_past_a_week() {
+        let err = client()
+            .rotate_webhook_endpoint_secret(
+                "e1",
+                WebhookEndpointRotateSecretInput::with_overlap_hours(169),
+            )
+            .await
+            .unwrap_err();
         assert!(matches!(err, Error::Validation { .. }));
     }
 

@@ -9,7 +9,7 @@ There are two distinct crates for webhooks:
 | Sign / verify deliveries | `tango-webhooks` | `hmac`, `sha2`, `subtle`, `hex` (no transport deps) |
 | Create / list / update / delete endpoints + alerts (CRUD over the API) | `tango` (`Client` methods) | full SDK |
 
-A webhook receiver service that only needs to verify deliveries can depend on `tango-webhooks` alone — it doesn't pull `reqwest`, the retry loop, or any resource methods. The two crates are wire-compatible: signatures produced by `tango_webhooks::generate` verify correctly against Tango deliveries, and vice versa.
+A webhook receiver service that only needs to verify deliveries can depend on `tango-webhooks` alone — it doesn't pull `reqwest`, the retry loop, or any resource methods. The two crates are wire-compatible: `tango_webhooks::generate_signature_header` produces the same header Tango sends.
 
 For the API-level contract (signing scheme, event taxonomy, retry behavior), see the [Tango Webhooks Partner Guide](https://docs.makegov.com/webhooks-user-guide/).
 
@@ -25,9 +25,9 @@ Tango webhooks have three pieces of state:
 
 A typical setup:
 
-1. **Create an endpoint** with the public URL of your handler. The API returns a `secret` on creation — save it; it's used to sign every delivery.
+1. **Create an endpoint** with the public URL of your handler. The create response carries the endpoint's `secret`; save it, because no later read returns it.
 2. **Create one or more alerts** describing the records your handler cares about (e.g. new IT-services contracts).
-3. **Tango POSTs to your endpoint** when matching records appear. The body is JSON; the header `X-Tango-Signature: sha256=<hex>` is the HMAC-SHA256 of the raw body bytes keyed by your endpoint's secret.
+3. **Tango POSTs to your endpoint** when matching records appear. The body is JSON; the `X-Tango-Webhook-Signature` header signs a timestamp plus the raw body bytes with your endpoint's secret.
 4. **Your handler verifies the signature**, parses the body, and acts on it.
 
 ## Receiving deliveries with the `makegov-tango-webhooks` crate
@@ -43,66 +43,95 @@ Public surface:
 
 | Symbol | Purpose |
 | ------ | ------- |
-| `SIGNATURE_HEADER` (const) | `"X-Tango-Signature"` |
-| `SIGNATURE_PREFIX` (const) | `"sha256="` |
-| `generate(body, secret) -> String` | Produce a wire-format `sha256=<hex>` signature (handy in tests). |
-| `verify(body, header, secret) -> bool` | Constant-time check; never panics; returns false on absent / malformed / mismatched. |
-| `parse(header) -> Option<ParsedSignature>` | Decompose a header value (algorithm + hex digest) for debugging. |
-| `verify_request(&http::Request<B>, secret) -> bool` | Behind the `http` feature: reads `X-Tango-Signature` off the request and verifies it against the body bytes (`B: AsRef<[u8]>`, such as `Vec<u8>` or `Bytes`). |
-| `ParsedSignature { algorithm, signature }` | The decomposed form. |
+| `TIMESTAMPED_SIGNATURE_HEADER` (const) | `"X-Tango-Webhook-Signature"`, the header to verify. |
+| `LEGACY_SIGNATURE_HEADER` (const) | `"X-Tango-Signature"`, deprecated, still sent. |
+| `DEFAULT_TOLERANCE_SECS` (const) | `300`: how far a delivery's timestamp may sit from your clock. |
+| `Verifier` | The receiver-side check: one or more secrets, a tolerance, and an opt-in legacy fallback. `verify(body, signature_header, legacy_header)` returns which `SignatureScheme` verified, or a `VerifyError`. `verify_at` takes the clock as an argument for tests. |
+| `verify_signature(body, header, secrets, options) -> Result<(), VerifyError>` | The low-level check of one `X-Tango-Webhook-Signature` value; `VerifyOptions` sets the tolerance and the clock. |
+| `VerifyError` | Why verification failed: `MissingHeader`, `InvalidTimestamp`, `MissingSignature`, `TimestampOutOfTolerance`, `SignatureMismatch`, `InvalidTolerance`, or `NoSecrets`. |
+| `compute_signature(body, secret, t)` / `generate_signature_header(body, secrets, t)` | Produce one `v1` digest, or a whole header value, the way Tango does (handy in tests). |
+| `parse_signature_header(header) -> Result<TimestampedSignature, VerifyError>` | Decompose a header value into `timestamp` and `signatures`. |
+| `verify_request(&http::Request<B>, secret) -> bool` / `Verifier::verify_request` | Behind the `http` feature: read the signature headers off a request and verify them against its body (`B: AsRef<[u8]>`, such as `Vec<u8>` or `Bytes`). |
+| `verify`, `generate`, `parse`, `SIGNATURE_HEADER`, `SIGNATURE_PREFIX` (all deprecated), `ParsedSignature` | The legacy `X-Tango-Signature: sha256=<hex>` format. `SIGNATURE_HEADER` still names `"X-Tango-Signature"`. |
 
 ### Verifying a delivery
 
 ```rust
-use tango_webhooks::{verify, SIGNATURE_HEADER};
+use tango_webhooks::{Verifier, VerifyError};
 
-fn handle(raw_body: &[u8], header_value: &str, secret: &str) -> Result<(), &'static str> {
-    if !verify(raw_body, header_value, secret) {
-        return Err("invalid signature");
-    }
+fn handle(raw_body: &[u8], signature_header: Option<&str>, secret: &str) -> Result<(), VerifyError> {
+    Verifier::new(secret).verify(raw_body, signature_header, None)?;
     // raw_body is now trusted; parse it and act on it.
     Ok(())
 }
 ```
 
+`signature_header` is the request's `X-Tango-Webhook-Signature` value, or `None` when it has none. The check fails when the header's timestamp is more than `DEFAULT_TOLERANCE_SECS` from your clock in either direction, so keep the receiver's clock synced. `Verifier::tolerance_secs(n)` changes the window and returns `Err(VerifyError::InvalidTolerance)` for zero, so a misconfigured receiver fails at startup rather than on every delivery.
+
 With the `http` feature on, a framework built on the `http` crate can verify the whole request in one call once its body is buffered:
 
 ```rust,ignore
 // Cargo.toml: makegov-tango-webhooks = { version = "0.5", features = ["http"] }
-use tango_webhooks::verify_request;
+use tango_webhooks::{Verifier, VerifyError};
 
-fn handle(request: &http::Request<Vec<u8>>, secret: &str) -> Result<(), &'static str> {
-    if !verify_request(request, secret) {
-        return Err("invalid signature");
-    }
+fn handle(request: &http::Request<Vec<u8>>, secret: &str) -> Result<(), VerifyError> {
+    Verifier::new(secret).verify_request(request)?;
     Ok(())
 }
 ```
 
 **Always verify against the raw request body bytes you read off the wire.** Re-serializing parsed JSON produces a different signature (different whitespace, key ordering, float formatting). Capture the body before any framework deserialization.
 
+### Rotating a secret without dropping deliveries
+
+`Client::rotate_webhook_endpoint_secret` issues a new secret. For `overlap_hours` (24 by default, up to 168) Tango signs every delivery with both secrets, one `v1` each, and the endpoint's `previous_secret_expires_at` says when the old one stops. Configure the receiver with both while you deploy:
+
+```rust
+use tango_webhooks::Verifier;
+
+let verifier = Verifier::with_secrets(["new-secret", "old-secret"]);
+```
+
+Drop the old secret once `previous_secret_expires_at` has passed. The legacy `X-Tango-Signature` header has no overlap: it switches to the new secret at once.
+
+### Migrating from `X-Tango-Signature`
+
+Tango sends both headers on every delivery during the transition:
+
+| Header | Status | Value |
+| ------ | ------ | ----- |
+| `X-Tango-Webhook-Signature` | current, verify this | `t=<unix seconds>,v1=<hex>[,v1=<hex>]` |
+| `X-Tango-Signature` | deprecated, still sent | `sha256=<hex>` |
+
+The legacy header signs the body alone, so a captured delivery verifies forever, and it is signed with the current secret only. To move a receiver over:
+
+1. Replace `verify(body, legacy_value, secret)` with `Verifier::new(secret).verify(body, signature_value, None)`, reading `TIMESTAMPED_SIGNATURE_HEADER` instead of `SIGNATURE_HEADER`. `SIGNATURE_HEADER` still names the legacy header and is deprecated, as are `verify`, `generate`, and `parse`, so the compiler points at every call site to move.
+2. If some deliveries may still arrive without the new header, pass the legacy value as the third argument and opt in with `.allow_legacy_signature(true)`. It falls back to the legacy header only when `X-Tango-Webhook-Signature` is absent, never when it is present and fails, so a stripped header can't downgrade a check.
+3. Once every delivery carries the new header, drop the fallback.
+
+`verify_request` reads `X-Tango-Webhook-Signature` now and does not fall back; use `Verifier::verify_request` with `allow_legacy_signature` for the fallback.
+
 ### Generating a signature (for tests)
 
 ```rust
-use tango_webhooks::generate;
+use tango_webhooks::generate_signature_header;
 
 let body = br#"{"event_type":"alerts.contract.match"}"#;
-let sig = generate(body, "your-secret");
-// sig == "sha256=<64-char hex>"
+let header = generate_signature_header(body, &["your-secret"], 1_700_000_000);
+// header == "t=1700000000,v1=<64-char hex>"
 ```
 
 ### Parsing a header
 
 ```rust
-use tango_webhooks::parse;
+use tango_webhooks::parse_signature_header;
 
-let parsed = parse("sha256=abcd...")?;
-assert_eq!(parsed.algorithm, "sha256");
-assert_eq!(parsed.signature.len(), 64);
-# Some(())
+let parsed = parse_signature_header("t=1700000000,v1=abcd").unwrap();
+assert_eq!(parsed.timestamp, 1_700_000_000);
+assert_eq!(parsed.signatures, ["abcd"]);
 ```
 
-`parse` accepts both canonical `"sha256=<hex>"` and bare hex (legacy form). Returns `None` on empty, malformed, or non-hex input.
+Elements are matched by key, in any order, and keys other than `t` and `v1` are ignored.
 
 ### Axum and Actix middleware
 
@@ -119,30 +148,26 @@ use axum::{
     response::IntoResponse,
     Router,
 };
-use tango_webhooks::{verify, SIGNATURE_HEADER};
-
-#[derive(Clone)]
-struct WebhookSecret(String);
+use tango_webhooks::{Verifier, TIMESTAMPED_SIGNATURE_HEADER};
 
 async fn verify_signature(
-    State(secret): State<WebhookSecret>,
+    State(verifier): State<Verifier>,
     req: Request,
     next: Next,
 ) -> Result<axum::response::Response, StatusCode> {
     let (parts, body) = req.into_parts();
     let header = parts
         .headers
-        .get(SIGNATURE_HEADER)
+        .get(TIMESTAMPED_SIGNATURE_HEADER)
         .and_then(|v| v.to_str().ok())
-        .ok_or(StatusCode::UNAUTHORIZED)?
-        .to_string();
+        .map(str::to_owned);
 
     let bytes: Bytes = axum::body::to_bytes(body, usize::MAX)
         .await
         .map_err(|_| StatusCode::BAD_REQUEST)?;
-    if !verify(&bytes, &header, &secret.0) {
-        return Err(StatusCode::UNAUTHORIZED);
-    }
+    verifier
+        .verify(&bytes, header.as_deref(), None)
+        .map_err(|_| StatusCode::UNAUTHORIZED)?;
 
     let req = Request::from_parts(parts, Body::from(bytes));
     Ok(next.run(req).await)
@@ -153,18 +178,17 @@ async fn verify_signature(
 
 ```rust,ignore
 use actix_web::{dev::ServiceRequest, error::ErrorUnauthorized, web::BytesMut};
-use tango_webhooks::{verify, SIGNATURE_HEADER};
+use tango_webhooks::{Verifier, TIMESTAMPED_SIGNATURE_HEADER};
 
 async fn verify_signature_actix(
     req: ServiceRequest,
-    secret: &str,
+    verifier: &Verifier,
 ) -> Result<(ServiceRequest, BytesMut), actix_web::Error> {
     let header = req
         .headers()
-        .get(SIGNATURE_HEADER)
+        .get(TIMESTAMPED_SIGNATURE_HEADER)
         .and_then(|v| v.to_str().ok())
-        .ok_or_else(|| ErrorUnauthorized("missing signature"))?
-        .to_string();
+        .map(str::to_owned);
 
     let (req, mut payload) = req.into_parts();
     let mut buf = BytesMut::new();
@@ -173,9 +197,9 @@ async fn verify_signature_actix(
         .map_err(|_| ErrorUnauthorized("bad body"))? {
         buf.extend_from_slice(&chunk);
     }
-    if !verify(&buf, &header, secret) {
-        return Err(ErrorUnauthorized("invalid signature"));
-    }
+    verifier
+        .verify(&buf, header.as_deref(), None)
+        .map_err(ErrorUnauthorized)?;
     Ok((req, buf))
 }
 ```
@@ -195,9 +219,12 @@ These methods live on `tango::Client`:
 | `get_webhook_endpoint(id)` | `GET /api/webhooks/endpoints/{id}/` | `WebhookEndpoint` |
 | `create_webhook_endpoint(input)` | `POST /api/webhooks/endpoints/` | `WebhookEndpoint` |
 | `update_webhook_endpoint(id, input)` | `PATCH /api/webhooks/endpoints/{id}/` | `WebhookEndpoint` |
+| `rotate_webhook_endpoint_secret(id, input)` | `POST /api/webhooks/endpoints/{id}/rotate-secret/` | `WebhookEndpoint` (with the new `secret`) |
 | `delete_webhook_endpoint(id)` | `DELETE /api/webhooks/endpoints/{id}/` | `()` |
 | `test_webhook_endpoint(endpoint_id)` | `POST /api/webhooks/endpoints/test-delivery/` | `WebhookTestDeliveryResult` |
 | `get_webhook_sample_payload(event_type)` | `GET /api/webhooks/endpoints/sample-payload/[?event_type=...]` | `WebhookSamplePayloadResponse` |
+
+Only `create_webhook_endpoint` and `rotate_webhook_endpoint_secret` return `secret`; list, get, and update leave it `None`. Every endpoint response carries `previous_secret_expires_at`, set while a rotated-out secret still signs deliveries. `rotate_webhook_endpoint_secret` takes a `WebhookEndpointRotateSecretInput`: `with_overlap_hours(n)` for 0 to 168 hours (0 retires the old secret at once), or `default()` for the server's 24.
 
 Client-side validation rejects empty `name` or `callback_url` on `create_webhook_endpoint` (the Tango API enforces `unique(user, name)` on endpoints and rejecting locally surfaces a cleaner `Validation` error than the server's 400 on duplicate).
 
@@ -237,7 +264,7 @@ let endpoint = client
     ))
     .await?;
 
-// The secret is only surfaced on creation — save it!
+// Only create and rotate return the secret; save it now.
 let secret = endpoint.secret.expect("server returns secret on create");
 println!("save this somewhere safe: {secret}");
 
@@ -256,6 +283,7 @@ Every Tango delivery carries:
 ```text
 POST /your-endpoint HTTP/1.1
 Content-Type: application/json
+X-Tango-Webhook-Signature: t=<unix seconds>,v1=<lowercase hex HMAC-SHA256>
 X-Tango-Signature: sha256=<lowercase hex HMAC-SHA256 of raw body>
 X-Tango-Event: alerts.contract.match
 X-Tango-Delivery-Id: <uuid>
@@ -264,11 +292,15 @@ X-Tango-Delivery-Timestamp: <unix-seconds>
 { "event_type": "alerts.contract.match", "data": { ... } }
 ```
 
-The signature is over the **raw body bytes** — capture them before any deserialization. The 32-byte HMAC-SHA256 output is rendered as 64 lowercase hex characters.
+Each `v1` is the HMAC-SHA256 of `"<t>."` followed by the **raw body bytes**, keyed by the endpoint's secret used as a UTF-8 string (not hex-decoded), rendered as 64 lowercase hex characters. A retry is rebuilt at send time, with a fresh `t` and fresh signatures. Elements may come in any order; ignore any key other than `t` and `v1`. The deprecated `X-Tango-Signature` is the same HMAC over the body alone, with the current secret only.
 
 ## Troubleshooting
 
-**Signature always fails.** Almost always you're verifying against re-serialized JSON instead of the raw bytes. Tap your framework's "raw body" hook and pass those bytes to `verify`.
+**Signature always fails.** Almost always you're verifying against re-serialized JSON instead of the raw bytes. Tap your framework's "raw body" hook and pass those bytes to `Verifier::verify`.
+
+**`TimestampOutOfTolerance` on fresh deliveries.** The receiver's clock is off by more than the tolerance. Sync it (NTP) rather than widening the tolerance.
+
+**Failures right after a rotation.** The receiver has only one of the two secrets. Configure both with `Verifier::with_secrets` until `previous_secret_expires_at` passes.
 
 **Different signatures for the same body.** Whitespace or key ordering in the JSON changed between the server and your re-serialized copy. Use the raw bytes.
 

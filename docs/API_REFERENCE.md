@@ -498,6 +498,7 @@ Webhook **endpoints**:
 | `get_webhook_endpoint(id)` | `GET /api/webhooks/endpoints/{id}/` | `WebhookEndpoint` |
 | `create_webhook_endpoint(input)` | `POST /api/webhooks/endpoints/` | `WebhookEndpoint` |
 | `update_webhook_endpoint(id, input)` | `PATCH /api/webhooks/endpoints/{id}/` | `WebhookEndpoint` |
+| `rotate_webhook_endpoint_secret(id, input)` | `POST /api/webhooks/endpoints/{id}/rotate-secret/` | `WebhookEndpoint` |
 | `delete_webhook_endpoint(id)` | `DELETE /api/webhooks/endpoints/{id}/` | `()` |
 | `test_webhook_endpoint(endpoint_id)` | `POST /api/webhooks/endpoints/test-delivery/` | `WebhookTestDeliveryResult` |
 | `get_webhook_sample_payload(event_type)` | `GET /api/webhooks/endpoints/sample-payload/` | `WebhookSamplePayloadResponse` |
@@ -512,12 +513,13 @@ Webhook **alerts** (filter-based subscriptions):
 | `update_webhook_alert(id, input)` | `PATCH /api/webhooks/alerts/{id}/` | `WebhookAlert` |
 | `delete_webhook_alert(id)` | `DELETE /api/webhooks/alerts/{id}/` | `()` |
 
-Options: `ListWebhookEndpointsOptions` (`page`, `limit`) and `ListWebhookAlertsOptions` (`page`, `page_size`: the alerts route reads `page_size`, not `limit`, and caps it by plan). Build an endpoint body with `WebhookEndpointCreateInput::new(name, callback_url)`; neither body has `event_types`, since the API keeps no per-endpoint event list (alerts choose what an endpoint receives).
+Options: `ListWebhookEndpointsOptions` (`page`, `limit`) and `ListWebhookAlertsOptions` (`page`, `page_size`: the alerts route reads `page_size`, not `limit`, and caps it by plan). Build an endpoint body with `WebhookEndpointCreateInput::new(name, callback_url)`; neither endpoint body has `event_types`, since the API keeps no per-endpoint event list (alerts choose what an endpoint receives). Build a rotation body with `WebhookEndpointRotateSecretInput::with_overlap_hours(n)`, or `default()` for the server's 24 hours. Only create and rotate return `secret`; every endpoint response carries `previous_secret_expires_at`, set while a rotated-out secret still signs deliveries.
 
 Client-side validations (return `Error::Validation` before any HTTP call):
 - `create_webhook_endpoint`: `name` non-empty, `callback_url` non-empty
 - `create_webhook_alert`: `name` non-empty, `query_type` non-empty (singular!), `filters` non-empty
-- All `get_*`, `update_*`, `delete_*`, `test_webhook_endpoint`: `id` non-empty
+- `rotate_webhook_endpoint_secret`: `overlap_hours` at most 168
+- All `get_*`, `update_*`, `delete_*`, `test_webhook_endpoint`, `rotate_webhook_endpoint_secret`: `id` non-empty
 
 For HMAC-SHA256 signing/verification on incoming deliveries, use the separate [`makegov-tango-webhooks`](https://docs.rs/makegov-tango-webhooks) crate. See [`WEBHOOKS.md`](WEBHOOKS.md).
 
