@@ -267,7 +267,7 @@ fn check(raw_body: &[u8], header_value: Option<&str>, secret: &str) -> Result<()
 }
 ```
 
-`Verifier` rejects a delivery whose timestamp is more than five minutes off, and accepts several secrets so a receiver keeps verifying across a secret rotation. The deprecated body-only `X-Tango-Signature` header is still sent; `Verifier::allow_legacy_signature` falls back to it when the new header is absent. [`docs/WEBHOOKS.md`](docs/WEBHOOKS.md#migrating-from-x-tango-signature) has the migration.
+`Verifier` rejects a delivery whose timestamp is more than five minutes off, and accepts several secrets so a receiver keeps verifying across a secret rotation. The deprecated body-only `X-Tango-Signature` header is sent until Tango API v6.1.0 (January 2027); `Verifier::allow_legacy_signature` falls back to it when the new header is absent. [`docs/WEBHOOKS.md`](docs/WEBHOOKS.md#migrating-from-x-tango-signature) has the migration.
 
 The CRUD methods for managing webhook endpoints and alerts live on `tango::Client`:
 `list_webhook_endpoints`, `create_webhook_endpoint`, `update_webhook_endpoint`, `rotate_webhook_endpoint_secret`, `delete_webhook_endpoint`, `test_webhook_endpoint`, `list_webhook_alerts`, `create_webhook_alert`, etc. Only create and rotate return the endpoint's `secret`.

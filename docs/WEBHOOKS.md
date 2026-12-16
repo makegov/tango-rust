@@ -44,7 +44,7 @@ Public surface:
 | Symbol | Purpose |
 | ------ | ------- |
 | `TIMESTAMPED_SIGNATURE_HEADER` (const) | `"X-Tango-Webhook-Signature"`, the header to verify. |
-| `LEGACY_SIGNATURE_HEADER` (const) | `"X-Tango-Signature"`, deprecated, still sent. |
+| `LEGACY_SIGNATURE_HEADER` (const) | `"X-Tango-Signature"`, deprecated, sent until API v6.1.0. |
 | `DEFAULT_TOLERANCE_SECS` (const) | `300`: how far a delivery's timestamp may sit from your clock. |
 | `Verifier` | The receiver-side check: one or more secrets, a tolerance, and an opt-in legacy fallback. `verify(body, signature_header, legacy_header)` returns which `SignatureScheme` verified, or a `VerifyError`. `verify_at` takes the clock as an argument for tests. |
 | `verify_signature(body, header, secrets, options) -> Result<(), VerifyError>` | The low-level check of one `X-Tango-Webhook-Signature` value; `VerifyOptions` sets the tolerance and the clock. |
@@ -101,7 +101,7 @@ Tango sends both headers on every delivery during the transition:
 | Header | Status | Value |
 | ------ | ------ | ----- |
 | `X-Tango-Webhook-Signature` | current, verify this | `t=<unix seconds>,v1=<hex>[,v1=<hex>]` |
-| `X-Tango-Signature` | deprecated, still sent | `sha256=<hex>` |
+| `X-Tango-Signature` | deprecated, sent until API v6.1.0 | `sha256=<hex>` |
 
 The legacy header signs the body alone, so a captured delivery verifies forever, and it is signed with the current secret only. To move a receiver over:
 
