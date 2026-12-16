@@ -6,6 +6,7 @@
 
 ### Breaking
 
+- **All crates:** **The version jumps from 0.5.1 to 3.0.0**, skipping 1.x and 2.x so the major version matches the other Tango SDKs. A dependent pinned to `"0.5"` won't pick it up; change the requirement to `"3"`. From 3.0.0 on, a breaking change bumps the major version.
 - **`makegov-tango-webhooks`:** **`verify_request` requires `X-Tango-Webhook-Signature`** and no longer reads `X-Tango-Signature`, so a receiver upgraded before Tango sends the new header rejects every delivery. `Verifier::verify_request` with `allow_legacy_signature(true)` falls back to the legacy header, only when the new one is absent.
 
 ### Deprecated
