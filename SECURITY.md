@@ -6,7 +6,7 @@ Only the latest minor release line of `tango-rust` receives security fixes.
 
 | Version | Supported |
 | ------- | --------- |
-| 1.x     | yes       |
+| 3.x     | yes       |
 | 0.x     | no        |
 
 ## Reporting a vulnerability

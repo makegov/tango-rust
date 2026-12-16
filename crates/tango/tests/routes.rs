@@ -1683,6 +1683,55 @@ async fn webhook_lists_send_only_their_paging_params() {
 }
 
 #[tokio::test]
+async fn rotate_webhook_endpoint_secret_posts_the_overlap_and_reads_the_new_secret() {
+    let server = MockServer::start_async().await;
+    let rotate = server
+        .mock_async(|when, then| {
+            when.method(POST)
+                .path("/api/webhooks/endpoints/e1/rotate-secret/")
+                .json_body(json!({"overlap_hours": 48}));
+            then.status(200).json_body(json!({
+                "id": "e1",
+                "secret": "f00d",
+                "previous_secret_expires_at": "2026-12-13T15:00:00Z"
+            }));
+        })
+        .await;
+    let default_overlap = server
+        .mock_async(|when, then| {
+            when.method(POST)
+                .path("/api/webhooks/endpoints/e2/rotate-secret/")
+                .json_body(json!({}));
+            then.status(200)
+                .json_body(json!({"id": "e2", "secret": "beef"}));
+        })
+        .await;
+    let c = make_client(&server);
+    let rotated = c
+        .rotate_webhook_endpoint_secret(
+            "e1",
+            tango::models::WebhookEndpointRotateSecretInput::with_overlap_hours(48),
+        )
+        .await
+        .expect("rotate");
+    assert_eq!(rotated.secret.as_deref(), Some("f00d"));
+    assert_eq!(
+        rotated.previous_secret_expires_at.map(|t| t.timestamp()),
+        Some(1_797_174_000)
+    );
+    let defaulted = c
+        .rotate_webhook_endpoint_secret(
+            "e2",
+            tango::models::WebhookEndpointRotateSecretInput::default(),
+        )
+        .await
+        .expect("rotate with the server's default overlap");
+    assert_eq!(defaulted.secret.as_deref(), Some("beef"));
+    rotate.assert_async().await;
+    default_overlap.assert_async().await;
+}
+
+#[tokio::test]
 async fn sled_revisions_send_page_limit_and_filters() {
     let server = MockServer::start_async().await;
     let m = server

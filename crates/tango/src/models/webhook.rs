@@ -27,10 +27,16 @@ pub struct WebhookEndpoint {
     /// Destination URL the server will POST deliveries to.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub callback_url: Option<String>,
-    /// Endpoint signing secret. Surfaced only on creation; subsequent reads
-    /// typically omit it.
+    /// Endpoint signing secret. Only [`Client::create_webhook_endpoint`](crate::Client::create_webhook_endpoint) and [`Client::rotate_webhook_endpoint_secret`](crate::Client::rotate_webhook_endpoint_secret) return it; every other read leaves it `None`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub secret: Option<String>,
+    /// When the secret replaced by the last rotation stops signing deliveries; `None` when no rotation overlap is running.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::datetime",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub previous_secret_expires_at: Option<DateTime<Utc>>,
     /// Whether the endpoint is enabled.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub is_active: Option<bool>,
@@ -89,6 +95,24 @@ impl WebhookEndpointCreateInput {
             name: name.into(),
             callback_url: callback_url.into(),
             is_active: None,
+        }
+    }
+}
+
+/// Request body for [`Client::rotate_webhook_endpoint_secret`](crate::Client::rotate_webhook_endpoint_secret).
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
+pub struct WebhookEndpointRotateSecretInput {
+    /// Hours the old secret keeps signing deliveries alongside the new one, 0 to 168; `0` retires it at once. The server defaults to 24 when omitted.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub overlap_hours: Option<u32>,
+}
+
+impl WebhookEndpointRotateSecretInput {
+    /// A rotation whose old secret keeps signing for `overlap_hours`.
+    #[must_use]
+    pub fn with_overlap_hours(overlap_hours: u32) -> Self {
+        Self {
+            overlap_hours: Some(overlap_hours),
         }
     }
 }
@@ -179,12 +203,10 @@ pub struct WebhookSamplePayloadSample {
 /// [`Client::get_webhook_sample_payload`](crate::Client::get_webhook_sample_payload).
 ///
 /// Covers both variants the endpoint returns:
-/// - The single-event-type variant (when `event_type` is passed): `event_type`,
-///   `sample_delivery`, `signature_header`, `note` are populated.
-/// - The all-types variant (when `event_type` is omitted): `samples` and
-///   `usage` are populated.
+/// - The single-event-type variant (when `event_type` is passed): `event_type` and `sample_delivery` are populated.
+/// - The all-types variant (when `event_type` is omitted): `samples` and `usage` are populated.
 ///
-/// Callers can branch on which fields are populated.
+/// Both carry `signature_header`, `legacy_signature_header`, and `note`. Callers can branch on which fields are populated.
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
 pub struct WebhookSamplePayloadResponse {
     /// Event type (single-variant only).
@@ -193,9 +215,12 @@ pub struct WebhookSamplePayloadResponse {
     /// Sample delivery body (single-variant only).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sample_delivery: Option<WebhookSampleDelivery>,
-    /// Example signature header line (single-variant only).
+    /// Example `X-Tango-Webhook-Signature` header line, the header to verify.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub signature_header: Option<String>,
+    /// Example line for the deprecated `X-Tango-Signature` header, still sent alongside it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub legacy_signature_header: Option<String>,
     /// Free-text guidance from the server.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub note: Option<String>,
@@ -369,6 +394,63 @@ mod tests {
         assert_eq!(endpoint.disabled_at, utc("2026-12-01T08:30:00.123456Z"));
         assert_eq!(endpoint.created_at, utc("2026-11-02T14:30:00Z"));
         assert!(endpoint.extra.is_empty());
+    }
+
+    #[test]
+    fn an_endpoint_read_carries_no_secret_and_the_rotation_expiry() {
+        let endpoint: WebhookEndpoint = serde_json::from_value(json!({
+            "id": "6f1c2d3e-4b5a-4c7d-8e9f-0a1b2c3d4e5f",
+            "name": "alerts",
+            "callback_url": "https://hooks.example.com/tango",
+            "is_active": true,
+            "previous_secret_expires_at": "2026-12-12T15:00:00.5",
+            "created_at": "2026-11-02T14:30:00"
+        }))
+        .expect("decode");
+        assert_eq!(endpoint.secret, None);
+        assert_eq!(
+            endpoint.previous_secret_expires_at,
+            utc("2026-12-12T15:00:00.5Z")
+        );
+        assert!(endpoint.extra.is_empty());
+    }
+
+    #[test]
+    fn a_null_rotation_expiry_reads_as_none() {
+        let endpoint: WebhookEndpoint =
+            serde_json::from_value(json!({"id": "x", "previous_secret_expires_at": null}))
+                .expect("decode");
+        assert_eq!(endpoint.previous_secret_expires_at, None);
+        assert!(endpoint.extra.is_empty());
+    }
+
+    #[test]
+    fn rotate_secret_input_omits_an_unset_overlap() {
+        assert_eq!(
+            serde_json::to_value(WebhookEndpointRotateSecretInput::default()).unwrap(),
+            json!({})
+        );
+        assert_eq!(
+            serde_json::to_value(WebhookEndpointRotateSecretInput::with_overlap_hours(0)).unwrap(),
+            json!({"overlap_hours": 0})
+        );
+    }
+
+    #[test]
+    fn sample_payload_reads_both_signature_header_lines() {
+        let response: WebhookSamplePayloadResponse = serde_json::from_value(json!({
+            "samples": {},
+            "usage": "Use ?event_type=<event_type> to fetch a single sample delivery.",
+            "signature_header": "X-Tango-Webhook-Signature: t=<unix_seconds>,v1=<hmac_sha256_hex>",
+            "legacy_signature_header": "X-Tango-Signature: sha256=<hmac_sha256_hex>",
+            "note": "Verify X-Tango-Webhook-Signature."
+        }))
+        .expect("decode");
+        assert_eq!(
+            response.legacy_signature_header.as_deref(),
+            Some("X-Tango-Signature: sha256=<hmac_sha256_hex>")
+        );
+        assert!(response.extra.is_empty());
     }
 
     #[test]

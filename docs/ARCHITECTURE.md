@@ -70,7 +70,8 @@ tango-rust/                           (workspace root)
 │   │   └── src/lib.rs                # attribute parsing + the generated Deserialize
 │   └── tango-webhooks/               # signing + verification (no transport deps)
 │       ├── Cargo.toml
-│       └── src/lib.rs                # generate / verify / parse + constants
+│       ├── src/lib.rs                # timestamped signing + `Verifier` + constants
+│       └── src/legacy.rs             # deprecated `X-Tango-Signature` generate / verify / parse
 ├── docs/                             # in-repo guides (this directory)
 ├── .github/workflows/                # CI: test / lint / coverage / release / docs-dispatch
 ├── justfile                          # task recipes
@@ -81,7 +82,7 @@ tango-rust/                           (workspace root)
 
 `tango-webhooks` exists separately because signature verification has a fundamentally different consumer profile: a webhook receiver service shouldn't have to pull `reqwest`, the retry loop, the rate-limit state, or the resource methods just to compute an HMAC. Keeping the signing crate tiny — `hmac`, `sha2`, `subtle`, `hex`, and nothing else — keeps verifier builds fast and dependency surface auditable.
 
-The SDK crate doesn't depend on the webhooks crate (the signing primitives aren't needed inside the API client). The two are wire-compatible: a signature produced by `tango_webhooks::generate` verifies fine on the server, and vice versa.
+The SDK crate doesn't depend on the webhooks crate (the signing primitives aren't needed inside the API client). The two are wire-compatible: `tango_webhooks::generate_signature_header` produces the same header Tango sends.
 
 `tango-derive` holds the `ShapedRecord` derive (see [Typed records](#typed-records)), because a proc-macro has to be a crate of its own. It is published only because `tango` depends on it, and makes no API promise of its own.
 
@@ -243,6 +244,6 @@ For typed return types (e.g. `get_agency` → `AgencyRecord`), the resource meth
 
 ## Versioning and release flow
 
-- `tango`, `tango-derive`, and `tango-webhooks` share the workspace `version` field and ship together. `tango` takes `tango-derive` through the `makegov-tango-derive` requirement in the root `Cargo.toml`, so a minor bump (`0.4` to `0.5`) bumps that requirement too; cargo refuses to build until it matches.
+- `tango`, `tango-derive`, and `tango-webhooks` share the workspace `version` field and ship together. `tango` takes `tango-derive` through the `makegov-tango-derive` requirement in the root `Cargo.toml`, and `scripts/bump_version.py` moves that requirement with every bump so it always names the version being released.
 - The release workflow publishes `tango-webhooks`, then `tango-derive`, then `tango` on a `v*` tag. `just release-check` dry-runs all three with `cargo publish --dry-run --workspace`, which verifies `tango` against the packaged `tango-derive` before that version is on crates.io.
-- Pre-1.0 the public surface is stabilizing; 1.0 will ship once the API matches sibling SDKs and the live-API smoke pass is clean.
+- The crates follow semver, with a breaking change bumping the major version. They skipped from 0.5 to 3.0.0 so their major version matches the sibling SDKs; 1.x and 2.x were never published.
