@@ -4,7 +4,7 @@ Thanks for taking the time to contribute! `tango-rust` is the official Rust SDK 
 
 ## Ground rules
 
-- The public API is stable. Breaking changes ship in major releases (minor releases while the crates are 0.x), not patches.
+- The public API is stable. Breaking changes ship in major releases, not minor releases or patches.
 - New endpoints should land alongside their typed input/output structs and at least one example.
 - Rustdoc on every public item (types, traits, functions, modules).
 - No new external runtime dependencies without a discussion in an issue first.
@@ -81,8 +81,8 @@ A merge releases when its PR carries a version label:
 | Label | Use it for |
 | --- | --- |
 | `version:patch` | Fixes and other changes that don't touch the public API. |
-| `version:minor` | New public API. While the crates are 0.x, a breaking change is a `version:minor` too. |
-| `version:major` | A breaking change from 1.0 on. |
+| `version:minor` | New public API, nothing broken. |
+| `version:major` | A breaking change. |
 | `skip version` | Keeps the PR out of the release tally, whatever else it carries. |
 
 On every merge to `main`, `.github/workflows/version.yml` folds the changelog fragments. If any PR merged since the last `v*` tag carries a version label, it takes the largest, moves the workspace version and every file that tracks it in lockstep (`scripts/bump_version.py`), runs the tests, turns `## [Unreleased]` into the new version's section, commits, tags `vX.Y.Z`, creates the GitHub Release, and starts `.github/workflows/release.yml`, which publishes the three crates to crates.io (`makegov-tango-webhooks`, then `makegov-tango-derive`, then `makegov-tango`, which depends on it). An unlabeled merge never releases; its entry waits under `## [Unreleased]` for the next labeled one.
