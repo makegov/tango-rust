@@ -13,7 +13,7 @@ A concept keeps one kind on every record, decoded leniently from every form prod
 - A date is a `chrono::NaiveDate`, read from `YYYY-MM-DD` or the compact `YYYYMMDD`; a timestamp is a UTC `chrono::DateTime`, read as UTC when it carries no offset.
 - An object prod sometimes sends as JSON text decodes from either form, and each field the contract names inside an object keyed by data takes the type of the map's values.
 
-Where prod sent only nulls, the kind is the one tango's model field gives.
+Where prod sent only nulls, the kind is the one the API's model field gives.
 """
 
 import json
@@ -104,7 +104,7 @@ def is_amount(name):
 
 
 def kind_for(record, name, base, seen):
-    """The scalar kind of `record.name`: what prod sent (`seen`, or None where it sent only nulls) read through the concept its name gives it, with `base`, the kind tango's model field gives it, breaking ties.
+    """The scalar kind of `record.name`: what prod sent (`seen`, or None where it sent only nulls) read through the concept its name gives it, with `base`, the kind the API's model field gives it, breaking ties.
 
     Raises `Conflict` where no kind decodes every form prod sent.
     """

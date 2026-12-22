@@ -16,7 +16,7 @@ use std::collections::BTreeMap;
 ///
 /// Mirrors `ListSubawardsOptions` in the Go SDK. `ordering` must be
 /// `"last_modified_date"` or `"-last_modified_date"`; the server rejects
-/// other values (tango#2254).
+/// other values.
 #[derive(Debug, Clone, Default, Builder, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct ListSubawardsOptions {

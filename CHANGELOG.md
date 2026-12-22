@@ -11,7 +11,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- **`makegov-tango-webhooks`:** **Timestamped signature verification** for the `X-Tango-Webhook-Signature: t=<unix>,v1=<hex>` header (Tango API 5.22.0, makegov/tango#4490). `Verifier` checks a delivery against one or more secrets, rejects a `t` more than `DEFAULT_TOLERANCE_SECS` (300) from the clock (a zero tolerance is an `InvalidTolerance` error when it's set), accepts any matching `v1` so a receiver keeps verifying across a secret rotation, and reports a distinct `VerifyError` for each failure. Also `verify_signature`, `VerifyOptions`, `compute_signature`, `generate_signature_header`, `parse_signature_header`, `SignatureScheme`, and the `TIMESTAMPED_SIGNATURE_HEADER` and `LEGACY_SIGNATURE_HEADER` constants.
+- **`makegov-tango-webhooks`:** **Timestamped signature verification** for the `X-Tango-Webhook-Signature: t=<unix>,v1=<hex>` header (Tango API 5.22.0). `Verifier` checks a delivery against one or more secrets, rejects a `t` more than `DEFAULT_TOLERANCE_SECS` (300) from the clock (a zero tolerance is an `InvalidTolerance` error when it's set), accepts any matching `v1` so a receiver keeps verifying across a secret rotation, and reports a distinct `VerifyError` for each failure. Also `verify_signature`, `VerifyOptions`, `compute_signature`, `generate_signature_header`, `parse_signature_header`, `SignatureScheme`, and the `TIMESTAMPED_SIGNATURE_HEADER` and `LEGACY_SIGNATURE_HEADER` constants.
 - **`makegov-tango`:** **`rotate_webhook_endpoint_secret`** calls `POST /api/webhooks/endpoints/{id}/rotate-secret/` with a `WebhookEndpointRotateSecretInput` (`overlap_hours`, 0 to 168, server default 24) and returns the endpoint with its new `secret`.
 - **`makegov-tango`:** **`WebhookEndpoint::previous_secret_expires_at`**, set while a rotated-out secret still signs deliveries, and **`WebhookSamplePayloadResponse::legacy_signature_header`**.
 
@@ -57,7 +57,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 - **`makegov-tango`:** **Budget account filters**: an exact-match filter on each of the 26 numeric lifecycle and ratio fields, plus `agency_code_in`, `bea_category_in`, `bureau_name_icontains`, `bureau_name_in`, `federal_account_symbol_in`, `fiscal_year_in`, and `subfunction_code_in`.
 - **`makegov-tango`:** **`ListMetricsOptions::metrics`** carries `fiscal_year`, `group_by`, and `rolling`, which `list_metrics` sends for NAICS, PSC, and entity owners.
 - **`makegov-tango`:** **`GetVehicleOptions::search`** narrows the `awardees(...)` expand on `get_vehicle`.
-- **`makegov-tango`:** **`ErrorBody::detail()`, `code()`, and `issues()`** read the API's error fields. Today's API sends `error`, which `detail()` reads; `code` and full `issues` arrive with makegov/tango#4385 (see `docs/CLIENT.md`).
+- **`makegov-tango`:** **`ErrorBody::detail()`, `code()`, and `issues()`** read the API's error fields. Today's API sends `error`, which `detail()` reads; `code` and full `issues` arrive in a future API release (see `docs/CLIENT.md`).
 - **`makegov-tango`:** **`SHAPE_CONTRACT_APPEALS_COMPREHENSIVE` and `SHAPE_EBUY_REQUESTS_COMPREHENSIVE`**, mirroring the API's detail defaults.
 - **`makegov-tango`:** **`WebhookEndpointCreateInput::new(name, callback_url)`** builds a create body.
 - **`makegov-tango`:** **A typed record for every shaped resource** in `tango::models` (`ContractRecord`, `EntityRecord`, `OpportunityRecord`, and the rest, plus `SubgrantRecord`), with every shape field optional, nested expands typed, and unknown keys in `extra` (see `docs/ARCHITECTURE.md`).
@@ -160,7 +160,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 - **Releases cut on a labeled merge**: `version.yml` moves every version source in lockstep through `scripts/bump_version.py`, then tags, releases, and starts `release.yml`, which now only publishes to crates.io and runs on dispatch (see `CONTRIBUTING.md`).
 - **Changelog fragments**: a PR adds `changelog.d/<branch>.md` instead of editing `CHANGELOG.md`, and the `Changelog check` job enforces it.
-- **`docs-dispatch.yml` notifies makegov/docs through an AWS Lambda over GitHub OIDC**, so the repo no longer holds a GitHub App credential.
+- **`docs-dispatch.yml` notifies the docs site through an AWS Lambda over GitHub OIDC**, so the repo no longer holds a GitHub App credential.
 
 ## [0.4.0] — 2026-10-29
 
