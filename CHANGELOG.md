@@ -7,6 +7,10 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Internal / Infra
+
+- **Docs, code comments, and the docs-dispatch workflow's comments and step names are reworded for clarity.**
+
 ## [3.0.0] — 2026-12-16
 
 ### Added
