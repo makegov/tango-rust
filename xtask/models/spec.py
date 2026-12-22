@@ -1020,7 +1020,7 @@ LEAF_RECORDS.update({
             "last_change_observed_at": "The latest scrape that saw a change in the state: a scrape date, not an amendment date.",
         },
     },
-    # tango's coverage view fills every status in `sled.models.ALL_STATUSES`, zero or not, so the keys are fixed.
+    # The API's coverage response carries every SLED status, zero or not, so the keys are fixed.
     "SledStatusCounts": {
         "file": "sled.rs",
         "doc": "Solicitations per status in a [`SledCoverageTotals`] or [`SledStateCoverage`]; the API sends every status, zero included.",

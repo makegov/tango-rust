@@ -336,7 +336,7 @@ pub fn verify_signature<S: AsRef<str>>(
         return Err(VerifyError::NoSecrets);
     }
     let parsed = parse_signature_header(header)?;
-    // Compared in milliseconds so a system clock at `t + 300.5` is out of a 300-second tolerance, as in Tango's reference receiver.
+    // Compared in milliseconds so a system clock at `t + 300.5` is out of a 300-second tolerance, matching how the Tango API's signing scheme treats the window.
     let now_ms = options
         .now
         .map_or_else(unix_now_millis, |secs| i128::from(secs) * 1000);

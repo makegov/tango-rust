@@ -65,7 +65,7 @@ impl ListWebhookAlertsOptions {
 }
 
 /// Body for `POST /api/webhooks/endpoints/test-delivery/`. The canonical key
-/// is `endpoint` (per tango#2252).
+/// is `endpoint`.
 #[derive(Serialize)]
 struct TestDeliveryBody<'a> {
     endpoint: &'a str,
@@ -203,9 +203,9 @@ impl Client {
     }
 
     /// `POST /api/webhooks/endpoints/test-delivery/` — trigger a test delivery
-    /// for `endpoint_id`. The request body uses the canonical key `endpoint`
-    /// (per tango#2252); the server still accepts the legacy `endpoint_id`
-    /// alias but the SDK sends the canonical key.
+    /// for `endpoint_id`. The request body uses the canonical key `endpoint`;
+    /// the server still accepts the legacy `endpoint_id` alias but the SDK
+    /// sends the canonical key.
     pub async fn test_webhook_endpoint(
         &self,
         endpoint_id: &str,
