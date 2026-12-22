@@ -1,6 +1,6 @@
 name: Docs dispatch
 
-# Tells makegov/docs to rebuild when docs/, README, or CHANGELOG changes on main, and when version.yml starts it after a fold or a release.
+# Tells the docs site to rebuild when docs/, README, or CHANGELOG changes on main, and when version.yml starts it after a fold or a release.
 #
 # tango-rust is a `coloc-source` repo: its docs/ folder is the authoritative source for the Rust SDK pages on docs.makegov.com.
 #
@@ -84,7 +84,7 @@ jobs:
           aws-region: us-east-1
 
       # `aws lambda invoke` exits 0 even when the function raised, so the job reads `FunctionError` itself; the Lambda raises on any GitHub status but 204.
-      - name: Dispatch to docs composer (makegov/docs)
+      - name: Dispatch to the docs composer
         if: steps.changes.outputs.has_external == 'true' && steps.role.outputs.configured == 'true'
         env:
           SOURCE_REPO: ${{ github.repository }}

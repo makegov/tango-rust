@@ -298,7 +298,7 @@ match client.get_agency("9700", None).await {
 
 `err.is_retryable()` reports the SDK's retry decision (it already retries internally; this is for callers building their own retry policies on top). `err.status()` returns the HTTP status when one is associated with the error.
 
-`err.response()` gives the parsed body. Its `detail()` is the API's explanation: today's API sends it as `error` on a 400 or 404, which `detail()` reads too. `issues()` lists rejected shape paths (`path` and `reason`) and is empty otherwise, and `code()` is set only on a plan-gated 403 (`tier_required`) until makegov/tango#4385 adds both to every error; see [`docs/CLIENT.md`](docs/CLIENT.md#error-handling).
+`err.response()` gives the parsed body. Its `detail()` is the API's explanation: today's API sends it as `error` on a 400 or 404, which `detail()` reads too. `issues()` lists rejected shape paths (`path` and `reason`) and is empty otherwise, and `code()` is set only on a plan-gated 403 (`tier_required`) until a future API release adds both to every error; see [`docs/CLIENT.md`](docs/CLIENT.md#error-handling).
 
 ## API methods
 

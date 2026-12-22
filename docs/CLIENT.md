@@ -189,7 +189,7 @@ The `response` payload on each variant exposes:
 - `response.code()` — the API's machine-readable error code; `None` when the body has none.
 - `response.issues()` — one `ErrorIssue` per rejected shape path or parameter (`path`, `location`, `reason`, `expected`, `received`, `suggestion`, each an `Option<String>`); empty when the body carried none.
 
-What today's API sends: an `error` string on a 400 or 404 (e.g. `{"error": "Unknown query parameter: 'awarding_agnecy'. Did you mean: 'awarding_agnecy' -> 'awarding_agency'?"}`), `issues` only on a rejected `shape`, each with just `path` and `reason`, `code` only on a plan-gated 403 (`tier_required`), and `detail` on a 429 or 401. `detail()` reads the `error` string when there is no `detail`. A `code` on every error, and `issues` for rejected parameters with `location` and `suggestion`, arrive with makegov/tango#4385; until then check `issues()` for emptiness before reading an entry:
+What today's API sends: an `error` string on a 400 or 404 (e.g. `{"error": "Unknown query parameter: 'awarding_agnecy'. Did you mean: 'awarding_agnecy' -> 'awarding_agency'?"}`), `issues` only on a rejected `shape`, each with just `path` and `reason`, `code` only on a plan-gated 403 (`tier_required`), and `detail` on a 429 or 401. `detail()` reads the `error` string when there is no `detail`. A future API release adds a `code` on every error, and `issues` for rejected parameters with `location` and `suggestion`; until then check `issues()` for emptiness before reading an entry:
 
 ```rust
 # fn show(body: &tango::ErrorBody) {

@@ -1,6 +1,6 @@
 //! Every typed filter option encodes a list the way the API splits its param: joined with `|` for an OR filter, with `,` for a comma list, as repeated keys for organizations `type`, and as one value otherwise.
 //!
-//! The classes are the pinned `xtask/models/inputs/or-filters.json`, traced from tango's filters; `ordering` is a comma list wherever a route takes it.
+//! The classes are the pinned `xtask/models/inputs/or-filters.json`, traced from the API's filters; `ordering` is a comma list wherever a route takes it.
 //! Each route names every field of its options type, so a field added without a class here fails the test.
 
 use httpmock::prelude::*;
