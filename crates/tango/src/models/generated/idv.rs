@@ -532,6 +532,14 @@ pub struct IDVRecord {
 /// The `gsa_elibrary` expand on an [`IDVRecord`].
 #[derive(Debug, Clone, Default, Serialize, ShapedRecord, PartialEq, Eq)]
 pub struct IDVGsaElibrary {
+    /// True when GSA still lists the contract and its current option period ends today or later.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::boolean",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub active: Option<bool>,
+
     /// Contract number.
     #[serde(
         default,
@@ -547,6 +555,22 @@ pub struct IDVGsaElibrary {
         skip_serializing_if = "Option::is_none"
     )]
     pub cooperative_purchasing: Option<bool>,
+
+    /// When the contract's current option period ends; null when it isn't known.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::date",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub current_option_period_end_date: Option<chrono::NaiveDate>,
+
+    /// When GSA stopped listing the contract; null while it is listed.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::date",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub delisted_on: Option<chrono::NaiveDate>,
 
     /// Disaster recovery purchasing.
     #[serde(
@@ -579,6 +603,14 @@ pub struct IDVGsaElibrary {
         skip_serializing_if = "Option::is_none"
     )]
     pub file_urls: Option<Vec<String>>,
+
+    /// Whether GSA still lists the contract on eLibrary.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::boolean",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub listed: Option<bool>,
 
     /// Schedule.
     #[serde(

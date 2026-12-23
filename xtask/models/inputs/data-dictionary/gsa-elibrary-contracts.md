@@ -25,6 +25,15 @@ GSA eLibrary data is updated periodically via the sync pipeline.
 | `schedule` | String | Schedule identifier, typically `MAS`. | GSA eLibrary |
 | `contract_number` | String | MAS contract number (join key to IDV `piid`, best-effort). | GSA eLibrary |
 
+### Status
+
+| Field | Type | Description | Source |
+| ----- | ---- | ----------- | ------ |
+| `active` | Boolean | True when GSA still lists the contract and its current option period ends today or later. | Tango |
+| `listed` | Boolean | Whether GSA still lists the contract on eLibrary. | GSA eLibrary |
+| `delisted_on` | Date | When GSA stopped listing the contract; null while it is listed. | Tango |
+| `current_option_period_end_date` | Date | When the contract's current option period ends; null when it isn't known. | GSA eLibrary |
+
 ### Party
 
 | Field | Type | Description | Source |

@@ -402,7 +402,7 @@ fn every_typed_filter_encodes_lists_the_way_the_api_splits_them() {
     checked += route!(r, rt, c, ListGrantsOptions, "grants", |c, o| c.list_grants(o),
         fields: [agency, applicant_types, cfda_number, grant_id, funding_categories, funding_instruments, opportunity_number, ordering, posted_date_after, posted_date_before, response_date_after, response_date_before, search, status]);
     checked += route!(r, rt, c, ListGsaElibraryContractsOptions, "gsa_elibrary_contracts", |c, o| c.list_gsa_elibrary_contracts(o),
-        fields: [schedule, contract_number, key, piid, uei, sin, search, ordering]);
+        fields: [schedule, contract_number, key, piid, uei, sin, search, active, delisted, ordering]);
     checked += route!(r, rt, c, ListIDVsOptions, "idvs", |c, o| c.list_idvs(o),
         fields: [exact, solicitation_identifier, award_date, award_date_gte, award_date_lte, awarding_agency, funding_agency, commercial_item_acquisition_procedures, expiring_gte, expiring_lte, fiscal_year, fiscal_year_gte, fiscal_year_lte, idv_type, key, last_date_to_order_gte, last_date_to_order_lte, naics, piid, pop_start_date_gte, pop_start_date_lte, psc, recipient, set_aside, uei, search, ordering]);
     checked += route!(r, rt, c, ListItdashboardOptions, "itdashboard", |c, o| c.list_itdashboard(o),

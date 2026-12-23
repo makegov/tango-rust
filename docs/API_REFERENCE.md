@@ -244,6 +244,8 @@ Options: `ListBudgetAccountsOptions` (list), `GetBudgetAccountOptions` (`get_bud
 
 Options: `ListGsaElibraryContractsOptions`, `GetGsaElibraryContractOptions`.
 
+The list returns only active contracts (still listed by GSA, with a current option period ending today or later) unless `ListGsaElibraryContractsOptions` sets `active` or `delisted`, either of which replaces that default. `get_gsa_elibrary_contract` returns a contract whatever its status.
+
 ### Protests (`protests.rs`)
 
 | Method | Endpoint | Returns |

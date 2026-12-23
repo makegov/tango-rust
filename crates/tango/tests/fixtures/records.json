@@ -5710,8 +5710,11 @@
  "GsaElibraryContractRecord": {
   "default": {
    "decoded": {
+    "active": true,
     "contract_number": "Sample contract number",
     "cooperative_purchasing": true,
+    "current_option_period_end_date": "2024-03-31",
+    "delisted_on": "2024-03-31",
     "disaster_recovery_purchasing": true,
     "file_urls": [
      "First",
@@ -5721,6 +5724,7 @@
      "award_date": "2024-03-31",
      "key": "Sample key"
     },
+    "listed": true,
     "recipient": {
      "display_name": "Sample display name",
      "uei": "ZQGGHJH74DW7"
@@ -5733,8 +5737,11 @@
     "uuid": "4c3a9f1e-6b2d-4f0a-9c1e-2d7b8a5e3f10"
    },
    "sent": {
+    "active": true,
     "contract_number": "Sample contract number",
     "cooperative_purchasing": true,
+    "current_option_period_end_date": "2024-03-31",
+    "delisted_on": "2024-03-31",
     "disaster_recovery_purchasing": true,
     "file_urls": [
      "First",
@@ -5744,6 +5751,7 @@
      "award_date": "2024-03-31",
      "key": "Sample key"
     },
+    "listed": true,
     "recipient": {
      "display_name": "Sample display name",
      "uei": "ZQGGHJH74DW7"
@@ -5758,8 +5766,11 @@
   },
   "full": {
    "decoded": {
+    "active": true,
     "contract_number": "Sample contract number",
     "cooperative_purchasing": true,
+    "current_option_period_end_date": "2024-03-31",
+    "delisted_on": "2024-03-31",
     "disaster_recovery_purchasing": true,
     "file_urls": [
      "First",
@@ -5769,6 +5780,7 @@
      "award_date": "2024-03-31",
      "key": "Sample key"
     },
+    "listed": true,
     "recipient": {
      "display_name": "Sample display name",
      "uei": "ZQGGHJH74DW7"
@@ -5782,8 +5794,11 @@
     "uuid": "4c3a9f1e-6b2d-4f0a-9c1e-2d7b8a5e3f10"
    },
    "sent": {
+    "active": true,
     "contract_number": "Sample contract number",
     "cooperative_purchasing": true,
+    "current_option_period_end_date": "2024-03-31",
+    "delisted_on": "2024-03-31",
     "disaster_recovery_purchasing": true,
     "file_urls": [
      "First",
@@ -5793,6 +5808,7 @@
      "award_date": "2024-03-31",
      "key": "Sample key"
     },
+    "listed": true,
     "recipient": {
      "display_name": "Sample display name",
      "uei": "ZQGGHJH74DW7"
@@ -5822,8 +5838,11 @@
  "IDVGsaElibrary": {
   "full": {
    "decoded": {
+    "active": true,
     "contract_number": "Sample contract number",
     "cooperative_purchasing": true,
+    "current_option_period_end_date": "2024-03-31",
+    "delisted_on": "2024-03-31",
     "disaster_recovery_purchasing": true,
     "external_id": "Sample external id",
     "extracted_text": "Sample extracted text",
@@ -5831,6 +5850,7 @@
      "First",
      "Second"
     ],
+    "listed": true,
     "schedule": "Sample schedule",
     "sins": [
      "First",
@@ -5842,8 +5862,11 @@
     "uei": "ZQGGHJH74DW7"
    },
    "sent": {
+    "active": true,
     "contract_number": "Sample contract number",
     "cooperative_purchasing": true,
+    "current_option_period_end_date": "2024-03-31",
+    "delisted_on": "2024-03-31",
     "disaster_recovery_purchasing": true,
     "external_id": "Sample external id",
     "extracted_text": "Sample extracted text",
@@ -5851,6 +5874,7 @@
      "First",
      "Second"
     ],
+    "listed": true,
     "schedule": "Sample schedule",
     "sins": [
      "First",
@@ -5900,8 +5924,11 @@
      "organization_id": "4c3a9f1e-6b2d-4f0a-9c1e-2d7b8a5e3f10"
     },
     "gsa_elibrary": {
+     "active": true,
      "contract_number": "Sample contract number",
      "cooperative_purchasing": true,
+     "current_option_period_end_date": "2024-03-31",
+     "delisted_on": "2024-03-31",
      "disaster_recovery_purchasing": true,
      "external_id": "Sample external id",
      "extracted_text": "Sample extracted text",
@@ -5909,6 +5936,7 @@
       "First",
       "Second"
      ],
+     "listed": true,
      "schedule": "Sample schedule",
      "sins": [
       "First",
@@ -6021,8 +6049,11 @@
      "organization_id": "4c3a9f1e-6b2d-4f0a-9c1e-2d7b8a5e3f10"
     },
     "gsa_elibrary": {
+     "active": true,
      "contract_number": "Sample contract number",
      "cooperative_purchasing": true,
+     "current_option_period_end_date": "2024-03-31",
+     "delisted_on": "2024-03-31",
      "disaster_recovery_purchasing": true,
      "external_id": "Sample external id",
      "extracted_text": "Sample extracted text",
@@ -6030,6 +6061,7 @@
       "First",
       "Second"
      ],
+     "listed": true,
      "schedule": "Sample schedule",
      "sins": [
       "First",
@@ -6261,8 +6293,11 @@
     },
     "government_furnished_property": true,
     "gsa_elibrary": {
+     "active": true,
      "contract_number": "Sample contract number",
      "cooperative_purchasing": true,
+     "current_option_period_end_date": "2024-03-31",
+     "delisted_on": "2024-03-31",
      "disaster_recovery_purchasing": true,
      "external_id": "Sample external id",
      "extracted_text": "Sample extracted text",
@@ -6270,6 +6305,7 @@
       "First",
       "Second"
      ],
+     "listed": true,
      "schedule": "Sample schedule",
      "sins": [
       "First",
@@ -6576,8 +6612,11 @@
     },
     "government_furnished_property": "Y",
     "gsa_elibrary": {
+     "active": true,
      "contract_number": "Sample contract number",
      "cooperative_purchasing": true,
+     "current_option_period_end_date": "2024-03-31",
+     "delisted_on": "2024-03-31",
      "disaster_recovery_purchasing": true,
      "external_id": "Sample external id",
      "extracted_text": "Sample extracted text",
@@ -6585,6 +6624,7 @@
       "First",
       "Second"
      ],
+     "listed": true,
      "schedule": "Sample schedule",
      "sins": [
       "First",
@@ -12608,8 +12648,11 @@
     },
     "government_furnished_property": true,
     "gsa_elibrary": {
+     "active": true,
      "contract_number": "Sample contract number",
      "cooperative_purchasing": true,
+     "current_option_period_end_date": "2024-03-31",
+     "delisted_on": "2024-03-31",
      "disaster_recovery_purchasing": true,
      "external_id": "Sample external id",
      "extracted_text": "Sample extracted text",
@@ -12617,6 +12660,7 @@
       "First",
       "Second"
      ],
+     "listed": true,
      "schedule": "Sample schedule",
      "sins": [
       "First",
@@ -13197,8 +13241,11 @@
     },
     "government_furnished_property": "Y",
     "gsa_elibrary": {
+     "active": true,
      "contract_number": "Sample contract number",
      "cooperative_purchasing": true,
+     "current_option_period_end_date": "2024-03-31",
+     "delisted_on": "2024-03-31",
      "disaster_recovery_purchasing": true,
      "external_id": "Sample external id",
      "extracted_text": "Sample extracted text",
@@ -13206,6 +13253,7 @@
       "First",
       "Second"
      ],
+     "listed": true,
      "schedule": "Sample schedule",
      "sins": [
       "First",
@@ -14076,8 +14124,11 @@
       },
       "government_furnished_property": true,
       "gsa_elibrary": {
+       "active": true,
        "contract_number": "Sample contract number",
        "cooperative_purchasing": true,
+       "current_option_period_end_date": "2024-03-31",
+       "delisted_on": "2024-03-31",
        "disaster_recovery_purchasing": true,
        "external_id": "Sample external id",
        "extracted_text": "Sample extracted text",
@@ -14085,6 +14136,7 @@
         "First",
         "Second"
        ],
+       "listed": true,
        "schedule": "Sample schedule",
        "sins": [
         "First",
@@ -14946,8 +14998,11 @@
       },
       "government_furnished_property": "Y",
       "gsa_elibrary": {
+       "active": true,
        "contract_number": "Sample contract number",
        "cooperative_purchasing": true,
+       "current_option_period_end_date": "2024-03-31",
+       "delisted_on": "2024-03-31",
        "disaster_recovery_purchasing": true,
        "external_id": "Sample external id",
        "extracted_text": "Sample extracted text",
@@ -14955,6 +15010,7 @@
         "First",
         "Second"
        ],
+       "listed": true,
        "schedule": "Sample schedule",
        "sins": [
         "First",
