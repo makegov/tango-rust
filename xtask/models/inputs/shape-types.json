@@ -8006,6 +8006,13 @@
   {
    "kind": "leaf",
    "path": [
+    "active"
+   ],
+   "type": "bool"
+  },
+  {
+   "kind": "leaf",
+   "path": [
     "contract_number"
    ],
    "type": "str"
@@ -8020,6 +8027,20 @@
   {
    "kind": "leaf",
    "path": [
+    "current_option_period_end_date"
+   ],
+   "type": "date"
+  },
+  {
+   "kind": "leaf",
+   "path": [
+    "delisted_on"
+   ],
+   "type": "date"
+  },
+  {
+   "kind": "leaf",
+   "path": [
     "disaster_recovery_purchasing"
    ],
    "type": "bool"
@@ -8030,6 +8051,13 @@
     "file_urls"
    ],
    "type": "list<str>"
+  },
+  {
+   "kind": "leaf",
+   "path": [
+    "listed"
+   ],
+   "type": "bool"
   },
   {
    "kind": "leaf",
@@ -8801,6 +8829,14 @@
    "kind": "leaf",
    "path": [
     "gsa_elibrary",
+    "active"
+   ],
+   "type": "bool"
+  },
+  {
+   "kind": "leaf",
+   "path": [
+    "gsa_elibrary",
     "contract_number"
    ],
    "type": "?"
@@ -8812,6 +8848,22 @@
     "cooperative_purchasing"
    ],
    "type": "?"
+  },
+  {
+   "kind": "leaf",
+   "path": [
+    "gsa_elibrary",
+    "current_option_period_end_date"
+   ],
+   "type": "date"
+  },
+  {
+   "kind": "leaf",
+   "path": [
+    "gsa_elibrary",
+    "delisted_on"
+   ],
+   "type": "date"
   },
   {
    "kind": "leaf",
@@ -8844,6 +8896,14 @@
     "file_urls"
    ],
    "type": "?"
+  },
+  {
+   "kind": "leaf",
+   "path": [
+    "gsa_elibrary",
+    "listed"
+   ],
+   "type": "bool"
   },
   {
    "kind": "leaf",
@@ -17537,6 +17597,15 @@
    "path": [
     "awardees",
     "gsa_elibrary",
+    "active"
+   ],
+   "type": "bool"
+  },
+  {
+   "kind": "leaf",
+   "path": [
+    "awardees",
+    "gsa_elibrary",
     "contract_number"
    ],
    "type": "?"
@@ -17549,6 +17618,24 @@
     "cooperative_purchasing"
    ],
    "type": "?"
+  },
+  {
+   "kind": "leaf",
+   "path": [
+    "awardees",
+    "gsa_elibrary",
+    "current_option_period_end_date"
+   ],
+   "type": "date"
+  },
+  {
+   "kind": "leaf",
+   "path": [
+    "awardees",
+    "gsa_elibrary",
+    "delisted_on"
+   ],
+   "type": "date"
   },
   {
    "kind": "leaf",
@@ -17585,6 +17672,15 @@
     "file_urls"
    ],
    "type": "?"
+  },
+  {
+   "kind": "leaf",
+   "path": [
+    "awardees",
+    "gsa_elibrary",
+    "listed"
+   ],
+   "type": "bool"
   },
   {
    "kind": "leaf",

@@ -125,7 +125,7 @@ All 42 constants live in `shapes.rs` and are re-exported at the crate root. They
 | `SHAPE_OTIDVS_MINIMAL` | `list_otidvs`, `get_otidv`, `list_entity_otidvs` | OTA IDVs |
 | `SHAPE_SUBAWARDS_MINIMAL` | `list_subawards`, `get_subaward`, `list_contract_subawards`, `list_entity_subawards` | award_key + prime/sub recipient (id and amount NOT allowed) |
 | `SHAPE_SUBGRANTS_MINIMAL` | `list_subgrants`, `get_subgrant`, and the per-award and per-entity subgrant lists | award_key + prime and subgrant recipient (uei, display_name): the subgrant twin of `SHAPE_SUBAWARDS_MINIMAL` |
-| `SHAPE_GSA_ELIBRARY_CONTRACTS_MINIMAL` | `list_gsa_elibrary_contracts`, `get_gsa_elibrary_contract` | uuid + contract_number + schedule + recipient + idv |
+| `SHAPE_GSA_ELIBRARY_CONTRACTS_MINIMAL` | `list_gsa_elibrary_contracts`, `get_gsa_elibrary_contract` | uuid + contract_number + schedule + status (`active`, `listed`, `delisted_on`, `current_option_period_end_date`) + recipient + idv |
 | `SHAPE_ITDASHBOARD_INVESTMENTS_MINIMAL` | `list_itdashboard` | matches `INVESTMENT_LIST_DEFAULT_SHAPE` server-side |
 | `SHAPE_ITDASHBOARD_INVESTMENTS_COMPREHENSIVE` | `get_itdashboard` | matches `INVESTMENT_RETRIEVE_DEFAULT_SHAPE` server-side |
 | `SHAPE_CONTRACT_APPEALS_MINIMAL` | `list_contract_appeals` | uuid, board, dockets, decision date, appellant, judge, decision type, url: the API's list default (never `decision_text`) |

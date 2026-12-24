@@ -202,7 +202,8 @@ pub const SHAPE_SUBGRANTS_MINIMAL: &str =
 
 /// Default shape for [`Client::list_gsa_elibrary_contracts`](crate::Client::list_gsa_elibrary_contracts).
 pub const SHAPE_GSA_ELIBRARY_CONTRACTS_MINIMAL: &str = concat!(
-    "uuid,contract_number,schedule,recipient(display_name,uei),",
+    "uuid,contract_number,schedule,active,listed,delisted_on,",
+    "current_option_period_end_date,recipient(display_name,uei),",
     "idv(key,award_date)",
 );
 

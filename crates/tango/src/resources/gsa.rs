@@ -3,7 +3,8 @@
 use crate::client::Client;
 use crate::error::{Error, Result};
 use crate::internal::{
-    apply_extra, push_opt, push_page, push_shaping, shape_options, Query, DEFAULT_LIMIT,
+    apply_extra, push_opt, push_opt_bool, push_page, push_shaping, shape_options, Query,
+    DEFAULT_LIMIT,
 };
 use crate::models::GsaElibraryContractRecord;
 use crate::pagination::{paged, Page, PageStream};
@@ -14,6 +15,8 @@ use std::collections::BTreeMap;
 
 /// Options for [`Client::list_gsa_elibrary_contracts`] and
 /// [`Client::iterate_gsa_elibrary_contracts`].
+///
+/// The list returns only active contracts unless [`active`](Self::active) or [`delisted`](Self::delisted) is set; setting either replaces that default.
 #[derive(Debug, Clone, Default, Builder, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct ListGsaElibraryContractsOptions {
@@ -61,6 +64,10 @@ pub struct ListGsaElibraryContractsOptions {
     /// Free-text search filter.
     #[builder(into)]
     pub search: Option<Pipe>,
+    /// `Some(true)` keeps contracts GSA still lists whose current option period ends today or later; `Some(false)` keeps the rest. Unset, along with [`delisted`](Self::delisted), lists only active contracts.
+    pub active: Option<bool>,
+    /// `Some(true)` keeps contracts GSA no longer lists on eLibrary; `Some(false)` keeps those it still lists, whatever their option period.
+    pub delisted: Option<bool>,
     /// Server-side sort spec (prefix `-` for descending).
     #[builder(into)]
     pub ordering: Option<Comma>,
@@ -89,6 +96,8 @@ impl ListGsaElibraryContractsOptions {
         push_opt(&mut q, "uei", self.uei.as_deref());
         push_opt(&mut q, "sin", self.sin.as_deref());
         push_opt(&mut q, "search", self.search.as_deref());
+        push_opt_bool(&mut q, "active", self.active);
+        push_opt_bool(&mut q, "delisted", self.delisted);
         push_opt(&mut q, "ordering", self.ordering.as_deref());
         apply_extra(&mut q, &self.extra)?;
         Ok(q)
@@ -104,6 +113,8 @@ paged!(page: ListGsaElibraryContractsOptions);
 
 impl Client {
     /// `GET /api/gsa_elibrary_contracts/` — one page of GSA eLibrary contracts.
+    ///
+    /// Only active contracts come back unless `opts` sets [`active`](ListGsaElibraryContractsOptions::active) or [`delisted`](ListGsaElibraryContractsOptions::delisted).
     pub async fn list_gsa_elibrary_contracts(
         &self,
         opts: ListGsaElibraryContractsOptions,
@@ -114,6 +125,8 @@ impl Client {
 
     /// `GET /api/gsa_elibrary_contracts/{uuid}/` — fetch a single GSA eLibrary
     /// contract by UUID.
+    ///
+    /// Returns the contract whether or not it is active or still listed.
     ///
     /// Sends [`SHAPE_GSA_ELIBRARY_CONTRACTS_MINIMAL`](crate::SHAPE_GSA_ELIBRARY_CONTRACTS_MINIMAL) unless `opts` names a `shape`.
     pub async fn get_gsa_elibrary_contract(
@@ -134,7 +147,7 @@ impl Client {
         self.get_json::<GsaElibraryContractRecord>(&path, &q).await
     }
 
-    /// Stream every GSA eLibrary contract matching `opts`.
+    /// Stream every GSA eLibrary contract matching `opts`, active ones only unless `opts` sets [`active`](ListGsaElibraryContractsOptions::active) or [`delisted`](ListGsaElibraryContractsOptions::delisted).
     pub fn iterate_gsa_elibrary_contracts(
         &self,
         opts: ListGsaElibraryContractsOptions,
@@ -163,6 +176,8 @@ mod tests {
             .uei("UEI12345")
             .sin("54151S")
             .search("cyber")
+            .active(true)
+            .delisted(false)
             .ordering("-contract_number")
             .build();
         let q = opts.to_query().expect("query");
@@ -176,6 +191,8 @@ mod tests {
         assert_eq!(get_q(&q, "uei").as_deref(), Some("UEI12345"));
         assert_eq!(get_q(&q, "sin").as_deref(), Some("54151S"));
         assert_eq!(get_q(&q, "search").as_deref(), Some("cyber"));
+        assert_eq!(get_q(&q, "active").as_deref(), Some("true"));
+        assert_eq!(get_q(&q, "delisted").as_deref(), Some("false"));
         assert_eq!(get_q(&q, "ordering").as_deref(), Some("-contract_number"));
     }
 
@@ -188,6 +205,17 @@ mod tests {
             Some(crate::SHAPE_GSA_ELIBRARY_CONTRACTS_MINIMAL)
         );
         assert_eq!(q, vec![("limit".to_string(), "25".to_string())]);
+    }
+
+    #[test]
+    fn list_gsa_false_status_filters_reach_the_server() {
+        let opts = ListGsaElibraryContractsOptions::builder()
+            .active(false)
+            .delisted(true)
+            .build();
+        let q = opts.to_query().expect("query");
+        assert_eq!(get_q(&q, "active").as_deref(), Some("false"));
+        assert_eq!(get_q(&q, "delisted").as_deref(), Some("true"));
     }
 
     #[test]

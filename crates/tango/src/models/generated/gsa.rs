@@ -15,6 +15,14 @@ use tango_derive::ShapedRecord;
 /// Keys the SDK does not model land in [`extra`](Self::extra), so a custom shape loses nothing.
 #[derive(Debug, Clone, Default, Serialize, ShapedRecord, PartialEq, Eq)]
 pub struct GsaElibraryContractRecord {
+    /// True when GSA still lists the contract and its current option period ends today or later.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::boolean",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub active: Option<bool>,
+
     /// MAS contract number (join key to IDV `piid`, best-effort).
     #[serde(
         default,
@@ -30,6 +38,22 @@ pub struct GsaElibraryContractRecord {
         skip_serializing_if = "Option::is_none"
     )]
     pub cooperative_purchasing: Option<bool>,
+
+    /// When the contract's current option period ends; null when it isn't known.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::date",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub current_option_period_end_date: Option<chrono::NaiveDate>,
+
+    /// When GSA stopped listing the contract; null while it is listed.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::date",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub delisted_on: Option<chrono::NaiveDate>,
 
     /// Disaster Recovery Purchasing program flag (best-effort).
     #[serde(
@@ -50,6 +74,14 @@ pub struct GsaElibraryContractRecord {
     /// Null.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub idv: Option<GsaElibraryContractIdv>,
+
+    /// Whether GSA still lists the contract on eLibrary.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::boolean",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub listed: Option<bool>,
 
     /// Null.
     #[serde(default, skip_serializing_if = "Option::is_none")]
