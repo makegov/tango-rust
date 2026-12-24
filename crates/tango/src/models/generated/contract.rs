@@ -440,6 +440,22 @@ pub struct VehicleSummary {
     )]
     pub naics_code: Option<String>,
 
+    /// Name.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub name: Option<String>,
+
+    /// Program acronym.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub program_acronym: Option<String>,
+
     /// PSC code.
     #[serde(
         default,

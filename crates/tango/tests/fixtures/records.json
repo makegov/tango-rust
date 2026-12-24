@@ -2812,6 +2812,8 @@
      "fiscal_year": 2024,
      "last_date_to_order": "2024-03-31",
      "naics_code": "12",
+     "name": "Sample name",
+     "program_acronym": "Sample program acronym",
      "psc_code": "097",
      "set_aside": {
       "code": "Sample set aside"
@@ -3119,6 +3121,8 @@
      "fiscal_year": 2024,
      "last_date_to_order": "2024-03-31",
      "naics_code": 12,
+     "name": "Sample name",
+     "program_acronym": "Sample program acronym",
      "psc_code": "097",
      "set_aside": "Sample set aside",
      "solicitation_date": "2024-03-31",
@@ -3369,6 +3373,98 @@
    }
   }
  },
+ "DibbsRfqApprovedSources": {
+  "full": {
+   "decoded": {
+    "cage_code": "097",
+    "company_name": "Sample company name",
+    "part_number": "Sample part number"
+   },
+   "sent": {
+    "cage_code": "097",
+    "company_name": "Sample company name",
+    "part_number": "Sample part number"
+   }
+  }
+ },
+ "DibbsRfqDetails": {
+  "full": {
+   "decoded": {
+    "acceptance_point": "Sample acceptance point",
+    "buyer_code": "097",
+    "buyer_email": "contracting.officer@agency.gov",
+    "buyer_name": "Sample buyer name",
+    "buyer_phone": "202-555-0143",
+    "clause_codes": [
+     "541511",
+     "541512"
+    ],
+    "clin": "Sample clin",
+    "delivery_days": 12,
+    "dpas_rating": "Sample dpas rating",
+    "excerpt": "Sample excerpt",
+    "first_article_required": true,
+    "fob": "Sample fob",
+    "form_type": "Sample form type",
+    "has_drawings": true,
+    "inspection_point": "Sample inspection point",
+    "pack_code": "097",
+    "packaging": {
+     "source_key": "source value"
+    },
+    "packaging_standard": "Sample packaging standard",
+    "qup": "Sample qup",
+    "special_marking_code": "097"
+   },
+   "sent": {
+    "acceptance_point": "Sample acceptance point",
+    "buyer_code": "097",
+    "buyer_email": "contracting.officer@agency.gov",
+    "buyer_name": "Sample buyer name",
+    "buyer_phone": "202-555-0143",
+    "clause_codes": [
+     "541511",
+     "541512"
+    ],
+    "clin": "Sample clin",
+    "delivery_days": 12,
+    "dpas_rating": "Sample dpas rating",
+    "excerpt": "Sample excerpt",
+    "first_article_required": true,
+    "fob": "Sample fob",
+    "form_type": "Sample form type",
+    "has_drawings": true,
+    "inspection_point": "Sample inspection point",
+    "pack_code": "097",
+    "packaging": {
+     "source_key": "source value"
+    },
+    "packaging_standard": "Sample packaging standard",
+    "qup": "Sample qup",
+    "special_marking_code": "097"
+   }
+  }
+ },
+ "DibbsRfqProcurementHistory": {
+  "full": {
+   "decoded": {
+    "award_date": "2024-03-31",
+    "cage_code": "097",
+    "contract_number": "Sample contract number",
+    "quantity": 1250.75,
+    "surplus": true,
+    "unit_cost": 1250.75
+   },
+   "sent": {
+    "award_date": "2024-03-31",
+    "cage_code": "097",
+    "contract_number": "Sample contract number",
+    "quantity": 1250.75,
+    "surplus": true,
+    "unit_cost": 1250.75
+   }
+  }
+ },
  "DibbsRfqRecord": {
   "default": {
    "decoded": {
@@ -3406,6 +3502,40 @@
   },
   "full": {
    "decoded": {
+    "approved_sources": [
+     {
+      "cage_code": "097",
+      "company_name": "Sample company name",
+      "part_number": "Sample part number"
+     }
+    ],
+    "details": {
+     "acceptance_point": "Sample acceptance point",
+     "buyer_code": "097",
+     "buyer_email": "contracting.officer@agency.gov",
+     "buyer_name": "Sample buyer name",
+     "buyer_phone": "202-555-0143",
+     "clause_codes": [
+      "541511",
+      "541512"
+     ],
+     "clin": "Sample clin",
+     "delivery_days": 12,
+     "dpas_rating": "Sample dpas rating",
+     "excerpt": "Sample excerpt",
+     "first_article_required": true,
+     "fob": "Sample fob",
+     "form_type": "Sample form type",
+     "has_drawings": true,
+     "inspection_point": "Sample inspection point",
+     "pack_code": "097",
+     "packaging": {
+      "source_key": "source value"
+     },
+     "packaging_standard": "Sample packaging standard",
+     "qup": "Sample qup",
+     "special_marking_code": "097"
+    },
     "document_url": "https://www.example.gov/document_url",
     "is_open": true,
     "issue_date": "2024-03-31",
@@ -3421,17 +3551,75 @@
      "organization_id": "4c3a9f1e-6b2d-4f0a-9c1e-2d7b8a5e3f10"
     },
     "part_number": "Sample part number",
+    "procurement_history": [
+     {
+      "award_date": "2024-03-31",
+      "cage_code": "097",
+      "contract_number": "Sample contract number",
+      "quantity": 1250.75,
+      "surplus": true,
+      "unit_cost": 1250.75
+     }
+    ],
     "purchase_request": "Sample purchase request",
     "quantity": 12,
+    "reference_drawings": [
+     {
+      "cage_code": "097",
+      "drawing_kind": "Sample drawing kind",
+      "drawing_number": "Sample drawing number"
+     }
+    ],
     "return_by_date": "2024-03-31",
     "set_aside": true,
     "solicitation": "Sample solicitation",
     "solicitation_formatted": "Sample solicitation formatted",
     "status_code": "097",
+    "text": {
+     "char_count": 12,
+     "extracted_at": "2024-03-31T14:05:09Z",
+     "extracted_text": "Sample extracted text",
+     "extraction_status": "Sample extraction status",
+     "page_count": 12
+    },
     "unit_of_issue": "Sample unit of issue",
     "uuid": "4c3a9f1e-6b2d-4f0a-9c1e-2d7b8a5e3f10"
    },
    "sent": {
+    "approved_sources": [
+     {
+      "cage_code": "097",
+      "company_name": "Sample company name",
+      "part_number": "Sample part number"
+     }
+    ],
+    "details": {
+     "acceptance_point": "Sample acceptance point",
+     "buyer_code": "097",
+     "buyer_email": "contracting.officer@agency.gov",
+     "buyer_name": "Sample buyer name",
+     "buyer_phone": "202-555-0143",
+     "clause_codes": [
+      "541511",
+      "541512"
+     ],
+     "clin": "Sample clin",
+     "delivery_days": 12,
+     "dpas_rating": "Sample dpas rating",
+     "excerpt": "Sample excerpt",
+     "first_article_required": true,
+     "fob": "Sample fob",
+     "form_type": "Sample form type",
+     "has_drawings": true,
+     "inspection_point": "Sample inspection point",
+     "pack_code": "097",
+     "packaging": {
+      "source_key": "source value"
+     },
+     "packaging_standard": "Sample packaging standard",
+     "qup": "Sample qup",
+     "special_marking_code": "097"
+    },
     "document_url": "https://www.example.gov/document_url",
     "is_open": true,
     "issue_date": "2024-03-31",
@@ -3447,21 +3635,79 @@
      "organization_id": "4c3a9f1e-6b2d-4f0a-9c1e-2d7b8a5e3f10"
     },
     "part_number": "Sample part number",
+    "procurement_history": [
+     {
+      "award_date": "2024-03-31",
+      "cage_code": "097",
+      "contract_number": "Sample contract number",
+      "quantity": 1250.75,
+      "surplus": true,
+      "unit_cost": 1250.75
+     }
+    ],
     "purchase_request": "Sample purchase request",
     "quantity": 12,
+    "reference_drawings": [
+     {
+      "cage_code": "097",
+      "drawing_kind": "Sample drawing kind",
+      "drawing_number": "Sample drawing number"
+     }
+    ],
     "return_by_date": "2024-03-31",
     "set_aside": "Y",
     "solicitation": "Sample solicitation",
     "solicitation_formatted": "Sample solicitation formatted",
     "status_code": "097",
+    "text": {
+     "char_count": 12,
+     "extracted_at": "2024-03-31T14:05:09+00:00",
+     "extracted_text": "Sample extracted text",
+     "extraction_status": "Sample extraction status",
+     "page_count": 12
+    },
     "unit_of_issue": "Sample unit of issue",
     "uuid": "4c3a9f1e-6b2d-4f0a-9c1e-2d7b8a5e3f10"
+   }
+  }
+ },
+ "DibbsRfqReferenceDrawings": {
+  "full": {
+   "decoded": {
+    "cage_code": "097",
+    "drawing_kind": "Sample drawing kind",
+    "drawing_number": "Sample drawing number"
+   },
+   "sent": {
+    "cage_code": "097",
+    "drawing_kind": "Sample drawing kind",
+    "drawing_number": "Sample drawing number"
+   }
+  }
+ },
+ "DibbsRfqText": {
+  "full": {
+   "decoded": {
+    "char_count": 12,
+    "extracted_at": "2024-03-31T14:05:09Z",
+    "extracted_text": "Sample extracted text",
+    "extraction_status": "Sample extraction status",
+    "page_count": 12
+   },
+   "sent": {
+    "char_count": 12,
+    "extracted_at": "2024-03-31T14:05:09+00:00",
+    "extracted_text": "Sample extracted text",
+    "extraction_status": "Sample extraction status",
+    "page_count": 12
    }
   }
  },
  "EbuyAttachment": {
   "full": {
    "decoded": {
+    "cui_marking": "Sample cui marking",
+    "cui_status": "Sample cui status",
     "doc_name": "Sample doc name",
     "doc_path": "Sample doc path",
     "doc_seq_num": 12,
@@ -3471,6 +3717,8 @@
     "is_link": true
    },
    "sent": {
+    "cui_marking": "Sample cui marking",
+    "cui_status": "Sample cui status",
     "doc_name": "Sample doc name",
     "doc_path": "Sample doc path",
     "doc_seq_num": 12,
@@ -3534,6 +3782,8 @@
     "attachment_count": 12,
     "attachments": [
      {
+      "cui_marking": "Sample cui marking",
+      "cui_status": "Sample cui status",
       "doc_name": "Sample doc name",
       "doc_path": "Sample doc path",
       "doc_seq_num": 12,
@@ -3552,6 +3802,7 @@
     "cancel_date": "2024-03-31T14:05:09Z",
     "close_date": "2024-03-31T14:05:09Z",
     "commercial_type": "Sample commercial type",
+    "contains_cui": true,
     "contract_type": "Sample contract type",
     "description": "Sample description",
     "detail_fetched": true,
@@ -3613,6 +3864,8 @@
     "attachment_count": 12,
     "attachments": [
      {
+      "cui_marking": "Sample cui marking",
+      "cui_status": "Sample cui status",
       "doc_name": "Sample doc name",
       "doc_path": "Sample doc path",
       "doc_seq_num": 12,
@@ -3631,6 +3884,7 @@
     "cancel_date": "2024-03-31T14:05:09+00:00",
     "close_date": "2024-03-31T14:05:09+00:00",
     "commercial_type": "Sample commercial type",
+    "contains_cui": true,
     "contract_type": "Sample contract type",
     "description": "Sample description",
     "detail_fetched": true,
@@ -7773,6 +8027,8 @@
     "award_number": "Sample award number",
     "awardee": "Sample awardee",
     "awardee_uei": "ZQGGHJH74DW7",
+    "deadline_suspect": true,
+    "deadline_suspect_reason": "Sample deadline suspect reason",
     "description": "Sample description",
     "file_count": 12,
     "last_updated": "2024-03-31T14:05:09Z",
@@ -7787,6 +8043,7 @@
      "related_notice_id": "Sample related notice id"
     },
     "naics_code": "097",
+    "naics_source": "Sample naics source",
     "notice_id": "Sample notice id",
     "office": {
      "agency_code": "097",
@@ -7819,6 +8076,7 @@
     },
     "psc_code": "097",
     "response_deadline": "2024-03-31T14:05:09Z",
+    "response_timezone": "Sample response timezone",
     "sam_url": "https://www.example.gov/sam_url",
     "secondary_contact": {
      "email": "contracting.officer@agency.gov",
@@ -7868,6 +8126,8 @@
     "award_number": "Sample award number",
     "awardee": "Sample awardee",
     "awardee_uei": "ZQGGHJH74DW7",
+    "deadline_suspect": true,
+    "deadline_suspect_reason": "Sample deadline suspect reason",
     "description": "Sample description",
     "file_count": 12,
     "last_updated": "2024-03-31T14:05:09+00:00",
@@ -7882,6 +8142,7 @@
      "related_notice_id": "Sample related notice id"
     },
     "naics_code": "097",
+    "naics_source": "Sample naics source",
     "notice_id": "Sample notice id",
     "office": {
      "agency_code": "097",
@@ -7914,6 +8175,7 @@
     },
     "psc_code": "097",
     "response_deadline": "2024-03-31T14:05:09+00:00",
+    "response_timezone": "Sample response timezone",
     "sam_url": "https://www.example.gov/sam_url",
     "secondary_contact": {
      "email": "contracting.officer@agency.gov",
@@ -8978,6 +9240,8 @@
       "opportunity_id": "Sample opportunity id"
      }
     ],
+    "deadline_suspect": true,
+    "deadline_suspect_reason": "Sample deadline suspect reason",
     "department": {
      "abbreviation": "Sample abbreviation",
      "cgac": "Sample cgac",
@@ -9007,6 +9271,7 @@
      "notices_count": 12
     },
     "naics_code": "12",
+    "naics_source": "Sample naics source",
     "notice_history": [
      {
       "deleted": true,
@@ -9048,6 +9313,7 @@
     },
     "psc_code": "097",
     "response_deadline": "2024-03-31T14:05:09Z",
+    "response_timezone": "Sample response timezone",
     "sam_url": "https://www.example.gov/sam_url",
     "secondary_contact": {
      "email": "contracting.officer@agency.gov",
@@ -9108,6 +9374,8 @@
       "opportunity_id": "Sample opportunity id"
      }
     ],
+    "deadline_suspect": true,
+    "deadline_suspect_reason": "Sample deadline suspect reason",
     "department": {
      "abbreviation": "Sample abbreviation",
      "cgac": "Sample cgac",
@@ -9137,6 +9405,7 @@
      "notices_count": 12
     },
     "naics_code": 12,
+    "naics_source": "Sample naics source",
     "notice_history": [
      {
       "deleted": true,
@@ -9178,6 +9447,7 @@
     },
     "psc_code": "097",
     "response_deadline": "2024-03-31T14:05:09+00:00",
+    "response_timezone": "Sample response timezone",
     "sam_url": "https://www.example.gov/sam_url",
     "secondary_contact": {
      "email": "contracting.officer@agency.gov",
@@ -13040,6 +13310,8 @@
        "fiscal_year": 2024,
        "last_date_to_order": "2024-03-31",
        "naics_code": "12",
+       "name": "Sample name",
+       "program_acronym": "Sample program acronym",
        "psc_code": "097",
        "set_aside": {
         "code": "Sample set aside"
@@ -13623,6 +13895,8 @@
        "fiscal_year": 2024,
        "last_date_to_order": "2024-03-31",
        "naics_code": 12,
+       "name": "Sample name",
+       "program_acronym": "Sample program acronym",
        "psc_code": "097",
        "set_aside": "Sample set aside",
        "solicitation_date": "2024-03-31",
@@ -14513,6 +14787,8 @@
          "fiscal_year": 2024,
          "last_date_to_order": "2024-03-31",
          "naics_code": "12",
+         "name": "Sample name",
+         "program_acronym": "Sample program acronym",
          "psc_code": "097",
          "set_aside": {
           "code": "Sample set aside"
@@ -14751,6 +15027,8 @@
        "opportunity_id": "Sample opportunity id"
       }
      ],
+     "deadline_suspect": true,
+     "deadline_suspect_reason": "Sample deadline suspect reason",
      "department": {
       "abbreviation": "Sample abbreviation",
       "cgac": "Sample cgac",
@@ -14780,6 +15058,7 @@
       "notices_count": 12
      },
      "naics_code": "12",
+     "naics_source": "Sample naics source",
      "notice_history": [
       {
        "deleted": true,
@@ -14821,6 +15100,7 @@
      },
      "psc_code": "097",
      "response_deadline": "2024-03-31T14:05:09Z",
+     "response_timezone": "Sample response timezone",
      "sam_url": "https://www.example.gov/sam_url",
      "secondary_contact": {
       "email": "contracting.officer@agency.gov",
@@ -15377,6 +15657,8 @@
          "fiscal_year": 2024,
          "last_date_to_order": "2024-03-31",
          "naics_code": 12,
+         "name": "Sample name",
+         "program_acronym": "Sample program acronym",
          "psc_code": "097",
          "set_aside": "Sample set aside",
          "solicitation_date": "2024-03-31",
@@ -15573,6 +15855,8 @@
        "opportunity_id": "Sample opportunity id"
       }
      ],
+     "deadline_suspect": true,
+     "deadline_suspect_reason": "Sample deadline suspect reason",
      "department": {
       "abbreviation": "Sample abbreviation",
       "cgac": "Sample cgac",
@@ -15602,6 +15886,7 @@
       "notices_count": 12
      },
      "naics_code": 12,
+     "naics_source": "Sample naics source",
      "notice_history": [
       {
        "deleted": true,
@@ -15643,6 +15928,7 @@
      },
      "psc_code": "097",
      "response_deadline": "2024-03-31T14:05:09+00:00",
+     "response_timezone": "Sample response timezone",
      "sam_url": "https://www.example.gov/sam_url",
      "secondary_contact": {
       "email": "contracting.officer@agency.gov",
@@ -15714,6 +16000,8 @@
     "fiscal_year": 2024,
     "last_date_to_order": "2024-03-31",
     "naics_code": "12",
+    "name": "Sample name",
+    "program_acronym": "Sample program acronym",
     "psc_code": "097",
     "set_aside": {
      "code": "Sample set aside"
@@ -15744,6 +16032,8 @@
     "fiscal_year": 2024,
     "last_date_to_order": "2024-03-31",
     "naics_code": 12,
+    "name": "Sample name",
+    "program_acronym": "Sample program acronym",
     "psc_code": "097",
     "set_aside": "Sample set aside",
     "solicitation_date": "2024-03-31",
