@@ -107,6 +107,22 @@ pub struct OpportunityRecord {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub awards: Option<Vec<OpportunityAward>>,
 
+    /// Deadline suspect.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::boolean",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub deadline_suspect: Option<bool>,
+
+    /// Deadline suspect reason.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub deadline_suspect_reason: Option<String>,
+
     /// The `department` expand.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub department: Option<DepartmentRecord>,
@@ -167,6 +183,14 @@ pub struct OpportunityRecord {
     )]
     pub naics_code: Option<String>,
 
+    /// NAICS source.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub naics_source: Option<String>,
+
     /// The `notice_history` expand, one entry per item.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub notice_history: Option<Vec<NoticeHistoryEntry>>,
@@ -218,6 +242,14 @@ pub struct OpportunityRecord {
         skip_serializing_if = "Option::is_none"
     )]
     pub response_deadline: Option<chrono::DateTime<chrono::Utc>>,
+
+    /// Response timezone.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub response_timezone: Option<String>,
 
     /// Canonical SAM.gov opportunity URL.
     #[serde(
@@ -819,6 +851,22 @@ pub struct NoticeRecord {
     )]
     pub awardee_uei: Option<String>,
 
+    /// Deadline suspect.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::boolean",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub deadline_suspect: Option<bool>,
+
+    /// Deadline suspect reason.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub deadline_suspect_reason: Option<String>,
+
     /// Notice description.
     #[serde(
         default,
@@ -862,6 +910,14 @@ pub struct NoticeRecord {
         skip_serializing_if = "Option::is_none"
     )]
     pub naics_code: Option<String>,
+
+    /// NAICS source.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub naics_source: Option<String>,
 
     /// Primary identifier for the notice in Tango.
     #[serde(
@@ -922,6 +978,14 @@ pub struct NoticeRecord {
         skip_serializing_if = "Option::is_none"
     )]
     pub response_deadline: Option<chrono::DateTime<chrono::Utc>>,
+
+    /// Response timezone.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub response_timezone: Option<String>,
 
     /// Canonical SAM.gov notice URL.
     #[serde(

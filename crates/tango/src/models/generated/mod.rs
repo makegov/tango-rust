@@ -57,7 +57,10 @@ pub use common::{
 };
 pub use contract::{ContractRecord, VehicleSummary};
 pub use contract_appeal::ContractAppealRecord;
-pub use dibbs::{DibbsAwardRecord, DibbsAwardee, DibbsRfpRecord, DibbsRfqRecord};
+pub use dibbs::{
+    DibbsAwardRecord, DibbsAwardee, DibbsRfpRecord, DibbsRfqApprovedSources, DibbsRfqDetails,
+    DibbsRfqProcurementHistory, DibbsRfqRecord, DibbsRfqReferenceDrawings, DibbsRfqText,
+};
 pub use ebuy_request::{EbuyAttachment, EbuyRequestRecord};
 pub use entity::{
     EntityAddress, EntityNaicsCode, EntityOwner, EntityPastPerformance,

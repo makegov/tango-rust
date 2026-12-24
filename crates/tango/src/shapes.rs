@@ -211,7 +211,7 @@ pub const SHAPE_GSA_ELIBRARY_CONTRACTS_MINIMAL: &str = concat!(
 /// Mirrors the API's `INVESTMENT_LIST_DEFAULT_SHAPE`.
 pub const SHAPE_ITDASHBOARD_INVESTMENTS_MINIMAL: &str = concat!(
     "uii,agency_name,bureau_name,investment_title,",
-    "type_of_investment,part_of_it_portfolio,updated_time,url",
+    "type_of_investment,part_of_it_portfolio,updated_time,url,organization(*)",
 );
 
 /// Default shape for [`Client::get_itdashboard`](crate::Client::get_itdashboard).
@@ -219,7 +219,7 @@ pub const SHAPE_ITDASHBOARD_INVESTMENTS_MINIMAL: &str = concat!(
 pub const SHAPE_ITDASHBOARD_INVESTMENTS_COMPREHENSIVE: &str = concat!(
     "uii,agency_code,agency_name,bureau_code,bureau_name,",
     "investment_title,type_of_investment,part_of_it_portfolio,",
-    "updated_time,url",
+    "updated_time,url,organization(*)",
 );
 
 /// Suggested list shape for
@@ -335,7 +335,7 @@ pub const SHAPE_AWARD_ANNOUNCEMENTS_COMPREHENSIVE: &str = concat!(
 pub const SHAPE_EBUY_REQUESTS_MINIMAL: &str = concat!(
     "rfq_id,request_type,title,schedule,sin,status,buyer_name,buyer_agency,",
     "buyer_agency_code,reference_number,issue_date,close_date,attachment_count,",
-    "link_count,last_seen",
+    "link_count,contains_cui,last_seen",
 );
 
 /// Suggested detail shape for [`Client::get_ebuy_request`](crate::Client::get_ebuy_request).
@@ -348,9 +348,10 @@ pub const SHAPE_EBUY_REQUESTS_COMPREHENSIVE: &str = concat!(
     "close_date,cancel_date,last_mod_date,pop_start_date,pop_end_date,oco_name,",
     "oco_title,oco_agency,oco_phone,oco_aac,ocs_name,ocs_title,ocs_agency,ocs_phone,",
     "ocs_aac,amendment_count,mod_version,qa_document_count,attachment_count,",
-    "link_count,amendments,line_items,addresses,detail_fetched,first_seen,last_seen,",
+    "link_count,contains_cui,amendments,line_items,addresses,detail_fetched,first_seen,last_seen,",
     "organization(*),",
-    "attachments(doc_seq_num,doc_name,doc_type,doc_path,is_link,doc_session_date)",
+    "attachments(doc_seq_num,doc_name,doc_type,doc_path,is_link,doc_session_date,",
+    "cui_status,cui_marking)",
 );
 
 #[cfg(test)]
@@ -376,6 +377,23 @@ mod tests {
     fn ebuy_detail_shape_leaves_out_document_text() {
         assert!(!SHAPE_EBUY_REQUESTS_COMPREHENSIVE.contains("extracted_text"));
         assert!(SHAPE_EBUY_REQUESTS_COMPREHENSIVE.contains("description"));
+    }
+
+    #[test]
+    fn ebuy_and_itdashboard_shapes_carry_the_api_default_fields() {
+        for shape in [
+            SHAPE_EBUY_REQUESTS_MINIMAL,
+            SHAPE_EBUY_REQUESTS_COMPREHENSIVE,
+        ] {
+            assert!(shape.split(',').any(|f| f == "contains_cui"), "{shape}");
+        }
+        assert!(SHAPE_EBUY_REQUESTS_COMPREHENSIVE.ends_with(",cui_status,cui_marking)"));
+        for shape in [
+            SHAPE_ITDASHBOARD_INVESTMENTS_MINIMAL,
+            SHAPE_ITDASHBOARD_INVESTMENTS_COMPREHENSIVE,
+        ] {
+            assert!(shape.ends_with(",organization(*)"), "{shape}");
+        }
     }
 
     #[test]

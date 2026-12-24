@@ -15,6 +15,14 @@ use tango_derive::ShapedRecord;
 /// Keys the SDK does not model land in [`extra`](Self::extra), so a custom shape loses nothing.
 #[derive(Debug, Clone, Default, Serialize, ShapedRecord, PartialEq, Eq)]
 pub struct DibbsRfqRecord {
+    /// The `approved_sources` expand, one entry per item.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub approved_sources: Option<Vec<DibbsRfqApprovedSources>>,
+
+    /// The `details` expand.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub details: Option<DibbsRfqDetails>,
+
     /// Link to the RFQ document.
     #[serde(
         default,
@@ -67,6 +75,10 @@ pub struct DibbsRfqRecord {
     )]
     pub part_number: Option<String>,
 
+    /// The `procurement_history` expand, one entry per item.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub procurement_history: Option<Vec<DibbsRfqProcurementHistory>>,
+
     /// Purchase request number (second half of the natural key).
     #[serde(
         default,
@@ -82,6 +94,10 @@ pub struct DibbsRfqRecord {
         skip_serializing_if = "Option::is_none"
     )]
     pub quantity: Option<i64>,
+
+    /// The `reference_drawings` expand, one entry per item.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reference_drawings: Option<Vec<DibbsRfqReferenceDrawings>>,
 
     /// RFQ close date.
     #[serde(
@@ -123,6 +139,10 @@ pub struct DibbsRfqRecord {
     )]
     pub status_code: Option<String>,
 
+    /// The `text` expand.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub text: Option<DibbsRfqText>,
+
     /// Unit of issue.
     #[serde(
         default,
@@ -138,6 +158,338 @@ pub struct DibbsRfqRecord {
         skip_serializing_if = "Option::is_none"
     )]
     pub uuid: Option<String>,
+
+    /// Fields the SDK does not model or whose value doesn't fit the field's type, as the API sent them: a custom `shape` loses nothing.
+    #[serde(flatten)]
+    pub extra: HashMap<String, Value>,
+}
+
+/// The `approved_sources` expand on a [`DibbsRfqRecord`].
+#[derive(Debug, Clone, Default, Serialize, ShapedRecord, PartialEq, Eq)]
+pub struct DibbsRfqApprovedSources {
+    /// Cage code.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub cage_code: Option<String>,
+
+    /// Company name.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub company_name: Option<String>,
+
+    /// Part number.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub part_number: Option<String>,
+
+    /// Fields the SDK does not model or whose value doesn't fit the field's type, as the API sent them: a custom `shape` loses nothing.
+    #[serde(flatten)]
+    pub extra: HashMap<String, Value>,
+}
+
+/// The `details` expand on a [`DibbsRfqRecord`].
+#[derive(Debug, Clone, Default, Serialize, ShapedRecord, PartialEq, Eq)]
+pub struct DibbsRfqDetails {
+    /// Acceptance point.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub acceptance_point: Option<String>,
+
+    /// Buyer code.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub buyer_code: Option<String>,
+
+    /// Buyer email.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub buyer_email: Option<String>,
+
+    /// Buyer name.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub buyer_name: Option<String>,
+
+    /// Buyer phone.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub buyer_phone: Option<String>,
+
+    /// Clause codes.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string_list",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub clause_codes: Option<Vec<String>>,
+
+    /// Clin.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub clin: Option<String>,
+
+    /// Delivery days.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::int",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub delivery_days: Option<i64>,
+
+    /// Dpas rating.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub dpas_rating: Option<String>,
+
+    /// Excerpt.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub excerpt: Option<String>,
+
+    /// First article required.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::boolean",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub first_article_required: Option<bool>,
+
+    /// Fob.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub fob: Option<String>,
+
+    /// Form type.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub form_type: Option<String>,
+
+    /// Has drawings.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::boolean",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub has_drawings: Option<bool>,
+
+    /// Inspection point.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub inspection_point: Option<String>,
+
+    /// Pack code.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub pack_code: Option<String>,
+
+    /// Packaging.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub packaging: Option<Value>,
+
+    /// Packaging standard.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub packaging_standard: Option<String>,
+
+    /// Qup.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub qup: Option<String>,
+
+    /// Special marking code.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub special_marking_code: Option<String>,
+
+    /// Fields the SDK does not model or whose value doesn't fit the field's type, as the API sent them: a custom `shape` loses nothing.
+    #[serde(flatten)]
+    pub extra: HashMap<String, Value>,
+}
+
+/// The `procurement_history` expand on a [`DibbsRfqRecord`].
+#[derive(Debug, Clone, Default, Serialize, ShapedRecord, PartialEq, Eq)]
+pub struct DibbsRfqProcurementHistory {
+    /// Award date (ISO 8601 date).
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::date",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub award_date: Option<chrono::NaiveDate>,
+
+    /// Cage code.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub cage_code: Option<String>,
+
+    /// Contract number.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub contract_number: Option<String>,
+
+    /// Quantity awarded, as decimal text (`"40.0"`); a JSON number decodes into the same text.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub quantity: Option<String>,
+
+    /// Surplus.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::boolean",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub surplus: Option<bool>,
+
+    /// Unit cost, as decimal text (`"1250.75"`); a JSON number decodes into the same text.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub unit_cost: Option<String>,
+
+    /// Fields the SDK does not model or whose value doesn't fit the field's type, as the API sent them: a custom `shape` loses nothing.
+    #[serde(flatten)]
+    pub extra: HashMap<String, Value>,
+}
+
+/// The `reference_drawings` expand on a [`DibbsRfqRecord`].
+#[derive(Debug, Clone, Default, Serialize, ShapedRecord, PartialEq, Eq)]
+pub struct DibbsRfqReferenceDrawings {
+    /// Cage code.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub cage_code: Option<String>,
+
+    /// Drawing kind.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub drawing_kind: Option<String>,
+
+    /// Drawing number.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub drawing_number: Option<String>,
+
+    /// Fields the SDK does not model or whose value doesn't fit the field's type, as the API sent them: a custom `shape` loses nothing.
+    #[serde(flatten)]
+    pub extra: HashMap<String, Value>,
+}
+
+/// The `text` expand on a [`DibbsRfqRecord`].
+#[derive(Debug, Clone, Default, Serialize, ShapedRecord, PartialEq, Eq)]
+pub struct DibbsRfqText {
+    /// Char count.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::int",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub char_count: Option<i64>,
+
+    /// Extracted at (ISO 8601 timestamp, read as UTC when it carries no offset).
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::datetime",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub extracted_at: Option<chrono::DateTime<chrono::Utc>>,
+
+    /// Extracted text.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub extracted_text: Option<String>,
+
+    /// Extraction status.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub extraction_status: Option<String>,
+
+    /// Page count.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::int",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub page_count: Option<i64>,
 
     /// Fields the SDK does not model or whose value doesn't fit the field's type, as the API sent them: a custom `shape` loses nothing.
     #[serde(flatten)]

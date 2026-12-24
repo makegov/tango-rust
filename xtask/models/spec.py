@@ -292,6 +292,9 @@ TYPES.update({
     ("ProtestResolvedEntity", "match_confidence"): "str",
     ("ProtestDocket", "digest"): "str",
     ("DibbsRfqRecord", "is_open"): "bool",
+    # Text, not f64, so `DibbsRfqRecord` keeps `Eq` and adding this expand isn't a breaking change.
+    ("DibbsRfqProcurementHistory", "quantity"): "str",
+    ("DibbsRfqProcurementHistory", "unit_cost"): "str",
     ("DibbsRfpRecord", "is_open"): "bool",
     ("ExclusionRecord", "is_currently_excluded"): "bool",
     ("ExclusionRecord", "display_name"): "str",
@@ -352,6 +355,9 @@ WIRE_KINDS = {
     # Older transaction snapshots send their FPDS indicators as `Y`/`N` text.
     ("AwardTransaction", "closed_status"): "flag_text",
     ("AwardTransaction", "purchase_card_as_payment_method"): "flag_text",
+    # Typed as text in the record (see `TYPES`), but sent as numbers.
+    ("DibbsRfqProcurementHistory", "quantity"): "float",
+    ("DibbsRfqProcurementHistory", "unit_cost"): "float",
 }
 
 # Objects tango builds with a fixed set of keys, under a leaf rather than an expand: the generator emits a record for each, with the field kinds of the tango code that builds it.
@@ -817,6 +823,8 @@ FIELD_DOCS[("ProtestDocket", "base_case_number")] = "The case number every docke
 FIELD_DOCS[("ProtestRecord", "decision_text")] = "The decision text, on an Enterprise plan.\nBelow Enterprise the key is ABSENT rather than null, so `None` here means \"not served\" and never \"the decision has no text\"."
 FIELD_DOCS[("ProtestDocket", "decision_text")] = "The docket's decision text, on an Enterprise plan, as for the case's [`ProtestRecord::decision_text`](crate::models::ProtestRecord::decision_text).\nBelow Enterprise the key is ABSENT rather than null, under a bare `dockets` or `dockets(*)` too, so `None` here means \"not served\" and never \"the decision has no text\"."
 FIELD_DOCS[("SledRevision", "changes")] = "The per-field before and after, on a Small plan or above.\nBelow Small the key is ABSENT rather than null, and a `revisions(*)` response names `revisions.changes` in `meta.upgrade_hints`; [`changed_fields`](Self::changed_fields) names what moved at every plan."
+FIELD_DOCS[("DibbsRfqProcurementHistory", "quantity")] = "Quantity awarded, as decimal text (`\"40.0\"`); a JSON number decodes into the same text."
+FIELD_DOCS[("DibbsRfqProcurementHistory", "unit_cost")] = "Unit cost, as decimal text (`\"1250.75\"`); a JSON number decodes into the same text."
 FIELD_DOCS[("ExclusionRecord", "primary_address")] = "The excluded party's primary address."
 FIELD_DOCS[("ExclusionRecord", "secondary_address")] = "The excluded party's secondary address, where SAM.gov lists one."
 FIELD_DOCS[("ExclusionRecord", "references")] = "The related exclusion SAM.gov cross-references, where it lists one."

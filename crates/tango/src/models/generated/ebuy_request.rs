@@ -115,6 +115,14 @@ pub struct EbuyRequestRecord {
     )]
     pub commercial_type: Option<String>,
 
+    /// Contains cui.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::boolean",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub contains_cui: Option<bool>,
+
     /// EBuy's contract-type value, e.g.
     #[serde(
         default,
@@ -379,6 +387,22 @@ pub struct EbuyRequestRecord {
 /// The `attachments` expand on an [`EbuyRequestRecord`].
 #[derive(Debug, Clone, Default, Serialize, ShapedRecord, PartialEq, Eq)]
 pub struct EbuyAttachment {
+    /// Cui marking.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub cui_marking: Option<String>,
+
+    /// Cui status.
+    #[serde(
+        default,
+        deserialize_with = "crate::models::de::string",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub cui_status: Option<String>,
+
     /// Doc name.
     #[serde(
         default,

@@ -1,4 +1,4 @@
-//! Decode tests for payloads whose sample rows matter beyond the generated `records` tests: an assistance award's default shape and sub-route rows, an award's fiscal-year obligations, a budget account's source anomalies, a SLED revision's changes, an exclusion's SAM.gov blocks, a Federal Register document's agencies, and an IDV's period of performance.
+//! Decode tests for payloads whose sample rows matter beyond the generated `records` tests: an assistance award's default shape and sub-route rows, an award's fiscal-year obligations, a budget account's source anomalies, a SLED revision's changes, an exclusion's SAM.gov blocks, a Federal Register document's agencies, an IDV's period of performance, and a DIBBS RFQ's procurement history.
 
 fn day(y: i32, m: u32, d: u32) -> Option<tango::chrono::NaiveDate> {
     tango::chrono::NaiveDate::from_ymd_opt(y, m, d)
@@ -645,5 +645,29 @@ mod idv_period_of_performance {
                 .and_then(|p| p.last_date_to_order),
             day(2031, 3, 31)
         );
+    }
+}
+
+mod dibbs_procurement_history {
+    use serde_json::json;
+    use tango::models::DibbsRfqRecord;
+
+    fn assert_eq_impl<T: Eq>() {}
+
+    #[test]
+    fn amounts_decode_as_text_so_the_rfq_record_stays_eq() {
+        assert_eq_impl::<DibbsRfqRecord>();
+        let rec: DibbsRfqRecord = serde_json::from_value(json!({
+            "procurement_history": [
+                {"quantity": 40.0, "unit_cost": 1250.75},
+                {"quantity": "40.0", "unit_cost": "1250.75"}
+            ]
+        }))
+        .expect("decode");
+        for entry in rec.procurement_history.expect("procurement_history") {
+            assert!(entry.extra.is_empty(), "{:?}", entry.extra);
+            assert_eq!(entry.quantity.as_deref(), Some("40.0"));
+            assert_eq!(entry.unit_cost.as_deref(), Some("1250.75"));
+        }
     }
 }
