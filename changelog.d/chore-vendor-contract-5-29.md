@@ -4,3 +4,7 @@
 - **Opportunity and notice deadline fields**: `OpportunityRecord` and `NoticeRecord` gain `deadline_suspect`, `deadline_suspect_reason`, `naics_source`, and `response_timezone`.
 - **eBuy CUI fields**: `EbuyRequestRecord` gains `contains_cui` (`Option<bool>`), and the `attachments` expand (`EbuyAttachment`) gains `cui_marking` and `cui_status`.
 - **Vehicle name on contracts**: the contract `vehicle` expand (`VehicleSummary`) gains `name` and `program_acronym`.
+
+### Fixed
+
+- **eBuy presets carry the CUI fields**: `SHAPE_EBUY_REQUESTS_MINIMAL` and `SHAPE_EBUY_REQUESTS_COMPREHENSIVE` now request `contains_cui`, and the comprehensive preset's `attachments(...)` list names `cui_status` and `cui_marking`, matching the API's default shapes, so a call with no `shape` no longer reads those fields as empty.
