@@ -2,7 +2,7 @@
 
 Run it through `cargo xtask models`, which formats the output with rustfmt; `python3 generate.py <repo root>` writes the same files unformatted.
 
-- `inputs/contract.json`: the API's filter and shape contract (API 5.20.3), whose `runtime.shape` tree per resource is every field and expand a shape can name, and, in a contract that publishes response field types, each field's type (`field_types`) and whether each expand is a list (`many`), which outrank everything below but the spec's overrides.
+- `inputs/contract.json`: the API's filter and shape contract (API 5.29.0), whose `runtime.shape` tree per resource is every field and expand a shape can name, and, in a contract that publishes response field types, each field's type (`field_types`) and whether each expand is a list (`many`), which outrank everything below but the spec's overrides.
 - `inputs/shape-types.json`: the Django field type behind each shape leaf, and whether each expand is a list, per resource.
 - `inputs/django-fields.json`: the Django field types of the models that nested payloads are built from.
 - `inputs/default-shapes.json`: each resource's server default list shape.
