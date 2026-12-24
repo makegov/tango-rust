@@ -6,7 +6,7 @@
 
 Official, async-first Rust SDK for the [Tango API](https://tango.makegov.com) — federal contracts, IDVs, entities, opportunities, grants, vehicles, and more, with dynamic response shaping so you fetch only the fields you need.
 
-> **v3 matches the other Tango SDKs.** The crates went from 0.5 straight to 3.0.0 so their major version lines up with the sibling SDKs; 1.x and 2.x were never published. The public API follows semver from here, so a breaking change bumps the major version.
+> **v3 matches the other Tango SDKs.** The crates went from 0.5 straight to 3.0.0 so their major version lines up with the sibling SDKs; 1.x and 2.x were never published. The public API follows semver from here, so a breaking change bumps the major version; new fields on response records ship in minor releases, so end a record struct literal with `..Default::default()` (see [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md#versioning-and-release-flow)).
 
 The sibling SDKs are `tango-python`, `tango-node`, and `tango-go`. This Rust port ships the full transport, error model, retry / rate-limit handling, webhook signing (in the separate `tango-webhooks` crate), and the resource-method surface.
 
