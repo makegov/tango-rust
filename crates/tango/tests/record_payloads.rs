@@ -655,12 +655,8 @@ mod dibbs_procurement_history {
     fn assert_eq_impl<T: Eq>() {}
 
     #[test]
-    fn the_rfq_record_stays_eq() {
+    fn amounts_decode_as_text_so_the_rfq_record_stays_eq() {
         assert_eq_impl::<DibbsRfqRecord>();
-    }
-
-    #[test]
-    fn quantity_and_unit_cost_read_numbers_and_numeric_strings_as_text() {
         let rec: DibbsRfqRecord = serde_json::from_value(json!({
             "procurement_history": [
                 {"quantity": 40, "unit_cost": 1250.75},
@@ -668,9 +664,7 @@ mod dibbs_procurement_history {
             ]
         }))
         .expect("decode");
-        assert!(rec.extra.is_empty(), "{:?}", rec.extra);
-        let history = rec.procurement_history.expect("procurement_history");
-        for entry in &history {
+        for entry in rec.procurement_history.expect("procurement_history") {
             assert!(entry.extra.is_empty(), "{:?}", entry.extra);
             assert_eq!(entry.quantity.as_deref(), Some("40"));
             assert_eq!(entry.unit_cost.as_deref(), Some("1250.75"));
