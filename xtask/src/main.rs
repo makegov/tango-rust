@@ -83,3 +83,22 @@ fn models() -> Result<(), String> {
     }
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    /// The generator's unit tests are Python, beside the scripts they test; this runs them under `cargo test`.
+    #[test]
+    fn generator_unit_tests_pass() {
+        let output = super::Command::new("python3")
+            .args(["-B", "-E", "-s", "-m", "unittest", "discover", "-s"])
+            .arg(super::repo_root().join("xtask/models"))
+            .args(["-p", "test_*.py"])
+            .output()
+            .expect("running python3");
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+    }
+}

@@ -2,7 +2,7 @@
 
 Run it through `cargo xtask models`, which formats the output with rustfmt; `python3 generate.py <repo root>` writes the same files unformatted.
 
-- `inputs/contract.json`: the API's filter and shape contract (API 5.20.3), whose `runtime.shape` tree per resource is every field and expand a shape can name.
+- `inputs/contract.json`: the API's filter and shape contract (API 5.20.3), whose `runtime.shape` tree per resource is every field and expand a shape can name, and, in a contract that publishes response field types, each field's type (`field_types`) and whether each expand is a list (`many`), which outrank everything below but the spec's overrides.
 - `inputs/shape-types.json`: the Django field type behind each shape leaf, and whether each expand is a list, per resource.
 - `inputs/django-fields.json`: the Django field types of the models that nested payloads are built from.
 - `inputs/default-shapes.json`: each resource's server default list shape.
@@ -110,6 +110,47 @@ SHAPE_TYPE_KINDS = {
 }
 
 
+# The contract's field type vocabulary, as record kinds; `unknown`, and an array whose elements the generator can't type, leave the field to the other sources.
+CONTRACT_KINDS = {
+    "string": "str", "uuid": "str", "time": "str", "integer": "int", "number": "float", "decimal": "float",
+    "boolean": "bool", "date": "date", "datetime": "datetime", "object": "json", "json": "json",
+}
+CONTRACT_LIST_KINDS = {
+    "string": "list_str", "uuid": "list_str", "time": "list_str", "date": "list_str", "datetime": "list_str",
+    "object": "list_json", "json": "list_json",
+}
+
+
+def contract_kind(entry):
+    """The record kind for a contract `field_types` entry, or None where the contract doesn't know it (or predates `field_types`)."""
+    if not isinstance(entry, dict):
+        return None
+    if entry.get("type") == "array":
+        return CONTRACT_LIST_KINDS.get(entry.get("items"))
+    return CONTRACT_KINDS.get(entry.get("type"))
+
+
+def prefer_contract(contract, fallback):
+    """The contract's kind, except where the fallback names more than the contract can: a record (`rust:`), an expand payload, or a list or map the contract only calls JSON."""
+    if contract is None or fallback.startswith(("rust:", "expand:")):
+        return fallback
+    if contract == "json" and fallback in ("list_str", "list_json", "map_int"):
+        return fallback
+    return contract
+
+
+def expand_kind(top, mname, epath, node, items):
+    """`list` or `object` for the expand at `epath`: the spec where it says, else the contract's `many` where it says, else `shape-types.json`."""
+    e = epath[-1]
+    kind = spec.KINDS.get((top, ".".join(epath))) or spec.KINDS.get((mname, e)) or spec.KINDS.get(("*", e))
+    if kind is not None:
+        return kind
+    many = node.get("many")
+    if isinstance(many, bool):
+        return "list" if many else "object"
+    return "list" if items.get(tuple(epath), {}).get("many") is True else "object"
+
+
 def heuristic(name):
     if name.startswith(("is_", "has_")) or name in spec.BOOL_NAMES:
         return "bool"
@@ -134,6 +175,7 @@ class Field:
         self.model = None
         self.leaf_scalar = False  # the bare leaf sends a scalar (a code or an id) where the expand sends an object
         self.code_list = False
+        self.contract = None  # the kind a contract `field_types` entry gave the field on some path, for the paths whose entry is `unknown`
         self.sources = []
 
 
@@ -165,11 +207,24 @@ def nested_name(top, parent_model, path, fields):
     return stem + camel(path[-1])
 
 
-def resolve_scalar(top, mname, path, items):
+def resolve_scalar(top, mname, path, items, entry=None):
+    """The leaf's kind and its source: a spec override, else the contract's `field_types` entry where it knows the type, else the Django field, the hint model, and the name.
+
+    The overrides stay first because they record decisions the contract can't: a `Y`/`N` column decoded as a flag, a numeric key kept as text, a JSON column's record.
+    """
     name = path[-1]
     for k in ((mname, name), (top, ".".join(path))):
         if k in spec.TYPES:
             return spec.TYPES[k], "override"
+    fallback = resolve_guessed(mname, path, items)
+    contract = contract_kind(entry)
+    if contract is not None and prefer_contract(contract, fallback[0]) == contract:
+        return contract, "contract"
+    return fallback
+
+
+def resolve_guessed(mname, path, items):
+    name = path[-1]
     it = items.get(tuple(path))
     if it and it.get("type") in SHAPE_TYPE_KINDS:
         return SHAPE_TYPE_KINDS[it["type"]], "intro"
@@ -180,7 +235,7 @@ def resolve_scalar(top, mname, path, items):
     return heuristic(name), "heuristic"
 
 
-RANK = {"override": 3, "intro": 2, "hint": 1, "heuristic": 0}
+RANK = {"override": 4, "contract": 3, "intro": 2, "hint": 1, "heuristic": 0}
 
 
 def walk(top, resource, tree, mname, path, items):
@@ -189,7 +244,7 @@ def walk(top, resource, tree, mname, path, items):
     for f in tree["fields"]:
         if f == "*" or f in tree["expands"]:
             continue
-        t, how = resolve_scalar(top, mname, path + [f], items)
+        t, how = resolve_scalar(top, mname, path + [f], items, tree.get("field_types", {}).get(f))
         fld = m.fields.setdefault(f, Field(f))
         if fld.kind not in (None, "scalar"):
             continue
@@ -198,14 +253,13 @@ def walk(top, resource, tree, mname, path, items):
         fld.kind = "scalar"
         fld.scalar = t
         fld.sources.append((top, how))
+        if how == "contract":
+            fld.contract = t
     for e, sub in tree["expands"].items():
         epath = path + [e]
         child_fields = [x for x in sub["fields"] if x != "*"] + list(sub["expands"])
         cname = nested_name(top, mname, epath, child_fields) if child_fields else "Value"
-        it = items.get(tuple(epath), {})
-        kind = spec.KINDS.get((top, ".".join(epath))) or spec.KINDS.get((mname, e)) or spec.KINDS.get(("*", e))
-        if kind is None:
-            kind = "list" if it.get("many") is True else "object"
+        kind = expand_kind(top, mname, epath, sub, items)
         fld = m.fields.setdefault(e, Field(e))
         fld.kind = kind
         fld.model = cname
@@ -228,6 +282,7 @@ def awardee_tree():
     idv = CONTRACT["idvs"]["runtime"]["shape"]
     return {
         "fields": sorted(set(idv["fields"]) | {"uuid", "key", "title", "order_count", "idv_obligations", "idv_contracts_value"}),
+        "field_types": idv.get("field_types", {}),
         "expands": {**{k: v for k, v in idv["expands"].items() if k != "awards"}, "orders": CONTRACT["contracts"]["runtime"]["shape"]},
     }
 
