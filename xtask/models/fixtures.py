@@ -1,6 +1,6 @@
 """Build `crates/tango/tests/fixtures/records.json` and `crates/tango/tests/records.rs`, the decode tests for every generated record.
 
-A record's `sent` row is what the API sends: it walks the contract's shape tree for the resource, plus `spec.UNLISTED_FIELDS`, and each leaf gets a value of the kind the API sends for it, from the first source that names one: `inputs/observed-types.json` (what prod sent on that path, else on that record field anywhere), `spec.UNLISTED_FIELDS` (with `spec.WIRE_KINDS` where prod sends another form), the spec's type override, the contract's `field_types` entry for the leaf (else the type another path's entry gave the record field), the Django field type behind the leaf (on this path, or on the record's own resource when it is nested), the data dictionary, `spec.WIRE_KINDS`, else text.
+A record's `sent` row is what the API sends: it walks the contract's shape tree for the resource, plus `spec.UNLISTED_FIELDS`, and each leaf gets a value of the kind the API sends for it, from the first source that names one: `inputs/observed-types.json` (what prod sent on that path, else on that record field anywhere), `spec.UNLISTED_FIELDS` (with `spec.WIRE_KINDS` where prod sends another form), the spec's type override (with `spec.WIRE_KINDS` where prod sends another form), the contract's `field_types` entry for the leaf (else the type another path's entry gave the record field), the Django field type behind the leaf (on this path, or on the record's own resource when it is nested), the data dictionary, `spec.WIRE_KINDS`, else text.
 A leaf prod sends as JSON text holding an object (`json_object` in the pin) goes out as that text, with the object's keys from the pin.
 It reads a record's field type only to pick which string of the kind prod sends a leaf gets (`"12"` for a count prod sends as digits, `"Y"` for a flag it sends as text), so a record whose type disagrees with what those sources say the API sends fails its test.
 The `decoded` row is what the record re-encodes to: `sent` with the lenient decoders' normalizations applied (a number in a text field comes back as text, a bare leaf as its object, an integer in an amount as a float, a compact date as `YYYY-MM-DD`, a timestamp as UTC with `Z`, a null as an absent key).
@@ -185,7 +185,7 @@ class Builder:
             return spec.WIRE_KINDS.get((mname, name), spec.UNLISTED_FIELDS[(mname, name)])
         for key in ((mname, name), (top, ".".join(path))):
             if key in spec.TYPES:
-                return spec.TYPES[key]
+                return spec.WIRE_KINDS.get(key, spec.TYPES[key])
         field = self.models[mname].fields.get(name) if mname in self.models else None
         contract = self.gen.contract_kind(entry) or (field.contract if field is not None else None)
         return self.gen.prefer_contract(contract, self.guessed_kind(top, mname, path, items))
