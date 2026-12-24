@@ -13,7 +13,7 @@ use tango_derive::ShapedRecord;
 /// Returned by [`Client::list_dibbs_rfqs`](crate::Client::list_dibbs_rfqs) and [`Client::get_dibbs_rfq`](crate::Client::get_dibbs_rfq).
 /// Every field is optional because the response follows the requested `shape`: a field the caller did not ask for is absent rather than null.
 /// Keys the SDK does not model land in [`extra`](Self::extra), so a custom shape loses nothing.
-#[derive(Debug, Clone, Default, Serialize, ShapedRecord, PartialEq)]
+#[derive(Debug, Clone, Default, Serialize, ShapedRecord, PartialEq, Eq)]
 pub struct DibbsRfqRecord {
     /// The `approved_sources` expand, one entry per item.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -361,7 +361,7 @@ pub struct DibbsRfqDetails {
 }
 
 /// The `procurement_history` expand on a [`DibbsRfqRecord`].
-#[derive(Debug, Clone, Default, Serialize, ShapedRecord, PartialEq)]
+#[derive(Debug, Clone, Default, Serialize, ShapedRecord, PartialEq, Eq)]
 pub struct DibbsRfqProcurementHistory {
     /// Award date (ISO 8601 date).
     #[serde(
@@ -387,13 +387,13 @@ pub struct DibbsRfqProcurementHistory {
     )]
     pub contract_number: Option<String>,
 
-    /// Quantity.
+    /// Quantity awarded, as decimal text (`"40"`); a JSON number decodes into the same text.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::float",
+        deserialize_with = "crate::models::de::string",
         skip_serializing_if = "Option::is_none"
     )]
-    pub quantity: Option<f64>,
+    pub quantity: Option<String>,
 
     /// Surplus.
     #[serde(
@@ -403,13 +403,13 @@ pub struct DibbsRfqProcurementHistory {
     )]
     pub surplus: Option<bool>,
 
-    /// Unit cost.
+    /// Unit cost, as decimal text (`"1250.75"`); a JSON number decodes into the same text.
     #[serde(
         default,
-        deserialize_with = "crate::models::de::float",
+        deserialize_with = "crate::models::de::string",
         skip_serializing_if = "Option::is_none"
     )]
-    pub unit_cost: Option<f64>,
+    pub unit_cost: Option<String>,
 
     /// Fields the SDK does not model or whose value doesn't fit the field's type, as the API sent them: a custom `shape` loses nothing.
     #[serde(flatten)]

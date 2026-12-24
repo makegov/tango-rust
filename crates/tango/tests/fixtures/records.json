@@ -3451,9 +3451,9 @@
     "award_date": "2024-03-31",
     "cage_code": "097",
     "contract_number": "Sample contract number",
-    "quantity": 1250.75,
+    "quantity": "1250.75",
     "surplus": true,
-    "unit_cost": 1250.75
+    "unit_cost": "1250.75"
    },
    "sent": {
     "award_date": "2024-03-31",
@@ -3556,9 +3556,9 @@
       "award_date": "2024-03-31",
       "cage_code": "097",
       "contract_number": "Sample contract number",
-      "quantity": 1250.75,
+      "quantity": "1250.75",
       "surplus": true,
-      "unit_cost": 1250.75
+      "unit_cost": "1250.75"
      }
     ],
     "purchase_request": "Sample purchase request",
