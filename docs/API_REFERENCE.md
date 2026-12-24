@@ -297,6 +297,20 @@ Options: `ListDibbsRfqsOptions`, `ListDibbsRfpsOptions`, `ListDibbsAwardsOptions
 - **An award row is one line item, and `total_contract_price` is the order total repeated on every line.** Never sum it across rows; deduplicate on `award_number` + `delivery_order_number` first.
 - `entity` matches only awards whose CAGE code resolved to a registered entity; `awardee_cage` reaches every award.
 
+**An RFQ's solicitation document, on a Small plan or above.** Name the expands in `shape`; `SHAPE_DIBBS_RFQS_MINIMAL` names none of them.
+
+| Expand | Field | What it holds |
+| ------ | ----- | ------------- |
+| `details(*)` | `details: Option<DibbsRfqDetails>` | Buyer, delivery, FOB, inspection, packaging and clause terms, plus `excerpt` (the solicitation's own lines without DLA boilerplate); null until the document is parsed |
+| `approved_sources(*)` | `approved_sources: Option<Vec<DibbsRfqApprovedSources>>` | CAGE code, company name and part number of each approved source |
+| `reference_drawings(*)` | `reference_drawings: Option<Vec<DibbsRfqReferenceDrawings>>` | CAGE code, drawing number and `BASIC`/`REFERENCE` kind of each cited drawing |
+| `procurement_history(*)` | `procurement_history: Option<Vec<DibbsRfqProcurementHistory>>` | The NSN's prior awards, newest first: CAGE code, contract number, quantity and unit cost (decimal text), award date, surplus flag |
+| `text(*)` | `text: Option<DibbsRfqText>` | The solicitation PDF's text: `char_count`, `page_count`, `extraction_status`, `extracted_at`, and on `get_dibbs_rfq` only, `extracted_text`; null until the PDF is extracted (Tango API 5.26.0) |
+
+- **`extracted_text` is retrieve-only.** On `list_dibbs_rfqs`, `text(*)` returns the four counts and naming `text(extracted_text)` is a 400 (`Error::Validation`); bodies average about 68,000 characters. Fetch the body with `get_dibbs_rfq(uuid, …)` and `shape("uuid,text(*)")`.
+- **Below Small the expands are left out, not refused.** The response carries the other fields and names the withheld ones in `meta.upgrade_hints.fields` (`Page::meta` on a list), so `None` means "not served" as well as "not parsed yet".
+- **The four source filters need Small too**: `approved_source_cage_code`, `approved_part_number`, `reference_cage_code` and `prior_awardee_cage_code` on `ListDibbsRfqsOptions`, each taking `a|b` for several values. Below Small they return a 403 (`Error::Api`, whose body's `code()` is `tier_required`) (Tango API 5.25.0).
+
 ### GSA eBuy (`ebuy.rs`)
 
 | Method | Endpoint | Returns |

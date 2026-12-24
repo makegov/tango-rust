@@ -171,6 +171,127 @@ async fn dibbs_routes() {
 }
 
 #[tokio::test]
+async fn dibbs_rfq_parsed_filters_and_expands() {
+    let server = MockServer::start_async().await;
+    let list = server
+        .mock_async(|when, then| {
+            when.method(GET)
+                .path("/api/dibbs/rfqs/")
+                .query_param("approved_source_cage_code", "1ABC5|2DEF6")
+                .query_param("approved_part_number", "PN-100")
+                .query_param("reference_cage_code", "3GHI7")
+                .query_param("prior_awardee_cage_code", "4JKL8")
+                .query_param(
+                    "shape",
+                    "uuid,details(*),approved_sources(*),reference_drawings(*),procurement_history(*),text(*)",
+                );
+            then.status(200).json_body(page(json!([{
+                "uuid": "r1",
+                "details": {
+                    "buyer_code": "PB",
+                    "clause_codes": ["IP056", "RA001"],
+                    "delivery_days": 120,
+                    "first_article_required": false,
+                    "has_drawings": true,
+                    "packaging": {"PRES MTHD": "10", "UNIT CONT": "BG"},
+                },
+                "approved_sources": [{"cage_code": "1ABC5", "company_name": "ACME", "part_number": "PN-100"}],
+                "reference_drawings": [{"cage_code": "3GHI7", "drawing_kind": "BASIC", "drawing_number": "D-1"}],
+                "procurement_history": [{
+                    "award_date": "2026-03-04",
+                    "cage_code": "4JKL8",
+                    "contract_number": "SPE4A126P1234",
+                    "quantity": 12.0,
+                    "surplus": null,
+                    "unit_cost": 41.5,
+                }],
+                "text": {"char_count": 68000, "page_count": 9, "extraction_status": "completed", "extracted_at": "2026-12-01T10:00:00Z"},
+            }])));
+        })
+        .await;
+    let get = server
+        .mock_async(|when, then| {
+            when.method(GET)
+                .path("/api/dibbs/rfqs/r1/")
+                .query_param("shape", "uuid,text(*)");
+            then.status(200).json_body(json!({
+                "uuid": "r1",
+                "text": {"char_count": 11, "extracted_text": "QUOTE BY 1/5"},
+            }));
+        })
+        .await;
+    let c = make_client(&server);
+    let p = c
+        .list_dibbs_rfqs(
+            ListDibbsRfqsOptions::builder()
+                .approved_source_cage_code("1ABC5|2DEF6")
+                .approved_part_number("PN-100")
+                .reference_cage_code("3GHI7")
+                .prior_awardee_cage_code("4JKL8")
+                .shape("uuid,details(*),approved_sources(*),reference_drawings(*),procurement_history(*),text(*)")
+                .build(),
+        )
+        .await
+        .expect("rfqs");
+    let rfq = &p.results[0];
+    assert!(rfq.extra.is_empty(), "unmodeled keys: {:?}", rfq.extra);
+    let details = rfq.details.as_ref().expect("details");
+    assert_eq!(details.buyer_code.as_deref(), Some("PB"));
+    assert_eq!(
+        details.clause_codes.as_deref(),
+        Some(&["IP056".to_string(), "RA001".to_string()][..])
+    );
+    assert_eq!(details.delivery_days, Some(120));
+    assert_eq!(details.first_article_required, Some(false));
+    assert_eq!(details.has_drawings, Some(true));
+    assert_eq!(
+        details.packaging,
+        Some(json!({"PRES MTHD": "10", "UNIT CONT": "BG"}))
+    );
+    let sources = rfq.approved_sources.as_deref().expect("approved_sources");
+    assert_eq!(sources[0].cage_code.as_deref(), Some("1ABC5"));
+    assert_eq!(sources[0].company_name.as_deref(), Some("ACME"));
+    assert_eq!(sources[0].part_number.as_deref(), Some("PN-100"));
+    let drawings = rfq
+        .reference_drawings
+        .as_deref()
+        .expect("reference_drawings");
+    assert_eq!(drawings[0].drawing_kind.as_deref(), Some("BASIC"));
+    assert_eq!(drawings[0].drawing_number.as_deref(), Some("D-1"));
+    let history = rfq
+        .procurement_history
+        .as_deref()
+        .expect("procurement_history");
+    assert_eq!(
+        history[0].award_date,
+        tango::chrono::NaiveDate::from_ymd_opt(2026, 3, 4)
+    );
+    assert_eq!(history[0].contract_number.as_deref(), Some("SPE4A126P1234"));
+    assert_eq!(history[0].quantity.as_deref(), Some("12.0"));
+    assert_eq!(history[0].unit_cost.as_deref(), Some("41.5"));
+    assert_eq!(history[0].surplus, None);
+    let text = rfq.text.as_ref().expect("text");
+    assert_eq!(text.char_count, Some(68000));
+    assert_eq!(text.page_count, Some(9));
+    assert_eq!(text.extraction_status.as_deref(), Some("completed"));
+    assert_eq!(text.extracted_at, utc("2026-12-01T10:00:00Z"));
+    assert_eq!(text.extracted_text, None);
+
+    let one = c
+        .get_dibbs_rfq(
+            "r1",
+            Some(GetDibbsOptions::builder().shape("uuid,text(*)").build()),
+        )
+        .await
+        .expect("rfq");
+    let text = one.text.expect("text");
+    assert_eq!(text.extracted_text.as_deref(), Some("QUOTE BY 1/5"));
+    assert_eq!(text.char_count, Some(11));
+    list.assert_async().await;
+    get.assert_async().await;
+}
+
+#[tokio::test]
 async fn exclusion_routes() {
     let server = MockServer::start_async().await;
     let list = server

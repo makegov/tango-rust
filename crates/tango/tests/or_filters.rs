@@ -388,7 +388,7 @@ fn every_typed_filter_encodes_lists_the_way_the_api_splits_them() {
     checked += route!(r, rt, c, ListDibbsRfpsOptions, "dibbs/rfps", |c, o| c.list_dibbs_rfps(o),
         fields: [open, nsn, fsc, part_number, solicitation, buyer_code, organization, issued_date_after, issued_date_before, closes_date_after, closes_date_before, search, ordering]);
     checked += route!(r, rt, c, ListDibbsRfqsOptions, "dibbs/rfqs", |c, o| c.list_dibbs_rfqs(o),
-        fields: [open, nsn, fsc, part_number, solicitation, purchase_request, set_aside, status_code, organization, quantity_min, quantity_max, return_by_date_after, return_by_date_before, issue_date_after, issue_date_before, search, ordering]);
+        fields: [open, nsn, fsc, part_number, solicitation, purchase_request, set_aside, status_code, organization, approved_source_cage_code, approved_part_number, reference_cage_code, prior_awardee_cage_code, quantity_min, quantity_max, return_by_date_after, return_by_date_before, issue_date_after, issue_date_before, search, ordering]);
     checked += route!(r, rt, c, ListEbuyRequestsOptions, "ebuy/requests", |c, o| c.list_ebuy_requests(o),
         fields: [search, rfq_id, reference_number, request_type, status, sin, schedule, buyer_agency, agency, contract_number, issue_date_after, issue_date_before, close_date_after, close_date_before, ordering]);
     checked += route!(r, rt, c, ListEntitiesOptions, "entities", |c, o| c.list_entities(o),

@@ -67,6 +67,22 @@ pub struct ListDibbsRfqsOptions {
     /// The resolved organization's federal hierarchy key.
     #[builder(into)]
     pub organization: Option<Pipe>,
+    /// RFQ lines whose solicitation names this CAGE code as an approved source. Supports OR via `|`.
+    /// Needs a Small plan or above; below it the API returns 403 (`tier_required`).
+    #[builder(into)]
+    pub approved_source_cage_code: Option<Pipe>,
+    /// RFQ lines whose solicitation lists this part number for an approved source (exact match). Supports OR via `|`.
+    /// Needs a Small plan or above; below it the API returns 403 (`tier_required`).
+    #[builder(into)]
+    pub approved_part_number: Option<Pipe>,
+    /// RFQ lines whose solicitation cites a basic or reference drawing from this CAGE code, the item's manufacturer of record. Supports OR via `|`.
+    /// Needs a Small plan or above; below it the API returns 403 (`tier_required`).
+    #[builder(into)]
+    pub reference_cage_code: Option<Pipe>,
+    /// RFQ lines whose NSN's procurement history includes an award to this CAGE code. Supports OR via `|`.
+    /// Needs a Small plan or above; below it the API returns 403 (`tier_required`).
+    #[builder(into)]
+    pub prior_awardee_cage_code: Option<Pipe>,
     /// Quantity greater than or equal to.
     #[builder(into)]
     pub quantity_min: Option<String>,
@@ -118,6 +134,26 @@ impl ListDibbsRfqsOptions {
         push_opt(&mut q, "set_aside", self.set_aside.as_deref());
         push_opt(&mut q, "status_code", self.status_code.as_deref());
         push_opt(&mut q, "organization", self.organization.as_deref());
+        push_opt(
+            &mut q,
+            "approved_source_cage_code",
+            self.approved_source_cage_code.as_deref(),
+        );
+        push_opt(
+            &mut q,
+            "approved_part_number",
+            self.approved_part_number.as_deref(),
+        );
+        push_opt(
+            &mut q,
+            "reference_cage_code",
+            self.reference_cage_code.as_deref(),
+        );
+        push_opt(
+            &mut q,
+            "prior_awardee_cage_code",
+            self.prior_awardee_cage_code.as_deref(),
+        );
         push_opt(&mut q, "quantity_min", self.quantity_min.as_deref());
         push_opt(&mut q, "quantity_max", self.quantity_max.as_deref());
         push_opt(
@@ -547,6 +583,10 @@ mod tests {
             .set_aside("v-set_aside")
             .status_code("v-status_code")
             .organization("v-organization")
+            .approved_source_cage_code("v-approved_source_cage_code")
+            .approved_part_number("v-approved_part_number")
+            .reference_cage_code("v-reference_cage_code")
+            .prior_awardee_cage_code("v-prior_awardee_cage_code")
             .quantity_min("v-quantity_min")
             .quantity_max("v-quantity_max")
             .return_by_date_after("v-return_by_date_after")
@@ -569,6 +609,14 @@ mod tests {
         assert_eq!(get_q(&q, "set_aside").as_deref(), Some("v-set_aside"));
         assert_eq!(get_q(&q, "status_code").as_deref(), Some("v-status_code"));
         assert_eq!(get_q(&q, "organization").as_deref(), Some("v-organization"));
+        for key in [
+            "approved_source_cage_code",
+            "approved_part_number",
+            "reference_cage_code",
+            "prior_awardee_cage_code",
+        ] {
+            assert_eq!(get_q(&q, key), Some(format!("v-{key}")));
+        }
         assert_eq!(get_q(&q, "quantity_min").as_deref(), Some("v-quantity_min"));
         assert_eq!(get_q(&q, "quantity_max").as_deref(), Some("v-quantity_max"));
         assert_eq!(
@@ -589,7 +637,7 @@ mod tests {
         );
         assert_eq!(get_q(&q, "search").as_deref(), Some("v-search"));
         assert_eq!(get_q(&q, "ordering").as_deref(), Some("v-ordering"));
-        assert_eq!(q.len(), 18);
+        assert_eq!(q.len(), 22);
     }
 
     #[test]

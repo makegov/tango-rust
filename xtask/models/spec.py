@@ -830,6 +830,60 @@ FIELD_DOCS[("ExclusionRecord", "secondary_address")] = "The excluded party's sec
 FIELD_DOCS[("ExclusionRecord", "references")] = "The related exclusion SAM.gov cross-references, where it lists one."
 FIELD_DOCS[("FederalRegisterDocumentRecord", "agencies")] = "The issuing agencies, as the Federal Register lists them."
 
+# The RFQ expands read from the solicitation document, on a Small plan or above (Tango API 5.25.0; `text` 5.26.0).
+_DIBBS_PARSED_TIER = "On a Small plan or above; below it the API leaves the key out and names it in `meta.upgrade_hints.fields`."
+FIELD_DOCS.update({
+    ("DibbsRfqRecord", "details"): "What the RFQ line's solicitation document says about it: buyer, delivery, inspection, and packaging terms.\n" + _DIBBS_PARSED_TIER + "\nNull until the document is parsed.",
+    ("DibbsRfqRecord", "approved_sources"): "The approved sources the solicitation names for the line, in the document's order.\n" + _DIBBS_PARSED_TIER + "\nEmpty until the document is parsed.",
+    ("DibbsRfqRecord", "reference_drawings"): "The basic and reference drawings the solicitation cites for the line, in the document's order.\n" + _DIBBS_PARSED_TIER + "\nEmpty until the document is parsed.",
+    ("DibbsRfqRecord", "procurement_history"): "The NSN's prior awards as DLA solicitations print them, newest first; every RFQ for the same NSN carries the same list.\n" + _DIBBS_PARSED_TIER,
+    ("DibbsRfqRecord", "text"): "The text extracted from the solicitation's PDF, one document per solicitation, so every line of a solicitation carries the same one.\n" + _DIBBS_PARSED_TIER + "\nNull until the PDF is extracted. [`extracted_text`](DibbsRfqText::extracted_text) comes only from [`Client::get_dibbs_rfq`](crate::Client::get_dibbs_rfq); a list page carries the counts.",
+    **{("DibbsRfqDetails", f): d for f, d in {
+        "acceptance_point": "Where the government accepts the item: `ORIGIN` or `DESTINATION`.",
+        "buyer_code": "DLA buyer code.",
+        "buyer_email": "The buyer's email address.",
+        "buyer_name": "The buyer's name.",
+        "buyer_phone": "The buyer's phone number.",
+        "clause_codes": "The DLA technical, quality, and packaging requirement codes the solicitation cites (`RA001`, `IP056`, …), sorted.",
+        "clin": "Contract line item number.",
+        "delivery_days": "Days after the order date the delivery is due.",
+        "dpas_rating": "Defense Priorities and Allocations System rating, e.g. `DO-C9`.",
+        "excerpt": "The solicitation's own lines with DLA boilerplate removed, at most 4,000 characters; the same on every line of a solicitation.",
+        "first_article_required": "Whether first article testing is required.",
+        "fob": "FOB point: `ORIGIN` or `DESTINATION`.",
+        "form_type": "Solicitation form type: the 9th character of the solicitation number.",
+        "has_drawings": "Whether the line cites technical data: a basic or reference drawing, specification, or standard, or a technical data package.",
+        "inspection_point": "Where the government inspects the item: `ORIGIN` or `DESTINATION`.",
+        "pack_code": "Pack code, from the packaging block.",
+        "packaging": "Every label and value of the packaging block, keyed by the label as printed (`PRES MTHD`, `UNIT CONT`, …).",
+        "packaging_standard": "The packaging standard the packaging block names.",
+        "qup": "Quantity per unit pack, from the packaging block.",
+        "special_marking_code": "Special marking code.",
+    }.items()},
+    ("DibbsRfqApprovedSources", "cage_code"): "The approved source's CAGE code.",
+    ("DibbsRfqApprovedSources", "company_name"): "The approved source's company name.",
+    ("DibbsRfqApprovedSources", "part_number"): "The part number approved for that source.",
+    ("DibbsRfqReferenceDrawings", "cage_code"): "CAGE code of the drawing's owner, the item's manufacturer of record.",
+    ("DibbsRfqReferenceDrawings", "drawing_kind"): "`BASIC` or `REFERENCE`.",
+    ("DibbsRfqReferenceDrawings", "drawing_number"): "Drawing reference number.",
+    ("DibbsRfqProcurementHistory", "award_date"): "Date of the award.",
+    ("DibbsRfqProcurementHistory", "cage_code"): "The awardee's CAGE code.",
+    ("DibbsRfqProcurementHistory", "contract_number"): "The award's contract number.",
+    ("DibbsRfqProcurementHistory", "surplus"): "Whether the history row flags the award as surplus; null when the row carries no flag.",
+    ("DibbsRfqText", "char_count"): "Characters in the extracted text.",
+    ("DibbsRfqText", "extracted_at"): "When the text was extracted.",
+    ("DibbsRfqText", "extracted_text"): "The full text of the solicitation's PDF, about 68,000 characters on average.\nServed only by [`Client::get_dibbs_rfq`](crate::Client::get_dibbs_rfq): a list page leaves it out of `text(*)`, and naming `text(extracted_text)` on [`Client::list_dibbs_rfqs`](crate::Client::list_dibbs_rfqs) is a 400.",
+    ("DibbsRfqText", "extraction_status"): "`completed`, `empty` (the PDF has no text layer), or `failed`.",
+    ("DibbsRfqText", "page_count"): "Pages in the PDF.",
+})
+MODEL_DOCS.update({
+    "DibbsRfqDetails": "The `details` expand on a [`DibbsRfqRecord`]: the terms the RFQ line's solicitation document states, on a Small plan or above.",
+    "DibbsRfqApprovedSources": "One element of the `approved_sources` expand on a [`DibbsRfqRecord`]: a source the solicitation approves for the line.",
+    "DibbsRfqReferenceDrawings": "One element of the `reference_drawings` expand on a [`DibbsRfqRecord`]: a drawing the solicitation cites for the line.",
+    "DibbsRfqProcurementHistory": "One element of the `procurement_history` expand on a [`DibbsRfqRecord`]: a prior award of the RFQ's NSN.",
+    "DibbsRfqText": "The `text` expand on a [`DibbsRfqRecord`]: the text extracted from the solicitation's PDF and its counts, on a Small plan or above.\n\n[`extracted_text`](Self::extracted_text) is set only on a record from [`Client::get_dibbs_rfq`](crate::Client::get_dibbs_rfq).\nOn [`Client::list_dibbs_rfqs`](crate::Client::list_dibbs_rfqs), `text(*)` returns the four counts and naming `extracted_text` is a 400.",
+})
+
 
 TYPES[("OpportunityRecord", "awarded")] = "bool"
 # The notice serializer renders `last_updated` from `modified` as a timestamp; prod sends it null today.
