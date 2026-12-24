@@ -7,6 +7,17 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.1.0] — 2026-12-23
+
+### Added
+
+- **eLibrary contract status fields**: `GsaElibraryContractRecord` and the `gsa_elibrary` expand (`IDVGsaElibrary`) gain `active`, `listed`, `delisted_on`, and `current_option_period_end_date` (Tango API 5.27.0), and `SHAPE_GSA_ELIBRARY_CONTRACTS_MINIMAL` requests all four.
+- **`active` and `delisted` filters on `ListGsaElibraryContractsOptions`**: `Option<bool>` filters on contract status.
+
+### Changed
+
+- **`list_gsa_elibrary_contracts` and `iterate_gsa_elibrary_contracts` return only active contracts by default**: the API now hides contracts GSA has delisted or whose current option period has ended; set `active` or `delisted` to replace that default. `get_gsa_elibrary_contract` still returns any contract by uuid.
+
 ### Internal / Infra
 
 - **`cargo xtask models` reads response field types from the API contract**: a field's published type (`field_types`) and an expand's `many` now outrank the Django introspection and name rules, which stay the fallback for `unknown` types and older contracts. `docs/ARCHITECTURE.md` lists the mapping.

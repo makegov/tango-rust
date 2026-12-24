@@ -8,7 +8,7 @@ It makes no API promise of its own: it's versioned and released in lockstep with
 
 ```toml
 [dependencies]
-makegov-tango = "3.0"
+makegov-tango = "3.1"
 ```
 
 Source, issues, and the architecture notes are in [makegov/tango-rust](https://github.com/makegov/tango-rust) (`crates/tango-derive`, and `docs/ARCHITECTURE.md`).
