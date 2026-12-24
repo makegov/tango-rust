@@ -8,3 +8,4 @@
 ### Fixed
 
 - **eBuy presets carry the CUI fields**: `SHAPE_EBUY_REQUESTS_MINIMAL` and `SHAPE_EBUY_REQUESTS_COMPREHENSIVE` now request `contains_cui`, and the comprehensive preset's `attachments(...)` list names `cui_status` and `cui_marking`, matching the API's default shapes, so a call with no `shape` no longer reads those fields as empty.
+- **IT Dashboard presets carry the organization**: `SHAPE_ITDASHBOARD_INVESTMENTS_MINIMAL` and `SHAPE_ITDASHBOARD_INVESTMENTS_COMPREHENSIVE` now end with `organization(*)`, matching the API's default list and detail shapes they mirror, so a call with no `shape` reads `organization`.

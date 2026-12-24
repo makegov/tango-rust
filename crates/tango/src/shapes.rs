@@ -211,7 +211,7 @@ pub const SHAPE_GSA_ELIBRARY_CONTRACTS_MINIMAL: &str = concat!(
 /// Mirrors the API's `INVESTMENT_LIST_DEFAULT_SHAPE`.
 pub const SHAPE_ITDASHBOARD_INVESTMENTS_MINIMAL: &str = concat!(
     "uii,agency_name,bureau_name,investment_title,",
-    "type_of_investment,part_of_it_portfolio,updated_time,url",
+    "type_of_investment,part_of_it_portfolio,updated_time,url,organization(*)",
 );
 
 /// Default shape for [`Client::get_itdashboard`](crate::Client::get_itdashboard).
@@ -219,7 +219,7 @@ pub const SHAPE_ITDASHBOARD_INVESTMENTS_MINIMAL: &str = concat!(
 pub const SHAPE_ITDASHBOARD_INVESTMENTS_COMPREHENSIVE: &str = concat!(
     "uii,agency_code,agency_name,bureau_code,bureau_name,",
     "investment_title,type_of_investment,part_of_it_portfolio,",
-    "updated_time,url",
+    "updated_time,url,organization(*)",
 );
 
 /// Suggested list shape for
@@ -380,14 +380,20 @@ mod tests {
     }
 
     #[test]
-    fn ebuy_shapes_carry_the_cui_fields() {
-        assert!(SHAPE_EBUY_REQUESTS_MINIMAL
-            .split(',')
-            .any(|f| f == "contains_cui"));
-        assert!(SHAPE_EBUY_REQUESTS_COMPREHENSIVE
-            .split(',')
-            .any(|f| f == "contains_cui"));
-        assert!(SHAPE_EBUY_REQUESTS_COMPREHENSIVE.contains(",cui_status,cui_marking)"));
+    fn ebuy_and_itdashboard_shapes_carry_the_api_default_fields() {
+        for shape in [
+            SHAPE_EBUY_REQUESTS_MINIMAL,
+            SHAPE_EBUY_REQUESTS_COMPREHENSIVE,
+        ] {
+            assert!(shape.split(',').any(|f| f == "contains_cui"), "{shape}");
+        }
+        assert!(SHAPE_EBUY_REQUESTS_COMPREHENSIVE.ends_with(",cui_status,cui_marking)"));
+        for shape in [
+            SHAPE_ITDASHBOARD_INVESTMENTS_MINIMAL,
+            SHAPE_ITDASHBOARD_INVESTMENTS_COMPREHENSIVE,
+        ] {
+            assert!(shape.ends_with(",organization(*)"), "{shape}");
+        }
     }
 
     #[test]
