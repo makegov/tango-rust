@@ -387,7 +387,7 @@ pub struct DibbsRfqProcurementHistory {
     )]
     pub contract_number: Option<String>,
 
-    /// Quantity awarded, as decimal text (`"40"`); a JSON number decodes into the same text.
+    /// Quantity awarded, as decimal text (`"40.0"`); a JSON number decodes into the same text.
     #[serde(
         default,
         deserialize_with = "crate::models::de::string",
