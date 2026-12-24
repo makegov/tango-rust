@@ -140,15 +140,15 @@ def prefer_contract(contract, fallback):
 
 
 def expand_kind(top, mname, epath, node, items):
-    """`list` or `object` for the expand at `epath`: the contract's `many` where it says, else the spec, else `shape-types.json`."""
+    """`list` or `object` for the expand at `epath`: the spec where it says, else the contract's `many` where it says, else `shape-types.json`."""
+    e = epath[-1]
+    kind = spec.KINDS.get((top, ".".join(epath))) or spec.KINDS.get((mname, e)) or spec.KINDS.get(("*", e))
+    if kind is not None:
+        return kind
     many = node.get("many")
     if isinstance(many, bool):
         return "list" if many else "object"
-    e = epath[-1]
-    kind = spec.KINDS.get((top, ".".join(epath))) or spec.KINDS.get((mname, e)) or spec.KINDS.get(("*", e))
-    if kind is None:
-        kind = "list" if items.get(tuple(epath), {}).get("many") is True else "object"
-    return kind
+    return "list" if items.get(tuple(epath), {}).get("many") is True else "object"
 
 
 def heuristic(name):

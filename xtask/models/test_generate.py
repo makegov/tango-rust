@@ -94,8 +94,13 @@ class TestExpandKind(unittest.TestCase):
     def test_many_true_is_list(self):
         self.assertEqual(generate.expand_kind("DibbsRfqRecord", "DibbsRfqRecord", ["approved_sources"], {"many": True}, {}), "list")
 
-    def test_many_false_outranks_spec_kind(self):
-        self.assertEqual(generate.expand_kind("SbirSolicitationRecord", "SbirSolicitationRecord", ["documents"], {"many": False}, {}), "object")
+    def test_many_false_outranks_shape_types(self):
+        items = {("organization",): {"many": True}}
+        self.assertEqual(generate.expand_kind("DibbsRfqRecord", "DibbsRfqRecord", ["organization"], {"many": False}, items), "object")
+
+    def test_spec_kind_outranks_many(self):
+        self.assertEqual(generate.expand_kind("PscRecord", "PscRecord", ["current"], {"many": True}, {}), "object")
+        self.assertEqual(generate.expand_kind("SbirSolicitationRecord", "SbirSolicitationRecord", ["documents"], {"many": False}, {}), "list")
 
     def test_many_null_falls_back(self):
         self.assertEqual(generate.expand_kind("SbirSolicitationRecord", "SbirSolicitationRecord", ["documents"], {"many": None}, {}), "list")
