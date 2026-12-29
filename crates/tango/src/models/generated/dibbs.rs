@@ -15,11 +15,15 @@ use tango_derive::ShapedRecord;
 /// Keys the SDK does not model land in [`extra`](Self::extra), so a custom shape loses nothing.
 #[derive(Debug, Clone, Default, Serialize, ShapedRecord, PartialEq, Eq)]
 pub struct DibbsRfqRecord {
-    /// The `approved_sources` expand, one entry per item.
+    /// The approved sources the solicitation names for the line, in the document's order.
+    /// On a Small plan or above; below it the API leaves the key out and names it in `meta.upgrade_hints.fields`.
+    /// Empty until the document is parsed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub approved_sources: Option<Vec<DibbsRfqApprovedSources>>,
 
-    /// The `details` expand.
+    /// What the RFQ line's solicitation document says about it: buyer, delivery, inspection, and packaging terms.
+    /// On a Small plan or above; below it the API leaves the key out and names it in `meta.upgrade_hints.fields`.
+    /// Null until the document is parsed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub details: Option<DibbsRfqDetails>,
 
@@ -75,7 +79,8 @@ pub struct DibbsRfqRecord {
     )]
     pub part_number: Option<String>,
 
-    /// The `procurement_history` expand, one entry per item.
+    /// The NSN's prior awards as DLA solicitations print them, newest first; every RFQ for the same NSN carries the same list.
+    /// On a Small plan or above; below it the API leaves the key out and names it in `meta.upgrade_hints.fields`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub procurement_history: Option<Vec<DibbsRfqProcurementHistory>>,
 
@@ -95,7 +100,9 @@ pub struct DibbsRfqRecord {
     )]
     pub quantity: Option<i64>,
 
-    /// The `reference_drawings` expand, one entry per item.
+    /// The basic and reference drawings the solicitation cites for the line, in the document's order.
+    /// On a Small plan or above; below it the API leaves the key out and names it in `meta.upgrade_hints.fields`.
+    /// Empty until the document is parsed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reference_drawings: Option<Vec<DibbsRfqReferenceDrawings>>,
 
@@ -139,7 +146,9 @@ pub struct DibbsRfqRecord {
     )]
     pub status_code: Option<String>,
 
-    /// The `text` expand.
+    /// The text extracted from the solicitation's PDF, one document per solicitation, so every line of a solicitation carries the same one.
+    /// On a Small plan or above; below it the API leaves the key out and names it in `meta.upgrade_hints.fields`.
+    /// Null until the PDF is extracted. [`extracted_text`](DibbsRfqText::extracted_text) comes only from [`Client::get_dibbs_rfq`](crate::Client::get_dibbs_rfq); a list page carries the counts.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub text: Option<DibbsRfqText>,
 
@@ -164,10 +173,10 @@ pub struct DibbsRfqRecord {
     pub extra: HashMap<String, Value>,
 }
 
-/// The `approved_sources` expand on a [`DibbsRfqRecord`].
+/// One element of the `approved_sources` expand on a [`DibbsRfqRecord`]: a source the solicitation approves for the line.
 #[derive(Debug, Clone, Default, Serialize, ShapedRecord, PartialEq, Eq)]
 pub struct DibbsRfqApprovedSources {
-    /// Cage code.
+    /// The approved source's CAGE code.
     #[serde(
         default,
         deserialize_with = "crate::models::de::string",
@@ -175,7 +184,7 @@ pub struct DibbsRfqApprovedSources {
     )]
     pub cage_code: Option<String>,
 
-    /// Company name.
+    /// The approved source's company name.
     #[serde(
         default,
         deserialize_with = "crate::models::de::string",
@@ -183,7 +192,7 @@ pub struct DibbsRfqApprovedSources {
     )]
     pub company_name: Option<String>,
 
-    /// Part number.
+    /// The part number approved for that source.
     #[serde(
         default,
         deserialize_with = "crate::models::de::string",
@@ -196,10 +205,10 @@ pub struct DibbsRfqApprovedSources {
     pub extra: HashMap<String, Value>,
 }
 
-/// The `details` expand on a [`DibbsRfqRecord`].
+/// The `details` expand on a [`DibbsRfqRecord`]: the terms the RFQ line's solicitation document states, on a Small plan or above.
 #[derive(Debug, Clone, Default, Serialize, ShapedRecord, PartialEq, Eq)]
 pub struct DibbsRfqDetails {
-    /// Acceptance point.
+    /// Where the government accepts the item: `ORIGIN` or `DESTINATION`.
     #[serde(
         default,
         deserialize_with = "crate::models::de::string",
@@ -207,7 +216,7 @@ pub struct DibbsRfqDetails {
     )]
     pub acceptance_point: Option<String>,
 
-    /// Buyer code.
+    /// DLA buyer code.
     #[serde(
         default,
         deserialize_with = "crate::models::de::string",
@@ -215,7 +224,7 @@ pub struct DibbsRfqDetails {
     )]
     pub buyer_code: Option<String>,
 
-    /// Buyer email.
+    /// The buyer's email address.
     #[serde(
         default,
         deserialize_with = "crate::models::de::string",
@@ -223,7 +232,7 @@ pub struct DibbsRfqDetails {
     )]
     pub buyer_email: Option<String>,
 
-    /// Buyer name.
+    /// The buyer's name.
     #[serde(
         default,
         deserialize_with = "crate::models::de::string",
@@ -231,7 +240,7 @@ pub struct DibbsRfqDetails {
     )]
     pub buyer_name: Option<String>,
 
-    /// Buyer phone.
+    /// The buyer's phone number.
     #[serde(
         default,
         deserialize_with = "crate::models::de::string",
@@ -239,7 +248,7 @@ pub struct DibbsRfqDetails {
     )]
     pub buyer_phone: Option<String>,
 
-    /// Clause codes.
+    /// The DLA technical, quality, and packaging requirement codes the solicitation cites (`RA001`, `IP056`, …), sorted.
     #[serde(
         default,
         deserialize_with = "crate::models::de::string_list",
@@ -247,7 +256,7 @@ pub struct DibbsRfqDetails {
     )]
     pub clause_codes: Option<Vec<String>>,
 
-    /// Clin.
+    /// Contract line item number.
     #[serde(
         default,
         deserialize_with = "crate::models::de::string",
@@ -255,7 +264,7 @@ pub struct DibbsRfqDetails {
     )]
     pub clin: Option<String>,
 
-    /// Delivery days.
+    /// Days after the order date the delivery is due.
     #[serde(
         default,
         deserialize_with = "crate::models::de::int",
@@ -263,7 +272,7 @@ pub struct DibbsRfqDetails {
     )]
     pub delivery_days: Option<i64>,
 
-    /// Dpas rating.
+    /// Defense Priorities and Allocations System rating, e.g. `DO-C9`.
     #[serde(
         default,
         deserialize_with = "crate::models::de::string",
@@ -271,7 +280,7 @@ pub struct DibbsRfqDetails {
     )]
     pub dpas_rating: Option<String>,
 
-    /// Excerpt.
+    /// The solicitation's own lines with DLA boilerplate removed, at most 4,000 characters; the same on every line of a solicitation.
     #[serde(
         default,
         deserialize_with = "crate::models::de::string",
@@ -279,7 +288,7 @@ pub struct DibbsRfqDetails {
     )]
     pub excerpt: Option<String>,
 
-    /// First article required.
+    /// Whether first article testing is required.
     #[serde(
         default,
         deserialize_with = "crate::models::de::boolean",
@@ -287,7 +296,7 @@ pub struct DibbsRfqDetails {
     )]
     pub first_article_required: Option<bool>,
 
-    /// Fob.
+    /// FOB point: `ORIGIN` or `DESTINATION`.
     #[serde(
         default,
         deserialize_with = "crate::models::de::string",
@@ -295,7 +304,7 @@ pub struct DibbsRfqDetails {
     )]
     pub fob: Option<String>,
 
-    /// Form type.
+    /// Solicitation form type: the 9th character of the solicitation number.
     #[serde(
         default,
         deserialize_with = "crate::models::de::string",
@@ -303,7 +312,7 @@ pub struct DibbsRfqDetails {
     )]
     pub form_type: Option<String>,
 
-    /// Has drawings.
+    /// Whether the line cites technical data: a basic or reference drawing, specification, or standard, or a technical data package.
     #[serde(
         default,
         deserialize_with = "crate::models::de::boolean",
@@ -311,7 +320,7 @@ pub struct DibbsRfqDetails {
     )]
     pub has_drawings: Option<bool>,
 
-    /// Inspection point.
+    /// Where the government inspects the item: `ORIGIN` or `DESTINATION`.
     #[serde(
         default,
         deserialize_with = "crate::models::de::string",
@@ -319,7 +328,7 @@ pub struct DibbsRfqDetails {
     )]
     pub inspection_point: Option<String>,
 
-    /// Pack code.
+    /// Pack code, from the packaging block.
     #[serde(
         default,
         deserialize_with = "crate::models::de::string",
@@ -327,11 +336,11 @@ pub struct DibbsRfqDetails {
     )]
     pub pack_code: Option<String>,
 
-    /// Packaging.
+    /// Every label and value of the packaging block, keyed by the label as printed (`PRES MTHD`, `UNIT CONT`, …).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub packaging: Option<Value>,
 
-    /// Packaging standard.
+    /// The packaging standard the packaging block names.
     #[serde(
         default,
         deserialize_with = "crate::models::de::string",
@@ -339,7 +348,7 @@ pub struct DibbsRfqDetails {
     )]
     pub packaging_standard: Option<String>,
 
-    /// Qup.
+    /// Quantity per unit pack, from the packaging block.
     #[serde(
         default,
         deserialize_with = "crate::models::de::string",
@@ -360,10 +369,10 @@ pub struct DibbsRfqDetails {
     pub extra: HashMap<String, Value>,
 }
 
-/// The `procurement_history` expand on a [`DibbsRfqRecord`].
+/// One element of the `procurement_history` expand on a [`DibbsRfqRecord`]: a prior award of the RFQ's NSN.
 #[derive(Debug, Clone, Default, Serialize, ShapedRecord, PartialEq, Eq)]
 pub struct DibbsRfqProcurementHistory {
-    /// Award date (ISO 8601 date).
+    /// Date of the award.
     #[serde(
         default,
         deserialize_with = "crate::models::de::date",
@@ -371,7 +380,7 @@ pub struct DibbsRfqProcurementHistory {
     )]
     pub award_date: Option<chrono::NaiveDate>,
 
-    /// Cage code.
+    /// The awardee's CAGE code.
     #[serde(
         default,
         deserialize_with = "crate::models::de::string",
@@ -379,7 +388,7 @@ pub struct DibbsRfqProcurementHistory {
     )]
     pub cage_code: Option<String>,
 
-    /// Contract number.
+    /// The award's contract number.
     #[serde(
         default,
         deserialize_with = "crate::models::de::string",
@@ -395,7 +404,7 @@ pub struct DibbsRfqProcurementHistory {
     )]
     pub quantity: Option<String>,
 
-    /// Surplus.
+    /// Whether the history row flags the award as surplus; null when the row carries no flag.
     #[serde(
         default,
         deserialize_with = "crate::models::de::boolean",
@@ -416,10 +425,10 @@ pub struct DibbsRfqProcurementHistory {
     pub extra: HashMap<String, Value>,
 }
 
-/// The `reference_drawings` expand on a [`DibbsRfqRecord`].
+/// One element of the `reference_drawings` expand on a [`DibbsRfqRecord`]: a drawing the solicitation cites for the line.
 #[derive(Debug, Clone, Default, Serialize, ShapedRecord, PartialEq, Eq)]
 pub struct DibbsRfqReferenceDrawings {
-    /// Cage code.
+    /// CAGE code of the drawing's owner, the item's manufacturer of record.
     #[serde(
         default,
         deserialize_with = "crate::models::de::string",
@@ -427,7 +436,7 @@ pub struct DibbsRfqReferenceDrawings {
     )]
     pub cage_code: Option<String>,
 
-    /// Drawing kind.
+    /// `BASIC` or `REFERENCE`.
     #[serde(
         default,
         deserialize_with = "crate::models::de::string",
@@ -435,7 +444,7 @@ pub struct DibbsRfqReferenceDrawings {
     )]
     pub drawing_kind: Option<String>,
 
-    /// Drawing number.
+    /// Drawing reference number.
     #[serde(
         default,
         deserialize_with = "crate::models::de::string",
@@ -448,10 +457,13 @@ pub struct DibbsRfqReferenceDrawings {
     pub extra: HashMap<String, Value>,
 }
 
-/// The `text` expand on a [`DibbsRfqRecord`].
+/// The `text` expand on a [`DibbsRfqRecord`]: the text extracted from the solicitation's PDF and its counts, on a Small plan or above.
+///
+/// [`extracted_text`](Self::extracted_text) is set only on a record from [`Client::get_dibbs_rfq`](crate::Client::get_dibbs_rfq).
+/// On [`Client::list_dibbs_rfqs`](crate::Client::list_dibbs_rfqs), `text(*)` returns the four counts and naming `extracted_text` is a 400.
 #[derive(Debug, Clone, Default, Serialize, ShapedRecord, PartialEq, Eq)]
 pub struct DibbsRfqText {
-    /// Char count.
+    /// Characters in the extracted text.
     #[serde(
         default,
         deserialize_with = "crate::models::de::int",
@@ -459,7 +471,7 @@ pub struct DibbsRfqText {
     )]
     pub char_count: Option<i64>,
 
-    /// Extracted at (ISO 8601 timestamp, read as UTC when it carries no offset).
+    /// When the text was extracted.
     #[serde(
         default,
         deserialize_with = "crate::models::de::datetime",
@@ -467,7 +479,8 @@ pub struct DibbsRfqText {
     )]
     pub extracted_at: Option<chrono::DateTime<chrono::Utc>>,
 
-    /// Extracted text.
+    /// The full text of the solicitation's PDF, about 68,000 characters on average.
+    /// Served only by [`Client::get_dibbs_rfq`](crate::Client::get_dibbs_rfq): a list page leaves it out of `text(*)`, and naming `text(extracted_text)` on [`Client::list_dibbs_rfqs`](crate::Client::list_dibbs_rfqs) is a 400.
     #[serde(
         default,
         deserialize_with = "crate::models::de::string",
@@ -475,7 +488,7 @@ pub struct DibbsRfqText {
     )]
     pub extracted_text: Option<String>,
 
-    /// Extraction status.
+    /// `completed`, `empty` (the PDF has no text layer), or `failed`.
     #[serde(
         default,
         deserialize_with = "crate::models::de::string",
@@ -483,7 +496,7 @@ pub struct DibbsRfqText {
     )]
     pub extraction_status: Option<String>,
 
-    /// Page count.
+    /// Pages in the PDF.
     #[serde(
         default,
         deserialize_with = "crate::models::de::int",
