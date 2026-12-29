@@ -28,7 +28,7 @@ RFQs and solicitations expose an `is_open` boolean and an `open` filter, both de
 | `uuid` | String (UUID) | Synthetic primary key; the detail lookup value. | Tango |
 | `solicitation` | String | DLA solicitation number, e.g. `SPE1C126Q0337`. | DIBBS |
 | `solicitation_formatted` | String | Formatted solicitation number (detail default only). | DIBBS |
-| `purchase_request` | String | Purchase request number (second half of the natural key). | DIBBS |
+| `purchase_request` | String | Purchase request number (part of the natural key). | DIBBS |
 | `nsn` | String | National Stock Number. | DIBBS |
 | `part_number` | String | Manufacturer part number. | DIBBS |
 | `nomenclature` | String | Item nomenclature / description. | DIBBS |

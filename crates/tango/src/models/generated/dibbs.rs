@@ -79,7 +79,7 @@ pub struct DibbsRfqRecord {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub procurement_history: Option<Vec<DibbsRfqProcurementHistory>>,
 
-    /// Purchase request number (second half of the natural key).
+    /// Purchase request number (part of the natural key).
     #[serde(
         default,
         deserialize_with = "crate::models::de::string",
