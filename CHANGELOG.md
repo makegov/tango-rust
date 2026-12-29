@@ -7,6 +7,10 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **DIBBS RFQ `purchase_request` docs**: the field is part of the row's natural key, not its second half, because one purchase request can carry several items.
+
 ## [3.2.0] — 2026-12-23
 
 ### Added
