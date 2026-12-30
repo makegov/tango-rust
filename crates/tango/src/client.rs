@@ -243,6 +243,7 @@ impl Client {
         } else {
             format!("/{path}")
         };
+        check_path(&path)?;
         let mut url = reqwest::Url::parse(&format!("{base}{path}"))
             .map_err(|e| Error::Build(format!("parse url {base}{path}: {e}")))?;
         let wire: Vec<(&str, &str)> =
@@ -346,6 +347,19 @@ impl Client {
     }
 }
 
+/// Refuse a path in which a caller's value could change the route: the API decodes `%2F` before routing, and URL parsing resolves dot segments.
+fn check_path(path: &str) -> Result<()> {
+    for segment in path.split('/') {
+        if segment == "." || segment == ".." || segment.contains("%2F") {
+            return Err(Error::Validation {
+                message: format!("not a valid path value: {:?}", segment.replace("%2F", "/")),
+                response: None,
+            });
+        }
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -430,6 +444,20 @@ mod tests {
         assert!(s.starts_with("https://example.test/api/contracts/"));
         assert!(s.contains("limit=25"));
         assert!(s.contains("page=1"));
+    }
+
+    #[tokio::test]
+    async fn a_path_value_that_could_change_the_route_is_refused() {
+        let c = Client::builder()
+            .api_key("x")
+            .base_url("http://localhost:0")
+            .retries(0u32)
+            .build()
+            .expect("build");
+        for value in ["KEY/transactions", ".", ".."] {
+            let err = c.get_contract(value, None).await.expect_err(value);
+            assert!(matches!(err, Error::Validation { .. }), "{value}: {err}");
+        }
     }
 
     #[test]
